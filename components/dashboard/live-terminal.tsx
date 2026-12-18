@@ -11,10 +11,10 @@ import type { TerminalLog } from "@/lib/dashboard-types";
 
 function typeColor(type: TerminalLog["type"]) {
   switch (type) {
-    case "call": return "text-cyan-400";
+    case "call": return "text-gd-info";
     case "ai": return "text-fuchsia-400";
-    case "error": return "text-red-400";
-    default: return "text-slate-400";
+    case "error": return "text-gd-danger";
+    default: return "text-gd-fg-muted";
   }
 }
 
@@ -125,7 +125,7 @@ export default function LiveTerminal({ compact = false }: LiveTerminalProps) {
           <Circle
             className={cn(
               "h-1.5 w-1.5 fill-current",
-              connected ? "text-emerald-400" : "text-slate-600"
+              connected ? "text-gd-success" : "text-gd-fg-subtle"
             )}
           />
           <span className="text-[9px] font-mono text-muted-foreground">
@@ -150,7 +150,7 @@ export default function LiveTerminal({ compact = false }: LiveTerminalProps) {
               <span className="shrink-0 text-gd-fg-subtle">{log.timestamp}</span>
               <span
                 className={cn(
-                  "shrink-0 rounded px-1 font-bold bg-white/5",
+                  "shrink-0 rounded px-1 font-bold bg-gd-hover",
                   typeColor(log.type)
                 )}
               >

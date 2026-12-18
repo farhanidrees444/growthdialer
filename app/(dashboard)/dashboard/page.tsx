@@ -18,7 +18,6 @@ import { useLeads } from "@/contexts/leads-context";
 import { useSupabaseSession } from "@/lib/supabase/hooks";
 import { createClient } from "@/lib/supabase/client";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { useSiteTheme } from "@/components/theme/site-theme";
 import { cn } from "@/lib/utils";
 import type { SystemMetricsData, HourlyMetricPoint } from "@/lib/dashboard-types";
 import { ActivationChecklist } from "@/components/activation/activation-checklist";
@@ -27,14 +26,14 @@ import { useActivationDismissed } from "@/hooks/use-onboarding-client-state";
 import { DashboardHero } from "@/components/dashboard/dashboard-hero";
 import { KpiGhostSparkline } from "@/components/dashboard/kpi-ghost-sparkline";
 import { PremiumEmptyState } from "@/components/ui/premium-empty-state";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   type DashboardRecentCall,
   getRecentCallCounterparty,
   getRecentCallHref,
   getRecentDispositionLabel,
 } from "@/lib/calls/recent";
-import { ShimmerSkeleton, SkeletonGlassPanel } from "@/components/ui/shimmer-skeleton";
+import { SkeletonGlassPanel } from "@/components/ui/shimmer-skeleton";
 import type { DailyPoint } from "@/components/dashboard/call-activity-chart";
 
 const CallActivityChart = lazy(() =>
@@ -74,26 +73,16 @@ const EMPTY_METRICS: SystemMetricsData = {
 };
 
 const DISP_STYLES: Record<string, string> = {
-  interested: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
-  callback: "border-amber-500/20 bg-amber-500/10 text-amber-400",
-  meeting_booked: "border-violet-500/20 bg-violet-500/10 text-violet-400",
-  voicemail: "border-white/[0.08] bg-white/[0.04] text-slate-500",
-  not_interested: "border-rose-500/20 bg-rose-500/10 text-rose-400",
-  no_answer: "border-white/[0.08] bg-white/[0.04] text-slate-500",
-  wrong_number: "border-orange-500/20 bg-orange-500/10 text-orange-400",
-  dnc: "border-red-500/20 bg-red-500/10 text-red-400",
+  interested: "border-gd-success/30 bg-gd-success-soft text-gd-success",
+  callback: "border-gd-warn/30 bg-gd-warn-soft text-gd-warn",
+  meeting_booked: "border-gd-accent-line bg-gd-accent-soft text-gd-accent-text",
+  voicemail: "border-gd-line bg-gd-hover text-gd-fg-subtle",
+  not_interested: "border-gd-danger/30 bg-gd-danger-soft text-gd-danger",
+  no_answer: "border-gd-line bg-gd-hover text-gd-fg-subtle",
+  wrong_number: "border-gd-danger/30 bg-gd-danger-soft text-gd-danger",
+  dnc: "border-gd-danger/30 bg-gd-danger-soft text-gd-danger",
 };
 
-const DISP_STYLES_LIGHT: Record<string, string> = {
-  interested: "border-emerald-600/25 bg-emerald-600/[0.08] text-emerald-700",
-  callback: "border-amber-600/25 bg-amber-600/[0.08] text-amber-700",
-  meeting_booked: "border-violet-600/25 bg-violet-600/[0.08] text-violet-700",
-  voicemail: "border-zinc-950/[0.10] bg-zinc-950/[0.03] text-zinc-500",
-  not_interested: "border-rose-600/25 bg-rose-600/[0.08] text-rose-700",
-  no_answer: "border-zinc-950/[0.10] bg-zinc-950/[0.03] text-zinc-500",
-  wrong_number: "border-orange-600/25 bg-orange-600/[0.08] text-orange-700",
-  dnc: "border-red-600/25 bg-red-600/[0.08] text-red-700",
-};
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -146,18 +135,10 @@ function Skeleton({ className }: { className?: string }) {
   return <div className={cn("dash-skeleton", className)} aria-hidden />;
 }
 
-const premiumPanelDark =
-  "relative overflow-hidden rounded-[1.5rem] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(255,255,255,0.055),rgba(255,255,255,0.02))] shadow-[0_20px_70px_rgba(0,0,0,0.34)] backdrop-blur-xl";
-const premiumPanelLight =
-  "relative overflow-hidden rounded-[1.5rem] border border-zinc-950/[0.07] bg-white/80 shadow-[0_20px_60px_-20px_rgba(76,29,149,0.15),0_2px_6px_rgba(9,9,11,0.04)] backdrop-blur-xl";
+/** Standard section surface (token-driven, both themes). */
+const premiumPanel =
+  "relative overflow-hidden rounded-gd-lg border border-gd-line bg-gd-panel shadow-gd-1";
 
-// Light-mode deepened icon colors for KPI tiles (dark uses the -400 soft glows)
-const ICON_COLOR_LIGHT: Record<string, string> = {
-  "text-violet-400": "text-violet-600",
-  "text-cyan-400": "text-cyan-600",
-  "text-emerald-400": "text-emerald-600",
-  "text-amber-400": "text-amber-600",
-};
 
 // ── KPI Card ──────────────────────────────────────────────────────────────────
 
@@ -168,7 +149,6 @@ function KpiCard({
   loading,
   hasActivity,
   icon: Icon,
-  iconColor,
   color,
   gradientId,
   sparkline,
@@ -181,7 +161,8 @@ function KpiCard({
   loading: boolean;
   hasActivity: boolean;
   icon: typeof Phone;
-  iconColor: string;
+  /** @deprecated tiles use neutral icons; kept for call-site compatibility */
+  iconColor?: string;
   color: string;
   gradientId: string;
   sparkline: HourlyMetricPoint[];
@@ -191,39 +172,14 @@ function KpiCard({
   // Empty-state is shared across all KPI cards: if there are calls today,
   // every card shows its value (even 0) so the row stays consistent.
   const hasData = hasActivity;
-  const reduce = useReducedMotion();
-  const { isDark } = useSiteTheme();
-  const panel = isDark ? premiumPanelDark : premiumPanelLight;
-  const tileIconColor = isDark ? iconColor : (ICON_COLOR_LIGHT[iconColor] ?? iconColor);
+  const panel = premiumPanel;
 
   return (
-    <motion.div
-      data-gsap-reveal
-      whileHover={reduce ? undefined : { y: -2 }}
-      transition={{ duration: 0.2 }}
-      className={cn(
-        panel,
-        "transition-all hover:-translate-y-0.5",
-        "hover:border-gd-line-strong hover:shadow-gd-2",
-      )}
-    >
-      <div
-        className={cn(
-          "pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent",
-          isDark ? "via-white/[0.16]" : "via-zinc-950/[0.08]",
-        )}
-        aria-hidden
-      />
-      <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-20 blur-3xl" style={{ backgroundColor: color }} aria-hidden />
+    <div data-gsap-reveal className={cn(panel, "transition-colors hover:border-gd-line-strong")}>
       <div className="p-4 pb-1">
         <div className="flex items-center justify-between gap-3">
-          <p className={cn("text-[10px] uppercase tracking-widest", "text-gd-fg-subtle")}>{title}</p>
-          <span className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-xl border",
-            "border-gd-line bg-gd-hover",
-          )}>
-            <Icon className={cn("h-4 w-4", tileIconColor)} />
-          </span>
+          <p className="text-[12.5px] font-medium text-gd-fg-muted">{title}</p>
+          <Icon className="h-4 w-4 text-gd-fg-subtle" aria-hidden />
         </div>
         {loading ? (
           <div className="mt-2 space-y-2">
@@ -232,10 +188,7 @@ function KpiCard({
           </div>
         ) : hasData ? (
           <>
-            <p className={cn(
-              "mt-1.5 font-display text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl",
-              "text-gd-fg",
-            )}>
+            <p className="mt-2 font-display text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-gd-fg">
               {countUp ? (
                 <GsapCountUp
                   value={countUp.value}
@@ -260,24 +213,14 @@ function KpiCard({
           </>
         ) : (
           <div className="mt-2 flex flex-col gap-2">
-            <motion.div
-              className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-xl border",
-                "border-gd-line bg-gd-hover",
-              )}
-              animate={reduce ? {} : { scale: [1, 1.06, 1] }}
-              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <Icon className={cn("h-4 w-4", tileIconColor)} />
-            </motion.div>
+            <p className="font-display text-[28px] font-semibold leading-none text-gd-fg-subtle">—</p>
             <p className={cn("max-w-[10rem] text-xs leading-relaxed", "text-gd-fg-subtle")}>
               Metrics unlock after your first completed call.
             </p>
             <Link
               href="/dialer"
               className={cn(
-                "inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition",
-                "bg-gd-line text-gd-fg hover:bg-gd-line-strong",
+                "inline-flex w-fit items-center gap-1 rounded-gd-sm text-xs font-medium text-gd-accent-text outline-none hover:underline focus-visible:shadow-[var(--gd-ring)]",
               )}
             >
               Open dialer
@@ -311,19 +254,17 @@ function KpiCard({
           <KpiGhostSparkline color={color} className="h-full w-full" />
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }
 
 // ── Recent Calls ──────────────────────────────────────────────────────────────
 
 function RecentCallsList({ calls, loading }: { calls: DashboardRecentCall[] | null; loading: boolean }) {
-  const { isDark } = useSiteTheme();
-  const panel = isDark ? premiumPanelDark : premiumPanelLight;
+  const panel = premiumPanel;
 
   return (
     <div className={panel}>
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(6,182,212,0.12),transparent_34%)]" aria-hidden />
       <div className="relative flex items-center justify-between px-5 py-4">
         <div className="flex items-center gap-2">
           <Activity className={cn("h-4 w-4", "text-gd-info")} />
@@ -368,13 +309,12 @@ function RecentCallsList({ calls, loading }: { calls: DashboardRecentCall[] | nu
           />
         </div>
       ) : (
-        <div className={cn("relative divide-y", isDark ? "divide-white/[0.04]" : "divide-zinc-950/[0.05]")}>
+        <div className="relative divide-y divide-gd-line">
           {calls.map(call => {
             const name = getRecentCallCounterparty(call);
             const company = call.leads?.company;
             const dispKey = call.disposition ?? 'no_answer';
-            const dispStyle = (isDark ? DISP_STYLES[dispKey] : DISP_STYLES_LIGHT[dispKey])
-              ?? (isDark ? DISP_STYLES.no_answer : DISP_STYLES_LIGHT.no_answer);
+            const dispStyle = DISP_STYLES[dispKey] ?? DISP_STYLES.no_answer;
             const dispLabel = getRecentDispositionLabel(call.disposition);
             const grad = avatarGradient(name);
             const href = getRecentCallHref(call);
@@ -608,7 +548,6 @@ export default function DashboardPage() {
 
   const allLoading = metricsLoading || statsLoading;
   const hasCallsToday = (stats?.callsToday ?? 0) > 0;
-  const { isDark } = useSiteTheme();
 
   useEffect(() => {
     if (!allLoading) {
@@ -623,8 +562,7 @@ export default function DashboardPage() {
         animate={{ opacity: 1 }}
         className="relative flex-1"
       >
-        <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_42%_0%,rgba(139,92,246,0.1),transparent_32%),radial-gradient(circle_at_92%_28%,rgba(6,182,212,0.06),transparent_28%)]" />
-        <div className="relative z-[1]">
+        <div className="relative z-[1] mx-auto w-full max-w-7xl">
         <DashboardHero greeting={greeting} firstName={firstName} dateStr={dateStr} compact={onboardingActive} />
 
         <ActivationChecklist progress={activation} />
@@ -632,7 +570,7 @@ export default function DashboardPage() {
         {!showKpis && (
           <p
             className={cn(
-              "dash-enter dash-enter-1 mx-4 flex items-center gap-2 text-xs lg:mx-6",
+              "dash-enter dash-enter-1 mx-4 flex items-center gap-2 text-xs sm:mx-6 lg:mx-8",
               "text-gd-fg-subtle",
             )}
           >
@@ -643,57 +581,57 @@ export default function DashboardPage() {
 
         {/* KPI Grid — 2×2 mobile, 4×1 desktop */}
         {showKpis && (
-        <div className="dash-enter dash-enter-1 grid grid-cols-2 gap-3.5 px-4 pt-1 lg:grid-cols-4 lg:gap-4 lg:px-6 lg:pt-0 xl:gap-5">
+        <div className="dash-enter dash-enter-1 grid grid-cols-2 gap-3 px-4 pt-1 sm:px-6 lg:grid-cols-4 lg:px-8 lg:pt-0">
           <KpiCard
-            title="Calls Today"
+            title="Calls today"
             displayValue={String(stats?.callsToday ?? 0)}
             countUp={{ value: stats?.callsToday ?? 0 }}
             loading={allLoading}
             hasActivity={hasCallsToday}
             icon={Phone}
-            iconColor="text-violet-400"
-            color="#8B5CF6"
+            iconColor="text-gd-accent-text"
+            color="#7A6BF5"
             gradientId="kpi-calls-grad"
             sparkline={sparkline}
             dataKey="calls"
             trend={callsTrend}
           />
           <KpiCard
-            title="Connect Rate"
+            title="Connect rate"
             displayValue={`${(stats?.connectRate ?? 0).toFixed(1)}%`}
             countUp={{ value: stats?.connectRate ?? 0, decimals: 1, suffix: '%' }}
             loading={allLoading}
             hasActivity={hasCallsToday}
             icon={Users}
-            iconColor="text-cyan-400"
-            color="#06B6D4"
+            iconColor="text-gd-info"
+            color="#7A6BF5"
             gradientId="kpi-conn-grad"
             sparkline={sparkline}
             dataKey="connected"
             trend={connectRateTrend}
           />
           <KpiCard
-            title="Talk Time"
+            title="Talk time"
             displayValue={talkTime !== null && talkTime > 0 ? fmtTalkTime(talkTime) : '0m'}
             loading={allLoading || talkTime === null}
             hasActivity={hasCallsToday}
             icon={Clock}
-            iconColor="text-emerald-400"
-            color="#10b981"
+            iconColor="text-gd-success"
+            color="#7A6BF5"
             gradientId="kpi-talk-grad"
             sparkline={sparkline}
             dataKey="connected"
             trend={null}
           />
           <KpiCard
-            title="Meetings Booked"
+            title="Meetings booked"
             displayValue={String(stats?.meetingsBooked ?? 0)}
             countUp={{ value: stats?.meetingsBooked ?? 0 }}
             loading={allLoading}
             hasActivity={hasCallsToday}
             icon={CalendarCheck}
-            iconColor="text-amber-400"
-            color="#f59e0b"
+            iconColor="text-gd-warn"
+            color="#7A6BF5"
             gradientId="kpi-meet-grad"
             sparkline={sparkline}
             dataKey="meetings"
@@ -703,11 +641,11 @@ export default function DashboardPage() {
         )}
 
         {/* Call Activity Chart */}
-        <div className="dash-enter dash-enter-2 mt-4 px-4 lg:mt-5 lg:px-6">
+        <div className="dash-enter dash-enter-2 mt-3 px-4 sm:px-6 lg:px-8">
           <Suspense
             fallback={
-              <SkeletonGlassPanel className="h-[300px] overflow-hidden rounded-[1.5rem]">
-                <div className="dash-skeleton h-full w-full rounded-[1.5rem]!" aria-hidden />
+              <SkeletonGlassPanel className="h-[300px] overflow-hidden rounded-gd-lg">
+                <div className="dash-skeleton h-full w-full rounded-gd-lg!" aria-hidden />
               </SkeletonGlassPanel>
             }
           >
@@ -724,12 +662,12 @@ export default function DashboardPage() {
         {/* Bottom Row — Recent · Up Next · Number Health */}
         <div
           data-gsap-reveal
-          className="dash-enter dash-enter-3 mt-4 grid grid-cols-1 gap-4 px-4 pb-6 lg:mt-5 lg:grid-cols-2 xl:grid-cols-3 lg:px-6"
+          className="dash-enter dash-enter-3 mt-3 grid grid-cols-1 gap-3 px-4 pb-8 sm:px-6 lg:grid-cols-2 lg:px-8 xl:grid-cols-3"
         >
           <RecentCallsList calls={recentCalls} loading={recentCallsLoading} />
           <Suspense
             fallback={
-              <SkeletonGlassPanel className="min-h-[320px] overflow-hidden rounded-[1.5rem] p-5">
+              <SkeletonGlassPanel className="min-h-[320px] overflow-hidden rounded-gd-lg p-5">
                 <div className="dash-skeleton mb-4 h-4 w-24" aria-hidden />
                 <div className="space-y-3">
                   {Array.from({ length: 3 }).map((_, i) => (
@@ -743,7 +681,7 @@ export default function DashboardPage() {
           </Suspense>
           <Suspense
             fallback={
-              <SkeletonGlassPanel className="min-h-[320px] overflow-hidden rounded-[1.5rem] p-5 lg:col-span-2 xl:col-span-1">
+              <SkeletonGlassPanel className="min-h-[320px] overflow-hidden rounded-gd-lg p-5 lg:col-span-2 xl:col-span-1">
                 <div className="dash-skeleton mb-4 h-4 w-28" aria-hidden />
                 <div className="dash-skeleton mb-3 h-10 w-full" aria-hidden />
                 <div className="space-y-3">

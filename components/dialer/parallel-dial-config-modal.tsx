@@ -88,7 +88,7 @@ export function ParallelDialConfigModal({
           <div className="space-y-3">
             <ToggleRow
               icon={Shield}
-              iconClass="text-cyan-400"
+              iconClass="text-gd-info"
               title="Answering machine detection"
               description="Skip machines — only humans reach your headset."
               checked={amd}
@@ -96,7 +96,7 @@ export function ParallelDialConfigModal({
             />
             <ToggleRow
               icon={Zap}
-              iconClass="text-amber-400"
+              iconClass="text-gd-warn"
               title="Auto voicemail drop"
               description="Drop VM on machines and losing lines automatically."
               checked={vmDrop}

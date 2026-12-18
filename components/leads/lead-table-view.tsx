@@ -75,7 +75,7 @@ function RowMenu({ lead, onCall, onView, onEdit, onDelete }: {
   return (
     <LeadActionsMenu
       leadName={lead.name}
-      triggerClassName="h-7 w-7 rounded-lg bg-white/[0.02]"
+      triggerClassName="h-7 w-7 rounded-lg bg-gd-hover"
       actions={[
         {
           id: 'call',

@@ -23,10 +23,9 @@ export interface DailyPoint {
   connected: number;
 }
 
-const premiumPanelDark =
-  'relative overflow-hidden rounded-[1.5rem] border border-gd-line bg-[linear-gradient(180deg,rgba(255,255,255,0.055),rgba(255,255,255,0.02))] shadow-gd-2 backdrop-blur-xl';
-const premiumPanelLight =
-  'relative overflow-hidden rounded-[1.5rem] border border-zinc-950/[0.07] bg-gd-line-strong shadow-gd-2 backdrop-blur-xl';
+/** Standard section surface (token-driven, both themes). */
+const premiumPanel =
+  "relative overflow-hidden rounded-gd-lg border border-gd-line bg-gd-panel shadow-gd-1";
 
 function fmtHour(h: number): string {
   if (h === 0) return '12A';
@@ -49,7 +48,7 @@ export function CallActivityChart({
 }) {
   const nowHour = new Date().getHours();
   const { isDark } = useSiteTheme();
-  const panel = isDark ? premiumPanelDark : premiumPanelLight;
+  const panel = premiumPanel;
   const chart24H = Array.from({ length: 24 }, (_, i) => {
     const h = (nowHour - 23 + i + 24) % 24;
     const pt = sparkline.find((p) => p.hour === h);
@@ -64,7 +63,7 @@ export function CallActivityChart({
   return (
     <div data-gsap-reveal className={panel}>
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(139,92,246,0.13),transparent_34%),radial-gradient(circle_at_88%_12%,rgba(6,182,212,0.09),transparent_30%)]"
+        className="pointer-events-none absolute inset-0 "
         aria-hidden
       />
       <div className="relative flex items-center justify-between p-5 pb-3">
@@ -134,8 +133,8 @@ export function CallActivityChart({
                       <div className={cn(
                         "rounded-lg border px-3 py-2 text-xs shadow-xl",
                         isDark
-                          ? "border-white/10 bg-[oklch(0.1_0.006_285)]"
-                          : "border-zinc-950/[0.08] bg-white shadow-[0_12px_32px_-8px_rgba(9,9,11,0.18)]",
+                          ? "border-gd-line-strong bg-[oklch(0.1_0.006_285)]"
+                          : "border-zinc-950/[0.08] bg-white shadow-gd-2",
                       )}>
                         <p className={cn("mb-1 font-medium", "text-gd-fg-muted")}>{String(label ?? '')}</p>
                         {payload.map((p) => (
@@ -172,7 +171,7 @@ export function CallActivityChart({
           </div>
           <div className="flex justify-end gap-4 px-5 pb-4 pt-1">
             <div className="flex items-center gap-1.5">
-              <div className="h-[2px] w-3 rounded bg-[#8B5CF6]" />
+              <div className="h-[2px] w-3 rounded bg-gd-accent" />
               <span className={cn("text-[10px]", "text-gd-fg-subtle")}>Calls Made</span>
             </div>
             <div className="flex items-center gap-1.5">

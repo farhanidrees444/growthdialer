@@ -204,7 +204,7 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <span className="flex h-5 w-5 items-center justify-center rounded-full border border-gd-line-strong text-[11px] font-semibold tabular-nums text-gd-fg-muted">1</span>
-            <span className="text-sm font-semibold text-white">Country</span>
+            <span className="text-sm font-semibold text-gd-fg">Country</span>
           </div>
           {detectedCountry && (
             <span className="flex items-center gap-1.5 text-[11px] text-gd-fg-subtle">
@@ -266,7 +266,7 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
       <div className="dash-card p-5">
         <div className="flex items-center gap-2 mb-4">
           <span className="flex h-5 w-5 items-center justify-center rounded-full border border-gd-line-strong text-[11px] font-semibold tabular-nums text-gd-fg-muted">2</span>
-          <span className="text-sm font-semibold text-white">Number type</span>
+          <span className="text-sm font-semibold text-gd-fg">Number type</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {(['local', 'toll_free', 'mobile', 'national'] as const).map((t) => {

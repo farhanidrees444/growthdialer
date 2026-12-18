@@ -50,8 +50,7 @@ export default function UpNextQueue() {
   }, [apiFetch]);
 
   return (
-    <Card className="relative flex h-full flex-col overflow-hidden rounded-[1.5rem] border-gd-line bg-[linear-gradient(180deg,rgba(255,255,255,0.055),rgba(255,255,255,0.02))] shadow-gd-2 backdrop-blur-xl transition-all hover:border-gd-line-strong hover:shadow-gd-2">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_0%,rgba(99,102,241,0.14),transparent_34%)]" aria-hidden />
+    <Card className="relative flex h-full flex-col overflow-hidden rounded-gd-lg border-gd-line bg-[linear-gradient(180deg,rgba(255,255,255,0.055),rgba(255,255,255,0.02))] shadow-gd-2 backdrop-blur-xl transition-all hover:border-gd-line-strong hover:shadow-gd-2">
       <div className="relative flex items-center justify-between border-b border-gd-line px-4 py-3">
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-indigo-400" />

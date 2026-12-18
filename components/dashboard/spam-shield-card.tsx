@@ -14,23 +14,23 @@ interface SpamShieldCardProps {
 const statusConfig = {
   clean: {
     label: "Clean",
-    color: "text-emerald-400",
-    bg: "bg-emerald-500/15",
-    border: "border-emerald-500/20",
+    color: "text-gd-success",
+    bg: "bg-gd-success-soft",
+    border: "border-gd-success/30",
     icon: ShieldCheck,
   },
   warn: {
     label: "Warning",
-    color: "text-amber-400",
-    bg: "bg-amber-500/15",
-    border: "border-amber-500/20",
+    color: "text-gd-warn",
+    bg: "bg-gd-warn-soft",
+    border: "border-gd-warn/30",
     icon: ShieldAlert,
   },
   flagged: {
     label: "Flagged",
-    color: "text-red-400",
-    bg: "bg-red-500/15",
-    border: "border-red-500/20",
+    color: "text-gd-danger",
+    bg: "bg-gd-danger-soft",
+    border: "border-gd-danger/30",
     icon: ShieldX,
   },
 };
@@ -53,7 +53,7 @@ function NumberRow({ stat }: { stat: NumberStat }) {
 
 export default function SpamShieldCard({ data, loading }: SpamShieldCardProps) {
   const healthColor =
-    data.health >= 70 ? "text-emerald-400" : data.health >= 40 ? "text-amber-400" : "text-red-400";
+    data.health >= 70 ? "text-gd-success" : data.health >= 40 ? "text-gd-warn" : "text-gd-danger";
   const HealthIcon = data.health >= 70 ? ShieldCheck : data.health >= 40 ? ShieldAlert : ShieldX;
 
   const lastChecked = new Date(data.lastChecked).toLocaleTimeString("en-US", {

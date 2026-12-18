@@ -44,7 +44,7 @@ export function DashErrorState({
       )}
     >
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(244,63,94,0.1),transparent_65%)]"
+        className="pointer-events-none absolute inset-0 "
         aria-hidden
       />
       <div

@@ -71,8 +71,7 @@ export function NumberHealthCard() {
   const allClear = flagged === 0;
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-gd-line bg-[linear-gradient(180deg,rgba(255,255,255,0.055),rgba(255,255,255,0.02))] shadow-gd-2 backdrop-blur-xl">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(52,211,153,0.12),transparent_34%)]" aria-hidden />
+    <div className="relative flex h-full flex-col overflow-hidden rounded-gd-lg border border-gd-line bg-[linear-gradient(180deg,rgba(255,255,255,0.055),rgba(255,255,255,0.02))] shadow-gd-2 backdrop-blur-xl">
       <div className="relative flex items-center justify-between px-5 py-4">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-gd-success" />

@@ -56,7 +56,7 @@ export default function MetricCardWithSparkline({
             <div
               className={cn(
                 "mt-2 flex items-center gap-1 text-xs font-medium",
-                isNeutral ? "text-slate-500" : positive ? "text-emerald-400" : "text-red-400"
+                isNeutral ? "text-gd-fg-subtle" : positive ? "text-gd-success" : "text-gd-danger"
               )}
             >
               {isNeutral ? (
@@ -71,7 +71,7 @@ export default function MetricCardWithSparkline({
           </div>
           <div
             className={cn(
-              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10",
+              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gd-line-strong",
               iconBg
             )}
           >

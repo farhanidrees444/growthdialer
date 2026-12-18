@@ -53,8 +53,8 @@ export default function MultiLineChart({ data }: MultiLineChartProps) {
               className={cn(
                 "flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
                 active.has(m.key)
-                  ? "border-white/20 bg-white/10 text-foreground"
-                  : "border-white/10 bg-transparent text-muted-foreground"
+                  ? "border-gd-line-strong bg-gd-line-strong text-foreground"
+                  : "border-gd-line-strong bg-transparent text-muted-foreground"
               )}
             >
               <span

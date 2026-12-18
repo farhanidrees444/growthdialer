@@ -74,15 +74,15 @@ const TAB_FILTERS = [
 type TabKey = typeof TAB_FILTERS[number]["key"];
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  new:            { bg: "bg-slate-500/15",   text: "text-slate-300" },
+  new:            { bg: "bg-slate-500/15",   text: "text-gd-fg-muted" },
   queued:         { bg: "bg-blue-500/15",    text: "text-blue-300" },
-  contacted:      { bg: "bg-amber-500/15",   text: "text-amber-300" },
-  connected:      { bg: "bg-emerald-500/15", text: "text-emerald-300" },
-  callback:       { bg: "bg-amber-500/15",   text: "text-amber-300" },
-  meeting_booked: { bg: "bg-violet-500/15",  text: "text-violet-300" },
-  not_interested: { bg: "bg-red-500/15",     text: "text-red-400" },
-  do_not_call:    { bg: "bg-rose-900/40",    text: "text-rose-400" },
-  wrong_number:   { bg: "bg-red-500/15",     text: "text-red-400" },
+  contacted:      { bg: "bg-gd-warn-soft",   text: "text-gd-warn" },
+  connected:      { bg: "bg-gd-success-soft", text: "text-gd-success" },
+  callback:       { bg: "bg-gd-warn-soft",   text: "text-gd-warn" },
+  meeting_booked: { bg: "bg-gd-accent-soft",  text: "text-gd-accent-text" },
+  not_interested: { bg: "bg-gd-danger-soft",     text: "text-gd-danger" },
+  do_not_call:    { bg: "bg-gd-danger-soft",    text: "text-gd-danger" },
+  wrong_number:   { bg: "bg-gd-danger-soft",     text: "text-gd-danger" },
 };
 
 const AVATAR_GRADIENTS = [
@@ -130,7 +130,7 @@ async function responseErrorMessage(response: Response, fallback: string): Promi
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const { bg, text } = STATUS_COLORS[status] ?? { bg: "bg-slate-500/15", text: "text-slate-300" };
+  const { bg, text } = STATUS_COLORS[status] ?? { bg: "bg-slate-500/15", text: "text-gd-fg-muted" };
   return (
     <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${bg} ${text}`}>
       {status.replace(/_/g, " ")}
@@ -268,7 +268,7 @@ function LeadCard({
         isHot && ("border-gd-warn/30 hover:border-gd-warn/30 hover:shadow-gd-2"),
         selected && ("border-gd-success/30 bg-gd-success-soft shadow-gd-2"),
         focused && (isDark
-          ? "ring-2 ring-[#8B5CF6]/40 ring-offset-2 ring-offset-[oklch(0.09_0.006_285)]"
+          ? "ring-2 ring-gd-accent-line ring-offset-2 ring-offset-[oklch(0.09_0.006_285)]"
           : "ring-2 ring-violet-600/40 ring-offset-2 ring-offset-white"),
       )}
     >
@@ -282,7 +282,7 @@ function LeadCard({
           "flex h-4 w-4 items-center justify-center rounded border transition",
           selected
             ? "border-emerald-500 bg-emerald-500"
-            : "border-white/[0.15] bg-white/[0.03] sm:opacity-0 sm:group-hover:opacity-100",
+            : "border-gd-line-strong bg-gd-hover sm:opacity-0 sm:group-hover:opacity-100",
         )}>
           {selected && <Check className="h-2.5 w-2.5 text-black" />}
         </div>
@@ -919,18 +919,18 @@ export default function LeadsPage() {
       <main className="flex-1 overflow-y-auto">
         {/* Stats strip */}
         {!loading && leads.filter((l) => !l.deleted_at).length > 0 && (
-          <div className="border-b border-gd-line px-4 py-4 lg:px-6">
+          <div className="border-b border-gd-line px-4 py-4 sm:px-6 lg:px-8">
             <LeadsStatsStrip stats={stats} />
           </div>
         )}
 
         {/* Toolbar */}
-        <div className="border-b border-gd-line bg-gd-canvas px-4 py-3 space-y-3 backdrop-blur-sm lg:px-6">
+        <div className="space-y-3 border-b border-gd-line bg-gd-canvas px-4 py-4 sm:px-6 lg:px-8">
           {/* Title row */}
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <h1 className={cn("dash-page-title", !isDark && "text-zinc-950")}>Leads</h1>
-              <p className={cn("dash-muted mt-0.5 hidden sm:block", !isDark && "text-zinc-500")}>Import, organize, and call your prospects.</p>
+              <h1 className="dash-page-title">Leads</h1>
+              <p className="dash-muted mt-0.5 hidden sm:block">Import, organize, and call your prospects.</p>
             </div>
             {!loading && (
               <span className="dash-chip shrink-0 tabular-nums" aria-label={`${tabCounts.all} leads`}>
@@ -1060,9 +1060,9 @@ export default function LeadsPage() {
                   "shrink-0 flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
                   tab === key
                     ? key === "trash"
-                      ? "bg-red-500/15 text-red-300"
-                      : "bg-emerald-500/15 text-emerald-300"
-                    : "text-slate-500 hover:text-slate-300",
+                      ? "bg-gd-danger-soft text-gd-danger"
+                      : "bg-gd-success-soft text-gd-success"
+                    : "text-gd-fg-subtle hover:text-gd-fg-muted",
                 )}
               >
                 {label}
@@ -1070,8 +1070,8 @@ export default function LeadsPage() {
                   <span className={cn(
                     "rounded-full px-1.5 py-0.5 text-[10px] font-bold",
                     tab === key
-                      ? key === "trash" ? "bg-red-500/20 text-red-300" : "bg-emerald-500/20 text-emerald-300"
-                      : "bg-white/[0.06] text-slate-500",
+                      ? key === "trash" ? "bg-gd-danger-soft text-gd-danger" : "bg-gd-success-soft text-gd-success"
+                      : "bg-gd-line text-gd-fg-subtle",
                   )}>
                     {tabCounts[key]}
                   </span>

@@ -93,7 +93,6 @@ export default function OwnedNumberCard({ num, isOnlyNumber, onSetDefault, onRel
           : 'border-gd-line bg-gd-overlay shadow-gd-2 hover:border-gd-success/30',
       )}
     >
-      <div className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100 [background:radial-gradient(ellipse_at_top_left,oklch(0.5_0.2_145_/_0.06),transparent_60%)]" />
 
       <div className="relative flex items-start gap-3">
         {/* Flag avatar */}

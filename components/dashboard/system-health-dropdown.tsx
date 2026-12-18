@@ -97,7 +97,7 @@ export default function SystemHealthDropdown() {
           )} />
         </span>
         <span className={cn(
-          loading ? "text-muted-foreground" : allOk || overall === null ? "text-emerald-400" : "text-amber-400"
+          loading ? "text-muted-foreground" : allOk || overall === null ? "text-gd-success" : "text-gd-warn"
         )}>
           {loading ? "Checking…" : allOk || overall === null ? "All systems go" : "Degraded"}
         </span>
@@ -149,7 +149,7 @@ export default function SystemHealthDropdown() {
                   ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-gd-success" />
                   : <XCircle className="h-3.5 w-3.5 shrink-0 text-gd-danger" />}
                 <span className="flex-1 text-muted-foreground">{svc.label}</span>
-                <span className={cn("font-mono text-muted-foreground", !svc.ok && "text-red-400")}>
+                <span className={cn("font-mono text-muted-foreground", !svc.ok && "text-gd-danger")}>
                   {svc.ok ? svc.latency : "Offline"}
                 </span>
               </div>
@@ -167,7 +167,7 @@ export default function SystemHealthDropdown() {
             <span className="flex-1 text-muted-foreground">Microphone</span>
             <span className={cn(
               "font-mono",
-              micState === "granted" ? "text-emerald-400" : micState === "denied" ? "text-red-400" : "text-amber-400"
+              micState === "granted" ? "text-gd-success" : micState === "denied" ? "text-gd-danger" : "text-gd-warn"
             )}>
               {micState === "granted" ? "Granted" : micState === "denied" ? "Denied" : micState === "prompt" ? "Not set" : "Unknown"}
             </span>

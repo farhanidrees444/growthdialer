@@ -40,11 +40,11 @@ export function LeadDetailHero({
   return (
     <div className="relative shrink-0 overflow-hidden border-b border-gd-line">
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_120%_at_0%_0%,rgba(52,211,153,0.12),transparent_55%)]"
+        className="pointer-events-none absolute inset-0 "
         aria-hidden
       />
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_50%_80%_at_100%_50%,rgba(34,211,238,0.06),transparent_50%)]"
+        className="pointer-events-none absolute inset-0 "
         aria-hidden
       />
 

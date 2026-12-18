@@ -249,16 +249,16 @@ export function PostCallCommandCenter({
         className={cn(
           'pointer-events-none absolute inset-0',
           isDark
-            ? 'bg-[radial-gradient(ellipse_80%_120%_at_0%_0%,rgba(52,211,153,0.12),transparent_55%)]'
-            : 'bg-[radial-gradient(ellipse_80%_120%_at_0%_0%,rgba(16,185,129,0.08),transparent_55%)]',
+            ? ''
+            : '',
         )}
       />
       <div
         className={cn(
           'pointer-events-none absolute inset-0',
           isDark
-            ? 'bg-[radial-gradient(ellipse_70%_90%_at_100%_30%,rgba(34,211,238,0.09),transparent_50%)]'
-            : 'bg-[radial-gradient(ellipse_70%_90%_at_100%_30%,rgba(34,211,238,0.07),transparent_50%)]',
+            ? ''
+            : '',
         )}
       />
       <div className="relative space-y-5">

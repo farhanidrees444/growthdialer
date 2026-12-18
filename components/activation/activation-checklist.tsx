@@ -224,8 +224,8 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
           className={cn(
             'pointer-events-none absolute inset-0',
             isDark
-              ? 'bg-[radial-gradient(circle_at_10%_0%,rgba(139,92,246,0.18),transparent_34%),radial-gradient(circle_at_88%_18%,rgba(6,182,212,0.12),transparent_32%)]'
-              : 'bg-[radial-gradient(circle_at_10%_0%,rgba(139,92,246,0.10),transparent_34%),radial-gradient(circle_at_88%_18%,rgba(6,182,212,0.10),transparent_32%)]',
+              ? ''
+              : '',
           )}
           aria-hidden
         />

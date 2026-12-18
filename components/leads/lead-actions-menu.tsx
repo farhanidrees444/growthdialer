@@ -123,7 +123,7 @@ export function LeadActionsMenu({
           setOpen((value) => !value);
         }}
         className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.035] text-slate-400 shadow-sm transition",
+          "flex h-9 w-9 items-center justify-center rounded-xl border border-gd-line bg-gd-hover text-gd-fg-muted shadow-sm transition",
           "hover:border-gd-success/30 hover:bg-gd-success-soft hover:text-gd-fg",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/40",
           triggerClassName,

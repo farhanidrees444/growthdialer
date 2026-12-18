@@ -363,10 +363,9 @@ export function BillingWorkspace({
     <div className="gd-billing">
       <div className="bill-top">
         <div>
-          <p className="bill-eyebrow">Workspace / Billing</p>
-          <h1 className="bill-title">Your plan. Your pace.</h1>
+          <h1 className="bill-title">Billing</h1>
           <p className="bill-muted">
-            Subscriptions, seats and payment history. All in one place.
+            Your plan, seats and payment history.
           </p>
         </div>
         <button
@@ -745,7 +744,7 @@ export function BillingWorkspace({
         )}
       </footer>
       <Dialog open={confirm} onOpenChange={setConfirm}>
-        <DialogContent className="max-w-lg sm:max-w-lg bg-[#12151c] text-white border border-gd-line-strong p-7">
+        <DialogContent className="max-w-lg sm:max-w-lg p-7">
           <DialogTitle className="text-xl">
             Turn off automatic renewal?
           </DialogTitle>
@@ -774,7 +773,7 @@ export function BillingWorkspace({
           if (!open) setCheckout(null);
         }}
       >
-        <DialogContent className="max-w-2xl sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-[#10131a] text-white p-7 border border-gd-line-strong">
+        <DialogContent className="max-w-2xl sm:max-w-2xl max-h-[90vh] overflow-y-auto p-7">
           <DialogTitle className="text-xl">
             {checkout
               ? `${BILLING_CATALOG[checkout.plan].name} · Complete your subscription`

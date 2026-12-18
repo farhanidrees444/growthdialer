@@ -117,7 +117,7 @@ function Toggle({ checked, onChange, disabled }: {
       onClick={() => onChange(!checked)}
       className={cn(
         "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200",
-        checked ? "bg-[#8B5CF6]" : "bg-white/[0.12]",
+        checked ? "bg-gd-accent" : "bg-gd-line-strong",
         disabled && "cursor-not-allowed opacity-40",
       )}
     >
@@ -131,7 +131,7 @@ function Toggle({ checked, onChange, disabled }: {
   );
 }
 
-function ToggleRow({ label, description, checked, onChange, icon: Icon, iconColor = "text-white/40" }: {
+function ToggleRow({ label, description, checked, onChange, icon: Icon, iconColor = "text-gd-fg-subtle" }: {
   label: string; description?: string; checked: boolean; onChange: (v: boolean) => void;
   icon?: LucideIcon; iconColor?: string;
 }) {
@@ -243,7 +243,7 @@ function ProfileTab({ userName, userEmail }: { userName: string; userEmail: stri
               "flex shrink-0 items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition disabled:opacity-60",
               resetSent
                 ? "border-[#06B6D4]/30 bg-[#06B6D4]/10 text-[#06B6D4]"
-                : "border-white/[0.08] bg-white/[0.03] text-white/60 hover:border-white/[0.15] hover:text-white",
+                : "border-gd-line bg-gd-hover text-gd-fg-muted hover:border-gd-line-strong hover:text-white",
             )}
           >
             {resetting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : resetSent ? <CheckCircle2 className="h-3.5 w-3.5" /> : <KeyRound className="h-3.5 w-3.5" />}
@@ -267,12 +267,12 @@ function RecordingModeCard({ mode, selected, onSelect }: {
       badge: "Recommended", detail: "Best for compliance, coaching, and AI insights",
     },
     manual: {
-      icon: Mic, iconColor: "text-amber-400", iconBg: "bg-amber-500/10",
+      icon: Mic, iconColor: "text-gd-warn", iconBg: "bg-gd-warn-soft",
       label: "Manual Control", description: "You decide to record each call",
       badge: null, detail: "Best for sensitive conversations",
     },
     never: {
-      icon: MicOff, iconColor: "text-white/30", iconBg: "bg-white/[0.04]",
+      icon: MicOff, iconColor: "text-gd-fg-subtle", iconBg: "bg-gd-hover",
       label: "Never Record", description: "No recordings ever made",
       badge: null, detail: "Best for maximum privacy",
     },
@@ -286,8 +286,8 @@ function RecordingModeCard({ mode, selected, onSelect }: {
       className={cn(
         "w-full rounded-xl border p-4 text-left transition-all",
         selected
-          ? "border-[#8B5CF6]/40 bg-[#8B5CF6]/[0.06]"
-          : "border-white/[0.06] bg-white/[0.02] hover:border-white/10 hover:bg-white/[0.04]",
+          ? "border-gd-accent-line bg-gd-accent-soft"
+          : "border-gd-line bg-gd-hover hover:border-gd-line-strong hover:bg-gd-line",
       )}
     >
       <div className="flex items-start gap-3">
@@ -308,7 +308,7 @@ function RecordingModeCard({ mode, selected, onSelect }: {
         </div>
         <div className={cn(
           "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2",
-          selected ? "border-[#8B5CF6] bg-[#8B5CF6]" : "border-white/20",
+          selected ? "border-gd-accent-line bg-gd-accent" : "border-gd-line-strong",
         )}>
           {selected && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
         </div>
@@ -389,7 +389,7 @@ function RecordingTab({ settings, onChange, recordingStats, consentAvailable }: 
               animate={{ width: `${storagePercent}%` }}
               transition={{ duration: 0.8, ease: "easeOut" }}
               className={cn("h-full rounded-full",
-                storagePercent > 80 ? "bg-red-500" : storagePercent > 60 ? "bg-amber-500" : "bg-[#8B5CF6]",
+                storagePercent > 80 ? "bg-red-500" : storagePercent > 60 ? "bg-amber-500" : "bg-gd-accent",
               )}
             />
           </div>
@@ -410,8 +410,8 @@ function RecordingTab({ settings, onChange, recordingStats, consentAvailable }: 
                 className={cn(
                   "rounded-xl px-4 py-2 text-sm font-semibold transition",
                   settings.recording_retention_days === days
-                    ? "bg-[#8B5CF6]/15 text-[#8B5CF6] border border-[#8B5CF6]/30"
-                    : "border border-white/[0.06] bg-white/[0.02] text-white/40 hover:text-white",
+                    ? "bg-gd-accent-soft text-gd-accent-text border border-gd-accent-line"
+                    : "border border-gd-line bg-gd-hover text-gd-fg-subtle hover:text-white",
                 )}
               >
                 {days === 365 ? "1 year" : `${days} days`}
@@ -438,8 +438,8 @@ function RecordingTab({ settings, onChange, recordingStats, consentAvailable }: 
                   className={cn(
                     "rounded-xl px-4 py-2 text-sm font-semibold transition",
                     settings.recording_consent_mode === opt.value
-                      ? "bg-[#8B5CF6]/15 text-[#8B5CF6] border border-[#8B5CF6]/30"
-                      : "border border-white/[0.06] bg-white/[0.02] text-white/40 hover:text-white",
+                      ? "bg-gd-accent-soft text-gd-accent-text border border-gd-accent-line"
+                      : "border border-gd-line bg-gd-hover text-gd-fg-subtle hover:text-white",
                   )}
                 >
                   {opt.label}
@@ -490,7 +490,7 @@ function AiTab({ settings, onChange }: { settings: UserSettings; onChange: (patc
           checked={settings.ai_auto_summarize}
           onChange={(v) => onChange({ ai_auto_summarize: v })}
           icon={Brain}
-          iconColor="text-[#8B5CF6]"
+          iconColor="text-gd-accent-text"
         />
         <ToggleRow
           label="Detect customer sentiment"
@@ -498,7 +498,7 @@ function AiTab({ settings, onChange }: { settings: UserSettings; onChange: (patc
           checked={settings.ai_detect_sentiment}
           onChange={(v) => onChange({ ai_detect_sentiment: v })}
           icon={TrendingUp}
-          iconColor="text-amber-400"
+          iconColor="text-gd-warn"
         />
         <ToggleRow
           label="Extract talking points & objections"
@@ -561,11 +561,11 @@ function CallingTab({ settings, onChange }: { settings: UserSettings; onChange: 
                 "flex flex-col gap-2 rounded-xl border p-4 text-left transition-all",
                 settings.inbound_mode === id
                   ? "border-[#06B6D4]/40 bg-[#06B6D4]/[0.06]"
-                  : "border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04]",
+                  : "border-gd-line bg-gd-hover hover:bg-gd-line",
               )}
             >
-              <Icon className={cn("h-5 w-5", settings.inbound_mode === id ? "text-[#06B6D4]" : "text-white/30")} />
-              <p className={cn("text-sm font-semibold", settings.inbound_mode === id ? "text-gd-fg" : "text-white/60")}>
+              <Icon className={cn("h-5 w-5", settings.inbound_mode === id ? "text-[#06B6D4]" : "text-gd-fg-subtle")} />
+              <p className={cn("text-sm font-semibold", settings.inbound_mode === id ? "text-gd-fg" : "text-gd-fg-muted")}>
                 {title}
               </p>
               <p className="text-xs text-gd-fg-subtle">{desc}</p>
@@ -750,18 +750,18 @@ function VoicemailsTab() {
           className={cn(
             "mb-4 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-center transition",
             dragOver
-              ? "border-[#8B5CF6]/60 bg-[#8B5CF6]/[0.06]"
-              : "border-white/[0.08] bg-white/[0.02] hover:border-white/[0.15]",
+              ? "border-gd-accent-line bg-gd-accent-soft"
+              : "border-gd-line bg-gd-hover hover:border-gd-line-strong",
           )}
         >
           {uploading ? (
-            <><Loader2 className="h-7 w-7 animate-spin text-[#8B5CF6]" /><p className="text-sm text-gd-fg-subtle">Uploading…</p></>
+            <><Loader2 className="h-7 w-7 animate-spin text-gd-accent-text" /><p className="text-sm text-gd-fg-subtle">Uploading…</p></>
           ) : (
             <>
               <Upload className="h-7 w-7 text-gd-fg-subtle" />
               <p className="text-sm font-medium text-gd-fg-muted">
                 Drop an audio file or{' '}
-                <button type="button" onClick={() => fileInputRef.current?.click()} className="text-[#8B5CF6] hover:underline underline-offset-2">
+                <button type="button" onClick={() => fileInputRef.current?.click()} className="text-gd-accent-text hover:underline underline-offset-2">
                   browse
                 </button>
               </p>
@@ -780,7 +780,7 @@ function VoicemailsTab() {
                 <button
                   type="button"
                   onClick={() => togglePlay(vm)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gd-line-strong bg-gd-hover text-gd-fg-muted transition hover:border-[#8B5CF6]/40 hover:text-[#8B5CF6]"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gd-line-strong bg-gd-hover text-gd-fg-muted transition hover:border-gd-accent-line hover:text-gd-accent-text"
                 >
                   {playingId === vm.id
                     ? <span className="h-3 w-3 rounded-sm bg-current" />
@@ -823,7 +823,7 @@ function NotificationsTab({ settings, onChange }: {
           checked={settings.missed_call_notify}
           onChange={(v) => onChange({ missed_call_notify: v })}
           icon={Bell}
-          iconColor="text-[#8B5CF6]"
+          iconColor="text-gd-accent-text"
         />
       </SectionCard>
 
@@ -894,7 +894,7 @@ function SecurityTab({
               "flex shrink-0 items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition disabled:opacity-60",
               resetSent
                 ? "border-[#06B6D4]/30 bg-[#06B6D4]/10 text-[#06B6D4]"
-                : "border-white/[0.08] bg-white/[0.03] text-white/60 hover:border-white/[0.15] hover:text-white",
+                : "border-gd-line bg-gd-hover text-gd-fg-muted hover:border-gd-line-strong hover:text-white",
             )}
           >
             {resetting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : resetSent ? <CheckCircle2 className="h-3.5 w-3.5" /> : <KeyRound className="h-3.5 w-3.5" />}
@@ -967,7 +967,7 @@ function DeleteAccountModal({ onClose, userEmail }: { onClose: () => void; userE
         exit={{ opacity: 0, scale: 0.95, y: 8 }}
         transition={{ type: 'spring', stiffness: 200, damping: 25 }}
         className={cn(
-          "relative z-10 w-full max-w-md rounded-2xl border border-red-500/20 p-6 shadow-2xl",
+          "relative z-10 w-full max-w-md rounded-2xl border border-gd-danger/30 p-6 shadow-gd-3",
           "bg-gd-overlay",
         )}
       >
@@ -1192,19 +1192,19 @@ export default function SettingsPage() {
 
   return (
     <>
-      <div className="flex flex-1 overflow-hidden">
+      <div className="relative flex flex-1 overflow-hidden">
         {/* Desktop sidebar tabs */}
-        <nav className="hidden w-52 shrink-0 flex-col gap-0.5 border-r border-gd-line p-3 lg:flex">
+        <nav aria-label="Settings sections" className="hidden w-52 shrink-0 flex-col gap-px border-r border-gd-line px-2 py-4 lg:flex">
           {visibleTabs.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
               type="button"
               onClick={() => setActiveTab(key)}
               className={cn(
-                "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors text-left",
+                "flex h-8 items-center gap-2.5 rounded-gd-md px-2.5 text-left text-[13px] font-medium outline-none transition-colors focus-visible:shadow-[var(--gd-ring)]",
                 activeTab === key
-                  ? "bg-[#8B5CF6]/10 text-[#8B5CF6]"
-                  : "text-white/35 hover:text-white/70 hover:bg-white/[0.03]",
+                  ? "bg-gd-raised text-gd-fg shadow-gd-1"
+                  : "text-gd-fg-muted hover:bg-gd-hover hover:text-gd-fg",
               )}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -1214,7 +1214,7 @@ export default function SettingsPage() {
         </nav>
 
         {/* Mobile tab bar */}
-        <div className="flex border-b border-gd-line overflow-x-auto scrollbar-none lg:hidden shrink-0 absolute top-[57px] left-0 right-0 z-10 bg-[oklch(0.05_0.005_285)]/95 backdrop-blur-xl px-3 py-2 gap-1">
+        <div className="flex border-b border-gd-line overflow-x-auto scrollbar-none lg:hidden shrink-0 absolute top-0 left-0 right-0 z-10 bg-gd-canvas/95 backdrop-blur-md px-3 py-2 gap-1">
           {visibleTabs.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -1223,8 +1223,8 @@ export default function SettingsPage() {
               className={cn(
                 "shrink-0 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition",
                 activeTab === key
-                  ? "bg-[#8B5CF6]/15 text-[#8B5CF6]"
-                  : "text-white/30 hover:text-white/60",
+                  ? "bg-gd-accent-soft text-gd-accent-text"
+                  : "text-gd-fg-subtle hover:text-gd-fg-muted",
               )}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -1234,7 +1234,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Content area */}
-        <main data-page-scroll className="flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-6 mt-10 lg:mt-0">
+        <main data-page-scroll className="mt-12 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:mt-0 lg:px-8">
           {loading ? (
             <div className="space-y-4" aria-hidden>
               <div className="dash-skeleton h-8 w-48" />

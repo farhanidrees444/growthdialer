@@ -43,7 +43,7 @@ export function DashboardPageSkeleton() {
     <div className="relative flex-1 overflow-y-auto bg-[#08080A]">
       <div
         aria-hidden
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_42%_0%,rgba(139,92,246,0.08),transparent_32%),radial-gradient(circle_at_92%_28%,rgba(6,182,212,0.05),transparent_28%)]"
+        className="pointer-events-none fixed inset-0 z-0 "
       />
 
       <div className="relative z-[1]">

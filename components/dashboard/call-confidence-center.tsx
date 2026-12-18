@@ -282,13 +282,12 @@ export function CallConfidenceCenter() {
     <section
       data-gsap-reveal
       className={cn(
-        "relative overflow-hidden rounded-[1.5rem] border backdrop-blur-xl",
+        "relative overflow-hidden rounded-gd-lg border backdrop-blur-xl",
         isDark
-          ? "border-white/[0.08] bg-[linear-gradient(135deg,rgba(6,182,212,0.08),rgba(24,24,27,0.70)_42%,rgba(139,92,246,0.08))] shadow-[0_20px_70px_rgba(0,0,0,0.34)]"
-          : "border-zinc-950/[0.07] bg-[linear-gradient(135deg,rgba(6,182,212,0.10),rgba(255,255,255,0.85)_50%,rgba(139,92,246,0.10))] shadow-[0_20px_60px_-20px_rgba(76,29,149,0.15),0_2px_6px_rgba(9,9,11,0.04)]",
+          ? "border-gd-line bg-[linear-gradient(135deg,rgba(6,182,212,0.08),rgba(24,24,27,0.70)_42%,rgba(139,92,246,0.08))] shadow-gd-2"
+          : "border-zinc-950/[0.07] bg-[linear-gradient(135deg,rgba(6,182,212,0.10),rgba(255,255,255,0.85)_50%,rgba(139,92,246,0.10))] shadow-gd-2",
       )}
     >
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_0%,rgba(6,182,212,0.16),transparent_34%),radial-gradient(circle_at_92%_10%,rgba(139,92,246,0.14),transparent_30%)]" />
       <div className="relative p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
