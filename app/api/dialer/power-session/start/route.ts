@@ -7,12 +7,15 @@ import {
   fetchDialerQueueLeads,
   type DialerQueueConfig,
 } from '@/lib/dialer/queue-query';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const rateLimited = await enforceRateLimit(request, 'dialerSessionStart', user.id);
+    if (rateLimited) return rateLimited;
 
     const body = await request.json().catch(() => ({})) as {
       delay_seconds?: number;

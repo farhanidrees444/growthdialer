@@ -11,10 +11,27 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${appBase}/dashboard/integrations?error=hubspot_denied`);
   }
 
-  let state: { userId: string; workspaceId: string };
+  let state: { userId: string; workspaceId: string; nonce?: string };
   try {
     state = JSON.parse(Buffer.from(stateRaw, 'base64url').toString()) as typeof state;
   } catch {
+    return NextResponse.redirect(`${appBase}/dashboard/integrations?error=hubspot_state`);
+  }
+
+  // The OAuth state is not trusted on its own: it must carry the nonce set in
+  // this browser's cookie by /authorize, and the signed-in user must be the
+  // user named in it. This stops a forged state from attaching someone
+  // else's CRM account to a victim's workspace.
+  const cookieNonce = request.cookies.get('gd_hubspot_oauth')?.value;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (
+    !user
+    || !cookieNonce
+    || !state.nonce
+    || state.nonce !== cookieNonce
+    || state.userId !== user.id
+  ) {
     return NextResponse.redirect(`${appBase}/dashboard/integrations?error=hubspot_state`);
   }
 
@@ -23,12 +40,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${appBase}/dashboard/integrations?error=hubspot_token`);
   }
 
-  const supabase = await createClient();
   const expiresAt = new Date(Date.now() + tokens.expires_in * 1000).toISOString();
 
   await supabase.from('integration_credentials').upsert({
-    user_id: state.userId,
-    workspace_id: state.workspaceId,
+    user_id: user.id,
+    workspace_id: user.id,
     provider: 'hubspot',
     access_token: tokens.access_token,
     refresh_token: tokens.refresh_token,
@@ -37,5 +53,7 @@ export async function GET(request: NextRequest) {
     updated_at: new Date().toISOString(),
   }, { onConflict: 'user_id,provider' });
 
-  return NextResponse.redirect(`${appBase}/dashboard/integrations?connected=hubspot`);
+  const response = NextResponse.redirect(`${appBase}/dashboard/integrations?connected=hubspot`);
+  response.cookies.delete({ name: 'gd_hubspot_oauth', path: '/api/integrations/hubspot' });
+  return response;
 }

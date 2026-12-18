@@ -9,6 +9,7 @@ import {
   whopReady,
   whopSandbox,
 } from "@/lib/billing/whop";
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 export async function POST(request: NextRequest) {
   if (!whopReady())
@@ -31,6 +32,8 @@ export async function POST(request: NextRequest) {
       { error: "Please sign in to continue" },
       { status: 401 },
     );
+  const rateLimited = await enforceRateLimit(request, 'billingCheckout', user.id);
+  if (rateLimited) return rateLimited;
   let selection;
   try {
     selection = parsePurchase(await request.json());

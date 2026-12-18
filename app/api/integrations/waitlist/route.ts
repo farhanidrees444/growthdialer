@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 export async function POST(req: NextRequest) {
-  const { email, provider } = await req.json();
+  const limited = await enforceRateLimit(req, 'publicForm');
+  if (limited) return limited;
+
+  const body = await req.json().catch(() => null);
+  const { email, provider } = (body ?? {}) as { email?: unknown; provider?: unknown };
 
   if (!email || typeof email !== 'string' || !email.includes('@')) {
     return NextResponse.json({ error: 'Valid email is required' }, { status: 400 });

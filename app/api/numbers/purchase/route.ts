@@ -5,6 +5,7 @@ import { purchaseTelephonyNumber } from '@/lib/telephony/telnyx/numbers';
 import { resolveUserWorkspaceId } from '@/lib/inbound/resolve-workspace';
 import { calculateRetailPrice } from '@/lib/pricing/calculate-price';
 import { normalizeE164 } from '@/lib/inbound/phone';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 export async function POST(request: NextRequest) {
   if (!isTelephonyConfigured()) {
@@ -18,6 +19,8 @@ export async function POST(request: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const rateLimited = await enforceRateLimit(request, 'numberPurchase', userId);
+    if (rateLimited) return rateLimited;
 
     const body = await request.json();
     const { phoneNumber, monthlyCost, country, numberType } = body as {

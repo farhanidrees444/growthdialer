@@ -8,12 +8,15 @@ import type { DialerQueueConfig } from '@/lib/dialer/queue-query';
 import { dialParallelBatch } from '@/lib/parallel-dial/dial-batch';
 import { clampParallelLines } from '@/lib/parallel-dial/architecture';
 import type { ParallelDialSession } from '@/lib/parallel-dial/types';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return apiUnauthorized();
+    const rateLimited = await enforceRateLimit(request, 'dialerSessionStart', user.id);
+    if (rateLimited) return rateLimited;
 
     const body = await request.json().catch(() => ({})) as {
       lines_count?: number;

@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import type { Role } from '@/lib/auth/permissions';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 // POST /api/invitations/[token]/accept — accept a workspace invitation
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ token: string }> },
 ) {
+  const ipLimited = await enforceRateLimit(request, 'invitation');
+  if (ipLimited) return ipLimited;
   const { token } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -77,9 +80,11 @@ export async function POST(
 
 // GET /api/invitations/[token]/accept — peek at invitation details (for the pre-fill UI)
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ token: string }> },
 ) {
+  const limited = await enforceRateLimit(request, 'invitation');
+  if (limited) return limited;
   const { token } = await params;
   const supabase = await createClient();
 

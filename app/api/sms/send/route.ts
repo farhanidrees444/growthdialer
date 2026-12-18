@@ -10,6 +10,7 @@ import { resolveCallerIdForLead } from '@/lib/dialer/resolve-caller-id';
 import { getTelephonyProvider } from '@/lib/telephony';
 import { SmsSendBlockedError } from '@/lib/telephony/telnyx/sms';
 import { isMessagingConfigured } from '@/lib/telephony/telnyx/env';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,8 @@ export async function POST(request: NextRequest) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return apiUnauthorized();
+    const rateLimited = await enforceRateLimit(request, 'smsSend', user.id);
+    if (rateLimited) return rateLimited;
 
     const rawBody = await request.json();
     const parsed = parseJsonBody(rawBody, smsSendSchema);
