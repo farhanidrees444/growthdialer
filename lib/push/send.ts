@@ -24,15 +24,22 @@ function getVapidConfig():
   return { publicKey, privateKey, subject };
 }
 
+interface PushMessage {
+  title: string;
+  body: string;
+  url: string;
+  ttlSeconds: number;
+}
+
 /**
- * Send an inbound-call push to every subscription registered by the given
- * user. Expired/unknown subscriptions (410/404) are pruned. Best-effort —
- * failures are logged and never block the call flow.
+ * Deliver one push message to every subscription registered by the user.
+ * Expired/unknown subscriptions (410/404) are pruned. Best-effort — failures
+ * are logged and never block the call flow.
  */
-export async function sendInboundCallPush(
+async function sendPushToUser(
   supabase: SupabaseClient,
   userId: string,
-  callerNumber?: string | null,
+  message: PushMessage,
 ): Promise<void> {
   const vapid = getVapidConfig();
   if (!vapid) {
@@ -53,13 +60,10 @@ export async function sendInboundCallPush(
   const { setVapidDetails, sendNotification } = await loadWebPush();
   setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
 
-  const body = callerNumber && callerNumber.trim()
-    ? `Incoming call from ${callerNumber.trim()}`
-    : 'Incoming call';
   const payload = JSON.stringify({
-    title: 'Incoming call',
-    body,
-    url: '/incoming',
+    title: message.title,
+    body: message.body,
+    url: message.url,
   });
 
   await Promise.all(
@@ -75,7 +79,7 @@ export async function sendInboundCallPush(
             keys: { p256dh: record.p256dh, auth: record.auth },
           },
           payload,
-          { TTL: 30 },
+          { TTL: message.ttlSeconds },
         );
       } catch (err: unknown) {
         const status = (err as { statusCode?: number } | null)?.statusCode;
@@ -89,4 +93,41 @@ export async function sendInboundCallPush(
       }
     }),
   );
+}
+
+/** Send an inbound-call ("ringing now") push to the user's devices. */
+export async function sendInboundCallPush(
+  supabase: SupabaseClient,
+  userId: string,
+  callerNumber?: string | null,
+): Promise<void> {
+  const body = callerNumber && callerNumber.trim()
+    ? `Incoming call from ${callerNumber.trim()}`
+    : 'Incoming call';
+  await sendPushToUser(supabase, userId, {
+    title: 'Incoming call',
+    body,
+    url: '/incoming',
+    ttlSeconds: 30,
+  });
+}
+
+/**
+ * Send a missed-call push to the user's devices. Longer TTL than the ring
+ * push: a missed call is still worth seeing when the device wakes up later.
+ */
+export async function sendMissedCallPush(
+  supabase: SupabaseClient,
+  userId: string,
+  callerNumber?: string | null,
+): Promise<void> {
+  const body = callerNumber && callerNumber.trim()
+    ? `Missed call from ${callerNumber.trim()}`
+    : 'Missed inbound call';
+  await sendPushToUser(supabase, userId, {
+    title: 'Missed call',
+    body,
+    url: '/call-logs',
+    ttlSeconds: 60 * 60,
+  });
 }
