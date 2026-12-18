@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Settings, LogOut, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { resetAnalytics } from '@/lib/analytics/client';
 import { useSupabaseSession } from '@/lib/supabase/hooks';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { ROLE_LABELS } from '@/lib/auth/permissions';
@@ -74,6 +75,7 @@ export function UserMenu({ placement = 'header', collapsed = false, className }:
     setOpen(false);
     const supabase = createClient();
     await supabase.auth.signOut();
+    resetAnalytics();
     window.location.href = '/login';
   }
 

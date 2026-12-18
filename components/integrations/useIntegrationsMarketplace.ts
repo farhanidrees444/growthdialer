@@ -10,6 +10,7 @@ import {
   type MarketplaceIntegration,
 } from '@/lib/integrations/marketplace-catalog';
 import type { CardConnectionState } from './IntegrationCard';
+import { track } from '@/lib/analytics/client';
 
 type RefreshOptions = {
   apiFetch?: (input: RequestInfo, init?: RequestInit) => Promise<Response>;
@@ -70,6 +71,13 @@ export function useIntegrationsMarketplace({ apiFetch }: RefreshOptions = {}) {
       }
     }
     if (searchParams.get('connected') === 'hubspot') {
+      // Once per browser tab so a refresh of the redirect URL does not double count.
+      try {
+        if (!sessionStorage.getItem('gd_crm_connected:hubspot')) {
+          sessionStorage.setItem('gd_crm_connected:hubspot', '1');
+          track('crm_connected', { provider: 'hubspot' });
+        }
+      } catch { /* storage unavailable */ }
       toast.success('HubSpot connected — calls will log after disposition');
       void refreshStatus();
     }

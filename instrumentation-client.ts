@@ -3,6 +3,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
+import { initAnalytics } from "./lib/analytics/client";
 
 Sentry.init({
   dsn: "https://60fb19c95d0013b0e7eb4323b7018b7d@o4511438645624832.ingest.us.sentry.io/4511438647197696",
@@ -27,5 +28,8 @@ Sentry.init({
   // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#sendDefaultPii
   sendDefaultPii: true,
 });
+
+// Product analytics (no-op without NEXT_PUBLIC_POSTHOG_KEY or with DNT/GPC set).
+initAnalytics();
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

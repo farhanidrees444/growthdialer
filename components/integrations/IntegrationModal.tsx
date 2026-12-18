@@ -21,6 +21,7 @@ import {
 } from '@/lib/integrations/marketplace-catalog';
 import { IntegrationConnectLottie } from './IntegrationConnectLottie';
 import { IntegrationLogo } from './IntegrationLogo';
+import { track } from '@/lib/analytics/client';
 
 type ModalPhase = 'form' | 'saving' | 'success';
 
@@ -196,6 +197,7 @@ export function IntegrationModal({
 
       await minDelay;
       setPhase('success');
+      track('crm_connected', { provider: item.id });
       toast.success(`${item.name} connected`);
       onSaved();
       window.setTimeout(() => {

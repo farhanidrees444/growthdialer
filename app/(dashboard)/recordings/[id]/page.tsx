@@ -20,6 +20,8 @@ import { PlanGate } from '@/lib/plan/plan-guard';
 import { cn } from '@/lib/utils';
 import { useSiteTheme } from '@/components/theme/site-theme';
 import { UpgradePrompt } from '@/lib/plan/upgrade-prompt';
+import { track } from '@/lib/analytics/client';
+import { safeSlug } from '@/lib/analytics/privacy';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -229,6 +231,11 @@ function AudioPlayer({
 
 function InsightsTab({ analytics }: { analytics: CallAnalytics }) {
   const { isDark } = useSiteTheme();
+  const analyticsId = analytics.id;
+  const hasError = Boolean(analytics.error);
+  useEffect(() => {
+    if (!hasError) track('ai_summary_viewed', { surface: 'recording_detail' });
+  }, [analyticsId, hasError]);
   const bullets = getSummaryBullets(analytics.summary);
   const score = analytics.sentiment_score;
   const absScore = Math.abs(score ?? 0);
@@ -651,6 +658,7 @@ export default function RecordingDetailPage() {
     });
     const data = await res.json().catch(() => ({})) as { error?: string };
     if (!res.ok || data.error) throw new Error(data.error ?? 'Could not save disposition');
+    track('call_dispositioned', { disposition: safeSlug(disposition), source: 'recording' });
     setCall((prev) => prev ? { ...prev, disposition, notes } : prev);
   };
 

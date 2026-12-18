@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { track } from "@/lib/analytics/client";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 const SecureCheckout = dynamic(() => import("@/components/billing/secure-checkout").then(m => m.SecureCheckout), {
@@ -35,9 +36,32 @@ export function PurchaseExperience({
   const [error, setError] = useState("");
   const plan = BILLING_CATALOG[selection.plan];
   const total = purchaseTotal(selection.plan, selection.cycle, selection.seats);
+  // Embedded checkout is shown immediately: count it once per checkout session.
+  useEffect(() => {
+    if (!sessionId) return;
+    try {
+      const key = `gd_checkout_started:${sessionId}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* storage unavailable */
+    }
+    track("checkout_started", {
+      plan: selection.plan,
+      cycle: selection.cycle,
+      seats: selection.seats,
+      flow: "embedded",
+    });
+  }, [sessionId, selection.plan, selection.cycle, selection.seats]);
   async function proceed() {
     setBusy(true);
     setError("");
+    track("checkout_started", {
+      plan: selection.plan,
+      cycle: selection.cycle,
+      seats: selection.seats,
+      flow: "redirect",
+    });
     try {
       const response = await fetch("/api/billing/whop-checkout", {
         method: "POST",

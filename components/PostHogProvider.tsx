@@ -2,29 +2,16 @@
 
 import posthog from "posthog-js";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { analyticsEnabled } from "@/lib/analytics/client";
 
-function posthogEnabled(): boolean {
-  return Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim());
-}
-
+/**
+ * Exposes the shared client to `posthog-js/react` hooks. Initialization
+ * happens in instrumentation-client.ts (before hydration), not here.
+ */
 export function PostHogProvider({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    if (!posthogEnabled()) return;
-
-    posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!.trim(), {
-      api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || "https://us.i.posthog.com",
-      person_profiles: "identified_only",
-      capture_pageview: false,
-      capture_pageleave: true,
-    });
-    setReady(true);
-  }, []);
-
-  if (!ready) return <>{children}</>;
   return <PHProvider client={posthog}>{children}</PHProvider>;
 }
 
-export { posthogEnabled };
+/** @deprecated use analyticsEnabled() from lib/analytics/client */
+export const posthogEnabled = analyticsEnabled;

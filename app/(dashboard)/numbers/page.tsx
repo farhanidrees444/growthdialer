@@ -16,6 +16,7 @@ import {
   TELNYX_COUNTRIES, POPULAR_COUNTRIES, NUMBER_TYPE_LABELS,
   type TelnyxCountry,
 } from '@/lib/telnyx-countries';
+import { track } from '@/lib/analytics/client';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -137,6 +138,7 @@ function BuyNew({ onPurchased }: { onPurchased: () => void }) {
       const data = await res.json() as { success?: boolean; error?: string };
       if (data.error) setSearchError(data.error);
       else {
+        track('number_claimed', { country: selectedCountry.code, number_type: String(type) });
         setSuccessMsg(`${fmtPhone(num.phoneNumber)} purchased successfully!`);
         setResults((prev) => prev?.filter((r) => r.phoneNumber !== num.phoneNumber) ?? null);
         onPurchased();

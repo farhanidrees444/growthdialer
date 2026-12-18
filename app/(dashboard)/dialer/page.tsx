@@ -43,6 +43,7 @@ import { DialerStageAmbient } from '@/components/dialer/dialer-stage-ambient';
 
 import type { LeadRecord, DispositionType } from '@/lib/dialer/dialer-types';
 import { isInboundPreAnswer } from '@/lib/inbound/pre-answer';
+import { noteManualDial } from '@/lib/analytics/client';
 
 // ── DTMF keypad overlay ────────────────────────────────────────────────────────
 const DTMF_KEYS = ['1','2','3','4','5','6','7','8','9','*','0','#'];
@@ -400,6 +401,8 @@ export default function DialerPage() {
       registerCallMeta(null, e164);
     }
     beginOutboundCall(e164, lead?.id, lead ?? null);
+    // Starts a "manual" dial session unless a power/parallel session is running.
+    noteManualDial();
     makeCall(e164, callerId);
   }, [callStatus, waitForPhoneReady, makeCall, fromNumber, apiFetch, startCall, registerCallMeta, selectLead, callTimer, beginOutboundCall, router]);
 

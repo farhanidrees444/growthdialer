@@ -11,6 +11,7 @@ import {
 import { useWorkspace } from '@/contexts/workspace-context';
 import { getSavedQueueConfig } from '@/lib/dialer/queue-config';
 import type { DialerQueueConfig } from '@/lib/dialer/queue-query';
+import { endDialSession, startDialSession } from '@/lib/analytics/client';
 
 /** @deprecated Use PowerDialPhase — kept for component imports */
 export type PowerDialerState = PowerDialPhase;
@@ -147,6 +148,7 @@ export function usePowerDialer(options: UsePowerDialerOptions = {}) {
   const stopSession = useCallback(async (sess: PowerSession) => {
     setCountdown(0);
     clearLS();
+    endDialSession('power');
 
     try {
       const res = await apiFetchRef.current(`/api/dialer/power-session/${sess.id}/end`, { method: 'POST' });
@@ -258,6 +260,7 @@ export function usePowerDialer(options: UsePowerDialerOptions = {}) {
       }
 
       setSession(sess);
+      startDialSession('power', 1);
       setCalledLeadIds([]);
       setCurrentLead(firstLead);
       setQueueRemaining((data.queueSize ?? data.queue_size ?? 1) - 1);
