@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getAreaInfo } from '@/lib/utils/timezone';
-import { evaluateDial, isLeadDnc, type DialDecision } from '@/lib/compliance/dial-rules';
+import { evaluateDial, isLeadDnc, isSamplePhone, type DialDecision } from '@/lib/compliance/dial-rules';
 
 export type { DialDecision, DialBlockReason } from '@/lib/compliance/dial-rules';
 export { DIAL_BLOCK_MESSAGES } from '@/lib/compliance/dial-rules';
@@ -74,13 +74,16 @@ async function isDncForUser(supabase: SupabaseClient, input: DialGuardInput): Pr
  *  (a) Do-Not-Call (lead flag / same-number DNC lead)
  *  (b) 08:00–21:00 in the destination's local time (area-code based);
  *      unknown timezone → allowed and logged.
+ *  (c) Fictional onboarding sample numbers (555-01xx) — always blocked.
  */
 export async function checkDialAllowed(
   supabase: SupabaseClient,
   input: DialGuardInput,
 ): Promise<DialDecision> {
-  const dnc = await isDncForUser(supabase, input);
-  const decision = evaluateDial({ dnc, area: getAreaInfo(input.phone), now: input.now });
+  const sample = isSamplePhone(input.phone);
+  // Sample numbers are blocked without touching the DB.
+  const dnc = sample ? false : await isDncForUser(supabase, input);
+  const decision = evaluateDial({ dnc, sample, area: getAreaInfo(input.phone), now: input.now });
 
   if (!decision.allowed) {
     console.log('[DIAL-GUARD] blocked', {
