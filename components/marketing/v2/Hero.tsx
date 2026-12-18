@@ -71,7 +71,7 @@ export function Hero() {
             <h1 className="pm-h-display mt-7 !text-[clamp(2.6rem,5.2vw,4.3rem)]">
               <MaskLine delay={0.1}>
                 Your reps were hired to <span className="text-[#6d28d9]">talk.</span>
-              </MaskLine>
+              </MaskLine>{' '}
               <MaskLine delay={0.22}>Not to type.</MaskLine>
             </h1>
 

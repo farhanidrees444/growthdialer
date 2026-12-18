@@ -43,7 +43,7 @@ export default function DocsPage() {
           eyebrow="Documentation"
           title={
             <>
-              Everything you need
+              Everything you need{' '}
               <br />
               to run your floor.
             </>

@@ -52,7 +52,7 @@ export default function CustomersPage() {
           eyebrow="Customers"
           title={
             <>
-              Built for teams who
+              Built for teams who{' '}
               <br />
               live on the phone.
             </>

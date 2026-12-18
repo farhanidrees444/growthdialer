@@ -6,6 +6,7 @@ import { PostHogProvider } from "@/components/PostHogProvider";
 import { PostHogPageView } from "@/components/PostHogPageView";
 import { Toaster } from "sonner";
 import "./globals.css";
+import { planOffersJsonLd } from "@/lib/marketing/plan-pricing";
 
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
     template: "%s | GrowthDialer",
   },
   description:
-    "GrowthDialer is the AI sales dialer that records, transcribes and analyzes every call — turning conversations into summaries, sentiment and next steps automatically. Start free.",
+    "GrowthDialer is the AI sales dialer that records, transcribes and analyzes every call — turning conversations into summaries, sentiment and next steps automatically. 7-day free trial, no credit card.",
   keywords: [
     "AI sales dialer",
     "AI call summaries",
@@ -93,52 +94,30 @@ export const metadata: Metadata = {
     description: "Record, transcribe and analyze every call. GrowthDialer turns conversations into AI summaries, sentiment and next steps — automatically.",
     images: ["https://growthdialer.com/og-image.png"],
   },
-  other: {
-    "application/ld+json": JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "GrowthDialer",
-      "description": "AI Sales Dialer that records, transcribes and analyzes every call.",
-      "url": "https://growthdialer.com",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Web",
-      "offers": [
-        {
-          "@type": "Offer",
-          "name": "Starter",
-          "price": "0",
-          "priceCurrency": "USD",
-          "availability": "https://schema.org/InStock",
-        },
-        {
-          "@type": "Offer",
-          "name": "Pro",
-          "price": "49",
-          "priceCurrency": "USD",
-          "availability": "https://schema.org/InStock",
-        },
-        {
-          "@type": "Offer",
-          "name": "Team",
-          "price": "99",
-          "priceCurrency": "USD",
-          "availability": "https://schema.org/InStock",
-        },
-      ],
-      "publisher": {
-        "@type": "Organization",
-        "name": "GrowthDialer",
-        "url": "https://growthdialer.com",
-        "logo": {
-          "@type": "ImageObject",
-          "url": "https://growthdialer.com/logo.png",
-        },
-        "sameAs": [
-          "https://twitter.com/growthdialer",
-          "https://linkedin.com/company/growthdialer",
-        ],
-      },
-    }),
+};
+
+/** Real JSON-LD (a <script>, not a meta tag); offers come from the billing catalog. */
+const softwareApplicationSchema = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "GrowthDialer",
+  "description": "AI Sales Dialer that records, transcribes and analyzes every call.",
+  "url": "https://growthdialer.com",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web",
+  "offers": planOffersJsonLd(),
+  "publisher": {
+    "@type": "Organization",
+    "name": "GrowthDialer",
+    "url": "https://growthdialer.com",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://growthdialer.com/logo.png",
+    },
+    "sameAs": [
+      "https://twitter.com/growthdialer",
+      "https://linkedin.com/company/growthdialer",
+    ],
   },
 };
 
@@ -153,53 +132,6 @@ const organizationSchema = {
   "sameAs": [
     "https://twitter.com/growthdialer",
     "https://linkedin.com/company/growthdialer",
-  ],
-};
-
-const faqSchema = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "What does GrowthDialer do?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "GrowthDialer is an AI sales dialer. You make outbound calls from the AI Dialer or Power Dialer, every call is recorded, then automatically transcribed and analyzed into a summary, sentiment and next steps.",
-      },
-    },
-    {
-      "@type": "Question",
-      "name": "How does the AI analysis work?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "After a recorded call, GrowthDialer transcribes the audio and runs AI analysis to produce a bullet summary, sentiment (positive, neutral or negative) and detected intent — no manual note-taking required.",
-      },
-    },
-    {
-      "@type": "Question",
-      "name": "Does it keep my numbers healthy?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "GrowthDialer monitors number health and spam risk so you can see the carrier reputation of each of your numbers and keep your calls landing.",
-      },
-    },
-    {
-      "@type": "Question",
-      "name": "Can I import my existing leads?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes — import leads via CSV or add them manually, then work your pipeline directly inside GrowthDialer. Every call links back to the lead with full history.",
-      },
-    },
-    {
-      "@type": "Question",
-      "name": "Is there a free plan?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "You can start free with no credit card required and make your first AI-analyzed call in minutes.",
-      },
-    },
   ],
 };
 
@@ -223,7 +155,7 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(faqSchema),
+            __html: JSON.stringify(softwareApplicationSchema),
           }}
         />
       </head>

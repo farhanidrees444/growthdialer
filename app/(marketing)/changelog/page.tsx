@@ -52,7 +52,7 @@ export default function ChangelogPage() {
           eyebrow="Changelog"
           title={
             <>
-              Shipped updates,
+              Shipped updates,{' '}
               <br />
               not slide decks.
             </>

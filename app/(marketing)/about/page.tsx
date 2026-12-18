@@ -5,6 +5,7 @@ import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
 import { PageHero, PositioningStrip, SectionHead } from '@/components/marketing/v2/Sections';
 import { Reveal } from '@/components/ui/reveal';
 import { APP_SIGNUP } from '@/components/marketing/v2/copy';
+import { FEATURES, STATUS_LABEL } from '@/lib/marketing/feature-status';
 
 export const metadata: Metadata = {
   title: 'About — Building the Dialer That Understands Every Call',
@@ -60,7 +61,7 @@ const PRINCIPLES = [
   {
     icon: GitBranch,
     title: 'Ship in the open',
-    body: 'Every release lands on the changelog; everything ahead sits on the roadmap. “Live” and “in development” never share a label.',
+    body: 'Every release lands on the changelog; everything ahead sits on the roadmap. “Live” and “roadmap” never share a label.',
   },
 ];
 
@@ -148,7 +149,7 @@ export default function AboutPage() {
                 </Reveal>
               ))}
             </div>
-            {/* AI receptionist — clearly in development */}
+            {/* AI receptionist — clearly on the roadmap */}
             <Reveal delay={120}>
               <article className="mt-4 flex flex-col gap-5 rounded-2xl border border-dashed border-zinc-950/[0.16] bg-white p-7 sm:flex-row sm:items-center sm:gap-8 sm:p-8">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-zinc-950/[0.05] text-zinc-500">
@@ -158,7 +159,7 @@ export default function AboutPage() {
                   <div className="flex flex-wrap items-center gap-3">
                     <h3 className="pm-h-card">AI receptionist</h3>
                     <span className="pm-chip !border-amber-600/25 !bg-amber-50 !text-amber-700">
-                      In development
+                      {STATUS_LABEL[FEATURES.aiReceptionist.status]}
                     </span>
                   </div>
                   <p className="pm-body mt-2 !text-[14.5px]">

@@ -1,7 +1,9 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
-import { GROWTHDIALER_PRICING, ROADMAP_NOT_LIVE, SHIPPED_TODAY } from "@/lib/marketing/honest-copy";
+import { ROADMAP_NOT_LIVE, SHIPPED_TODAY } from "@/lib/marketing/honest-copy";
+import { BILLING_CATALOG } from "@/lib/billing/catalog";
+import { STARTING_PRICE, TRIAL_DAYS, usd } from "@/lib/marketing/plan-pricing";
 import { Reveal } from "@/components/ui/reveal";
 import {
   ArticleCta,
@@ -20,6 +22,8 @@ import {
   artH3,
   artP,
 } from "../article-shell";
+
+const PRO = BILLING_CATALOG.pro;
 
 export const metadata: Metadata = {
   title: "SDR Teams and AI: What Actually Ships Today (2026 Guide)",
@@ -182,9 +186,9 @@ export default function ReplaceSDRTeamWithAI() {
 
         <ArticleStats
           items={[
-            { value: GROWTHDIALER_PRICING.proAnnualShort, label: 'Pro workspace (annual) — AI summaries included' },
-            { value: 'Free', label: 'Starter tier to validate before you scale seats' },
-            { value: 'HubSpot', label: 'Live CRM integration today (others on roadmap)' },
+            { value: STARTING_PRICE.monthly, label: `Per seat / mo to start (${STARTING_PRICE.annual} billed annually) — AI summaries included` },
+            { value: `${TRIAL_DAYS} days`, label: 'Free trial to validate before you scale seats' },
+            { value: 'HubSpot', label: 'Live CRM integration today (others in development)' },
           ]}
         />
 
@@ -256,12 +260,12 @@ export default function ReplaceSDRTeamWithAI() {
             </Reveal>
             <Reveal delay={80}>
               <div className="h-full rounded-2xl border border-violet-600/25 bg-violet-600/[0.04] p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-                <h4 className="text-[15px] font-bold text-violet-900">GrowthDialer Pro (annual)</h4>
+                <h4 className="text-[15px] font-bold text-violet-900">GrowthDialer Pro (annual, per seat)</h4>
                 <p className="mt-3 font-display text-[2rem] font-bold tracking-tight text-violet-700">
-                  {GROWTHDIALER_PRICING.proAnnualTotal}
+                  {usd(PRO.annualBilled)}/year
                 </p>
                 <ul className="mt-4 space-y-2 text-[14px] text-zinc-700">
-                  <li>• Up to 3 seats per workspace</li>
+                  <li>• Per seat — add reps as you hire</li>
                   <li>• AI summaries on recorded calls</li>
                   <li>• Not an autonomous voice agent</li>
                 </ul>
@@ -344,18 +348,18 @@ export default function ReplaceSDRTeamWithAI() {
             </Reveal>
             <Reveal delay={80}>
             <div className="h-full rounded-2xl border border-violet-600/25 bg-violet-600/[0.04] p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-              <h3 className="text-[16px] font-bold text-violet-900">GrowthDialer Pro for 3 years (3-seat workspace)</h3>
+              <h3 className="text-[16px] font-bold text-violet-900">GrowthDialer Pro for 3 years (1 seat)</h3>
               <div className="mt-5 space-y-4 text-[14px] text-zinc-700">
                 <div>
                   <p className="text-[12.5px] text-zinc-500">Year 1–3 (annual billing)</p>
-                  <p className="font-bold">{GROWTHDIALER_PRICING.proAnnualTotal} × 3 = <span className="text-violet-700">$1,404</span></p>
+                  <p className="font-bold">{usd(PRO.annualBilled)}/year × 3 = <span className="text-violet-700">{usd(PRO.annualBilled * 3)}</span></p>
                 </div>
                 <p className="text-[12.5px] text-zinc-500">
                   Includes parallel dial, AI summaries, coaching floor, HubSpot sync — not an autonomous voice agent.
                 </p>
                 <div className="border-t border-violet-600/20 pt-4">
                   <p className="text-[12.5px] text-zinc-500">3-year software total</p>
-                  <p className="font-display text-[1.6rem] font-bold tracking-tight text-violet-700">~$1,400</p>
+                  <p className="font-display text-[1.6rem] font-bold tracking-tight text-violet-700">~{usd(PRO.annualBilled * 3)}</p>
                 </div>
               </div>
             </div>

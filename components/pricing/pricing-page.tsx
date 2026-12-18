@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Check, Minus, ShieldCheck, Sparkles } from "lucide-react";
 import { useSupabaseSession } from "@/lib/supabase/hooks";
@@ -17,6 +16,8 @@ import { cn } from "@/lib/utils";
 import { APP_SIGNUP } from "@/components/marketing/v2/copy";
 import { Faq, SectionHead } from "@/components/marketing/v2/Sections";
 import { BILLING_CATALOG } from "@/lib/billing/catalog";
+import { ANNUAL_DISCOUNT_PCT, TRIAL_DAYS, usd } from "@/lib/marketing/plan-pricing";
+import { STATUS_LABEL } from "@/lib/marketing/feature-status";
 import { Reveal } from "@/components/ui/reveal";
 
 type PaidPlan = "starter" | "growth" | "pro";
@@ -37,7 +38,7 @@ const PLAN_COPY = {
       "Unlimited calls",
       "Recordings and transcripts",
       "1 local number",
-      "CRM sync · waitlist",
+      "HubSpot call logging",
     ],
   },
   growth: {
@@ -49,7 +50,7 @@ const PLAN_COPY = {
       "AI call scoring",
       "Post-call summaries",
       "Coaching dashboard",
-      "Sequences · coming soon",
+      `Sequences · ${STATUS_LABEL.beta.toLowerCase()}`,
       "Leaderboard",
     ],
   },
@@ -57,12 +58,12 @@ const PLAN_COPY = {
     title: "Pro",
     eyebrow: "High-volume teams",
     description:
-      "Live floor visibility, advanced coaching controls, API access, and priority support.",
+      "Live floor visibility, live coaching controls, weekly reports, and priority support.",
     features: [
       "Live monitor",
-      "Whisper, barge, takeover · coming soon",
+      "Whisper, barge, and takeover",
       "Weekly coaching reports",
-      "API and webhooks",
+      "Self-coaching view",
       "Priority support",
     ],
   },
@@ -112,7 +113,7 @@ const FEATURE_ROWS: Array<{
     section: "Team",
     rows: [
       { label: "Leaderboard", key: "leaderboard" },
-      { label: "CRM sync", key: "crm_sync" },
+      { label: "HubSpot call logging", key: "crm_sync" },
       { label: "Priority support", key: "priority_support" },
     ],
   },
@@ -140,53 +141,56 @@ const COMPETITORS = [
 
 const FAQS = [
   {
-    q: "Does paid checkout include a free trial?",
-    a: "No. The selected subscription starts when your purchase is confirmed. Your exact recurring total and any taxes are shown before payment.",
+    q: "Is there a free trial?",
+    a: `Yes. Every new account gets a ${TRIAL_DAYS}-day free trial, and you don’t need a credit card to start it. A paid subscription begins only when you complete checkout, and your exact recurring total and any taxes are shown before you pay.`,
   },
   {
     q: "Can I pay monthly?",
-    a: "Yes. Monthly plans are available, and annual billing saves 20%.",
+    a: `Yes. Every plan is available monthly with no annual contract. Annual billing is optional and saves ${ANNUAL_DISCOUNT_PCT}% — for example, Starter is ${usd(PRICE.starter.monthly)}/seat/mo monthly or ${usd(PRICE.starter.annual)}/seat/mo billed annually (${usd(PRICE.starter.annualBilled)} per seat per year).`,
   },
   {
     q: "Can I change my plan or seat count?",
-    a: "Choose your seat count before purchasing. For an existing subscription, contact support to arrange a plan or seat change without a duplicate subscription.",
+    a: "Choose your seat count before purchasing. For an existing subscription, contact support and we’ll change your plan or seats without creating a duplicate subscription.",
   },
   {
     q: "What happens if I downgrade?",
-    a: "Your data stays available, but premium features lock based on your current plan.",
-  },
-  {
-    q: "Do you require annual contracts?",
-    a: "No. You can choose monthly billing without an annual lock-in.",
+    a: "Your data stays in your workspace. Features that aren’t part of your new plan lock until you upgrade again.",
   },
   {
     q: "Which plan includes coaching?",
-    a: "Growth includes coaching dashboards and leaderboards. Pro adds live monitoring and manager controls. Whisper and barge coaching are coming soon.",
+    a: "Growth includes the coaching dashboard and leaderboard. Pro adds live coaching: managers can listen to live calls, whisper to the rep, barge in, or take over, plus weekly coaching reports.",
   },
   {
     q: "Are CRM integrations live?",
-    a: "Not yet — native CRM integrations are in development and currently waitlist-only. Recordings, transcripts, and disposition history are stored in your workspace and exportable today.",
+    a: `HubSpot is ${STATUS_LABEL.live.toLowerCase()} on every plan and logs each call to the contact when you disposition it. Salesforce and other connectors are ${STATUS_LABEL.dev.toLowerCase()}, and a public API and webhooks are on the roadmap. Recordings, transcripts, and disposition history stay exportable in the meantime.`,
   },
 ] as const;
+
+const noopSubscribe = () => () => {};
+const readHighlightParam = () =>
+  new URLSearchParams(window.location.search).get("highlight");
 
 function planIndex(plan: PlanKey) {
   return PLAN_ORDER.indexOf(plan);
 }
 
 /**
- * Honesty overrides: sequences are a placeholder (coming soon),
- * whisper/barge coaching audio is roadmap (coming soon), and all CRM
- * integrations are waitlist-only.
+ * Honesty overrides (statuses from lib/marketing/feature-status.ts):
+ * sequences are in beta; the public API, webhooks, and advanced
+ * integrations are on the roadmap and not included in any plan yet.
  */
 function included(
   plan: PaidPlan,
   row: { key?: FeatureKey; values?: Record<PaidPlan, string | boolean> },
 ) {
-  if (row.key === "crm_sync") return "Waitlist";
   if (row.key === "sequences")
-    return plan === "starter" ? false : "Coming soon";
-  if (row.key === "whisper_barge_takeover")
-    return plan === "pro" ? "Coming soon" : false;
+    return plan === "starter" ? false : STATUS_LABEL.beta;
+  if (
+    row.key === "api_access" ||
+    row.key === "webhooks" ||
+    row.key === "integrations_nango"
+  )
+    return plan === "pro" ? STATUS_LABEL.roadmap : false;
   if (row.values) return row.values[plan];
   if (!row.key) return false;
   const value = {
@@ -274,7 +278,7 @@ function StatusChip({ label }: { label: string }) {
 
 function FeatureValue({ value }: { value: string | boolean }) {
   if (typeof value === "string") {
-    if (value === "Coming soon" || value === "Waitlist") {
+    if (value === STATUS_LABEL.beta || value === STATUS_LABEL.roadmap) {
       return (
         <div className="flex justify-center">
           <StatusChip label={value} />
@@ -306,8 +310,14 @@ function PlanCard({
   checkoutAvailable: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const searchParams = useSearchParams();
-  const highlighted = searchParams.get("highlight") === plan;
+  // Read ?highlight= on the client (not useSearchParams) so the whole pricing
+  // page — prices and FAQ answers — stays in the server-rendered HTML.
+  const highlighted =
+    useSyncExternalStore(
+      noopSubscribe,
+      readHighlightParam,
+      () => null,
+    ) === plan;
   const unit = PRICE[plan][cycle];
   const total = (cycle === "annual" ? PRICE[plan].annualBilled : unit) * seats;
   const current = currentPlan === plan;
@@ -382,10 +392,15 @@ function PlanCard({
           </AnimatePresence>
           <span className="pb-2 text-sm text-zinc-500">/ seat / mo</span>
         </div>
-        {cycle === "annual" && (
+        {cycle === "annual" ? (
           <p className="mt-2 text-xs text-zinc-500">
-            Billed ${PRICE[plan].annualBilled.toLocaleString("en-US")} per seat
-            annually.
+            Billed {usd(PRICE[plan].annualBilled)} per seat annually, or{" "}
+            {usd(PRICE[plan].monthly)}/seat/mo billed monthly.
+          </p>
+        ) : (
+          <p className="mt-2 text-xs text-zinc-500">
+            Or {usd(PRICE[plan].annual)}/seat/mo billed annually (
+            {usd(PRICE[plan].annualBilled)} per seat per year).
           </p>
         )}
       </div>
@@ -537,7 +552,7 @@ export function PricingPage({ checkoutAvailable = false }: { checkoutAvailable?:
                           : "bg-emerald-100 text-emerald-800",
                       )}
                     >
-                      Save 20%
+                      Save {ANNUAL_DISCOUNT_PCT}%
                     </span>
                   )}
                 </button>
@@ -569,7 +584,7 @@ export function PricingPage({ checkoutAvailable = false }: { checkoutAvailable?:
               Every conversation counts
             </p>
             <h2 className="mt-4 text-2xl sm:text-3xl font-semibold tracking-tight !text-white">
-              Your next stage of growth.
+              Your next stage of growth.{" "}
               <br />A clearer signal.
             </h2>
             <p className="mt-4 text-sm leading-relaxed !text-zinc-300">

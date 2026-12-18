@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CompareVsTemplate } from '@/components/marketing/v2/CompareVs';
 import { getCompetitorBySlug } from '@/lib/marketing/pseo-competitors';
+import { STARTING_PRICE } from '@/lib/marketing/plan-pricing';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
 
 const SLUG = 'gohighlevel';
@@ -9,7 +10,7 @@ const SLUG = 'gohighlevel';
 export const metadata: Metadata = {
   title: { absolute: 'GrowthDialer vs GoHighLevel — AI Dialer Comparison' },
   description:
-    'Compare GrowthDialer vs GoHighLevel: a voice-first AI dialer with power and parallel dialing, AI call briefs, and live transcription — versus an all-in-one marketing platform. Per-seat pricing from $49/seat/mo. 7-day free trial, no credit card.',
+    `Compare GrowthDialer vs GoHighLevel: a voice-first AI dialer with power and parallel dialing, AI call briefs, and live transcription — versus an all-in-one marketing platform. Per-seat pricing from ${STARTING_PRICE.monthly}/seat/mo (${STARTING_PRICE.annual} billed annually). 7-day free trial, no credit card.`,
   alternates: { canonical: `${MARKETING_SITE}/compare/vs-gohighlevel` },
   openGraph: {
     title: 'GrowthDialer vs GoHighLevel',

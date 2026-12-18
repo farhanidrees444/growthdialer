@@ -1,11 +1,10 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { ArrowRight, Check, ChevronDown, Phone, PhoneCall, Plug2, Zap } from 'lucide-react';
 import { Reveal } from '@/components/ui/reveal';
-import { APP_SIGNUP } from './copy';
 import { FAQS, FINAL_CTA, HOW_IT_WORKS, PERSONAS, PRICING_TEASER, PROOF, RISK_BULLETS, STACK_BAND, TRUST } from './copy';
 import {
   AiBrief,
@@ -26,8 +25,8 @@ import {
   usePrefersReducedMotion,
 } from './motion';
 import { cn } from '@/lib/utils';
+import { STATUS_LABEL } from '@/lib/marketing/feature-status';
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 /* ── Section head ─────────────────────────────────────── */
 export function SectionHead({
@@ -199,9 +198,10 @@ export function HowItWorks() {
    HubSpot is the only Live connector — every other pill carries its
    real status so nothing implies equal availability. */
 const STACK_STATUS = {
-  live: { dot: 'bg-emerald-500', label: 'Live', text: 'text-emerald-700' },
-  dev: { dot: 'bg-[#6d28d9]', label: 'In development', text: 'text-[#6d28d9]' },
-  roadmap: { dot: 'bg-zinc-300', label: 'Roadmap', text: 'text-zinc-500' },
+  live: { dot: 'bg-emerald-500', label: STATUS_LABEL.live, text: 'text-emerald-700' },
+  beta: { dot: 'bg-[#6d28d9]', label: STATUS_LABEL.beta, text: 'text-[#6d28d9]' },
+  dev: { dot: 'bg-amber-500', label: STATUS_LABEL.dev, text: 'text-amber-700' },
+  roadmap: { dot: 'bg-zinc-300', label: STATUS_LABEL.roadmap, text: 'text-zinc-500' },
 } as const;
 
 export function StackBand() {
@@ -255,10 +255,10 @@ export function PricingTeaser() {
                     </span>
                     <p className="text-[15px] font-semibold text-zinc-950">{p.name}</p>
                     <p className="mt-3">
-                      <span className="pm-stat-num">{p.price}</span>
+                      <span className="pm-stat-num">{p.monthly}</span>
                       <span className="pm-small"> / seat / mo</span>
                     </p>
-                    <p className="pm-small mt-1.5 !text-[12px] text-zinc-400">per month, billed annually</p>
+                    <p className="pm-small mt-1.5 !text-[12px] text-zinc-400">or {p.annual} / seat / mo billed annually</p>
                     <p className="pm-small mt-3">{p.tag}</p>
                   </article>
                 </GradientBorder>
@@ -266,10 +266,10 @@ export function PricingTeaser() {
                 <article className="pm-card h-full p-8 text-center">
                   <p className="text-[15px] font-semibold text-zinc-950">{p.name}</p>
                   <p className="mt-3">
-                    <span className="pm-stat-num">{p.price}</span>
+                    <span className="pm-stat-num">{p.monthly}</span>
                     <span className="pm-small"> / seat / mo</span>
                   </p>
-                  <p className="pm-small mt-1.5 !text-[12px] text-zinc-400">per month, billed annually</p>
+                  <p className="pm-small mt-1.5 !text-[12px] text-zinc-400">or {p.annual} / seat / mo billed annually</p>
                   <p className="pm-small mt-3">{p.tag}</p>
                 </article>
               )}
@@ -310,6 +310,7 @@ export function RiskBullets({ className, dark = false }: { className?: string; d
 /* ── FAQ accordion ────────────────────────────────────── */
 export function Faq({ items = FAQS, eyebrow = 'FAQ', title = 'Straight answers.' }: { items?: readonly { q: string; a: string }[]; eyebrow?: string; title?: ReactNode }) {
   const [open, setOpen] = useState<number | null>(0);
+  const faqId = useId();
   return (
     <div className="pm-section">
       <div className="pm-container-narrow">
@@ -322,8 +323,10 @@ export function Faq({ items = FAQS, eyebrow = 'FAQ', title = 'Straight answers.'
                 <div className="pm-faq-item" data-open={isOpen}>
                   <button
                     type="button"
+                    id={`${faqId}-q-${i}`}
                     onClick={() => setOpen(isOpen ? null : i)}
                     aria-expanded={isOpen}
+                    aria-controls={`${faqId}-a-${i}`}
                     className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
                   >
                     <span className="text-[16px] font-semibold text-zinc-950">{f.q}</span>
@@ -336,19 +339,22 @@ export function Faq({ items = FAQS, eyebrow = 'FAQ', title = 'Straight answers.'
                       <ChevronDown className="h-4 w-4" />
                     </span>
                   </button>
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.32, ease: EASE }}
-                        className="overflow-hidden"
-                      >
-                        <p className="pm-body px-6 pb-6">{f.a}</p>
-                      </motion.div>
+                  {/* Answers are always in the server HTML (crawlers, no-JS,
+                      reader mode) and collapse with CSS — never mount-on-open. */}
+                  <div
+                    id={`${faqId}-a-${i}`}
+                    role="region"
+                    aria-labelledby={`${faqId}-q-${i}`}
+                    aria-hidden={!isOpen}
+                    className={cn(
+                      'grid transition-[grid-template-rows,opacity] duration-300 ease-out',
+                      isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
                     )}
-                  </AnimatePresence>
+                  >
+                    <div className="overflow-hidden">
+                      <p className="pm-body px-6 pb-6">{f.a}</p>
+                    </div>
+                  </div>
                 </div>
               </Reveal>
             );
@@ -715,7 +721,7 @@ export function ProofBand() {
                       )}
                     />
                     <span className={live ? 'text-emerald-700' : 'text-[#6d28d9]'}>
-                      {live ? 'Live' : 'In development'}
+                      {STATUS_LABEL[p.status]}
                     </span>
                   </p>
                   <h3 className="mt-3 font-display text-[1.2rem] font-semibold tracking-tight text-zinc-950">

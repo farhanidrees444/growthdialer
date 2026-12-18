@@ -66,7 +66,7 @@ export default function StatusPage() {
           eyebrow="Status"
           title={
             <>
-              All systems
+              All systems{' '}
               <br />
               operational.
             </>

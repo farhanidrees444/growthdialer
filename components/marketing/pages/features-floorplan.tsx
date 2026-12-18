@@ -19,6 +19,7 @@ import {
   Waves,
 } from 'lucide-react';
 import { Reveal } from '@/components/ui/reveal';
+import { FEATURES, STATUS_LABEL } from '@/lib/marketing/feature-status';
 import { SectionHead } from '@/components/marketing/v2/Sections';
 import {
   AiBrief,
@@ -83,20 +84,20 @@ export function FeaturePageCta({
 }
 
 /* ── Shared: honest status dot ── */
-export function StatusDot({ status, dark = false }: { status: 'live' | 'built-in' | 'soon' | 'dev'; dark?: boolean }) {
+export function StatusDot({ status, dark = false }: { status: 'live' | 'built-in' | 'soon' | 'roadmap'; dark?: boolean }) {
   const tones = {
     live: dark ? 'bg-emerald-400/10 text-emerald-300' : 'bg-emerald-500/10 text-emerald-700',
     'built-in': dark ? 'bg-[#8b5cf6]/15 text-violet-300' : 'bg-[#6d28d9]/10 text-[#6d28d9]',
     soon: dark ? 'bg-amber-400/10 text-amber-300' : 'bg-amber-500/10 text-amber-700',
-    dev: dark ? 'bg-white/10 text-zinc-300' : 'bg-zinc-950/[0.06] text-zinc-500',
+    roadmap: dark ? 'bg-white/10 text-zinc-300' : 'bg-zinc-950/[0.06] text-zinc-500',
   };
   const dots = {
     live: 'bg-emerald-500',
     'built-in': dark ? 'bg-[#8b5cf6]' : 'bg-[#6d28d9]',
     soon: 'bg-amber-500',
-    dev: dark ? 'bg-zinc-400' : 'bg-zinc-400',
+    roadmap: 'bg-zinc-400',
   };
-  const label = status === 'live' ? 'Live' : status === 'built-in' ? 'Built in' : status === 'soon' ? 'Coming soon' : 'In development';
+  const label = status === 'live' ? STATUS_LABEL.live : status === 'built-in' ? 'Built in' : status === 'soon' ? 'Coming soon' : STATUS_LABEL.roadmap;
   return (
     <span
       className={cn(
@@ -117,8 +118,8 @@ export function FloorplanHero() {
   const pillars = [
     { n: 'Dialing', d: 'Power, parallel, click-to-call', status: 'live' as const },
     { n: 'Intelligence', d: 'Briefs, transcripts, analytics', status: 'live' as const },
-    { n: 'Coaching', d: 'Listen mode + post-call feedback', status: 'live' as const },
-    { n: 'Voice agents', d: 'Inbound AI receptionist', status: 'dev' as const },
+    { n: 'Coaching', d: 'Listen, whisper, barge, takeover', status: FEATURES.liveCoaching.status },
+    { n: 'Voice agents', d: 'Inbound AI receptionist', status: FEATURES.aiReceptionist.status },
   ];
   return (
     <section className="relative overflow-hidden px-5 pb-14 pt-36 sm:pb-16 sm:pt-44 lg:px-8">
@@ -148,7 +149,7 @@ export function FloorplanHero() {
           <div className="pm-card overflow-hidden">
             <div className="flex items-center justify-between border-b border-zinc-950/[0.07] px-6 py-4">
               <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-500">Platform map</p>
-              <p className="text-[12px] font-semibold text-zinc-500">Four pillars · Three live — one in development</p>
+              <p className="text-[12px] font-semibold text-zinc-500">Four pillars · Three live — one on the roadmap</p>
             </div>
             <ul className="divide-y divide-zinc-950/[0.06]">
               {pillars.map((p, i) => (
@@ -505,8 +506,8 @@ export function CoachingStrip() {
             </div>
             <h2 className="pm-h-section mt-4">Coach the call, not the recording.</h2>
             <p className="pm-body mt-4 max-w-lg">
-              Managers listen live, read the transcript as it forms, and leave structured feedback after
-              hang-up — tied to the exact minute it matters. Whisper and barge audio are coming soon.
+              Managers listen live, whisper to the rep without the prospect hearing, barge in or take
+              over when it counts, and leave structured feedback tied to the exact minute it matters.
             </p>
             <ul className="mt-6 space-y-3">
               {['Listen to any live call from the salesfloor', 'Post-call feedback tied to the transcript', 'Take over a call mid-conversation when it counts'].map((b, i) => (
@@ -528,7 +529,7 @@ export function CoachingStrip() {
   );
 }
 
-/* ── Voice agent roadmap card (honest "one in development" pillar) ── */
+/* ── Voice agent roadmap card (honest "one on the roadmap" pillar) ── */
 export function VoiceAgentRoadmap() {
   return (
     <section id="roadmap" className="pm-section-tight scroll-mt-32">
@@ -537,11 +538,11 @@ export function VoiceAgentRoadmap() {
           <div className="pm-card relative overflow-hidden p-8 text-center sm:p-12">
             <div className="pm-glow-violet pointer-events-none absolute inset-0" aria-hidden />
             <div className="relative">
-              <StatusDot status="dev" />
+              <StatusDot status="roadmap" />
               <h2 className="pm-h-group mt-5">AI Voice Agent</h2>
               <p className="pm-body mx-auto mt-4 max-w-xl">
                 The fourth pillar: an inbound AI receptionist that answers, qualifies, and routes calls —
-                24/7 coverage without hiring overnight staff. It’s in active development, and we won’t
+                24/7 coverage without hiring overnight staff. It’s on the roadmap, not live, and we won’t
                 sell it until it’s ready.
               </p>
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

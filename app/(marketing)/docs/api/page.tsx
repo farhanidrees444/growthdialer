@@ -1,25 +1,29 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Lock, TerminalSquare } from 'lucide-react';
+import { ArrowRight, Timer, TerminalSquare } from 'lucide-react';
 import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
-import { PageHero, SectionHead } from '@/components/marketing/v2/Sections';
+import { PageHero } from '@/components/marketing/v2/Sections';
 import { Reveal } from '@/components/ui/reveal';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
-import { cn } from '@/lib/utils';
+import { FEATURES, STATUS_LABEL } from '@/lib/marketing/feature-status';
 
 export const metadata: Metadata = {
-  title: 'API Reference',
+  title: 'Public API — Roadmap',
   description:
-    'GrowthDialer REST API and webhooks for call events, leads, and workspace data. Authentication and endpoint overview.',
+    'A public GrowthDialer REST API and webhooks are on the roadmap and not available yet. Today, HubSpot call logging and CSV import/export move your data in and out.',
   alternates: { canonical: `${MARKETING_SITE}/docs/api` },
 };
 
-const ENDPOINTS = [
-  { method: 'GET', path: '/api/leads', desc: 'List leads in the active workspace (auth required).' },
-  { method: 'POST', path: '/api/leads', desc: 'Create a lead with phone, name, and custom fields.' },
-  { method: 'GET', path: '/api/calls', desc: 'Call history with disposition, duration, and recording URL.' },
-  { method: 'POST', path: '/api/calls/disposition', desc: 'Save disposition and advance power-dial queue.' },
-  { method: 'POST', path: '/api/leads/import', desc: 'CSV import with column mapping.' },
+const PLANNED = [
+  { title: 'Leads', desc: 'Create, update, and list leads in a workspace.' },
+  { title: 'Calls', desc: 'Call history with disposition, duration, and recording link.' },
+  { title: 'Webhooks', desc: 'Events when a call ends, a disposition is set, or a meeting is booked.' },
+];
+
+const TODAY = [
+  { title: 'HubSpot call logging', desc: 'Connect HubSpot once and each call is logged to the contact when you disposition it.' },
+  { title: 'CSV import', desc: 'Upload leads with column mapping from the Leads page.' },
+  { title: 'CSV export', desc: 'Export leads and call history whenever you need them elsewhere.' },
 ];
 
 export default function ApiReferencePage() {
@@ -28,15 +32,15 @@ export default function ApiReferencePage() {
       <Navbar />
       <main>
         <PageHero
-          eyebrow="API Reference"
+          eyebrow={`Public API · ${STATUS_LABEL[FEATURES.publicApi.status]}`}
           title={
             <>
-              Pipe call events
+              A public API is{' '}
               <br />
-              into your stack.
+              on the roadmap.
             </>
           }
-          lede="Workspace-scoped REST endpoints power the dashboard today. Webhook delivery for call.completed is on the roadmap — join the waitlist from Integrations."
+          lede="There is no public REST API or webhook delivery yet, so there are no endpoints or tokens to document. Here’s what’s planned, and how teams move data in and out today."
         />
 
         <div className="pm-section-tight">
@@ -45,64 +49,44 @@ export default function ApiReferencePage() {
               <article className="pm-card p-7">
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600/10 text-violet-700">
-                    <Lock className="h-5 w-5" />
+                    <Timer className="h-5 w-5" />
                   </span>
-                  <h2 className="pm-h-card">Authentication</h2>
+                  <h2 className="pm-h-card">What’s planned</h2>
                 </div>
-                <p className="pm-body mt-4 !text-[14.5px]">
-                  Browser sessions use secure workspace auth cookies. Server-to-server integrations
-                  should use a service token from your workspace settings (Enterprise) or contact us
-                  for early API access.
-                </p>
+                <ul className="mt-4 divide-y divide-zinc-950/[0.06]">
+                  {PLANNED.map((item) => (
+                    <li key={item.title} className="py-4">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <code className="rounded-md bg-zinc-950/[0.04] px-2.5 py-1 font-mono text-[13px] text-zinc-800">
+                          {item.title}
+                        </code>
+                        <span className="rounded-md bg-zinc-950/[0.06] px-2.5 py-1 font-mono text-[11px] font-bold tracking-wide text-zinc-500">
+                          {STATUS_LABEL.roadmap}
+                        </span>
+                      </div>
+                      <p className="pm-body mt-2.5 !text-[14px]">{item.desc}</p>
+                    </li>
+                  ))}
+                </ul>
               </article>
-            </Reveal>
-
-            <Reveal delay={60}>
-              <div className="mt-4 overflow-hidden rounded-2xl border border-zinc-950 bg-zinc-950">
-                <div className="flex items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
-                  <p className="flex items-center gap-2 font-mono text-[12px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
-                    <TerminalSquare className="h-4 w-4 text-violet-400" />
-                    Illustrative example
-                  </p>
-                  <span className="font-mono text-[12px] text-zinc-500">GET /api/leads</span>
-                </div>
-                <pre className="overflow-x-auto p-6 font-mono text-[13px] leading-relaxed text-zinc-200">
-                  <code>
-{`# Replace $API_TOKEN with your workspace service token
-curl "https://app.growthdialer.com/api/leads?limit=50" \\
-  -H "Authorization: Bearer $API_TOKEN"`}
-                  </code>
-                </pre>
-              </div>
-              <p className="pm-small mt-3 text-center">
-                Request shape only — parameter and response details ship with the OpenAPI spec.
-              </p>
             </Reveal>
 
             <Reveal delay={80}>
               <div className="pm-card mt-6 overflow-hidden !p-0">
-                <h2 className="pm-h-card border-b border-zinc-950/[0.06] px-7 py-5 !text-[1.15rem]">
-                  Core endpoints
+                <h2 className="flex items-center gap-3 border-b border-zinc-950/[0.06] px-7 py-5">
+                  <TerminalSquare className="h-5 w-5 text-violet-700" />
+                  <span className="pm-h-card !text-[1.15rem]">Available today</span>
                 </h2>
                 <ul className="divide-y divide-zinc-950/[0.06]">
-                  {ENDPOINTS.map((e) => (
-                    <li key={e.path} className="px-7 py-5">
+                  {TODAY.map((item) => (
+                    <li key={item.title} className="px-7 py-5">
                       <div className="flex flex-wrap items-center gap-3">
-                        <span
-                          className={cn(
-                            'rounded-md px-2.5 py-1 font-mono text-[11px] font-bold tracking-wide',
-                            e.method === 'GET'
-                              ? 'bg-emerald-500/12 text-emerald-700'
-                              : 'bg-violet-600/10 text-violet-700'
-                          )}
-                        >
-                          {e.method}
+                        <span className="rounded-md bg-emerald-500/12 px-2.5 py-1 font-mono text-[11px] font-bold tracking-wide text-emerald-700">
+                          {STATUS_LABEL.live}
                         </span>
-                        <code className="rounded-md bg-zinc-950/[0.04] px-2.5 py-1 font-mono text-[13px] text-zinc-800">
-                          {e.path}
-                        </code>
+                        <span className="font-semibold text-zinc-900">{item.title}</span>
                       </div>
-                      <p className="pm-body mt-2.5 !text-[14px]">{e.desc}</p>
+                      <p className="pm-body mt-2.5 !text-[14px]">{item.desc}</p>
                     </li>
                   ))}
                 </ul>
@@ -116,11 +100,11 @@ curl "https://app.growthdialer.com/api/leads?limit=50" \\
           <div className="pm-container-narrow">
             <Reveal>
               <div className="pm-card p-8 text-center sm:p-10">
-                <p className="pm-eyebrow pm-eyebrow-centered">Early API access</p>
-                <h2 className="pm-h-section mt-3">Building something bigger?</h2>
+                <p className="pm-eyebrow pm-eyebrow-centered">Tell us what you need</p>
+                <h2 className="pm-h-section mt-3">Waiting on the API?</h2>
                 <p className="pm-body mx-auto mt-4 max-w-md">
-                  Webhooks and the full OpenAPI spec are still on the roadmap. Talk to us about
-                  early API access and what you want to build.
+                  The API and webhooks are on the roadmap. Tell us what you want to build — the most
+                  requested use cases shape what ships first.
                 </p>
                 <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
                   <Link href="/contact-sales" className="pm-btn pm-btn-primary w-full sm:w-auto">

@@ -14,13 +14,13 @@ import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'Integrations — CRM Connectors on the Roadmap',
+  title: 'Integrations — HubSpot Live, More Connectors in Development',
   description:
-    'Native CRM integrations for GrowthDialer are in development — HubSpot, Salesforce, Pipedrive, Slack, Zapier and more. Join the waitlist for your stack.',
+    'HubSpot is live today. Salesforce, Pipedrive, Slack, Zapier and more are in development — join the waitlist for your stack.',
   alternates: { canonical: `${MARKETING_SITE}/integrations` },
   openGraph: {
     title: 'GrowthDialer Integrations',
-    description: 'CRM and automation connectors in development — join the waitlist for yours.',
+    description: 'HubSpot is live. More CRM and automation connectors are in development — join the waitlist for yours.',
     url: `${MARKETING_SITE}/integrations`,
     type: 'website',
   },
@@ -144,7 +144,7 @@ export default function IntegrationsMarketingPage() {
             </Reveal>
             <Reveal delay={80}>
               <h1 className="pm-h-display">
-                Every connector,
+                Every connector,{' '}
                 <br />
                 honestly labeled.
               </h1>
@@ -384,7 +384,7 @@ export default function IntegrationsMarketingPage() {
             <Reveal>
               <p className="pm-eyebrow pm-eyebrow-centered !text-violet-300">Integrations</p>
               <h2 className="pm-h-section-dark mx-auto max-w-3xl">
-                Start with HubSpot live.
+                Start with HubSpot live.{' '}
                 <br />
                 Shape what ships next.
               </h2>

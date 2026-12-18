@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Check, FlaskConical, Rocket, Sparkles, Timer } from 'lucide-react';
+import { ArrowRight, Check, FlaskConical, Rocket, Timer } from 'lucide-react';
 import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
 import { PageHero, SectionHead, RiskBullets } from '@/components/marketing/v2/Sections';
 import { JsonLd } from '@/components/marketing/v2/JsonLd';
@@ -18,12 +18,11 @@ import { cn } from '@/lib/utils';
 export const metadata: Metadata = {
   title: 'Roadmap — What Ships Next',
   description:
-    'GrowthDialer product roadmap: what’s live today, what’s in development (including the AI voice agent), and what’s planned. Labeled honestly, updated as we ship.',
+    'GrowthDialer product roadmap: what’s live today, what’s in beta, what’s in development, and what’s planned (including the AI receptionist). Labeled honestly, updated as we ship.',
   alternates: { canonical: `${MARKETING_SITE}/roadmap` },
 };
 
-const AI_RECEPTIONIST = 'Autonomous AI voice agents (inbound receptionist)';
-const LATER = ROADMAP_NOT_LIVE.filter((item) => item !== AI_RECEPTIONIST);
+const LATER = ROADMAP_NOT_LIVE;
 
 const COLUMNS = [
   {
@@ -36,7 +35,7 @@ const COLUMNS = [
   },
   {
     eyebrow: 'Now',
-    title: 'Built-in beta',
+    title: 'Beta',
     icon: FlaskConical,
     accent: 'bg-cyan-500/10 text-cyan-700',
     tick: 'text-cyan-600',
@@ -49,7 +48,6 @@ const COLUMNS = [
     icon: Timer,
     accent: 'bg-violet-600/10 text-violet-700',
     tick: 'text-violet-600',
-    featured: AI_RECEPTIONIST,
     items: IN_PROGRESS,
   },
 ] as const;
@@ -71,7 +69,7 @@ export default function RoadmapPage() {
           eyebrow="Roadmap"
           title={
             <>
-              What is live.
+              What is live.{' '}
               <br />
               What is next.
             </>
@@ -109,21 +107,6 @@ export default function RoadmapPage() {
                     {'note' in col && col.note && (
                       <p className="pm-small mt-1.5">{col.note}</p>
                     )}
-                    {'featured' in col && col.featured && (
-                      <div className="mt-6 rounded-xl border border-violet-600/25 bg-violet-600/[0.06] p-5">
-                        <p className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white">
-                          <Sparkles className="h-3 w-3" />
-                          In development
-                        </p>
-                        <p className="mt-3 text-[15px] font-semibold leading-snug text-zinc-950">
-                          {col.featured}
-                        </p>
-                        <p className="pm-small mt-2 !text-zinc-600">
-                          An AI receptionist that answers inbound calls, qualifies, and books
-                          meetings. It is not live — it’s what we’re building next.
-                        </p>
-                      </div>
-                    )}
                     <ul className="mt-6 space-y-3 border-t border-zinc-950/[0.06] pt-6">
                       {col.items.map((item) => (
                         <li
@@ -149,9 +132,9 @@ export default function RoadmapPage() {
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="pm-h-card !text-[1.5rem]">
                     <span className="pm-small mr-3 font-bold uppercase tracking-[0.1em] !text-zinc-400">
-                      Later
+                      Roadmap
                     </span>
-                    Planned — not scheduled
+                    Planned — not available in any plan
                   </h2>
                   <span className="font-mono text-[11px] text-zinc-400">
                     {LATER.length} items

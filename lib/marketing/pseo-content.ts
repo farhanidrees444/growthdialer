@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import type { PseoCompetitor } from './pseo-competitors';
-import { GROWTHDIALER_PRICE } from './pseo-competitors';
+import { GROWTHDIALER_PRICE, GROWTHDIALER_PRICE_ANNUAL } from './pseo-competitors';
 import { MARKETING_SITE } from './navigation';
 
 export function buildVsPageMetadata(competitor: PseoCompetitor): Metadata {
   const title = `${competitor.name} Alternative — GrowthDialer AI Sales Dialer`;
-  const description = `Looking for a ${competitor.name} alternative? Meet GrowthDialer — the AI-native power dialer with conversation intelligence, call recording, and per-seat pricing from ${GROWTHDIALER_PRICE}/seat/mo. 7-day free trial, no credit card.`;
+  const description = `Looking for a ${competitor.name} alternative? Meet GrowthDialer — the AI-native power dialer with conversation intelligence, call recording, and per-seat pricing from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL} billed annually). 7-day free trial, no credit card.`;
   const url = `${MARKETING_SITE}/vs/${competitor.slug}`;
 
   return {
@@ -32,7 +32,7 @@ export function buildVsHeroTitle(competitor: PseoCompetitor): string {
 }
 
 export function buildVsHeroSubtitle(competitor: PseoCompetitor): string {
-  return `${competitor.positioning} GrowthDialer adds AI transcription, summaries, sentiment, and a live coaching floor — with per-seat pricing from ${GROWTHDIALER_PRICE}/seat/mo and a 7-day free trial, no credit card.`;
+  return `${competitor.positioning} GrowthDialer adds AI transcription, summaries, sentiment, and a live coaching floor — with per-seat pricing from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually) and a 7-day free trial, no credit card.`;
 }
 
 export function buildValueProps(competitor: PseoCompetitor) {
@@ -50,7 +50,7 @@ export function buildValueProps(competitor: PseoCompetitor) {
     },
     {
       title: 'Transparent per-seat pricing',
-      description: `${priceNote} GrowthDialer starts at ${GROWTHDIALER_PRICE}/seat/mo — AI briefs, recording, and transcription included. Sequences are coming soon; native CRM integrations are waitlist-only, labeled on the site.`,
+      description: `${priceNote} GrowthDialer starts at ${GROWTHDIALER_PRICE}/seat/mo, or ${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually — AI briefs, recording, and transcription included. Sequences are in beta; HubSpot is the live CRM connector and others are in development, labeled on the site.`,
     },
     {
       title: 'Start with a trial, not a contract',
@@ -71,11 +71,11 @@ export function buildVsFaqs(competitor: PseoCompetitor) {
     },
     {
       question: `How does GrowthDialer pricing compare to ${competitor.name}?`,
-      answer: `GrowthDialer starts at ${GROWTHDIALER_PRICE}/seat/mo with a 7-day free trial and no credit card. ${competitor.name} public pricing starts around ${competitor.priceFrom} (${competitor.priceModel.replace('-', ' ')}). Compare total cost at your team size before switching.`,
+      answer: `GrowthDialer starts at ${GROWTHDIALER_PRICE}/seat/mo (or ${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually) with a 7-day free trial and no credit card. ${competitor.name} public pricing starts around ${competitor.priceFrom} (${competitor.priceModel.replace('-', ' ')}). Compare total cost at your team size before switching.`,
     },
     {
       question: `Can I migrate from ${competitor.name} to GrowthDialer?`,
-      answer: `Import leads via CSV, export call history the same way, and run a phased rollout alongside your current stack. Native CRM connectors are waitlist-only today.`,
+      answer: `Import leads via CSV, export call history the same way, and run a phased rollout alongside your current stack. HubSpot is the live CRM connector today; others are in development.`,
     },
   ];
 }

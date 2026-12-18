@@ -51,9 +51,9 @@ export const DOC_SECTIONS: DocSection[] = [
   },
   {
     id: 'api',
-    title: 'API reference',
-    description: 'REST endpoints for leads, calls, and imports. Webhooks on the roadmap.',
+    title: 'Public API · Roadmap',
+    description: 'A public REST API and webhooks are on the roadmap — not available yet. Use HubSpot sync or CSV export today.',
     href: '/docs/api',
-    topics: ['Auth cookies', 'GET /api/leads', 'GET /api/calls/logs', 'POST disposition'],
+    topics: ['What’s planned', 'HubSpot call logging today', 'CSV import and export', 'Request early access'],
   },
 ];

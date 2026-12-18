@@ -1,3 +1,4 @@
+import { STARTING_PRICE } from './plan-pricing';
 /**
  * Programmatic SEO competitor catalog — single source of truth for /vs/[competitor].
  * Add a row here; sitemap, metadata, and page content generate automatically.
@@ -37,7 +38,10 @@ export type PseoCompetitor = {
   sitemapPriority?: number;
 };
 
-export const GROWTHDIALER_PRICE = '$49';
+/** GrowthDialer's lowest monthly per-seat price — from the billing catalog. */
+export const GROWTHDIALER_PRICE = STARTING_PRICE.monthly;
+/** Lowest per-seat price when billed annually — from the billing catalog. */
+export const GROWTHDIALER_PRICE_ANNUAL = STARTING_PRICE.annual;
 
 export const FEATURE_LABELS: Record<FeatureKey, string> = {
   powerDialing: 'Power dialing',

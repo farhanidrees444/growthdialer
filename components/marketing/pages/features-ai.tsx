@@ -75,7 +75,7 @@ export function AiHero() {
               <p className="pm-lead-dark mt-6 max-w-lg">
                 We ship AI where it removes work: preparation before the call, analysis after it,
                 coaching intelligence for managers. Nothing decorative — every pillar below is labeled
-                live, built in, or in development.
+                live, built in, or on the roadmap.
               </p>
             </Reveal>
             <Reveal delay={240}>
@@ -93,7 +93,7 @@ export function AiHero() {
             <Reveal delay={320}>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
                 <span className="text-[12.5px] text-zinc-500">Three pillars live — voice agents</span>
-                <StatusDot status="dev" dark />
+                <StatusDot status="roadmap" dark />
               </div>
             </Reveal>
           </div>
@@ -236,8 +236,8 @@ export function AiRoadmap() {
               </div>
               <h3 className="pm-h-group mt-4">Managers in the call — without the shoulder tap.</h3>
               <p className="pm-body mt-4 max-w-lg">
-                On Growth and Pro, managers monitor active calls in listen mode and leave structured
-                feedback after hang-up, tied to the transcript. Whisper and barge audio are coming soon.
+                On Pro, managers listen to active calls, whisper to the rep, barge in, or take over —
+                then leave structured feedback after hang-up, tied to the transcript.
               </p>
               <div className="mt-7 flex-1">
                 <BrowserFrame url="app.growthdialer.com/calls/rec_8f3k2" badge={<LiveBadge label="Brief ready · 8s after hang-up" />} caption={null}>
@@ -253,11 +253,11 @@ export function AiRoadmap() {
             <article className="relative flex h-full flex-col overflow-hidden rounded-[1.4rem] border border-zinc-950/[0.08] bg-zinc-950 p-7 text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-9">
               <div aria-hidden className="pm-dark-glow absolute inset-x-0 top-0 h-[280px]" />
               <div className="relative flex h-full flex-col">
-                <StatusDot status="dev" dark />
+                <StatusDot status="roadmap" dark />
                 <h3 className="pm-h-group mt-5 !text-white">AI Voice Agent</h3>
                 <p className="mt-4 flex-1 text-[14.5px] leading-relaxed text-zinc-400">
                   The fourth pillar: an inbound AI receptionist that answers, qualifies, and routes
-                  calls — 24/7 coverage without hiring overnight staff. In active development now.
+                  calls — 24/7 coverage without hiring overnight staff. It’s on the roadmap.
                   We’ll announce it when it’s real, not before.
                 </p>
                 <div className={cn('mt-6 flex items-center gap-2 text-[13px] text-zinc-500')}>

@@ -8,7 +8,7 @@ import { CoachingDepth, FloorBoard, FloorDay, SalesfloorHero } from '@/component
 export const metadata: Metadata = {
   title: 'Salesfloor — Live Coaching & Team Visibility',
   description:
-    'The GrowthDialer salesfloor: listen to live calls, leave post-call feedback, and review team performance from real call data. Whisper and barge coaching coming soon.',
+    'The GrowthDialer salesfloor: listen to live calls, whisper or barge in, take over, leave post-call feedback, and review team performance from real call data.',
   alternates: { canonical: `${MARKETING_SITE}/features/salesfloor` },
   openGraph: {
     title: 'GrowthDialer Salesfloor',
@@ -20,11 +20,11 @@ export const metadata: Metadata = {
 const SALESFLOOR_FAQS = [
   {
     q: 'Can managers really listen live?',
-    a: 'Yes — managers on Growth and Pro open the salesfloor, see who’s on a call, and listen in one click. Post-call feedback is tied to the transcript so coaching lands on specifics.',
+    a: 'Yes. Managers on Pro open the salesfloor, see who’s on a call, and listen in with one click. Post-call feedback is tied to the transcript, so coaching lands on specifics.',
   },
   {
-    q: 'What’s coming to coaching?',
-    a: 'Whisper and barge audio — coaching a rep mid-call without the prospect hearing — is coming soon. Today you get listen mode, takeover, and structured post-call feedback.',
+    q: 'Can I coach a rep during the call?',
+    a: 'Yes. Whisper lets you talk to the rep without the prospect hearing, barge adds you to the conversation, and takeover hands the call to you. All of it runs in the browser on the Pro plan.',
   },
   {
     q: 'Does the salesfloor work for remote teams?',

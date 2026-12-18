@@ -8,7 +8,7 @@ import { AiHero, AiStages, AiHonesty, AiRoadmap } from '@/components/marketing/p
 export const metadata: Metadata = {
   title: 'AI Platform — Conversation Intelligence, Coaching & Voice Agents',
   description:
-    'GrowthDialer AI: call briefs live today, conversation intelligence built in when calls are recorded, coaching listen mode on Pro, and the AI voice agent on the roadmap.',
+    'GrowthDialer AI: call briefs live today, conversation intelligence built in when calls are recorded, live coaching (listen, whisper, barge) on Pro, and the AI voice agent on the roadmap.',
   alternates: { canonical: `${MARKETING_SITE}/features/ai` },
   openGraph: {
     title: 'GrowthDialer AI Platform',
@@ -20,11 +20,11 @@ export const metadata: Metadata = {
 const AI_FAQS = [
   {
     q: 'Is the AI voice agent available?',
-    a: 'Not yet. The inbound AI receptionist — answers, qualifies, and routes calls — is in active development. Today you get AI call briefs, transcription, summaries, sentiment, and coaching intelligence on every recorded call.',
+    a: 'Not yet. The inbound AI receptionist, which would answer, qualify, and route calls, is on the roadmap and isn’t part of any plan today. What you get now is AI call briefs, transcription, summaries, and sentiment on recorded calls.',
   },
   {
     q: 'Which AI features are live today?',
-    a: 'AI call briefs before each dial, transcription and summaries when calls are recorded, sentiment and keyword analysis, and coaching listen mode for managers. Whisper/barge coaching is coming soon; the voice agent is in development.',
+    a: 'AI call briefs before each dial, transcription and summaries when calls are recorded, and sentiment and keyword analysis. Managers on Pro also get live coaching: listen, whisper, barge, and takeover. AI voice agents are on the roadmap, not live.',
   },
   {
     q: 'Do I have to trust the AI blindly?',
@@ -32,7 +32,7 @@ const AI_FAQS = [
   },
   {
     q: 'Does AI work on unrecorded calls?',
-    a: 'Transcription, summaries, and sentiment need a recording to work from. Recording is automatic on browser calls, with consent controls built in.',
+    a: 'No. Transcription, summaries, and sentiment need a recording to work from. Recording is automatic on browser calls, so most calls have one.',
   },
 ] as const;
 

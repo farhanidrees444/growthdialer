@@ -39,8 +39,9 @@ export function generateStaticParams() {
   return Object.keys(posts).map((slug) => ({ slug }));
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const post = posts[params.slug];
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const post = posts[slug];
   if (!post) return {};
 
   return {
@@ -139,11 +140,12 @@ function renderArticle(body: string) {
   return blocks;
 }
 
-export default function BlogPostPage({ params }: { params: { slug: string } }) {
-  const post = posts[params.slug];
+export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const post = posts[slug];
   if (!post) notFound();
 
-  const shareUrl = `https://growthdialer.com/blog/${params.slug}`;
+  const shareUrl = `https://growthdialer.com/blog/${slug}`;
   const wordCount = post.body.split(/\s+/).length;
   const tocItems = (post.toc ?? []).map((t) => ({ id: t.id, title: t.text }));
   const blocks = renderArticle(post.body);
@@ -153,7 +155,7 @@ export default function BlogPostPage({ params }: { params: { slug: string } }) {
       <ArticleJsonLd
         title={post.title}
         description={post.excerpt}
-        slug={params.slug}
+        slug={slug}
         datePublished={new Date(post.date).toISOString()}
       />
       <ArticleHeader
