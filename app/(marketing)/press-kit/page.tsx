@@ -24,18 +24,21 @@ const FACTS = [
 ];
 
 const ASSETS = [
-  ['/brand/wordmark.svg', 'Wordmark (SVG)'],
-  ['/brand/mark.svg', 'Gradient mark (SVG)'],
-  ['/brand/wordmark.png', 'Wordmark (PNG)'],
-  ['/brand/mark.png', 'Gradient mark (PNG)'],
-  ['/brand/icon-dark.png', 'App icon — dark (PNG)'],
+  ['/brand/growthdialer-brand-kit.zip', 'Full brand kit (ZIP: SVG, PNG, favicon, guidelines)'],
+  ['/brand/logo-horizontal-on-light.svg', 'Logo for light backgrounds (SVG)'],
+  ['/brand/logo-horizontal-on-dark.svg', 'Logo for dark backgrounds (SVG)'],
+  ['/brand/logo-stacked-on-light.svg', 'Stacked logo (SVG)'],
+  ['/brand/mark.svg', 'App icon (SVG)'],
+  ['/brand/mark.png', 'App icon (PNG, 1024 px)'],
+  ['/brand/wordmark-black.svg', 'Wordmark, black (SVG)'],
+  ['/brand/wordmark-white.svg', 'Wordmark, white (SVG)'],
 ] as const;
 
 const PALETTE = [
-  { name: 'Brand violet', hex: '#7C3AED', swatch: 'bg-violet-600', dark: true },
-  { name: 'Violet deep', hex: '#6D28D9', swatch: 'bg-violet-700', dark: true },
-  { name: 'Ink', hex: '#09090B', swatch: 'bg-zinc-950', dark: true },
-  { name: 'Mid gray', hex: '#71717A', swatch: 'bg-zinc-500', dark: true },
+  { name: 'Violet', hex: '#6A5AF0', swatch: 'bg-[#6A5AF0]', dark: true },
+  { name: 'Violet deep', hex: '#5A49E6', swatch: 'bg-[#5A49E6]', dark: true },
+  { name: 'Live green', hex: '#3DD68C', swatch: 'bg-[#3DD68C]', dark: false },
+  { name: 'Ink', hex: '#0E0E12', swatch: 'bg-[#0E0E12]', dark: true },
   { name: 'Paper', hex: '#FFFFFF', swatch: 'bg-white border border-zinc-950/10', dark: false },
 ] as const;
 
@@ -106,6 +109,7 @@ export default function PressKitPage() {
                       <li key={href}>
                         <a
                           href={href}
+                          download
                           className="pm-card pm-card-hover flex items-center gap-3 px-4 py-3 text-[13.5px] font-medium text-zinc-800"
                         >
                           <Download className="h-4 w-4 text-violet-700" />

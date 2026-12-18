@@ -22,9 +22,9 @@ const ICON_ASSETS: Record<
   { src: string; w: number; h: number }
 > = {
   mark: { src: '/brand/mark.png', w: 1024, h: 1024 },
-  'icon-dark': { src: '/brand/icon-dark.png', w: 150, h: 150 },
-  'icon-light': { src: '/brand/icon-light.png', w: 150, h: 150 },
-  'icon-purple': { src: '/brand/icon-purple.png', w: 150, h: 150 },
+  'icon-dark': { src: '/brand/icon-dark.png', w: 300, h: 300 },
+  'icon-light': { src: '/brand/icon-light.png', w: 300, h: 300 },
+  'icon-purple': { src: '/brand/icon-purple.png', w: 300, h: 300 },
 };
 
 /** Icon-only sizes (collapsed rail, favicon slots) */
@@ -124,10 +124,8 @@ function BrandWordmarkText({ size, tone = 'onDark' }: { size: BrandLogoSize; ton
         text,
       )}
     >
-      <span className={tone === 'onLight' ? 'text-zinc-950' : 'text-[#F5F5F7]'}>Growth</span>
-      <span className="bg-gradient-to-r from-[#C4B5FD] via-[#A78BFA] to-[#8B5CF6] bg-clip-text text-transparent">
-        Dialer
-      </span>
+      <span className={cn('font-bold', tone === 'onLight' ? 'text-[#0E0E12]' : 'text-white')}>Growth</span>
+      <span className={cn('font-medium', tone === 'onLight' ? 'text-[#0E0E12]' : 'text-white')}>Dialer</span>
     </span>
   );
 }

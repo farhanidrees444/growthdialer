@@ -64,8 +64,8 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/brand/mark.svg", type: "image/svg+xml" },
-      { url: "/icon.png", type: "image/png", sizes: "32x32" },
-      { url: "/brand/mark.png", type: "image/png", sizes: "512x512" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+      { url: "/brand/mark.png", type: "image/png", sizes: "1024x1024" },
     ],
     apple: [
       { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
