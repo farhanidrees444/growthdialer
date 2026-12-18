@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Settings, HelpCircle, Flame } from 'lucide-react';
+import { Keyboard, Flame } from 'lucide-react';
 import { usePlan } from '@/lib/plan/use-plan';
 import { UpgradePrompt } from '@/lib/plan/upgrade-prompt';
 
@@ -57,70 +57,58 @@ export function HeaderStrip({
     !inboundPreAnswer
     && (callStatus === 'active' || callStatus === 'connecting' || callStatus === 'ringing' || callStatus === 'held');
   const isIncoming = inboundPreAnswer;
-  const totalProgress = Math.max(todayCalls.length, 12);
-  const progress = Math.min(100, (todayCalls.length / totalProgress) * 100);
+  const goal = Math.max(todayCalls.length, 12);
+  const progress = Math.min(100, (todayCalls.length / goal) * 100);
   const statItems = [
-    { label: 'calls', value: stats.calls },
-    { label: 'connects', value: stats.connects },
-    { label: 'meetings', value: stats.meetings },
+    { label: 'Calls', value: stats.calls },
+    { label: 'Connects', value: stats.connects },
+    { label: 'Meetings', value: stats.meetings },
   ];
+
+  const pill = 'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium';
 
   return (
     <header
-      className="flex-shrink-0 flex items-center gap-4 px-4 border-b border-white/[0.06] bg-zinc-950/80 backdrop-blur-xl"
-      style={{ height: 56 }}
-      role="banner"
+      className="relative flex h-14 flex-shrink-0 items-center gap-4 border-b border-gd-line bg-gd-canvas px-4"
+      aria-label="Dialer session"
     >
-      {/* Left group */}
-      <div className="flex items-center gap-3 flex-shrink-0">
-        <span className="text-sm font-medium tracking-wide text-white/65">AI Dialer</span>
-        <div className="w-px h-4 bg-white/[0.08]" />
-
-        {/* Streak */}
-        <motion.div
-          key={stats.streak}
-          initial={{ scale: 1.16, opacity: 0.7 }}
-          animate={{ scale: 1 }}
-          transition={{ type: 'spring', stiffness: 200, damping: 25 }}
-          className="flex items-center gap-1.5 rounded-full border border-violet-400/15 bg-violet-500/10 px-2 py-1 text-sm tabular-nums text-violet-100"
+      {/* Today */}
+      <div className="flex flex-shrink-0 items-center gap-4">
+        <dl
+          className="hidden items-center gap-4 sm:flex"
+          aria-label="Today's activity"
         >
-          <Flame className="h-3.5 w-3.5" /> {stats.streak}
-        </motion.div>
-
-        <div className="w-px h-4 bg-white/[0.08]" />
-
-        {/* Today stats */}
-        <div
-          className="hidden cursor-default items-center gap-3 rounded-full border border-white/[0.06] bg-white/[0.02] px-3 py-1.5 text-sm tabular-nums backdrop-blur-xl sm:flex"
-          title="Today's performance"
-          onClick={() => setStatsExpanded((p) => !p)}
-        >
-          {statItems.map((item, index) => (
-            <span key={item.label} className="flex items-center gap-1.5">
-              {index > 0 && <span className="text-white/16">·</span>}
-              <motion.span
-                key={`${item.label}-${item.value}`}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ type: 'spring', stiffness: 200, damping: 25 }}
-                className="font-semibold text-white"
-              >
-                {item.value}
-              </motion.span>
-              <span className="text-white/38">{item.label}</span>
-            </span>
+          {statItems.map((item) => (
+            <div key={item.label} className="flex items-baseline gap-1.5">
+              <dd className="text-[15px] font-semibold tabular-nums text-gd-fg">{item.value}</dd>
+              <dt className="text-[12px] text-gd-fg-subtle">{item.label}</dt>
+            </div>
           ))}
-        </div>
+        </dl>
+        <button
+          type="button"
+          className="flex text-[13px] tabular-nums text-gd-fg-muted sm:hidden"
+          onClick={() => setStatsExpanded((p) => !p)}
+          aria-expanded={statsExpanded}
+          aria-label="Today's activity"
+        >
+          {stats.calls} · {stats.connects} · {stats.meetings}
+        </button>
+
+        {stats.streak > 0 && (
+          <span className={`${pill} border-gd-line bg-gd-panel tabular-nums text-gd-fg-muted`} title="Day streak">
+            <Flame className="h-3.5 w-3.5 text-gd-warn" aria-hidden /> {stats.streak}
+            <span className="sr-only">day streak</span>
+          </span>
+        )}
 
         <div className="group relative hidden md:block">
-          <div className="flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.02] px-3 py-1.5 text-xs font-semibold text-white/55">
+          <span className={`${pill} border-gd-line bg-gd-panel text-gd-fg-muted`}>
             AI scoring
-            <span className={canAiScore ? 'text-[#06B6D4]' : 'text-white/30'}>
-              {canAiScore ? 'On' : 'Locked'}
-            </span>
-          </div>
+            <span className={canAiScore ? 'text-gd-success' : 'text-gd-fg-subtle'}>{canAiScore ? 'On' : 'Locked'}</span>
+          </span>
           {!canAiScore && (
-            <div className="pointer-events-none absolute left-0 top-[calc(100%+0.5rem)] z-50 w-72 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100">
+            <div className="pointer-events-none absolute left-0 top-[calc(100%+0.5rem)] z-50 w-72 opacity-0 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
               <UpgradePrompt
                 feature="ai_call_scoring"
                 title="Unlock AI scoring"
@@ -129,125 +117,103 @@ export function HeaderStrip({
             </div>
           )}
         </div>
-
-        {/* Mobile compressed */}
-        <div className="flex sm:hidden text-sm tabular-nums text-white/60">
-          {stats.calls}·{stats.connects}·{stats.meetings}
-        </div>
       </div>
 
-      {/* Center: Session progress */}
-      <div className="flex min-w-0 flex-1 items-center justify-center overflow-hidden" style={{ height: 36 }}>
-        <div className="relative w-full max-w-md px-2">
-          <div className="relative h-2 rounded-full border border-white/[0.06] bg-white/[0.035] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+      {/* Session progress: one tick per call today */}
+      <div className="flex min-w-0 flex-1 items-center justify-center">
+        <div className="hidden w-full max-w-sm items-center gap-3 lg:flex">
+          <div
+            className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-gd-line"
+            role="progressbar"
+            aria-label="Calls toward today's pace"
+            aria-valuemin={0}
+            aria-valuemax={goal}
+            aria-valuenow={todayCalls.length}
+          >
             <motion.div
-              className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 shadow-[0_0_22px_rgba(6,182,212,0.28)]"
-              initial={{ width: 0 }}
+              className="absolute inset-y-0 left-0 rounded-full bg-gd-accent"
+              initial={false}
               animate={{ width: `${progress}%` }}
-              transition={{ type: 'spring', stiffness: 200, damping: 25 }}
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
             />
             <div className="absolute inset-0 grid grid-cols-12">
               {Array.from({ length: 12 }, (_, i) => (
                 <button
                   key={i}
                   type="button"
+                  disabled={!todayCalls[i]}
                   onClick={() => todayCalls[i]?.id && onDotClick?.(todayCalls[i].id)}
-                  className="relative flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
-                  title={todayCalls[i] ? `${todayCalls[i].leadName} · ${todayCalls[i].time}` : `Slot ${i + 1}`}
-                  aria-label={todayCalls[i] ? `Open call ${todayCalls[i].leadName}` : `Empty call slot ${i + 1}`}
+                  className="relative outline-none focus-visible:shadow-[var(--gd-ring)] disabled:cursor-default"
+                  title={todayCalls[i] ? `${todayCalls[i].leadName} · ${todayCalls[i].time}` : undefined}
+                  aria-label={todayCalls[i] ? `Open call with ${todayCalls[i].leadName}` : `No call yet in slot ${i + 1}`}
                 >
-                  <span className={`h-3 w-px rounded-full ${todayCalls[i] ? 'bg-white/70' : 'bg-white/18'}`} />
+                  {i > 0 && <span className="absolute inset-y-0 left-0 w-px bg-gd-canvas" aria-hidden />}
                 </button>
               ))}
             </div>
           </div>
+          <span className="shrink-0 text-[12px] tabular-nums text-gd-fg-subtle">
+            {todayCalls.length}/{goal}
+          </span>
         </div>
       </div>
 
-      {/* Right group */}
-      <div className="flex items-center gap-2 flex-shrink-0">
-        {/* Status pill */}
+      {/* Line status */}
+      <div className="flex flex-shrink-0 items-center gap-1.5" role="status" aria-live="polite">
         {isIncoming ? (
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 text-xs font-medium"
-          >
-            <motion.div
-              className="w-1.5 h-1.5 rounded-full bg-cyan-400"
-              animate={{ opacity: [1, 0.3, 1] }}
-              transition={{ duration: 1.2, repeat: Infinity }}
-            />
+          <span className={`${pill} border-gd-info/30 bg-gd-info-soft text-gd-info`}>
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gd-info motion-reduce:animate-none" aria-hidden />
             Incoming call
-          </motion.div>
+          </span>
         ) : isLive ? (
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/15 border border-violet-400/25 text-violet-100 text-xs font-medium"
-          >
-            <motion.div
-              className="w-1.5 h-1.5 rounded-full bg-violet-300"
-              animate={{ opacity: [1, 0.3, 1] }}
-              transition={{ duration: 1.2, repeat: Infinity }}
-            />
-            {callTimer ? `${callTimer}` : 'On Call'}
-            {activeLeadName && <span className="text-violet-100/70 hidden lg:inline"> · {activeLeadName}</span>}
-          </motion.div>
+          <span className={`${pill} border-gd-success/30 bg-gd-success-soft text-gd-success`}>
+            <span className="dash-live-dot" aria-hidden />
+            <span className="font-mono tabular-nums">{callTimer ?? 'On call'}</span>
+            {activeLeadName && <span className="hidden max-w-[12rem] truncate text-gd-fg-muted lg:inline">· {activeLeadName}</span>}
+          </span>
         ) : phoneStatus === 'error' ? (
           <button
             type="button"
             onClick={onReconnect}
-            className="flex max-w-[min(18rem,40vw)] flex-col items-start gap-0.5 rounded-full border border-violet-400/20 bg-violet-500/10 px-2.5 py-1 text-left text-violet-100 hover:bg-violet-500/15 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+            className={`${pill} max-w-[min(18rem,40vw)] border-gd-danger/30 bg-gd-danger-soft text-gd-danger outline-none hover:brightness-110 focus-visible:shadow-[var(--gd-ring)]`}
             title={voiceError ?? 'Reconnect voice service'}
           >
-            <span className="flex items-center gap-1.5 text-xs font-medium">
-              <div className="w-1.5 h-1.5 rounded-full bg-violet-300 shrink-0" />
-              Offline — tap to reconnect
-            </span>
-            {voiceError && (
-              <span className="truncate text-[10px] leading-tight text-violet-100/70">{voiceError}</span>
-            )}
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gd-danger" aria-hidden />
+            <span className="truncate">Line offline · Reconnect</span>
           </button>
         ) : phoneStatus === 'initializing' || phoneStatus === 'idle' ? (
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/20 text-cyan-200 text-xs font-medium">
-            <div className="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-pulse" />
-            Connecting…
-          </div>
+          <span className={`${pill} border-gd-line bg-gd-panel text-gd-fg-muted`}>
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gd-info motion-reduce:animate-none" aria-hidden />
+            Connecting line…
+          </span>
         ) : (
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-violet-500/10 to-cyan-500/10 border border-cyan-400/25 text-cyan-200 text-xs font-semibold shadow-[0_0_12px_rgba(6,182,212,0.15)]">
-            <div className="w-1.5 h-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(6,182,212,0.8)]" />
-            Voice live
-          </div>
+          <span className={`${pill} border-gd-line bg-gd-panel text-gd-fg-muted`}>
+            <span className="h-1.5 w-1.5 rounded-full bg-gd-success" aria-hidden />
+            Line ready
+          </span>
         )}
 
         <button
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-white/30 hover:text-white/60 hover:bg-white/[0.05] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
-          aria-label="Dialer preferences"
-        >
-          <Settings className="w-4 h-4" />
-        </button>
-
-        <button
+          type="button"
           onClick={onOpenShortcuts}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-white/30 hover:text-white/60 hover:bg-white/[0.05] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+          className="flex h-8 w-8 items-center justify-center rounded-gd-md text-gd-fg-subtle outline-none transition-colors hover:bg-gd-hover hover:text-gd-fg focus-visible:shadow-[var(--gd-ring)]"
           aria-label="Keyboard shortcuts"
+          title="Keyboard shortcuts  ?"
         >
-          <HelpCircle className="w-4 h-4" />
+          <Keyboard className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Mobile expanded stats tooltip */}
       <AnimatePresence>
         {statsExpanded && (
           <motion.div
-            initial={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="absolute top-14 left-4 z-50 bg-zinc-900 border border-white/10 rounded-lg p-3 shadow-2xl text-xs text-white/60 sm:hidden"
+            exit={{ opacity: 0, y: -4 }}
+            className="absolute left-4 top-14 z-50 rounded-gd-md border border-gd-line-strong bg-gd-overlay p-3 text-xs text-gd-fg-muted shadow-gd-3 sm:hidden"
             onClick={() => setStatsExpanded(false)}
           >
-            <div>{stats.calls} calls · {stats.connects} connects · {stats.meetings} meetings</div>
+            {stats.calls} calls · {stats.connects} connects · {stats.meetings} meetings
           </motion.div>
         )}
       </AnimatePresence>

@@ -1,16 +1,14 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { PhoneOff, Wifi } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { PhoneOff } from 'lucide-react';
 import { getAvatarGradient, getInitials } from '@/lib/dialer/avatar-color';
 import { CallerWaveform } from './caller-waveform';
 import { ActionDock } from './action-dock';
-import { DialerStageAmbient } from './dialer-stage-ambient';
 import { cn } from '@/lib/utils';
 import type { LeadRecord } from '@/lib/dialer/dialer-types';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { useSiteTheme } from '@/components/theme/site-theme';
 
 interface LiveCallStageProps {
   lead: LeadRecord;
@@ -49,7 +47,7 @@ export function LiveCallStage({
   onDropVoicemail, onOpenKeypad, onEndCall, callDbId,
 }: LiveCallStageProps) {
   const { apiFetch } = useWorkspace();
-  const { isDark } = useSiteTheme();
+  const reduce = useReducedMotion();
   const isConnected = callStatus === 'active';
   const { formatted } = useCallTimer(isConnected);
   const gradient = getAvatarGradient(lead.id);
@@ -76,167 +74,148 @@ export function LiveCallStage({
     return () => clearTimeout(saveDebounceRef.current);
   }, [notes, callDbId, apiFetch]);
 
+  const phase = isOnHold ? 'On hold' : isConnected ? 'Connected' : callStatus === 'connecting' ? 'Connecting' : 'Ringing';
+  const phaseTone = isOnHold ? 'warn' : isConnected ? 'success' : 'info';
+  const subtitle = [lead.title, lead.company].filter(Boolean).join(' · ');
+
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.98 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ type: 'spring', stiffness: 200, damping: 25 }}
-      className="dialer-mission-live relative flex h-full flex-col items-center gap-5 px-6 pb-16 pt-8 lg:pb-24"
+      initial={reduce ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={reduce ? undefined : { opacity: 0, y: -4 }}
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      className="relative flex min-h-full flex-col items-center px-4 pb-20 pt-6 sm:px-8 lg:pb-24 lg:pt-10"
     >
-      <DialerStageAmbient variant="live" />
-
-      {/* Mission-control LIVE banner */}
-      <div className="relative z-10 flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 shadow-[0_0_24px_rgba(16,185,129,0.18)]">
-        <span className="dash-live-dot" aria-hidden />
-        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-300">
-          {isOnHold ? 'On hold' : isConnected ? 'Live' : callStatus === 'connecting' ? 'Connecting' : 'Ringing'}
-        </span>
-      </div>
       {/* Screen-reader call-phase announcer (updates only on phase change) */}
       <span className="sr-only" role="status">
         {isOnHold ? 'Call on hold' : isConnected ? 'Call connected' : `Call ${callStatus}`}
       </span>
 
-      {/* Avatar */}
-      <div className="relative z-10">
-        {isConnected && (
-          <>
-            <motion.div
-              aria-hidden
-              className="absolute inset-0 -m-4 rounded-full border border-cyan-400/20"
-              animate={{ scale: [1, 1.35], opacity: [0.5, 0] }}
-              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeOut' }}
-            />
-            <motion.div
-              aria-hidden
-              className="absolute inset-0 -m-2 rounded-full border border-violet-400/15"
-              animate={{ scale: [1, 1.2], opacity: [0.4, 0] }}
-              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeOut', delay: 0.5 }}
-            />
-          </>
-        )}
-        <motion.div
-          className="relative flex h-28 w-28 items-center justify-center rounded-full text-3xl font-semibold text-white shadow-xl shadow-black/30"
-          style={{ background: gradient.css }}
-          animate={
-            isConnected
-              ? { boxShadow: ['0 0 0 0 rgba(6,182,212,0)', '0 0 0 16px rgba(6,182,212,0.1)', '0 0 0 0 rgba(6,182,212,0)'] }
-              : {}
-          }
-          transition={{ duration: 2, repeat: Infinity }}
-        >
-          {getInitials(lead.name)}
-        </motion.div>
-        {/* Connection quality */}
-        <div className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-green-500 border-2 border-zinc-950 flex items-center justify-center">
-          <Wifi className="w-2 h-2 text-white" />
-        </div>
-      </div>
-
-      {/* Name & status */}
-      <div className="relative z-10 space-y-1 text-center">
-        <h1
+      <div className="w-full max-w-[600px] space-y-3">
+        {/* Call card: status + lead identity + timer */}
+        <section
+          aria-label="Active call"
           className={cn(
-            'text-4xl font-light',
-            isDark
-              ? 'bg-gradient-to-r from-white to-zinc-300 bg-clip-text text-transparent'
-              : 'text-zinc-950',
+            'overflow-hidden rounded-gd-xl border bg-gd-panel shadow-gd-2',
+            phaseTone === 'success' ? 'border-gd-success/30' : phaseTone === 'warn' ? 'border-gd-warn/35' : 'border-gd-line-strong',
           )}
         >
-          {lead.name}
-        </h1>
-        <p className={cn('text-base', isDark ? 'text-white/50' : 'text-zinc-500')}>{[lead.title, lead.company].filter(Boolean).join(' · ')}</p>
-        <div className="mt-1 flex items-center justify-center gap-2">
-          <span
-            className={cn(
-              'inline-flex items-center gap-1.5 text-sm font-medium',
-              isOnHold ? 'text-amber-400' : isConnected ? 'text-emerald-400' : isDark ? 'text-white/40' : 'text-zinc-400',
-            )}
-          >
-            {isConnected && !isOnHold && <span className="dash-live-dot" aria-hidden />}
-            {isOnHold ? 'On hold' : isConnected ? 'Connected' : callStatus === 'connecting' ? 'Connecting…' : 'Ringing…'}
-          </span>
-        </div>
-      </div>
-
-      {/* Waveform */}
-      <div className="relative z-10 w-full max-w-sm">
-        <CallerWaveform active={isConnected && !isOnHold} />
-      </div>
-
-      {/* Timer */}
-      <div
-        className={cn('relative z-10 font-mono text-2xl tabular-nums', isDark ? 'text-white/80' : 'text-zinc-800')}
-        aria-live="polite"
-        aria-label={`Call duration ${formatted}`}
-      >
-        {formatted}
-      </div>
-
-      {/* Notes panel */}
-      <AnimatePresence>
-        {noteOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="relative z-10 w-full max-w-sm overflow-hidden"
-          >
-            <div className="relative">
-              <textarea
-                autoFocus
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Notes... (auto-saved)"
-                rows={4}
-                className={cn('w-full border rounded-xl px-4 py-3 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-cyan-400', isDark ? 'bg-white/[0.05] border-white/[0.08] text-white placeholder:text-white/25' : 'bg-white border-zinc-950/[0.10] text-zinc-900 placeholder:text-zinc-400 shadow-sm')}
-              />
-              {savedAt && (
-                <span className={cn('absolute bottom-3 right-3 text-[10px]', isDark ? 'text-white/25' : 'text-zinc-400')}>Saved {savedAt}</span>
+          <div className="flex items-center justify-between gap-3 border-b border-gd-line px-5 py-3">
+            <span
+              className={cn(
+                'inline-flex items-center gap-2 text-[13px] font-semibold',
+                phaseTone === 'success' ? 'text-gd-success' : phaseTone === 'warn' ? 'text-gd-warn' : 'text-gd-info',
               )}
+            >
+              {phaseTone === 'success' ? (
+                <span className="dash-live-dot" aria-hidden />
+              ) : (
+                <span className={cn('h-2 w-2 rounded-full', phaseTone === 'warn' ? 'bg-gd-warn' : 'bg-gd-info animate-pulse motion-reduce:animate-none')} aria-hidden />
+              )}
+              {phase}
+            </span>
+            <div className="flex items-center gap-2">
+              {isRecording && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-gd-danger/30 bg-gd-danger-soft px-2 py-0.5 text-[11px] font-semibold text-gd-danger">
+                  <span className="h-1.5 w-1.5 rounded-full bg-gd-danger" aria-hidden />
+                  Recording
+                </span>
+              )}
+              <span
+                className="font-mono text-[22px] font-medium leading-none tabular-nums tracking-tight text-gd-fg"
+                aria-label={`Call duration ${formatted}`}
+              >
+                {formatted}
+              </span>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
 
-      {/* Action dock */}
-      <div className="relative z-10 w-full max-w-sm">
-      <ActionDock
-        isMuted={isMuted}
-        isOnHold={isOnHold}
-        isRecording={isRecording}
-        onToggleMute={onToggleMute}
-        onToggleHold={onToggleHold}
-        onOpenNotes={() => setNoteOpen((p) => !p)}
-        onDropVoicemail={onDropVoicemail}
-        onOpenKeypad={onOpenKeypad}
-        onToggleRecord={callDbId ? async () => {
-          try {
-            const action = isRecording ? 'record_stop' : 'record_start';
-            const res = await apiFetch(`/api/calls/${callDbId}/record`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action }),
-            });
-            if (res.ok) setIsRecording((r) => !r);
-          } catch { /* silent */ }
-        } : undefined}
-      />
+          <div className="flex items-center gap-4 px-5 py-5">
+            <div
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-white"
+              style={{ background: gradient.css }}
+              aria-hidden
+            >
+              {getInitials(lead.name)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate font-display text-[26px] font-semibold leading-tight tracking-[-0.02em] text-gd-fg">
+                {lead.name}
+              </h1>
+              {subtitle && <p className="mt-0.5 truncate text-[14px] text-gd-fg-muted">{subtitle}</p>}
+              <p className="mt-1 font-mono text-[13px] tabular-nums text-gd-fg-subtle">{lead.phone}</p>
+            </div>
+          </div>
 
-      {/* End call */}
-      <motion.button
-        onClick={onEndCall}
-        whileHover={{ scale: 1.02, boxShadow: '0 8px 30px rgba(239,68,68,0.4)' }}
-        whileTap={{ scale: 0.97 }}
-        className="w-full max-w-sm h-14 rounded-xl font-semibold text-base text-white flex items-center justify-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
-        style={{ background: 'linear-gradient(135deg, #dc2626, #b91c1c)' }}
-        aria-label="End call"
-      >
-        <PhoneOff className="w-5 h-5" />
-        End Call
-        <kbd className="ml-1 hidden text-red-200/50 text-xs font-mono font-normal [@media(pointer:fine)]:inline">Space</kbd>
-      </motion.button>
+          <div className="border-t border-gd-line bg-gd-sunken/60 px-5 py-2">
+            <CallerWaveform active={isConnected && !isOnHold} />
+          </div>
+        </section>
+
+        {/* Controls */}
+        <ActionDock
+          isMuted={isMuted}
+          isOnHold={isOnHold}
+          isRecording={isRecording}
+          onToggleMute={onToggleMute}
+          onToggleHold={onToggleHold}
+          onOpenNotes={() => setNoteOpen((p) => !p)}
+          onDropVoicemail={onDropVoicemail}
+          onOpenKeypad={onOpenKeypad}
+          onToggleRecord={callDbId ? async () => {
+            try {
+              const action = isRecording ? 'record_stop' : 'record_start';
+              const res = await apiFetch(`/api/calls/${callDbId}/record`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action }),
+              });
+              if (res.ok) setIsRecording((r) => !r);
+            } catch { /* silent */ }
+          } : undefined}
+        />
+
+        {/* Notes */}
+        <AnimatePresence initial={false}>
+          {noteOpen && (
+            <motion.div
+              initial={reduce ? false : { height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={reduce ? undefined : { height: 0, opacity: 0 }}
+              className="overflow-hidden"
+            >
+              <label className="block rounded-gd-lg border border-gd-line bg-gd-panel shadow-gd-1 focus-within:border-gd-accent focus-within:shadow-[0_0_0_3px_var(--gd-accent-soft)]">
+                <span className="flex items-center justify-between px-3.5 pt-2.5 text-[12px] font-medium text-gd-fg-subtle">
+                  Call notes
+                  {savedAt && <span className="font-normal">Saved {savedAt}</span>}
+                </span>
+                <textarea
+                  autoFocus
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="What did you learn? Notes save automatically."
+                  rows={4}
+                  className="w-full resize-none bg-transparent px-3.5 pb-3 pt-1.5 text-[14px] leading-relaxed text-gd-fg placeholder:text-gd-fg-subtle focus:outline-none"
+                />
+              </label>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* End call */}
+        <button
+          type="button"
+          onClick={onEndCall}
+          className="flex h-12 w-full items-center justify-center gap-2.5 rounded-gd-lg bg-gd-danger-fill text-[15px] font-semibold text-white shadow-gd-1 outline-none transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.99] focus-visible:shadow-[var(--gd-ring)]"
+          aria-label="End call"
+          aria-keyshortcuts="Space"
+        >
+          <PhoneOff className="h-[18px] w-[18px]" aria-hidden />
+          End call
+          <kbd className="ml-1 hidden rounded-[4px] border border-gd-line-strong px-1.5 font-sans text-[11px] font-medium text-gd-fg [@media(pointer:fine)]:inline">
+            Space
+          </kbd>
+        </button>
       </div>
     </motion.div>
   );

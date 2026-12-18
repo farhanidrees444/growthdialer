@@ -92,12 +92,12 @@ export default function CallNotesPanel({
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
           className={cn('overflow-hidden', className)}
         >
-          <div className="rounded-2xl border border-white/[0.08] bg-[oklch(0.09_0.006_285)] p-4">
+          <div className="rounded-2xl border border-gd-line bg-[oklch(0.09_0.006_285)] p-4">
             {/* Header */}
             <div className="mb-2.5 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileText className="h-3.5 w-3.5 text-slate-500" />
-                <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+                <FileText className="h-3.5 w-3.5 text-gd-fg-subtle" />
+                <span className="text-[11px] font-semibold uppercase tracking-widest text-gd-fg-subtle">
                   Call Notes
                 </span>
                 <AnimatePresence mode="wait">
@@ -107,9 +107,9 @@ export default function CallNotesPanel({
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
-                      className="flex items-center gap-1 text-[10px] text-slate-600"
+                      className="flex items-center gap-1 text-[10px] text-gd-fg-subtle"
                     >
-                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400/60" />
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gd-warn-soft" />
                       Saving…
                     </motion.span>
                   )}
@@ -130,7 +130,7 @@ export default function CallNotesPanel({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg p-1 text-slate-600 transition hover:text-slate-400"
+                className="rounded-lg p-1 text-gd-fg-subtle transition hover:text-gd-fg-muted"
                 aria-label="Close notes"
               >
                 <X className="h-3.5 w-3.5" />
@@ -152,7 +152,7 @@ export default function CallNotesPanel({
             <div className="mt-1.5 flex justify-end">
               <span className={cn(
                 'text-[10px] tabular-nums',
-                text.length > MAX_CHARS * 0.9 ? 'text-amber-500' : 'text-slate-700',
+                text.length > MAX_CHARS * 0.9 ? 'text-amber-500' : 'text-gd-fg-subtle',
               )}>
                 {text.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
               </span>

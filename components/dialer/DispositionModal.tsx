@@ -36,19 +36,19 @@ interface DispOption {
 }
 
 const DISPOSITIONS: DispOption[] = [
-  { key: 'interested',     label: 'Interested',     emoji: '😊', shortcut: '1', color: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20', ring: 'ring-emerald-400/60' },
-  { key: 'callback',       label: 'Callback',       emoji: '📅', shortcut: '2', color: 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20', ring: 'ring-amber-400/60' },
-  { key: 'meeting_booked', label: 'Meeting Booked', emoji: '🤝', shortcut: '3', color: 'border-emerald-400/60 bg-emerald-500/[0.18] text-emerald-200 hover:bg-emerald-500/25', ring: 'ring-emerald-300/70' },
+  { key: 'interested',     label: 'Interested',     emoji: '😊', shortcut: '1', color: 'border-gd-success/30 bg-gd-success-soft text-gd-success hover:bg-gd-success-soft', ring: 'ring-emerald-400/60' },
+  { key: 'callback',       label: 'Callback',       emoji: '📅', shortcut: '2', color: 'border-gd-warn/30 bg-gd-warn-soft text-gd-warn hover:bg-gd-warn-soft', ring: 'ring-amber-400/60' },
+  { key: 'meeting_booked', label: 'Meeting Booked', emoji: '🤝', shortcut: '3', color: 'border-gd-success/30 bg-gd-success-soft text-gd-success hover:bg-gd-success-soft', ring: 'ring-emerald-300/70' },
   { key: 'voicemail',      label: 'Voicemail',      emoji: '🔇', shortcut: '4', color: 'border-blue-500/40 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20', ring: 'ring-blue-400/60' },
-  { key: 'not_interested', label: 'Not Interested', emoji: '❌', shortcut: '5', color: 'border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20', ring: 'ring-rose-400/60' },
-  { key: 'wrong_number',   label: 'Wrong Number',   emoji: '📞', shortcut: '6', color: 'border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.06]', ring: 'ring-white/30' },
-  { key: 'gatekeeper',     label: 'Gatekeeper',     emoji: '🔁', shortcut: '7', color: 'border-violet-500/40 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20', ring: 'ring-violet-400/60' },
-  { key: 'dnc',            label: 'Do Not Call',    emoji: '🚫', shortcut: '8', color: 'border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20', ring: 'ring-red-400/60' },
+  { key: 'not_interested', label: 'Not Interested', emoji: '❌', shortcut: '5', color: 'border-gd-danger/30 bg-gd-danger-soft text-gd-danger hover:bg-gd-danger-soft', ring: 'ring-rose-400/60' },
+  { key: 'wrong_number',   label: 'Wrong Number',   emoji: '📞', shortcut: '6', color: 'border-gd-line-strong bg-gd-hover text-gd-fg-muted hover:bg-gd-line', ring: 'ring-white/30' },
+  { key: 'gatekeeper',     label: 'Gatekeeper',     emoji: '🔁', shortcut: '7', color: 'border-gd-accent-line bg-gd-accent-soft text-gd-accent-text hover:bg-gd-accent-soft', ring: 'ring-violet-400/60' },
+  { key: 'dnc',            label: 'Do Not Call',    emoji: '🚫', shortcut: '8', color: 'border-gd-danger/30 bg-gd-danger-soft text-gd-danger hover:bg-gd-danger-soft', ring: 'ring-red-400/60' },
 ];
 
 const QUICK_OPTIONS = [
   { key: 'voicemail',    label: 'Voicemail',     icon: VoicemailIcon, color: 'border-blue-500/40 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20' },
-  { key: 'wrong_number', label: 'Wrong Number',  icon: Phone,         color: 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]' },
+  { key: 'wrong_number', label: 'Wrong Number',  icon: Phone,         color: 'border-gd-line-strong bg-gd-hover text-gd-fg-muted hover:bg-gd-line' },
 ];
 
 export interface DispositionModalProps {
@@ -145,26 +145,26 @@ export default function DispositionModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 20 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[oklch(0.10_0.006_285)] shadow-2xl shadow-black/70"
+            className="w-full max-w-md rounded-2xl border border-gd-line bg-[oklch(0.10_0.006_285)] shadow-2xl shadow-black/70"
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-white/[0.06] px-5 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-gd-line px-5 py-4">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-400/70">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-gd-success">
                   Call Outcome
                 </p>
                 <h2 className="mt-1 text-lg font-bold leading-tight text-white">
                   {leadName ?? 'Unknown Lead'}
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-gd-fg-subtle">
                   Duration: {formatDuration(callDuration)}
-                  {isQuickMode && <span className="ml-2 text-amber-400/70">· Short call</span>}
+                  {isQuickMode && <span className="ml-2 text-gd-warn">· Short call</span>}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onSkip}
-                className="mt-0.5 shrink-0 rounded-xl border border-white/[0.06] bg-white/[0.02] p-1.5 text-slate-500 transition hover:text-slate-300"
+                className="mt-0.5 shrink-0 rounded-xl border border-gd-line bg-gd-hover p-1.5 text-gd-fg-subtle transition hover:text-gd-fg-muted"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -173,7 +173,7 @@ export default function DispositionModal({
             {isQuickMode ? (
               /* ── Quick mode: 3 large buttons ── */
               <div className="space-y-3 p-5">
-                <p className="text-xs text-slate-500">Short call — select outcome quickly:</p>
+                <p className="text-xs text-gd-fg-subtle">Short call — select outcome quickly:</p>
                 <div className="grid grid-cols-2 gap-3">
                   {QUICK_OPTIONS.map((opt) => (
                     <motion.button
@@ -196,19 +196,19 @@ export default function DispositionModal({
                   onChange={(e) => setLocalNotes(e.target.value)}
                   rows={2}
                   placeholder="Add call notes…"
-                  className="w-full resize-none rounded-xl border border-white/[0.06] bg-white/[0.03] px-4 py-3 text-sm text-white placeholder:text-slate-600 outline-none transition focus:border-emerald-500/30"
+                  className="w-full resize-none rounded-xl border border-gd-line bg-gd-hover px-4 py-3 text-sm text-white placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30"
                 />
 
                 <button
                   type="button"
                   onClick={onSkip}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.02] py-3 text-sm font-semibold text-slate-400 transition hover:text-slate-200"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-gd-line bg-gd-hover py-3 text-sm font-semibold text-gd-fg-muted transition hover:text-gd-fg"
                 >
                   <SkipForward className="h-3.5 w-3.5" />
-                  Skip <span className="text-slate-600">(Esc)</span>
+                  Skip <span className="text-gd-fg-subtle">(Esc)</span>
                 </button>
 
-                <p className="text-center text-[10px] text-slate-700">
+                <p className="text-center text-[10px] text-gd-fg-subtle">
                   Esc to skip · click to save immediately
                 </p>
               </div>
@@ -228,7 +228,7 @@ export default function DispositionModal({
                     >
                       <span className="text-xl leading-none">{d.emoji}</span>
                       <span className="text-[10px] font-semibold leading-tight">{d.label}</span>
-                      <span className="absolute right-1.5 top-1.5 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white/40">{d.shortcut}</span>
+                      <span className="absolute right-1.5 top-1.5 rounded bg-gd-line-strong px-1.5 py-0.5 font-mono text-[10px] font-bold text-gd-fg-subtle">{d.shortcut}</span>
                     </motion.button>
                   ))}
                 </div>
@@ -242,8 +242,8 @@ export default function DispositionModal({
                       exit={{ opacity: 0, height: 0 }}
                       className="overflow-hidden"
                     >
-                      <div className="flex items-center gap-3 rounded-xl border border-amber-400/20 bg-amber-500/[0.06] px-4 py-3">
-                        <CalendarClock className="h-4 w-4 shrink-0 text-amber-400" />
+                      <div className="flex items-center gap-3 rounded-xl border border-gd-warn/30 bg-gd-warn-soft px-4 py-3">
+                        <CalendarClock className="h-4 w-4 shrink-0 text-gd-warn" />
                         <input
                           type="datetime-local"
                           value={callbackAt}
@@ -264,9 +264,9 @@ export default function DispositionModal({
                       exit={{ opacity: 0, height: 0 }}
                       className="overflow-hidden"
                     >
-                      <div className="rounded-xl border border-red-500/25 bg-red-500/[0.08] px-4 py-3">
-                        <p className="text-sm font-semibold text-red-300">Add to Do Not Call list?</p>
-                        <p className="mt-0.5 text-xs text-red-300/60">
+                      <div className="rounded-xl border border-gd-danger/30 bg-gd-danger-soft px-4 py-3">
+                        <p className="text-sm font-semibold text-gd-danger">Add to Do Not Call list?</p>
+                        <p className="mt-0.5 text-xs text-gd-danger">
                           This flags the lead and prevents future auto-dials.
                         </p>
                       </div>
@@ -280,7 +280,7 @@ export default function DispositionModal({
                   onChange={(e) => setLocalNotes(e.target.value)}
                   rows={2}
                   placeholder="Add call notes, objections, next steps…"
-                  className="w-full resize-none rounded-xl border border-white/[0.06] bg-white/[0.03] px-4 py-3 text-sm text-white placeholder:text-slate-600 outline-none transition focus:border-emerald-500/30"
+                  className="w-full resize-none rounded-xl border border-gd-line bg-gd-hover px-4 py-3 text-sm text-white placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30"
                 />
 
                 {/* Action buttons */}
@@ -288,9 +288,9 @@ export default function DispositionModal({
                   <button
                     type="button"
                     onClick={onSkip}
-                    className="flex-1 rounded-xl border border-white/[0.06] bg-white/[0.02] py-3 text-sm font-semibold text-slate-400 transition hover:text-slate-200"
+                    className="flex-1 rounded-xl border border-gd-line bg-gd-hover py-3 text-sm font-semibold text-gd-fg-muted transition hover:text-gd-fg"
                   >
-                    Skip <span className="text-slate-600">(Esc)</span>
+                    Skip <span className="text-gd-fg-subtle">(Esc)</span>
                   </button>
                   <button
                     type="button"
@@ -306,7 +306,7 @@ export default function DispositionModal({
                   </button>
                 </div>
 
-                <p className="text-center text-[10px] text-slate-700">
+                <p className="text-center text-[10px] text-gd-fg-subtle">
                   Press 1–8 to select · Enter to save · Esc to skip
                 </p>
               </div>

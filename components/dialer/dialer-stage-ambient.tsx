@@ -32,12 +32,12 @@ export function DialerStageAmbient({ variant = 'idle', className }: DialerStageA
       {!reduce && (
         <>
           <motion.div
-            className="absolute left-1/4 top-1/3 h-64 w-64 rounded-full bg-violet-600/10 blur-[100px]"
+            className="absolute left-1/4 top-1/3 h-64 w-64 rounded-full bg-gd-accent-soft blur-[100px]"
             animate={{ x: [0, 30, 0], y: [0, -20, 0], opacity: [0.35, 0.6, 0.35] }}
             transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
           />
           <motion.div
-            className="absolute right-1/4 bottom-1/4 h-56 w-56 rounded-full bg-cyan-500/8 blur-[90px]"
+            className="absolute right-1/4 bottom-1/4 h-56 w-56 rounded-full bg-gd-info-soft blur-[90px]"
             animate={{ x: [0, -25, 0], y: [0, 15, 0], opacity: [0.3, 0.5, 0.3] }}
             transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
           />

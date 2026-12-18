@@ -65,10 +65,10 @@ function getAvatarGradient(score: number): string {
 
 function getBadge(lead: LeadRecord): { label: string; dotColor: string; textColor: string } {
   if (lead.dnc || lead.status === 'do_not_call') {
-    return { label: 'DNC', dotColor: 'bg-red-400', textColor: 'text-red-400' };
+    return { label: 'DNC', dotColor: 'bg-red-400', textColor: 'text-gd-danger' };
   }
   if (lead.status === 'meeting_booked') {
-    return { label: 'Meeting', dotColor: 'bg-violet-400', textColor: 'text-violet-400' };
+    return { label: 'Meeting', dotColor: 'bg-violet-400', textColor: 'text-gd-accent-text' };
   }
   if (
     lead.status === 'not_interested' ||
@@ -76,18 +76,18 @@ function getBadge(lead: LeadRecord): { label: string; dotColor: string; textColo
     lead.status === 'busy' ||
     lead.status === 'no_answer'
   ) {
-    return { label: 'Done', dotColor: 'bg-slate-500', textColor: 'text-slate-500' };
+    return { label: 'Done', dotColor: 'bg-slate-500', textColor: 'text-gd-fg-subtle' };
   }
   if (lead.status === 'callback') {
     return { label: 'Callback', dotColor: 'bg-blue-400', textColor: 'text-blue-400' };
   }
   if (lead.status === 'connected' || lead.status === 'qualified') {
-    return { label: 'Interested', dotColor: 'bg-emerald-400', textColor: 'text-emerald-400' };
+    return { label: 'Interested', dotColor: 'bg-emerald-400', textColor: 'text-gd-success' };
   }
   if ((lead.call_attempts ?? 0) > 0) {
-    return { label: 'Attempted', dotColor: 'bg-amber-400', textColor: 'text-amber-400' };
+    return { label: 'Attempted', dotColor: 'bg-amber-400', textColor: 'text-gd-warn' };
   }
-  return { label: 'New', dotColor: 'bg-emerald-400', textColor: 'text-emerald-400' };
+  return { label: 'New', dotColor: 'bg-emerald-400', textColor: 'text-gd-success' };
 }
 
 export default function LeadCard({
@@ -116,8 +116,8 @@ export default function LeadCard({
       onClick={onSelect}
       className={`group cursor-pointer rounded-xl border p-3 transition-all duration-200 ${
         selected
-          ? 'border-emerald-500/40 bg-emerald-500/[0.07] shadow-[0_0_16px_rgba(34,197,94,0.12)]'
-          : 'border-white/[0.06] bg-white/[0.02] hover:border-emerald-500/20 hover:bg-white/[0.04] hover:shadow-[0_4px_16px_rgba(34,197,94,0.06)]'
+          ? 'border-gd-success/30 bg-gd-success-soft shadow-gd-2'
+          : 'border-gd-line bg-gd-hover hover:border-gd-success/30 hover:bg-gd-line hover:shadow-gd-2'
       }`}
     >
       <div className="flex items-center gap-2.5">
@@ -131,7 +131,7 @@ export default function LeadCard({
         {/* Name + company */}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold leading-tight text-white">{lead.name}</p>
-          <p className="mt-0.5 truncate text-[10px] leading-tight text-slate-500">
+          <p className="mt-0.5 truncate text-[10px] leading-tight text-gd-fg-subtle">
             {[lead.company, lead.title].filter(Boolean).join(' · ')}
           </p>
         </div>
@@ -143,7 +143,7 @@ export default function LeadCard({
             e.stopPropagation();
             onCall(lead.phone, lead);
           }}
-          className="shrink-0 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] p-1.5 text-emerald-400 opacity-0 transition-all duration-150 group-hover:opacity-100 hover:border-emerald-400/40 hover:bg-emerald-500/15"
+          className="shrink-0 rounded-lg border border-gd-success/30 bg-gd-success-soft p-1.5 text-gd-success opacity-0 transition-all duration-150 group-hover:opacity-100 hover:border-gd-success/30 hover:bg-gd-success-soft"
           aria-label={`Call ${lead.name}`}
         >
           <Phone className="h-3 w-3" />
@@ -153,14 +153,14 @@ export default function LeadCard({
       {/* Phone + status badge */}
       <div className="mt-2.5 flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <span className="font-mono text-[11px] text-emerald-400/70">{lead.phone || '—'}</span>
+          <span className="font-mono text-[11px] text-gd-success">{lead.phone || '—'}</span>
           {lead.phone && <TimezonePill phone={lead.phone} />}
         </div>
         <div className="flex items-center gap-1.5">
           <span className={`h-1.5 w-1.5 rounded-full ${badge.dotColor}`} />
           <span className={`text-[10px] font-semibold ${badge.textColor}`}>{badge.label}</span>
           {(lead.call_attempts ?? 0) > 0 && (
-            <span className="text-[10px] text-slate-600"> · {lead.call_attempts}×</span>
+            <span className="text-[10px] text-gd-fg-subtle"> · {lead.call_attempts}×</span>
           )}
         </div>
       </div>

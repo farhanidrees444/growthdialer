@@ -136,7 +136,7 @@ export default function DialerPanel({
   return (
     <section className="flex flex-col gap-5">
       {/* ── Now Dialing card ─────────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-6">
+      <div className="rounded-2xl border border-gd-line bg-gd-hover p-6">
 
         {/* Lead info OR empty state */}
         {selectedLead ? (
@@ -149,18 +149,18 @@ export default function DialerPanel({
                 {initials}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] uppercase tracking-widest text-emerald-400/70">Now Dialing</p>
+                <p className="text-[10px] uppercase tracking-widest text-gd-success">Now Dialing</p>
                 <h2 className="mt-1 truncate text-2xl font-bold leading-tight text-white">
                   {selectedLead.name}
                 </h2>
-                <p className="mt-0.5 truncate text-sm text-slate-400">
+                <p className="mt-0.5 truncate text-sm text-gd-fg-muted">
                   {[selectedLead.title, selectedLead.company].filter(Boolean).join(' at ')}
                 </p>
               </div>
               <div
                 className={`shrink-0 rounded-xl bg-gradient-to-br ${scoreGradient} px-3 py-1.5 text-center shadow-sm`}
               >
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">AI</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-gd-fg-muted">AI</p>
                 <p className="text-lg font-bold text-white">{selectedLead.ai_score}</p>
               </div>
             </div>
@@ -168,23 +168,23 @@ export default function DialerPanel({
             {/* Contact info */}
             <div className="mt-4 space-y-2">
               <div className="flex items-center gap-2.5">
-                <Phone className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-                <span className="font-mono text-sm text-emerald-400">
+                <Phone className="h-3.5 w-3.5 shrink-0 text-gd-fg-subtle" />
+                <span className="font-mono text-sm text-gd-success">
                   {selectedLead.phone || '—'}
                 </span>
               </div>
               {selectedLead.email && (
                 <div className="flex items-center gap-2.5">
-                  <Mail className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-                  <span className="truncate text-sm text-slate-300">{selectedLead.email}</span>
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-gd-fg-subtle" />
+                  <span className="truncate text-sm text-gd-fg-muted">{selectedLead.email}</span>
                 </div>
               )}
             </div>
 
             {/* Call history row */}
             <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
-                <div className="flex items-center gap-1.5 text-slate-500">
+              <div className="rounded-xl border border-gd-line bg-gd-hover px-3 py-2.5">
+                <div className="flex items-center gap-1.5 text-gd-fg-subtle">
                   <Clock className="h-3 w-3" />
                   <span>Last Call</span>
                 </div>
@@ -192,15 +192,15 @@ export default function DialerPanel({
                   {timeAgo(selectedLead.last_called_at)}
                 </p>
               </div>
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
-                <div className="flex items-center gap-1.5 text-slate-500">
+              <div className="rounded-xl border border-gd-line bg-gd-hover px-3 py-2.5">
+                <div className="flex items-center gap-1.5 text-gd-fg-subtle">
                   <Hash className="h-3 w-3" />
                   <span>Attempts</span>
                 </div>
                 <p className="mt-1 font-semibold text-white">{selectedLead.call_attempts ?? 0}</p>
               </div>
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
-                <div className="flex items-center gap-1.5 text-slate-500">
+              <div className="rounded-xl border border-gd-line bg-gd-hover px-3 py-2.5">
+                <div className="flex items-center gap-1.5 text-gd-fg-subtle">
                   <PhoneCall className="h-3 w-3" />
                   <span>Status</span>
                 </div>
@@ -216,7 +216,7 @@ export default function DialerPanel({
                 {tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full border border-white/[0.06] bg-white/[0.03] px-2.5 py-1 text-[10px] uppercase tracking-wider text-slate-400"
+                    className="rounded-full border border-gd-line bg-gd-hover px-2.5 py-1 text-[10px] uppercase tracking-wider text-gd-fg-muted"
                   >
                     {tag}
                   </span>
@@ -226,14 +226,14 @@ export default function DialerPanel({
 
             {/* Notes */}
             <div className="mt-4">
-              <p className="mb-1.5 text-[10px] uppercase tracking-wider text-slate-500">Notes</p>
+              <p className="mb-1.5 text-[10px] uppercase tracking-wider text-gd-fg-subtle">Notes</p>
               <textarea
                 value={localNotes}
                 onChange={(e) => setLocalNotes(e.target.value)}
                 onBlur={() => onSaveNotes(localNotes)}
                 placeholder="Quick notes about this lead…"
                 rows={2}
-                className="w-full resize-none rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5 text-xs text-slate-300 placeholder:text-slate-600 outline-none transition focus:border-emerald-500/30 focus:bg-white/[0.05]"
+                className="w-full resize-none rounded-xl border border-gd-line bg-gd-hover px-3 py-2.5 text-xs text-gd-fg-muted placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30 focus:bg-gd-hover"
               />
             </div>
           </>
@@ -243,20 +243,20 @@ export default function DialerPanel({
             <motion.div
               animate={{ scale: [0.95, 1.05, 0.95] }}
               transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
-              className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.02]"
+              className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-gd-line bg-gd-hover"
             >
-              <Phone className="h-8 w-8 text-slate-600" />
+              <Phone className="h-8 w-8 text-gd-fg-subtle" />
             </motion.div>
-            <p className="text-sm font-semibold text-slate-400">Select a lead to begin</p>
-            <p className="mt-1 text-xs text-slate-600">← Pick from the lead queue</p>
+            <p className="text-sm font-semibold text-gd-fg-muted">Select a lead to begin</p>
+            <p className="mt-1 text-xs text-gd-fg-subtle">← Pick from the lead queue</p>
           </div>
         ) : null}
 
         {/* Error banner */}
         {error && (
-          <div className="mt-4 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] px-4 py-3">
-            <p className="text-sm font-semibold text-rose-300">Call failed</p>
-            <p className="mt-0.5 text-xs text-rose-300/70">{error}</p>
+          <div className="mt-4 rounded-xl border border-gd-danger/30 bg-gd-danger-soft px-4 py-3">
+            <p className="text-sm font-semibold text-gd-danger">Call failed</p>
+            <p className="mt-0.5 text-xs text-gd-danger">{error}</p>
           </div>
         )}
 
@@ -267,7 +267,7 @@ export default function DialerPanel({
               type="button"
               onClick={onDial}
               disabled={!phoneNumber}
-              className="w-full rounded-xl border border-emerald-500/40 bg-emerald-500/10 py-4 font-mono text-sm font-bold uppercase tracking-wider text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.15)] transition-all duration-300 hover:border-emerald-500/60 hover:bg-emerald-500/20 hover:shadow-[0_0_25px_rgba(16,185,129,0.25)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="w-full rounded-xl border border-gd-success/30 bg-gd-success-soft py-4 font-mono text-sm font-bold uppercase tracking-wider text-gd-success shadow-gd-2 transition-all duration-300 hover:border-gd-success/30 hover:bg-gd-success-soft hover:shadow-gd-2 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <span className="flex items-center justify-center gap-2">
                 <Phone className="h-4 w-4" />
@@ -278,7 +278,7 @@ export default function DialerPanel({
               <button
                 type="button"
                 onClick={onNextLead}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.02] py-2.5 text-xs font-semibold text-slate-400 transition hover:border-white/20 hover:text-slate-300"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-gd-line bg-gd-hover py-2.5 text-xs font-semibold text-gd-fg-muted transition hover:border-gd-line-strong hover:text-gd-fg-muted"
               >
                 <SkipForward className="h-3.5 w-3.5" />
                 Skip
@@ -286,7 +286,7 @@ export default function DialerPanel({
               <button
                 type="button"
                 onClick={onMarkDNC}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/[0.04] py-2.5 text-xs font-semibold text-red-400 transition hover:border-red-500/35 hover:bg-red-500/[0.08]"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-gd-danger/30 bg-gd-danger-soft py-2.5 text-xs font-semibold text-gd-danger transition hover:border-gd-danger/30 hover:bg-gd-danger-soft"
               >
                 Mark DNC
               </button>
@@ -296,21 +296,21 @@ export default function DialerPanel({
 
         {/* Ringing bar */}
         {isRinging && (
-          <div className="mt-4 flex items-center justify-between rounded-xl border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3">
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-gd-warn/30 bg-gd-warn-soft px-4 py-3">
             <div className="flex items-center gap-3">
               <span className="relative flex h-3 w-3">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-60" />
                 <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-400" />
               </span>
-              <span className="text-sm font-semibold text-amber-300">
+              <span className="text-sm font-semibold text-gd-warn">
                 {callState.status === 'connecting' ? 'Connecting…' : 'Ringing…'}
               </span>
-              <span className="text-xs text-amber-300/60">{formatTimer(callState.duration)}</span>
+              <span className="text-xs text-gd-warn">{formatTimer(callState.duration)}</span>
             </div>
             <button
               type="button"
               onClick={onEndCall}
-              className="flex items-center gap-1.5 rounded-lg bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/25"
+              className="flex items-center gap-1.5 rounded-lg bg-gd-danger-soft px-3 py-1.5 text-xs font-semibold text-gd-danger transition hover:bg-gd-danger-soft"
             >
               <PhoneOff className="h-3.5 w-3.5" />
               Hang Up
@@ -320,14 +320,14 @@ export default function DialerPanel({
 
         {/* Connected bar */}
         {isConnected && (
-          <div className="mt-4 space-y-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3">
+          <div className="mt-4 space-y-2 rounded-xl border border-gd-success/30 bg-gd-success-soft p-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <span className="relative flex h-3 w-3">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
                   <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-400" />
                 </span>
-                <span className="text-sm font-bold text-emerald-300">
+                <span className="text-sm font-bold text-gd-success">
                   Connected · {formatTimer(callState.duration)}
                 </span>
               </div>
@@ -346,7 +346,7 @@ export default function DialerPanel({
                 onClick={onVmDrop}
                 disabled={vmDropping || !hasVoicemails}
                 title={!hasVoicemails ? 'No voicemails saved — add one in Settings → Voicemails' : 'Drop voicemail & hang up'}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-violet-500/30 bg-violet-500/[0.08] px-4 py-2 text-xs font-semibold text-violet-300 transition hover:bg-violet-500/[0.15] disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-gd-accent-line bg-gd-accent-soft px-4 py-2 text-xs font-semibold text-gd-accent-text transition hover:bg-gd-accent-soft disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Voicemail className="h-3.5 w-3.5" />
                 {vmDropping ? 'Dropping voicemail…' : 'Drop Voicemail'}
@@ -357,8 +357,8 @@ export default function DialerPanel({
 
         {/* Disconnected bar */}
         {isDisconnected && (
-          <div className="mt-4 flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3">
-            <p className="text-sm text-slate-400">Call ended · {formatTimer(callState.duration)}</p>
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-gd-line bg-gd-hover px-4 py-3">
+            <p className="text-sm text-gd-fg-muted">Call ended · {formatTimer(callState.duration)}</p>
           </div>
         )}
       </div>
@@ -375,8 +375,8 @@ export default function DialerPanel({
             onClick={onMute}
             className={`flex items-center justify-center gap-2 rounded-xl border py-3.5 text-sm font-semibold transition ${
               callState.isMuted
-                ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-                : 'border-white/[0.06] bg-white/[0.03] text-slate-300 hover:border-white/20'
+                ? 'border-gd-danger/30 bg-gd-danger-soft text-gd-danger'
+                : 'border-gd-line bg-gd-hover text-gd-fg-muted hover:border-gd-line-strong'
             }`}
           >
             {callState.isMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -387,8 +387,8 @@ export default function DialerPanel({
             onClick={onHold}
             className={`flex items-center justify-center gap-2 rounded-xl border py-3.5 text-sm font-semibold transition ${
               callState.isOnHold
-                ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-                : 'border-white/[0.06] bg-white/[0.03] text-slate-300 hover:border-white/20'
+                ? 'border-gd-warn/30 bg-gd-warn-soft text-gd-warn'
+                : 'border-gd-line bg-gd-hover text-gd-fg-muted hover:border-gd-line-strong'
             }`}
           >
             <Pause className="h-4 w-4" />
@@ -399,8 +399,8 @@ export default function DialerPanel({
             onClick={onRecord}
             className={`flex items-center justify-center gap-2 rounded-xl border py-3.5 text-sm font-semibold transition ${
               isRecording
-                ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-                : 'border-white/[0.06] bg-white/[0.03] text-slate-300 hover:border-white/20'
+                ? 'border-gd-danger/30 bg-gd-danger-soft text-gd-danger'
+                : 'border-gd-line bg-gd-hover text-gd-fg-muted hover:border-gd-line-strong'
             }`}
           >
             <Disc className="h-4 w-4" />
@@ -424,8 +424,8 @@ export default function DialerPanel({
 
         {/* Dial mode + lead intel */}
         <div className="space-y-4">
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
-            <p className="mb-3 text-[10px] uppercase tracking-widest text-slate-500">Dial Mode</p>
+          <div className="rounded-2xl border border-gd-line bg-gd-hover p-4">
+            <p className="mb-3 text-[10px] uppercase tracking-widest text-gd-fg-subtle">Dial Mode</p>
             <DialModeSegmented
               mode={dialMode === 'power' ? 'power' : 'manual'}
               onStartPowerDial={onStartPowerDial}
@@ -437,29 +437,29 @@ export default function DialerPanel({
 
           {/* Lead intel */}
           {selectedLead && (
-            <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
-              <p className="mb-3 text-[10px] uppercase tracking-widest text-slate-500">Lead Intel</p>
+            <div className="rounded-2xl border border-gd-line bg-gd-hover p-4">
+              <p className="mb-3 text-[10px] uppercase tracking-widest text-gd-fg-subtle">Lead Intel</p>
               <div className="space-y-2 text-xs">
                 {selectedLead.industry && (
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Industry</span>
+                    <span className="text-gd-fg-subtle">Industry</span>
                     <span className="font-medium text-white">{selectedLead.industry}</span>
                   </div>
                 )}
                 {selectedLead.company_size && (
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Size</span>
+                    <span className="text-gd-fg-subtle">Size</span>
                     <span className="font-medium text-white">{selectedLead.company_size}</span>
                   </div>
                 )}
                 {selectedLead.revenue && (
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Revenue</span>
+                    <span className="text-gd-fg-subtle">Revenue</span>
                     <span className="font-medium text-white">{selectedLead.revenue}</span>
                   </div>
                 )}
                 {selectedLead.activity_summary && (
-                  <p className="mt-2 leading-relaxed text-slate-400">
+                  <p className="mt-2 leading-relaxed text-gd-fg-muted">
                     {selectedLead.activity_summary}
                   </p>
                 )}

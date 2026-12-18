@@ -29,17 +29,17 @@ export default function BattleCards() {
   return (
     <div className="space-y-4">
       {battlecards.map((card) => (
-        <motion.div key={card.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-white/10 bg-slate-950/90 p-5 shadow-[0_0_25px_rgba(0,255,102,0.08)]">
+        <motion.div key={card.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-gd-line-strong bg-gd-canvas p-5 shadow-gd-2">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-white">{card.title}</p>
-              <p className="mt-1 text-xs uppercase tracking-[0.32em] text-slate-500">Suggested response</p>
+              <p className="mt-1 text-xs uppercase tracking-[0.32em] text-gd-fg-subtle">Suggested response</p>
             </div>
-            <div className="rounded-full bg-slate-900/80 px-2 py-1 text-xs text-slate-400">
+            <div className="rounded-full bg-gd-panel px-2 py-1 text-xs text-gd-fg-muted">
               {card.variant}
             </div>
           </div>
-          <p className="mt-4 text-sm leading-6 text-slate-300">{card.response}</p>
+          <p className="mt-4 text-sm leading-6 text-gd-fg-muted">{card.response}</p>
         </motion.div>
       ))}
     </div>

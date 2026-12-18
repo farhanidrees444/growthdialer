@@ -20,14 +20,14 @@ export default function ManualDialCollapsible(props: ManualDialCollapsibleProps)
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="flex-1 rounded-2xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
+    <div className="flex-1 rounded-2xl border border-gd-line bg-gd-hover overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between px-4 py-3.5 text-sm transition hover:bg-white/[0.02]"
+        className="flex w-full items-center justify-between px-4 py-3.5 text-sm transition hover:bg-gd-line"
       >
-        <span className="flex items-center gap-2 text-slate-400 font-medium">
-          <Hash className="h-4 w-4 text-slate-500" />
+        <span className="flex items-center gap-2 text-gd-fg-muted font-medium">
+          <Hash className="h-4 w-4 text-gd-fg-subtle" />
           Dial a different number
         </span>
         <ChevronDown

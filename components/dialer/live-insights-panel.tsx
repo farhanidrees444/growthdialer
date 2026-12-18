@@ -18,7 +18,7 @@ export function LiveInsightsPanel({ lead, analyzing = false }: LiveInsightsPanel
   const scoreLabel =
     score == null ? null : score >= 80 ? 'Hot' : score >= 55 ? 'Warm' : 'Cold';
   const scoreColor =
-    score == null ? '' : score >= 80 ? 'text-amber-400' : score >= 55 ? 'text-cyan-400' : 'text-zinc-400';
+    score == null ? '' : score >= 80 ? 'text-gd-warn' : score >= 55 ? 'text-gd-info' : 'text-gd-fg-muted';
 
   const aiFields = lead.activity_summary
     ? [{ id: 'summary', label: 'AI summary', value: lead.activity_summary, icon: <Brain className="h-3.5 w-3.5" />, variant: 'violet' as const }]
@@ -26,7 +26,7 @@ export function LiveInsightsPanel({ lead, analyzing = false }: LiveInsightsPanel
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-white/[0.06] px-4 py-3">
+      <div className="border-b border-gd-line px-4 py-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-white flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
@@ -72,7 +72,7 @@ export function LiveInsightsPanel({ lead, analyzing = false }: LiveInsightsPanel
                 <Tag className="h-3.5 w-3.5 text-muted-foreground mt-0.5 shrink-0" />
                 <div className="flex flex-wrap gap-1">
                   {lead.tags.map((tag) => (
-                    <Badge key={tag} variant="outline" className="text-[10px] border-white/10">
+                    <Badge key={tag} variant="outline" className="text-[10px] border-gd-line-strong">
                       {tag}
                     </Badge>
                   ))}
@@ -80,9 +80,9 @@ export function LiveInsightsPanel({ lead, analyzing = false }: LiveInsightsPanel
               </div>
             )}
             {lead.notes && (
-              <div className="pt-1 border-t border-white/[0.06]">
+              <div className="pt-1 border-t border-gd-line">
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Notes</p>
-                <p className="text-xs text-white/70 leading-relaxed line-clamp-4">{lead.notes}</p>
+                <p className="text-xs text-gd-fg-muted leading-relaxed line-clamp-4">{lead.notes}</p>
               </div>
             )}
           </DialerSurface>
@@ -124,7 +124,7 @@ function Row({
     <div className="flex items-start gap-2 text-xs">
       {Icon ? <Icon className="h-3.5 w-3.5 text-muted-foreground mt-0.5 shrink-0" /> : null}
       <span className="w-16 shrink-0 text-muted-foreground">{label}</span>
-      <span className="text-white/80 break-all">{value}</span>
+      <span className="text-gd-fg break-all">{value}</span>
     </div>
   );
 }

@@ -47,7 +47,7 @@ export function DialerFloatingActions({
             whileHover={{ scale: 1.06, boxShadow: '0 0 24px rgba(124,58,237,0.35)' }}
             whileTap={{ scale: 0.94 }}
             onClick={onOpenDialpad}
-            className="flex h-14 w-14 items-center justify-center rounded-full border border-white/[0.10] bg-white/[0.07] shadow-xl backdrop-blur-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            className="flex h-14 w-14 items-center justify-center rounded-full border border-gd-line-strong bg-gd-line shadow-xl backdrop-blur-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             aria-label="Open manual dialer (D)"
           >
             <Phone className="h-5 w-5 text-white" />
@@ -86,7 +86,7 @@ export function DialerFloatingActions({
         <motion.button
           whileTap={{ scale: 0.9 }}
           onClick={onOpenQueue}
-          className="relative flex h-12 w-12 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.08] text-white shadow-xl backdrop-blur-xl"
+          className="relative flex h-12 w-12 items-center justify-center rounded-full border border-gd-line-strong bg-gd-line text-white shadow-xl backdrop-blur-xl"
           aria-label="Open Queue"
         >
           <Users className="h-5 w-5" />

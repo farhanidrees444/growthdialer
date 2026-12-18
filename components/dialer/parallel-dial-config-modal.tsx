@@ -38,8 +38,8 @@ export function ParallelDialConfigModal({
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="sm:max-w-lg border-white/10 bg-[oklch(0.09_0.006_285)] p-0 gap-0 overflow-hidden">
-        <DialogHeader className="border-b border-white/[0.06] px-6 py-5">
+      <DialogContent className="sm:max-w-lg border-gd-line-strong bg-[oklch(0.09_0.006_285)] p-0 gap-0 overflow-hidden">
+        <DialogHeader className="border-b border-gd-line px-6 py-5">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500/25 to-fuchsia-500/10 text-violet-300 ring-1 ring-violet-500/20">
               <Grid3x3 className="h-5 w-5" />
@@ -47,7 +47,7 @@ export function ParallelDialConfigModal({
             <div className="text-left">
               <DialogTitle className="text-lg font-semibold text-white flex items-center gap-2">
                 Parallel Dial
-                <Badge variant="secondary" className="text-[10px] bg-cyan-500/15 text-cyan-300 border-cyan-500/20">
+                <Badge variant="secondary" className="text-[10px] bg-gd-info-soft text-gd-info border-gd-info/30">
                   {MAX_PARALLEL_LINES}× max
                 </Badge>
               </DialogTitle>
@@ -72,8 +72,8 @@ export function ParallelDialConfigModal({
                   className={cn(
                     'min-h-10 min-w-12 rounded-xl border px-3 text-sm font-semibold transition-all',
                     lines === n
-                      ? 'border-violet-500/50 bg-violet-500/20 text-violet-100 shadow-lg shadow-violet-500/10'
-                      : 'border-white/[0.08] text-muted-foreground hover:border-white/[0.15] hover:text-white',
+                      ? 'border-gd-accent-line bg-gd-accent-soft text-violet-100 shadow-lg shadow-violet-500/10'
+                      : 'border-gd-line text-muted-foreground hover:border-gd-line-strong hover:text-white',
                   )}
                 >
                   {n}
@@ -104,15 +104,15 @@ export function ParallelDialConfigModal({
             />
           </div>
 
-          <ul className="space-y-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 text-xs text-muted-foreground">
-            <li className="flex gap-2"><Sparkles className="h-3.5 w-3.5 shrink-0 text-violet-400" /> AI brief + disposition same as power dial</li>
-            <li className="flex gap-2"><Sparkles className="h-3.5 w-3.5 shrink-0 text-violet-400" /> Realtime line grid — see every leg live</li>
-            <li className="flex gap-2"><Sparkles className="h-3.5 w-3.5 shrink-0 text-violet-400" /> First live answer bridges to your headset instantly</li>
+          <ul className="space-y-2 rounded-xl border border-gd-line bg-gd-hover p-4 text-xs text-muted-foreground">
+            <li className="flex gap-2"><Sparkles className="h-3.5 w-3.5 shrink-0 text-gd-accent-text" /> AI brief + disposition same as power dial</li>
+            <li className="flex gap-2"><Sparkles className="h-3.5 w-3.5 shrink-0 text-gd-accent-text" /> Realtime line grid — see every leg live</li>
+            <li className="flex gap-2"><Sparkles className="h-3.5 w-3.5 shrink-0 text-gd-accent-text" /> First live answer bridges to your headset instantly</li>
           </ul>
         </div>
 
-        <DialogFooter className="border-t border-white/[0.06] bg-transparent px-6 py-4 sm:justify-stretch gap-3">
-          <Button type="button" variant="outline" onClick={onClose} className="flex-1 border-white/10">
+        <DialogFooter className="border-t border-gd-line bg-transparent px-6 py-4 sm:justify-stretch gap-3">
+          <Button type="button" variant="outline" onClick={onClose} className="flex-1 border-gd-line-strong">
             Cancel
           </Button>
           <Button
@@ -148,7 +148,7 @@ function ToggleRow({
   onCheckedChange: (v: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
+    <div className="flex items-center justify-between gap-4 rounded-xl border border-gd-line bg-gd-hover p-4">
       <div className="flex items-start gap-3 min-w-0">
         <Icon className={cn('h-4 w-4 mt-0.5 shrink-0', iconClass)} />
         <div>

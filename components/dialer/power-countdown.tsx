@@ -60,14 +60,14 @@ export function PowerCountdownStage({
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.1 }}
       >
-        <h2 className={cn('text-2xl font-light', isDark ? 'text-white' : 'text-zinc-950')}>{lead.name}</h2>
+        <h2 className={cn('text-2xl font-light', 'text-gd-fg')}>{lead.name}</h2>
         {(lead.title || lead.company) && (
-          <p className={cn('text-sm flex items-center justify-center gap-1.5', isDark ? 'text-white/40' : 'text-zinc-500')}>
+          <p className={cn('text-sm flex items-center justify-center gap-1.5', 'text-gd-fg-subtle')}>
             {lead.company && <Building2 className="w-3.5 h-3.5" />}
             {[lead.title, lead.company].filter(Boolean).join(' · ')}
           </p>
         )}
-        <p className={cn('text-sm flex items-center justify-center gap-1.5 font-mono', isDark ? 'text-white/30' : 'text-zinc-400')}>
+        <p className={cn('text-sm flex items-center justify-center gap-1.5 font-mono', 'text-gd-fg-subtle')}>
           <Phone className="w-3 h-3" />
           {lead.phone}
         </p>
@@ -126,7 +126,7 @@ export function PowerCountdownStage({
                 animate={{ scale: 1.0, opacity: 1 }}
                 exit={{ scale: 0.9, opacity: 0 }}
                 transition={{ duration: 0.35 }}
-                className={cn('text-6xl font-thin tabular-nums select-none', isDark ? 'text-white' : 'text-zinc-950')}
+                className={cn('text-6xl font-thin tabular-nums select-none', 'text-gd-fg')}
               >
                 {countdown}
               </motion.span>
@@ -149,7 +149,7 @@ export function PowerCountdownStage({
 
       {/* Label */}
       <motion.p
-        className={cn('text-sm z-10 tracking-wide', isPaused ? 'text-yellow-400/70' : isDark ? 'text-white/35' : 'text-zinc-500')}
+        className={cn('text-sm z-10 tracking-wide', isPaused ? 'text-yellow-400/70' : 'text-gd-fg-subtle')}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.2 }}
@@ -181,7 +181,7 @@ export function PowerCountdownStage({
             <button
               onClick={onSkip}
               className={cn('flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400',
-                isDark ? 'text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/15 border-cyan-500/20' : 'text-cyan-700 bg-cyan-500/[0.08] hover:bg-cyan-500/[0.12] border-cyan-600/20 shadow-sm')}
+                'text-gd-info hover:text-gd-info bg-gd-info-soft hover:bg-gd-info-soft border-gd-info/30')}
             >
               <SkipForward className="w-3.5 h-3.5" />
               Call now
@@ -191,7 +191,7 @@ export function PowerCountdownStage({
               <button
                 onClick={onPause}
                 className={cn('flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30',
-                isDark ? 'text-white/60 hover:text-white bg-white/[0.05] hover:bg-white/[0.10] border-white/[0.07]' : 'text-zinc-600 hover:text-zinc-900 bg-white border-zinc-950/10 shadow-sm')}
+                'text-gd-fg-muted hover:text-gd-fg bg-gd-hover hover:bg-gd-line-strong border-gd-line')}
               >
                 <Pause className="w-3.5 h-3.5" />
                 Pause
@@ -231,8 +231,8 @@ export function PowerCountdownStage({
           </>
         ) : (
           <>
-            <Zap className="w-3 h-3 text-purple-400" />
-            <span className="text-purple-300">Auto-dialing</span>
+            <Zap className="w-3 h-3 text-gd-accent-text" />
+            <span className="text-gd-accent-text">Auto-dialing</span>
           </>
         )}
       </motion.div>

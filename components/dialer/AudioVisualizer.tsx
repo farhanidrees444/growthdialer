@@ -8,7 +8,7 @@ const bars = [20, 38, 26, 44, 30, 50];
 
 export default function AudioVisualizer({ active }: AudioVisualizerProps) {
   return (
-    <div className="flex items-end justify-center gap-2 rounded-[32px] border border-white/10 bg-slate-950/80 p-4 shadow-[0_0_30px_rgba(0,255,102,0.08)]">
+    <div className="flex items-end justify-center gap-2 rounded-[32px] border border-gd-line-strong bg-gd-canvas p-4 shadow-gd-2">
       {bars.map((height, index) => (
         <motion.div
           key={index}

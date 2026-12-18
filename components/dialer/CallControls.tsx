@@ -21,7 +21,7 @@ export default function CallControls({ isMuted, isOnHold, isRecording, onMute, o
         type="button"
         whileTap={{ scale: 0.98 }}
         onClick={onMute}
-        className={`rounded-3xl border border-white/10 px-4 py-4 text-sm font-semibold transition ${isMuted ? 'bg-rose-500/15 text-rose-300' : 'bg-slate-900/80 text-white hover:border-emerald-400/30'}`}
+        className={`rounded-3xl border border-white/10 px-4 py-4 text-sm font-semibold transition ${isMuted ? 'bg-gd-danger-soft text-gd-danger' : 'bg-gd-panel text-white hover:border-gd-success/30'}`}
       >
         <div className="flex items-center justify-center gap-2">
           {isMuted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
@@ -32,7 +32,7 @@ export default function CallControls({ isMuted, isOnHold, isRecording, onMute, o
         type="button"
         whileTap={{ scale: 0.98 }}
         onClick={onHold}
-        className={`rounded-3xl border border-white/10 px-4 py-4 text-sm font-semibold transition ${isOnHold ? 'bg-amber-500/15 text-amber-300' : 'bg-slate-900/80 text-white hover:border-emerald-400/30'}`}
+        className={`rounded-3xl border border-white/10 px-4 py-4 text-sm font-semibold transition ${isOnHold ? 'bg-gd-warn-soft text-gd-warn' : 'bg-gd-panel text-white hover:border-gd-success/30'}`}
       >
         <div className="flex items-center justify-center gap-2">
           <Pause className="h-5 w-5" />
@@ -43,7 +43,7 @@ export default function CallControls({ isMuted, isOnHold, isRecording, onMute, o
         type="button"
         whileTap={{ scale: 0.98 }}
         onClick={onTransfer}
-        className="rounded-3xl border border-white/10 bg-slate-900/80 px-4 py-4 text-sm font-semibold text-white transition hover:border-emerald-400/30"
+        className="rounded-3xl border border-gd-line-strong bg-gd-panel px-4 py-4 text-sm font-semibold text-white transition hover:border-gd-success/30"
       >
         <div className="flex items-center justify-center gap-2">
           <Repeat className="h-5 w-5" /> Transfer
@@ -53,7 +53,7 @@ export default function CallControls({ isMuted, isOnHold, isRecording, onMute, o
         type="button"
         whileTap={{ scale: 0.98 }}
         onClick={onRecord}
-        className={`rounded-3xl border border-white/10 px-4 py-4 text-sm font-semibold transition ${isRecording ? 'bg-rose-500/15 text-rose-300' : 'bg-slate-900/80 text-white hover:border-emerald-400/30'}`}
+        className={`rounded-3xl border border-white/10 px-4 py-4 text-sm font-semibold transition ${isRecording ? 'bg-gd-danger-soft text-gd-danger' : 'bg-gd-panel text-white hover:border-gd-success/30'}`}
       >
         <div className="flex items-center justify-center gap-2">
           <Disc className="h-5 w-5" />
@@ -64,7 +64,7 @@ export default function CallControls({ isMuted, isOnHold, isRecording, onMute, o
         type="button"
         whileTap={{ scale: 0.98 }}
         onClick={onNotes}
-        className="rounded-3xl border border-white/10 bg-slate-900/80 px-4 py-4 text-sm font-semibold text-white transition hover:border-emerald-400/30"
+        className="rounded-3xl border border-gd-line-strong bg-gd-panel px-4 py-4 text-sm font-semibold text-white transition hover:border-gd-success/30"
       >
         <div className="flex items-center justify-center gap-2">
           <Edit3 className="h-5 w-5" /> Notes
@@ -74,7 +74,7 @@ export default function CallControls({ isMuted, isOnHold, isRecording, onMute, o
         type="button"
         whileTap={{ scale: 0.98 }}
         onClick={onNext}
-        className="rounded-3xl border border-white/10 bg-slate-900/80 px-4 py-4 text-sm font-semibold text-white transition hover:border-emerald-400/30"
+        className="rounded-3xl border border-gd-line-strong bg-gd-panel px-4 py-4 text-sm font-semibold text-white transition hover:border-gd-success/30"
       >
         <div className="flex items-center justify-center gap-2">
           <SkipForward className="h-5 w-5" /> Next lead
@@ -84,7 +84,7 @@ export default function CallControls({ isMuted, isOnHold, isRecording, onMute, o
         type="button"
         whileTap={{ scale: 0.98 }}
         onClick={onEnd}
-        className="col-span-full rounded-3xl bg-rose-500 px-6 py-4 text-sm font-semibold text-slate-950 shadow-[0_0_25px_rgba(255,0,64,0.2)] transition hover:bg-rose-400"
+        className="col-span-full rounded-3xl bg-rose-500 px-6 py-4 text-sm font-semibold text-slate-950 shadow-gd-2 transition hover:bg-rose-400"
       >
         <div className="flex items-center justify-center gap-3">
           <PhoneOff className="h-5 w-5" /> End Call

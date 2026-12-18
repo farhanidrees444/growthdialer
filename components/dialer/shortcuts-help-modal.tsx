@@ -51,25 +51,25 @@ const GROUPS = [
 export function ShortcutsHelpModal({ open, onClose }: ShortcutsHelpModalProps) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md bg-zinc-900 border-white/10 text-white">
+      <DialogContent className="max-w-md bg-gd-panel border-gd-line-strong text-white">
         <DialogHeader>
           <DialogTitle className="text-base font-medium">Keyboard Shortcuts</DialogTitle>
         </DialogHeader>
         <div className="space-y-5 mt-2">
           {GROUPS.map((group) => (
             <div key={group.label}>
-              <div className="text-[11px] font-medium uppercase tracking-widest text-white/30 mb-2">
+              <div className="text-[11px] font-medium uppercase tracking-widest text-gd-fg-subtle mb-2">
                 {group.label}
               </div>
               <div className="space-y-1.5">
                 {group.keys.map((item) => (
                   <div key={item.desc} className="flex items-center justify-between">
-                    <span className="text-sm text-white/70">{item.desc}</span>
+                    <span className="text-sm text-gd-fg-muted">{item.desc}</span>
                     <div className="flex gap-1">
                       {item.keys.map((k) => (
                         <kbd
                           key={k}
-                          className="px-1.5 py-0.5 text-[11px] bg-white/[0.07] border border-white/[0.12] rounded text-white/80 font-mono"
+                          className="px-1.5 py-0.5 text-[11px] bg-gd-line border border-gd-line-strong rounded text-gd-fg font-mono"
                         >
                           {k}
                         </kbd>

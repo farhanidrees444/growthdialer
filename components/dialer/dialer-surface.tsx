@@ -10,10 +10,10 @@ interface DialerSurfaceProps {
 }
 
 const VARIANT_BORDER: Record<NonNullable<DialerSurfaceProps['variant']>, string> = {
-  default: 'border-white/[0.08] bg-white/[0.03]',
-  violet: 'border-violet-500/25 bg-violet-500/[0.06]',
-  live: 'border-cyan-500/30 bg-cyan-500/[0.05]',
-  success: 'border-emerald-500/35 bg-emerald-500/[0.08]',
+  default: 'border-gd-line bg-gd-hover',
+  violet: 'border-gd-accent-line bg-gd-accent-soft',
+  live: 'border-gd-info/30 bg-gd-info-soft',
+  success: 'border-gd-success/30 bg-gd-success-soft',
 };
 
 export function DialerSurface({

@@ -11,15 +11,15 @@ const STATUS_META: Record<
   string,
   { label: string; color: string; ring: string; Icon: typeof Phone }
 > = {
-  dialing: { label: 'Dialing', color: 'text-zinc-400', ring: 'ring-zinc-500/20', Icon: Loader2 },
-  ringing: { label: 'Ringing', color: 'text-cyan-400', ring: 'ring-cyan-500/30', Icon: PhoneCall },
-  answered: { label: 'Answered', color: 'text-amber-400', ring: 'ring-amber-500/30', Icon: PhoneCall },
-  connected: { label: 'Connected', color: 'text-emerald-400', ring: 'ring-emerald-500/40', Icon: Phone },
-  no_answer: { label: 'No answer', color: 'text-zinc-500', ring: 'ring-zinc-500/10', Icon: PhoneOff },
+  dialing: { label: 'Dialing', color: 'text-gd-fg-muted', ring: 'ring-zinc-500/20', Icon: Loader2 },
+  ringing: { label: 'Ringing', color: 'text-gd-info', ring: 'ring-cyan-500/30', Icon: PhoneCall },
+  answered: { label: 'Answered', color: 'text-gd-warn', ring: 'ring-amber-500/30', Icon: PhoneCall },
+  connected: { label: 'Connected', color: 'text-gd-success', ring: 'ring-emerald-500/40', Icon: Phone },
+  no_answer: { label: 'No answer', color: 'text-gd-fg-subtle', ring: 'ring-zinc-500/10', Icon: PhoneOff },
   busy: { label: 'Busy', color: 'text-orange-400', ring: 'ring-orange-500/20', Icon: PhoneOff },
-  failed: { label: 'Failed', color: 'text-red-400', ring: 'ring-red-500/25', Icon: AlertCircle },
-  canceled: { label: 'Canceled', color: 'text-zinc-600', ring: 'ring-zinc-500/10', Icon: PhoneOff },
-  voicemail: { label: 'Voicemail', color: 'text-violet-400', ring: 'ring-violet-500/25', Icon: Voicemail },
+  failed: { label: 'Failed', color: 'text-gd-danger', ring: 'ring-red-500/25', Icon: AlertCircle },
+  canceled: { label: 'Canceled', color: 'text-gd-fg-subtle', ring: 'ring-zinc-500/10', Icon: PhoneOff },
+  voicemail: { label: 'Voicemail', color: 'text-gd-accent-text', ring: 'ring-violet-500/25', Icon: Voicemail },
 };
 
 interface ParallelLineGridProps {
@@ -83,7 +83,7 @@ function LineCard({ leg, index }: { leg: ParallelDialLeg | null; index: number }
           <Badge
             variant="outline"
             className={cn(
-              'shrink-0 gap-1 border-0 bg-white/[0.06] text-[10px] font-bold uppercase tracking-wider',
+              'shrink-0 gap-1 border-0 bg-gd-line text-[10px] font-bold uppercase tracking-wider',
               meta.color,
             )}
           >
@@ -92,7 +92,7 @@ function LineCard({ leg, index }: { leg: ParallelDialLeg | null; index: number }
           </Badge>
         </div>
         {isWinner && (
-          <div className="relative mt-3 h-1 overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="relative mt-3 h-1 overflow-hidden rounded-full bg-gd-line">
             <motion.div
               className="h-full bg-emerald-400"
               animate={{ width: ['15%', '100%', '15%'] }}

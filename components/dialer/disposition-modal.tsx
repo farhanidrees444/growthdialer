@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, Clock3, FileText, Sparkles, X, Calendar } from 'lucide-react';
+import { CheckCircle2, Clock3, FileText, X, Calendar } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import type { LeadRecord } from '@/lib/dialer/dialer-types';
 import { useWorkspaceDispositions } from '@/hooks/use-workspace-dispositions';
@@ -19,11 +19,29 @@ interface DispositionModalProps {
   onClose: () => void;
 }
 
-const COLOR_CLASS: Record<string, string> = {
-  positive: 'border-emerald-400/25 bg-emerald-400/[0.055] text-emerald-100 hover:border-emerald-300/55 hover:bg-emerald-400/[0.11]',
-  neutral:  'border-cyan-300/20 bg-cyan-300/[0.045] text-cyan-100 hover:border-cyan-300/45 hover:bg-cyan-300/[0.09]',
-  negative: 'border-rose-400/20 bg-rose-400/[0.045] text-rose-100 hover:border-rose-300/45 hover:bg-rose-400/[0.09]',
+const CATEGORY_DOT: Record<string, string> = {
+  positive: 'bg-gd-success',
+  neutral: 'bg-gd-info',
+  negative: 'bg-gd-danger',
 };
+
+function QuickPick({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        'flex h-8 items-center rounded-gd-md border px-2.5 text-[12px] font-medium outline-none transition-colors focus-visible:shadow-[var(--gd-ring)]',
+        active
+          ? 'border-gd-accent-line bg-gd-accent-soft text-gd-accent-text'
+          : 'border-gd-line bg-gd-panel text-gd-fg-muted hover:border-gd-line-strong hover:text-gd-fg',
+      )}
+    >
+      {label}
+    </button>
+  );
+}
 
 function fmt(seconds: number) {
   const m = Math.floor(seconds / 60).toString().padStart(2, '0');
@@ -45,6 +63,8 @@ export function DispositionModal({ open, lead, callDuration, onSave, onClose }: 
   const [showMeeting, setShowMeeting] = useState(false);
   const [callbackAt, setCallbackAt] = useState('');
   const [meetingAt, setMeetingAt] = useState('');
+  const [callbackPick, setCallbackPick] = useState<string | null>(null);
+  const [meetingPick, setMeetingPick] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -54,6 +74,8 @@ export function DispositionModal({ open, lead, callDuration, onSave, onClose }: 
       setShowMeeting(false);
       setCallbackAt('');
       setMeetingAt('');
+      setCallbackPick(null);
+      setMeetingPick(null);
     }
   }, [open]);
 
@@ -94,26 +116,33 @@ export function DispositionModal({ open, lead, callDuration, onSave, onClose }: 
   const recentNote = getLastNoteLines(lead?.notes ?? undefined);
   const selectedDisposition = dispositions.find((d) => d.key === selected);
 
+  const callbackOptions = [
+    { label: 'In 1 hour', value: () => new Date(Date.now() + 3600000).toISOString() },
+    { label: 'Tomorrow 10am', value: () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return d.toISOString(); } },
+    { label: 'Next Monday', value: () => { const d = new Date(); const day = d.getDay(); const diff = (8 - day) % 7 || 7; d.setDate(d.getDate() + diff); d.setHours(10, 0, 0, 0); return d.toISOString(); } },
+  ];
+  const meetingOptions = [
+    { label: 'Tomorrow 10am', value: () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return d.toISOString(); } },
+    { label: 'Tomorrow 2pm', value: () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(14, 0, 0, 0); return d.toISOString(); } },
+    { label: 'Next Monday', value: () => { const d = new Date(); const day = d.getDay(); const diff = (8 - day) % 7 || 7; d.setDate(d.getDate() + diff); d.setHours(10, 0, 0, 0); return d.toISOString(); } },
+  ];
+  const maxHotkey = dispositions.reduce((m, d) => Math.max(m, d.hotkey ?? 0), 0);
+
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[calc(100svh-1.5rem)] w-[calc(100vw-1rem)] max-w-[540px] overflow-hidden rounded-[30px] border border-white/[0.12] bg-slate-950/90 p-0 text-white shadow-[0_30px_120px_rgba(0,0,0,0.78)] backdrop-blur-2xl sm:w-[calc(100vw-2rem)]">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(168,85,247,0.22),transparent_34%),radial-gradient(circle_at_92%_18%,rgba(34,211,238,0.18),transparent_30%),linear-gradient(135deg,rgba(255,255,255,0.09),rgba(255,255,255,0.02)_42%,rgba(16,185,129,0.05))]" />
-        <div className="pointer-events-none absolute inset-px rounded-[29px] border border-white/[0.06]" />
-
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[calc(100svh-1.5rem)] w-[calc(100vw-1rem)] max-w-[560px] gap-0 overflow-y-auto p-0 sm:w-[calc(100vw-2rem)]"
+      >
         {/* Header */}
-        <div className="relative flex items-start justify-between gap-4 px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
+        <div className="flex items-start justify-between gap-4 border-b border-gd-line px-5 py-4">
           <div className="min-w-0">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-300/[0.08] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.24em] text-violet-100/80">
-              <Sparkles className="h-3 w-3 text-cyan-200" />
-              Call wrap-up
-            </div>
-            <h2 className="text-balance text-2xl font-semibold tracking-tight text-white sm:text-[28px]">How did the call go?</h2>
+            <h2 className="text-[17px] font-semibold tracking-tight text-gd-fg">Log call outcome</h2>
             {lead && (
-              <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-300/80">
-                <span className="truncate font-medium text-white/90">{lead.name}</span>
-                <span className="hidden h-1 w-1 rounded-full bg-cyan-300/60 sm:inline-block" />
-                <span className="inline-flex items-center gap-1 text-slate-400">
-                  <Clock3 className="h-3.5 w-3.5 text-cyan-200/80" />
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-gd-fg-muted">
+                <span className="truncate font-medium text-gd-fg">{lead.name}</span>
+                <span className="inline-flex items-center gap-1 tabular-nums">
+                  <Clock3 className="h-3.5 w-3.5 text-gd-fg-subtle" aria-hidden />
                   {fmt(callDuration)}
                 </span>
               </p>
@@ -122,78 +151,72 @@ export function DispositionModal({ open, lead, callDuration, onSave, onClose }: 
           <button
             type="button"
             onClick={onClose}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.04] text-white/55 transition hover:bg-white/[0.08] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-gd-md text-gd-fg-subtle outline-none transition-colors hover:bg-gd-hover hover:text-gd-fg focus-visible:shadow-[var(--gd-ring)]"
             aria-label="Close"
           >
-            <X className="w-4 h-4" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Disposition grid */}
-        <div className="relative grid grid-cols-2 gap-2.5 px-5 pb-4 sm:grid-cols-4 sm:px-6">
+        {/* Outcomes */}
+        <div role="radiogroup" aria-label="Call outcome" className="grid grid-cols-2 gap-1.5 p-4 sm:grid-cols-2">
           {dispositions.map((disp) => {
             const isSelected = selected === disp.key;
             return (
-              <motion.button
+              <button
                 key={disp.key}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                aria-keyshortcuts={disp.hotkey ? String(disp.hotkey) : undefined}
                 onClick={() => handleSelect(disp)}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.96 }}
                 className={cn(
-                  'group relative flex min-h-[82px] flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border p-3 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950',
-                  COLOR_CLASS[disp.category],
-                  isSelected && 'border-cyan-200/70 bg-gradient-to-br from-violet-500/24 via-cyan-400/16 to-emerald-400/14 text-white ring-2 ring-cyan-200/40 shadow-[0_14px_38px_rgba(34,211,238,0.16)]',
+                  'group flex h-11 items-center gap-2.5 rounded-gd-md border px-3 text-left text-[13.5px] font-medium outline-none transition-colors duration-150 focus-visible:shadow-[var(--gd-ring)]',
+                  isSelected
+                    ? 'border-gd-accent bg-gd-accent-soft text-gd-fg'
+                    : 'border-gd-line bg-gd-panel text-gd-fg-muted hover:border-gd-line-strong hover:bg-gd-raised hover:text-gd-fg',
                 )}
-                aria-pressed={isSelected}
-                aria-label={disp.label}
               >
-                <span className="pointer-events-none absolute inset-0 opacity-0 transition-opacity group-hover:opacity-100 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.16),transparent_55%)]" />
-                {isSelected && <CheckCircle2 className="absolute right-2 top-2 h-3.5 w-3.5 text-cyan-100" />}
-                <span className="relative text-2xl leading-none drop-shadow">{disp.emoji}</span>
-                <span className="relative text-[11px] font-semibold leading-tight text-current">{disp.label}</span>
-                {disp.hotkey && (
-                  <kbd className="absolute left-2 top-2 hidden rounded-md border border-white/[0.08] bg-black/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white/35 sm:block">{disp.hotkey}</kbd>
-                )}
-              </motion.button>
+                <span className={cn('h-2 w-2 shrink-0 rounded-full', CATEGORY_DOT[disp.category] ?? 'bg-gd-fg-subtle')} aria-hidden />
+                <span className="min-w-0 flex-1 truncate">{disp.label}</span>
+                {isSelected ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-gd-accent-text" aria-hidden />
+                ) : disp.hotkey ? (
+                  <kbd className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[5px] border border-gd-line-strong bg-gd-raised px-1 font-sans text-[11px] font-medium text-gd-fg-subtle">
+                    {disp.hotkey}
+                  </kbd>
+                ) : null}
+              </button>
             );
           })}
         </div>
 
         {/* Callback date picker */}
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {showCallback && (
             <motion.div
               key="callback"
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="relative overflow-hidden px-5 sm:px-6"
+              className="overflow-hidden px-4"
             >
-              <div className="rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.055] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                <div className="flex items-center gap-2 mb-3">
-                  <Calendar className="w-4 h-4 text-cyan-200" />
-                  <span className="text-sm font-semibold text-cyan-50">Schedule callback</span>
-                </div>
-                <div className="flex gap-2 flex-wrap mb-3">
-                  {[
-                    { label: 'In 1 hour', value: () => new Date(Date.now() + 3600000).toISOString() },
-                    { label: 'Tomorrow 10am', value: () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return d.toISOString(); } },
-                    { label: 'Next Monday', value: () => { const d = new Date(); const day = d.getDay(); const diff = (8 - day) % 7 || 7; d.setDate(d.getDate() + diff); d.setHours(10, 0, 0, 0); return d.toISOString(); } },
-                  ].map((opt) => (
-                    <button
-                      key={opt.label}
-                      onClick={() => setCallbackAt(opt.value())}
-                      className="flex h-9 items-center rounded-xl border border-white/[0.10] bg-white/[0.07] px-3 text-xs font-semibold text-white/75 transition hover:border-cyan-200/30 hover:bg-white/[0.12] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60"
-                    >
-                      {opt.label}
-                    </button>
+              <div className="mb-3 rounded-gd-lg border border-gd-line bg-gd-raised p-3">
+                <p className="mb-2 flex items-center gap-2 text-[12.5px] font-semibold text-gd-fg">
+                  <Calendar className="h-3.5 w-3.5 text-gd-fg-subtle" aria-hidden />
+                  Schedule callback
+                </p>
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {callbackOptions.map((opt) => (
+                    <QuickPick key={opt.label} label={opt.label} active={callbackPick === opt.label} onClick={() => { setCallbackAt(opt.value()); setCallbackPick(opt.label); }} />
                   ))}
                 </div>
                 <input
                   type="datetime-local"
+                  aria-label="Callback date and time"
                   value={callbackAt ? new Date(callbackAt).toISOString().slice(0, 16) : ''}
-                  onChange={(e) => setCallbackAt(e.target.value ? new Date(e.target.value).toISOString() : '')}
-                  className="w-full rounded-xl border border-white/[0.10] bg-black/25 px-3 py-2.5 text-sm text-white outline-none transition focus:border-cyan-300/50 focus:ring-2 focus:ring-cyan-300/20"
+                  onChange={(e) => { setCallbackAt(e.target.value ? new Date(e.target.value).toISOString() : ''); setCallbackPick(null); }}
+                  className="dash-input h-9 w-full px-3"
                 />
               </div>
             </motion.div>
@@ -201,44 +224,31 @@ export function DispositionModal({ open, lead, callDuration, onSave, onClose }: 
         </AnimatePresence>
 
         {/* Meeting date picker */}
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {showMeeting && (
             <motion.div
               key="meeting"
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="relative overflow-hidden px-5 sm:px-6"
+              className="overflow-hidden px-4"
             >
-              <div className="rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.055] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                <div className="flex items-center gap-2 mb-3">
-                  <Calendar className="w-4 h-4 text-emerald-200" />
-                  <span className="text-sm font-semibold text-emerald-50">Meeting date &amp; time</span>
-                </div>
-                <div className="flex gap-2 flex-wrap mb-3">
-                  {[
-                    { label: 'Tomorrow 10am', value: () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return d.toISOString(); } },
-                    { label: 'Tomorrow 2pm', value: () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(14, 0, 0, 0); return d.toISOString(); } },
-                    { label: 'Next Monday', value: () => { const d = new Date(); const day = d.getDay(); const diff = (8 - day) % 7 || 7; d.setDate(d.getDate() + diff); d.setHours(10, 0, 0, 0); return d.toISOString(); } },
-                  ].map((opt) => (
-                    <button
-                      key={opt.label}
-                      onClick={() => setMeetingAt(opt.value())}
-                      className={`flex h-9 items-center rounded-xl border px-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/60 ${
-                        meetingAt && new Date(meetingAt).toISOString().slice(0,16) === new Date(opt.value()).toISOString().slice(0,16)
-                          ? 'border-emerald-300/45 bg-emerald-400/20 text-emerald-100'
-                          : 'border-white/[0.10] bg-white/[0.07] text-white/75 hover:border-emerald-200/30 hover:bg-white/[0.12] hover:text-white'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
+              <div className="mb-3 rounded-gd-lg border border-gd-line bg-gd-raised p-3">
+                <p className="mb-2 flex items-center gap-2 text-[12.5px] font-semibold text-gd-fg">
+                  <Calendar className="h-3.5 w-3.5 text-gd-fg-subtle" aria-hidden />
+                  Meeting date and time
+                </p>
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {meetingOptions.map((opt) => (
+                    <QuickPick key={opt.label} label={opt.label} active={meetingPick === opt.label} onClick={() => { setMeetingAt(opt.value()); setMeetingPick(opt.label); }} />
                   ))}
                 </div>
                 <input
                   type="datetime-local"
+                  aria-label="Meeting date and time"
                   value={meetingAt ? new Date(meetingAt).toISOString().slice(0, 16) : ''}
-                  onChange={(e) => setMeetingAt(e.target.value ? new Date(e.target.value).toISOString() : '')}
-                  className="w-full rounded-xl border border-white/[0.10] bg-black/25 px-3 py-2.5 text-sm text-white outline-none transition focus:border-emerald-300/50 focus:ring-2 focus:ring-emerald-300/20"
+                  onChange={(e) => { setMeetingAt(e.target.value ? new Date(e.target.value).toISOString() : ''); setMeetingPick(null); }}
+                  className="dash-input h-9 w-full px-3"
                 />
               </div>
             </motion.div>
@@ -246,37 +256,41 @@ export function DispositionModal({ open, lead, callDuration, onSave, onClose }: 
         </AnimatePresence>
 
         {/* Notes + recent context */}
-        <div className="relative px-5 pb-4 pt-1 sm:px-6">
+        <div className="px-4 pb-4">
           {recentNote && (
-            <div className="mb-3 flex items-start gap-2.5 rounded-2xl border border-white/[0.08] bg-white/[0.045] p-3">
-              <FileText className="w-3.5 h-3.5 text-cyan-200/70 mt-0.5 flex-shrink-0" />
-              <p className="line-clamp-3 whitespace-pre-line text-[11px] leading-relaxed text-slate-300/65">{recentNote}</p>
+            <div className="mb-2 flex items-start gap-2 rounded-gd-md border border-gd-line bg-gd-raised p-2.5">
+              <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gd-fg-subtle" aria-hidden />
+              <p className="line-clamp-3 whitespace-pre-line text-[12px] leading-relaxed text-gd-fg-muted">{recentNote}</p>
             </div>
           )}
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Add the recap, objections, next steps, or context for the next touch..."
+            aria-label="Call notes"
+            placeholder="Recap, objections, next steps…"
             rows={2}
-            className="w-full resize-none rounded-2xl border border-white/[0.10] bg-black/25 px-4 py-3 text-sm leading-relaxed text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] outline-none transition placeholder:text-slate-500 focus:border-cyan-300/45 focus:ring-2 focus:ring-cyan-300/20"
+            className="dash-input w-full resize-none px-3 py-2 leading-relaxed"
           />
         </div>
 
         {/* Submit */}
-        <div className="relative border-t border-white/[0.07] bg-black/15 px-5 py-4 sm:px-6">
-          <motion.button
+        <div className="flex items-center justify-between gap-3 border-t border-gd-line bg-gd-sunken px-4 py-3">
+          <p className="hidden text-[12px] text-gd-fg-subtle sm:block">
+            <kbd className="rounded-[4px] border border-gd-line-strong bg-gd-raised px-1 font-sans text-[11px]">1</kbd>
+            –
+            <kbd className="rounded-[4px] border border-gd-line-strong bg-gd-raised px-1 font-sans text-[11px]">{maxHotkey || 8}</kbd>
+            {' '}to pick,{' '}
+            <kbd className="rounded-[4px] border border-gd-line-strong bg-gd-raised px-1 font-sans text-[11px]">Enter</kbd>
+            {' '}to save
+          </p>
+          <button
+            type="button"
             onClick={handleSubmit}
             disabled={!selected}
-            whileHover={selected ? { scale: 1.01 } : {}}
-            whileTap={selected ? { scale: 0.99 } : {}}
-            className="h-12 w-full rounded-2xl text-sm font-bold tracking-tight transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/75 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-45"
-            style={selected ? { background: 'linear-gradient(135deg, #8B5CF6 0%, #06B6D4 48%, #34D399 100%)', boxShadow: '0 18px 42px rgba(34,211,238,0.22)' } : { background: 'rgba(255,255,255,0.065)' }}
+            className="dash-btn-primary h-9 w-full sm:w-auto"
           >
-            {selected ? `Save wrap-up · ${selectedDisposition?.label ?? selected}` : 'Select an outcome to save'}
-          </motion.button>
-          <p className="mt-2 text-center text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500">
-            Press 1-8 to select · Enter to save
-          </p>
+            {selected ? `Save · ${selectedDisposition?.label ?? selected}` : 'Choose an outcome'}
+          </button>
         </div>
       </DialogContent>
     </Dialog>

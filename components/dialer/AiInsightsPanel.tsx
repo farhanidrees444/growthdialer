@@ -49,25 +49,25 @@ function formatDate(iso: string): string {
 }
 
 function dispositionIcon(disp: string | null) {
-  if (!disp || disp === 'no_answer') return <PhoneMissed className="h-3.5 w-3.5 text-slate-500" />;
-  if (disp === 'meeting_booked' || disp === 'interested') return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />;
-  return <Phone className="h-3.5 w-3.5 text-slate-500" />;
+  if (!disp || disp === 'no_answer') return <PhoneMissed className="h-3.5 w-3.5 text-gd-fg-subtle" />;
+  if (disp === 'meeting_booked' || disp === 'interested') return <CheckCircle2 className="h-3.5 w-3.5 text-gd-success" />;
+  return <Phone className="h-3.5 w-3.5 text-gd-fg-subtle" />;
 }
 
 function memoryTypeDot(type: string): string {
   switch (type) {
-    case 'objection': return 'bg-red-400/60';
-    case 'interest': return 'bg-emerald-400/60';
-    case 'preference': return 'bg-violet-400/60';
+    case 'objection': return 'bg-gd-danger-soft';
+    case 'interest': return 'bg-gd-success-soft';
+    case 'preference': return 'bg-gd-accent-soft';
     default: return 'bg-blue-400/60';
   }
 }
 
 function memoryTypeColor(type: string): string {
   switch (type) {
-    case 'objection': return 'text-red-400';
-    case 'interest': return 'text-emerald-400';
-    case 'preference': return 'text-violet-400';
+    case 'objection': return 'text-gd-danger';
+    case 'interest': return 'text-gd-success';
+    case 'preference': return 'text-gd-accent-text';
     default: return 'text-blue-400';
   }
 }
@@ -160,10 +160,10 @@ export default function AiInsightsPanel({ lead, notes, refreshKey = 0 }: AiInsig
 
   if (!lead) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.02] px-6 py-12 text-center">
-        <Sparkles className="mb-3 h-8 w-8 text-slate-600" />
-        <p className="text-sm font-semibold text-slate-500">AI Insights</p>
-        <p className="mt-1 text-xs text-slate-600">Select a lead to see insights</p>
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-gd-line bg-gd-hover px-6 py-12 text-center">
+        <Sparkles className="mb-3 h-8 w-8 text-gd-fg-subtle" />
+        <p className="text-sm font-semibold text-gd-fg-subtle">AI Insights</p>
+        <p className="mt-1 text-xs text-gd-fg-subtle">Select a lead to see insights</p>
       </div>
     );
   }
@@ -172,44 +172,44 @@ export default function AiInsightsPanel({ lead, notes, refreshKey = 0 }: AiInsig
     <motion.div key={lead.id} variants={stagger} initial="hidden" animate="show" className="flex flex-col gap-3">
       {/* Header */}
       <div className="flex items-center gap-2 px-1">
-        <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-        <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400/80">AI Insights</span>
+        <Sparkles className="h-3.5 w-3.5 text-gd-warn" />
+        <span className="text-[10px] font-bold uppercase tracking-widest text-gd-warn">AI Insights</span>
       </div>
 
       {/* Best Time to Call */}
       <motion.div variants={fadeUp} transition={fadeUpTransition}
-        className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4"
+        className="rounded-2xl border border-gd-line bg-gd-hover p-4"
       >
         <div className="flex items-center gap-2 mb-2">
-          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/10">
-            <Calendar className="h-3.5 w-3.5 text-amber-400" />
+          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-gd-warn-soft">
+            <Calendar className="h-3.5 w-3.5 text-gd-warn" />
           </div>
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Best Time to Call</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-gd-fg-subtle">Best Time to Call</span>
         </div>
         <p className="text-sm font-bold text-white">{bestTime}</p>
-        <p className="mt-0.5 text-[10px] text-slate-500">Based on industry patterns</p>
+        <p className="mt-0.5 text-[10px] text-gd-fg-subtle">Based on industry patterns</p>
       </motion.div>
 
       {/* AI Memory */}
       <motion.div variants={fadeUp} transition={fadeUpTransition}
-        className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4"
+        className="rounded-2xl border border-gd-line bg-gd-hover p-4"
       >
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-violet-500/10">
-              <Brain className="h-3.5 w-3.5 text-violet-400" />
+            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-gd-accent-soft">
+              <Brain className="h-3.5 w-3.5 text-gd-accent-text" />
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">What AI Remembers</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-gd-fg-subtle">What AI Remembers</span>
           </div>
           {memories.length > 0 && (
-            <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[9px] font-semibold text-violet-400">
+            <span className="rounded-full bg-gd-accent-soft px-2 py-0.5 text-[9px] font-semibold text-gd-accent-text">
               {memories.length} facts
             </span>
           )}
         </div>
         {memoriesLoading ? (
           <div className="space-y-1.5">
-            {[1, 2].map((i) => <div key={i} className="h-4 animate-pulse rounded bg-white/[0.04]" />)}
+            {[1, 2].map((i) => <div key={i} className="h-4 animate-pulse rounded bg-gd-hover" />)}
           </div>
         ) : memories.length > 0 ? (
           <ul className="space-y-2">
@@ -221,24 +221,24 @@ export default function AiInsightsPanel({ lead, notes, refreshKey = 0 }: AiInsig
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-slate-600 italic">No memories yet — AI learns from each call automatically</p>
+          <p className="text-xs text-gd-fg-subtle italic">No memories yet — AI learns from each call automatically</p>
         )}
       </motion.div>
 
       {/* Last Note */}
       <motion.div variants={fadeUp} transition={fadeUpTransition}
-        className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4"
+        className="rounded-2xl border border-gd-line bg-gd-hover p-4"
       >
         <div className="flex items-center gap-2 mb-2">
           <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-500/10">
             <MessageSquare className="h-3.5 w-3.5 text-blue-400" />
           </div>
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Last Note</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-gd-fg-subtle">Last Note</span>
         </div>
         {notes ? (
-          <p className="text-sm text-slate-300 leading-relaxed line-clamp-3">{notes}</p>
+          <p className="text-sm text-gd-fg-muted leading-relaxed line-clamp-3">{notes}</p>
         ) : (
-          <p className="text-xs text-slate-600 italic">No notes yet — add context after your call</p>
+          <p className="text-xs text-gd-fg-subtle italic">No notes yet — add context after your call</p>
         )}
       </motion.div>
 
@@ -251,22 +251,22 @@ export default function AiInsightsPanel({ lead, notes, refreshKey = 0 }: AiInsig
             <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-fuchsia-500/15">
               <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Last AI Summary</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-gd-fg-subtle">Last AI Summary</span>
           </div>
           <ul className="space-y-1.5">
             {aiSummaryBullets.map((b, i) => (
               <li key={i} className="flex items-start gap-2">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-fuchsia-400/50" />
-                <span className="text-xs text-slate-300 leading-relaxed">{b}</span>
+                <span className="text-xs text-gd-fg-muted leading-relaxed">{b}</span>
               </li>
             ))}
           </ul>
           {sentimentHistory.length > 0 && (
             <div className="mt-2.5 flex items-center gap-1.5">
-              <span className="text-[10px] text-slate-600">Sentiment:</span>
+              <span className="text-[10px] text-gd-fg-subtle">Sentiment:</span>
               {sentimentHistory.map((s, i) => {
                 const Icon = s === 'positive' ? TrendingUp : s === 'negative' ? TrendingDown : Minus;
-                const color = s === 'positive' ? 'text-emerald-400' : s === 'negative' ? 'text-red-400' : 'text-slate-500';
+                const color = s === 'positive' ? 'text-gd-success' : s === 'negative' ? 'text-gd-danger' : 'text-gd-fg-subtle';
                 return <Icon key={i} className={`h-3 w-3 ${color}`} />;
               })}
             </div>
@@ -277,22 +277,22 @@ export default function AiInsightsPanel({ lead, notes, refreshKey = 0 }: AiInsig
       {/* Known Objections */}
       {allObjections.length > 0 && (
         <motion.div variants={fadeUp} transition={fadeUpTransition}
-          className="rounded-2xl border border-red-500/15 bg-red-500/[0.03] p-4"
+          className="rounded-2xl border border-gd-danger/30 bg-gd-danger-soft p-4"
         >
           <div className="flex items-center gap-2 mb-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-red-500/10">
-              <ShieldAlert className="h-3.5 w-3.5 text-red-400" />
+            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-gd-danger-soft">
+              <ShieldAlert className="h-3.5 w-3.5 text-gd-danger" />
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Known Objections</span>
-            <span className="ml-auto rounded-full bg-red-500/10 px-2 py-0.5 text-[9px] font-semibold text-red-400">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-gd-fg-subtle">Known Objections</span>
+            <span className="ml-auto rounded-full bg-gd-danger-soft px-2 py-0.5 text-[9px] font-semibold text-gd-danger">
               {allObjections.length}
             </span>
           </div>
           <ul className="space-y-1.5">
             {allObjections.map((obj) => (
               <li key={obj} className="flex items-start gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-400/50" />
-                <span className="text-xs text-slate-400 leading-relaxed">{obj}</span>
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gd-danger-soft" />
+                <span className="text-xs text-gd-fg-muted leading-relaxed">{obj}</span>
               </li>
             ))}
           </ul>
@@ -301,25 +301,25 @@ export default function AiInsightsPanel({ lead, notes, refreshKey = 0 }: AiInsig
 
       {/* Talking Points */}
       <motion.div variants={fadeUp} transition={fadeUpTransition}
-        className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4"
+        className="rounded-2xl border border-gd-line bg-gd-hover p-4"
       >
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/10">
-              <Target className="h-3.5 w-3.5 text-emerald-400" />
+            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-gd-success-soft">
+              <Target className="h-3.5 w-3.5 text-gd-success" />
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Talking Points</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-gd-fg-subtle">Talking Points</span>
           </div>
           {interestMemories.length > 0
-            ? <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold text-emerald-400">From memory</span>
-            : <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[9px] font-semibold text-violet-400">AI Soon</span>
+            ? <span className="rounded-full bg-gd-success-soft px-2 py-0.5 text-[9px] font-semibold text-gd-success">From memory</span>
+            : <span className="rounded-full bg-gd-accent-soft px-2 py-0.5 text-[9px] font-semibold text-gd-accent-text">AI Soon</span>
           }
         </div>
         <ul className="space-y-1.5">
           {talkingPoints.slice(0, 3).map((pt) => (
             <li key={pt} className="flex items-start gap-2">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400/40" />
-              <span className="text-xs text-slate-400">{pt}</span>
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gd-success-soft" />
+              <span className="text-xs text-gd-fg-muted">{pt}</span>
             </li>
           ))}
         </ul>
@@ -328,23 +328,23 @@ export default function AiInsightsPanel({ lead, notes, refreshKey = 0 }: AiInsig
       {/* Call History */}
       {callHistory.length > 0 && (
         <motion.div variants={fadeUp} transition={fadeUpTransition}
-          className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4"
+          className="rounded-2xl border border-gd-line bg-gd-hover p-4"
         >
           <div className="flex items-center gap-2 mb-3">
             <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-500/10">
-              <Clock className="h-3.5 w-3.5 text-slate-400" />
+              <Clock className="h-3.5 w-3.5 text-gd-fg-muted" />
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Recent Calls</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-gd-fg-subtle">Recent Calls</span>
           </div>
           <div className="space-y-2">
             {callHistory.map((call) => (
               <div key={call.id} className="flex items-start gap-2.5">
                 <div className="mt-0.5 shrink-0">{dispositionIcon(call.disposition)}</div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold capitalize text-slate-300">
+                  <p className="text-[11px] font-semibold capitalize text-gd-fg-muted">
                     {call.disposition?.replace(/_/g, ' ') ?? call.status}
                   </p>
-                  <div className="flex items-center gap-2 text-[10px] text-slate-600">
+                  <div className="flex items-center gap-2 text-[10px] text-gd-fg-subtle">
                     <span>{formatDate(call.created_at)}</span>
                     {call.answered_at && <span>· {callDuration(call.answered_at, call.ended_at)}</span>}
                   </div>

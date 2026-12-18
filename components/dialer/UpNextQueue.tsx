@@ -97,8 +97,8 @@ function CompactLeadCard({
       onClick={onSelect}
       className={`group flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition-all ${
         selected
-          ? 'border-emerald-500/30 bg-emerald-500/[0.07]'
-          : 'border-white/[0.05] bg-white/[0.02] hover:border-white/10 hover:bg-white/[0.04]'
+          ? 'border-gd-success/30 bg-gd-success-soft'
+          : 'border-gd-line bg-gd-hover hover:border-gd-line-strong hover:bg-gd-line'
       }`}
     >
       {/* Avatar */}
@@ -111,7 +111,7 @@ function CompactLeadCard({
       {/* Info */}
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-white leading-tight">{lead.name}</p>
-        <p className="truncate text-[11px] text-slate-500 leading-tight">
+        <p className="truncate text-[11px] text-gd-fg-subtle leading-tight">
           {lead.company}
           {lead.phone ? ` · ${lead.phone.replace(/^\+1/, '')}` : ''}
         </p>
@@ -121,7 +121,7 @@ function CompactLeadCard({
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); onCall(); }}
-        className="shrink-0 flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] text-emerald-400 opacity-0 transition-all group-hover:opacity-100 hover:bg-emerald-500/15"
+        className="shrink-0 flex h-7 w-7 items-center justify-center rounded-lg border border-gd-success/30 bg-gd-success-soft text-gd-success opacity-0 transition-all group-hover:opacity-100 hover:bg-gd-success-soft"
         title={`Call ${lead.name}`}
       >
         <Phone className="h-3.5 w-3.5" />
@@ -143,15 +143,15 @@ export default function UpNextQueue({ leads, selectedLeadId, onSelectLead, onCal
       {/* Header */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Up Next</span>
-          <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold text-slate-400">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-gd-fg-subtle">Up Next</span>
+          <span className="rounded-full bg-gd-line px-2 py-0.5 text-[10px] font-bold text-gd-fg-muted">
             {filtered.length}
           </span>
         </div>
         <button
           type="button"
           onClick={() => router.push('/leads')}
-          className="flex items-center gap-1 text-[11px] font-semibold text-emerald-400 transition hover:text-emerald-300"
+          className="flex items-center gap-1 text-[11px] font-semibold text-gd-success transition hover:text-gd-success"
         >
           View all
           <ChevronRight className="h-3 w-3" />
@@ -160,19 +160,19 @@ export default function UpNextQueue({ leads, selectedLeadId, onSelectLead, onCal
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600" />
+        <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gd-fg-subtle" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search leads…"
-          className="w-full rounded-xl border border-white/[0.06] bg-white/[0.02] py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-slate-600 outline-none transition focus:border-emerald-500/25"
+          className="w-full rounded-xl border border-gd-line bg-gd-hover py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30"
         />
         {search && (
           <button
             type="button"
             onClick={() => setSearch('')}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-400"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gd-fg-subtle hover:text-gd-fg-muted"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -188,8 +188,8 @@ export default function UpNextQueue({ leads, selectedLeadId, onSelectLead, onCal
             onClick={() => setFilter(key)}
             className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
               filter === key
-                ? 'bg-emerald-500/15 text-emerald-300'
-                : 'text-slate-500 hover:text-slate-300'
+                ? 'bg-gd-success-soft text-gd-success'
+                : 'text-gd-fg-subtle hover:text-gd-fg-muted'
             }`}
           >
             {label}
@@ -217,9 +217,9 @@ export default function UpNextQueue({ leads, selectedLeadId, onSelectLead, onCal
           ))}
         </motion.div>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-white/[0.04] bg-white/[0.01] px-4 py-8 text-center">
-          <Users className="mb-2 h-6 w-6 text-slate-600" />
-          <p className="text-xs text-slate-500">No leads in this filter</p>
+        <div className="flex flex-col items-center justify-center rounded-xl border border-gd-line bg-gd-hover px-4 py-8 text-center">
+          <Users className="mb-2 h-6 w-6 text-gd-fg-subtle" />
+          <p className="text-xs text-gd-fg-subtle">No leads in this filter</p>
         </div>
       )}
 
@@ -227,7 +227,7 @@ export default function UpNextQueue({ leads, selectedLeadId, onSelectLead, onCal
         <button
           type="button"
           onClick={() => router.push('/leads')}
-          className="rounded-xl border border-white/[0.06] bg-white/[0.02] py-2.5 text-xs font-semibold text-slate-400 transition hover:text-slate-200"
+          className="rounded-xl border border-gd-line bg-gd-hover py-2.5 text-xs font-semibold text-gd-fg-muted transition hover:text-gd-fg"
         >
           View all {filtered.length} leads →
         </button>

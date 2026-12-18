@@ -68,7 +68,7 @@ export function PowerBanner({
         animate={{ height: 'auto', opacity: 1 }}
         exit={{ height: 0, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-        className="flex-shrink-0 overflow-hidden border-b border-purple-500/20"
+        className="flex-shrink-0 overflow-hidden border-b border-gd-accent-line"
       >
         {/* ── Desktop banner (≥1024px) ── */}
         <div className="dash-shimmer-banner hidden lg:flex items-center gap-4 px-4 h-12">
@@ -79,18 +79,18 @@ export function PowerBanner({
               animate={isPaused ? {} : { opacity: [1, 0.3, 1] }}
               transition={{ duration: 1.2, repeat: Infinity }}
             />
-            <Zap className="w-3.5 h-3.5 text-purple-300" />
-            <span className="text-xs font-semibold text-purple-300 uppercase tracking-widest">
+            <Zap className="w-3.5 h-3.5 text-gd-accent-text" />
+            <span className="text-xs font-semibold text-gd-accent-text uppercase tracking-widest">
               {isPaused ? 'Paused' : 'Power Mode'}
             </span>
           </div>
 
-          <span className="text-white/20">|</span>
+          <span className="text-gd-fg-subtle">|</span>
 
           {/* Session timer */}
-          <span className="text-sm font-mono text-white/50 tabular-nums shrink-0">{elapsed}</span>
+          <span className="text-sm font-mono text-gd-fg-muted tabular-nums shrink-0">{elapsed}</span>
 
-          <span className="text-white/20">|</span>
+          <span className="text-gd-fg-subtle">|</span>
 
           {/* Stats row */}
           <div className="flex items-center gap-4 text-sm">
@@ -101,7 +101,7 @@ export function PowerBanner({
 
           {/* Remaining */}
           {queueRemaining > 0 && (
-            <span className="text-xs text-white/30 ml-1">{queueRemaining} left</span>
+            <span className="text-xs text-gd-fg-subtle ml-1">{queueRemaining} left</span>
           )}
 
           {/* Countdown badge */}
@@ -111,7 +111,7 @@ export function PowerBanner({
                 key={countdown}
                 initial={{ scale: 1.15, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="ml-auto mr-2 text-xs font-mono text-purple-300"
+                className="ml-auto mr-2 text-xs font-mono text-gd-accent-text"
               >
                 Next call in {countdown}s
               </motion.span>
@@ -122,7 +122,7 @@ export function PowerBanner({
           <div className="ml-auto flex items-center gap-2 shrink-0">
             <button
               onClick={isPaused ? onResume : onPause}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-white/60 hover:text-white bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.07] transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-gd-fg-muted hover:text-white bg-gd-hover hover:bg-gd-line-strong border border-gd-line transition-colors"
               aria-label={isPaused ? 'Resume session' : 'Pause session'}
             >
               {isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
@@ -147,10 +147,10 @@ export function PowerBanner({
                 animate={isPaused ? {} : { opacity: [1, 0.3, 1] }}
                 transition={{ duration: 1.2, repeat: Infinity }}
               />
-              <span className="text-xs font-semibold text-purple-300">
+              <span className="text-xs font-semibold text-gd-accent-text">
                 {isPaused ? 'Paused' : 'Power'}
               </span>
-              <span className="text-xs font-mono text-white/50 tabular-nums ml-1">{elapsed}</span>
+              <span className="text-xs font-mono text-gd-fg-muted tabular-nums ml-1">{elapsed}</span>
               <ChevronDown
                 className={`w-3 h-3 text-white/30 ml-0.5 transition-transform ${mobileExpanded ? 'rotate-180' : ''}`}
               />
@@ -159,7 +159,7 @@ export function PowerBanner({
             {/* Controls */}
             <button
               onClick={isPaused ? onResume : onPause}
-              className="p-1.5 rounded-lg text-white/50 hover:text-white bg-white/[0.05] border border-white/[0.07]"
+              className="p-1.5 rounded-lg text-gd-fg-muted hover:text-white bg-gd-hover border border-gd-line"
               aria-label={isPaused ? 'Resume' : 'Pause'}
             >
               {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
@@ -177,12 +177,12 @@ export function PowerBanner({
                 exit={{ height: 0, opacity: 0 }}
                 className="overflow-hidden"
               >
-                <div className="flex items-center gap-4 px-3 py-2 border-t border-white/[0.05]">
+                <div className="flex items-center gap-4 px-3 py-2 border-t border-gd-line">
                   <StatCell label="Calls" value={session?.total_calls ?? 0} />
                   <StatCell label="Connects" value={session?.connected_calls ?? 0} color="cyan" />
                   <StatCell label="Meetings" value={session?.meetings_booked ?? 0} color="green" />
                   {queueRemaining > 0 && (
-                    <span className="text-xs text-white/30 ml-auto">{queueRemaining} left</span>
+                    <span className="text-xs text-gd-fg-subtle ml-auto">{queueRemaining} left</span>
                   )}
                 </div>
               </motion.div>
@@ -203,7 +203,7 @@ function StatCell({
   color?: 'white' | 'cyan' | 'green';
 }) {
   const textColor =
-    color === 'cyan' ? 'text-cyan-400' : color === 'green' ? 'text-emerald-400' : 'text-white';
+    color === 'cyan' ? 'text-gd-info' : color === 'green' ? 'text-gd-success' : 'text-white';
 
   return (
     <div className="flex items-baseline gap-1">
@@ -215,7 +215,7 @@ function StatCell({
       >
         {value}
       </motion.span>
-      <span className="text-xs text-white/30">{label}</span>
+      <span className="text-xs text-gd-fg-subtle">{label}</span>
     </div>
   );
 }

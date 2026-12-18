@@ -38,9 +38,7 @@ import { ParallelDialConfigModal } from '@/components/dialer/parallel-dial-confi
 import { ParallelDialStage } from '@/components/dialer/parallel-dial-stage';
 import { ParallelSessionBanner } from '@/components/dialer/parallel-session-banner';
 import { DialerFloatingActions } from '@/components/dialer/dialer-floating-actions';
-import { useSiteTheme } from '@/components/theme/site-theme';
 import { cn } from '@/lib/utils';
-import { DialerStageAmbient } from '@/components/dialer/dialer-stage-ambient';
 
 import type { LeadRecord, DispositionType } from '@/lib/dialer/dialer-types';
 import { isInboundPreAnswer } from '@/lib/inbound/pre-answer';
@@ -54,21 +52,20 @@ import { useMicCheckPassed } from '@/hooks/use-onboarding-client-state';
 const DTMF_KEYS = ['1','2','3','4','5','6','7','8','9','*','0','#'];
 
 function DtmfKeypad({ onSend, onClose }: { onSend: (d: string) => void; onClose: () => void }) {
-  const { isDark } = useSiteTheme();
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95, y: 8 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95, y: 8 }}
-      className={cn('fixed right-4 z-[var(--z-drawer)] w-[min(16rem,calc(100vw-2rem))] rounded-2xl border p-4 shadow-2xl backdrop-blur-2xl lg:right-6', isDark ? 'border-white/[0.10] bg-zinc-900/95' : 'border-zinc-950/[0.08] bg-white/95')}
+      className={cn('fixed right-4 z-[var(--z-drawer)] w-[min(16rem,calc(100vw-2rem))] rounded-2xl border p-4 shadow-2xl backdrop-blur-2xl lg:right-6', 'border-gd-line-strong bg-gd-panel')}
       style={{
         bottom:
           'calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 5rem + var(--gd-dock-call-height, 0px))',
       }}
     >
       <div className="flex justify-between items-center mb-3">
-        <span className={cn('text-xs uppercase tracking-widest', isDark ? 'text-white/40' : 'text-zinc-500')}>Keypad</span>
-        <button onClick={onClose} className={cn('min-h-11 px-2 text-sm', isDark ? 'text-white/50 hover:text-white' : 'text-zinc-500 hover:text-zinc-900')}>Done</button>
+        <span className={cn('text-xs uppercase tracking-widest', 'text-gd-fg-subtle')}>Keypad</span>
+        <button onClick={onClose} className={cn('min-h-11 px-2 text-sm', 'text-gd-fg-muted hover:text-gd-fg')}>Done</button>
       </div>
       <div className="grid grid-cols-3 gap-2">
         {DTMF_KEYS.map((k) => (
@@ -76,7 +73,7 @@ function DtmfKeypad({ onSend, onClose }: { onSend: (d: string) => void; onClose:
             key={k}
             onClick={() => onSend(k)}
             whileTap={{ scale: 0.88 }}
-            className={cn('h-12 rounded-xl border text-xl font-light transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400', isDark ? 'bg-white/[0.06] border-white/[0.08] text-white hover:bg-white/[0.12]' : 'bg-zinc-950/[0.04] border-zinc-950/[0.08] text-zinc-950 hover:bg-zinc-950/[0.08]')}
+            className={cn('h-12 rounded-xl border text-xl font-light transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400', 'bg-gd-line border-gd-line text-gd-fg hover:bg-gd-line-strong')}
           >
             {k}
           </motion.button>
@@ -114,17 +111,16 @@ function SummaryCell({
   value: number;
   color?: 'white' | 'cyan' | 'green';
 }) {
-  const { isDark } = useSiteTheme();
   const textColor =
     color === 'cyan'
-      ? isDark ? 'text-cyan-400' : 'text-cyan-600'
+      ? 'text-gd-info'
       : color === 'green'
-        ? isDark ? 'text-emerald-400' : 'text-emerald-600'
-        : isDark ? 'text-white' : 'text-zinc-950';
+        ? 'text-gd-success'
+        : 'text-gd-fg';
   return (
-    <div className={cn('flex flex-col items-center gap-0.5 p-3 rounded-xl border', isDark ? 'bg-white/[0.04] border-white/[0.06]' : 'bg-zinc-950/[0.03] border-zinc-950/[0.08]')}>
+    <div className={cn('flex flex-col items-center gap-0.5 p-3 rounded-xl border', 'bg-gd-hover border-gd-line')}>
       <span className={`text-2xl font-light tabular-nums ${textColor}`}>{value}</span>
-      <span className={cn('text-xs', isDark ? 'text-white/40' : 'text-zinc-500')}>{label}</span>
+      <span className={cn('text-xs', 'text-gd-fg-subtle')}>{label}</span>
     </div>
   );
 }
@@ -136,7 +132,6 @@ interface TodayStats { calls: number; connects: number; meetings: number; streak
 // ══════════════════════════════════════════════════════════════════════════════
 export default function DialerPage() {
   const router = useRouter();
-  const { isDark } = useSiteTheme();
   const {
     callStatus, isMuted, isOnHold, phoneStatus, activeCallId,
     isInboundRinging, hasOutboundSession,
@@ -569,7 +564,7 @@ export default function DialerPage() {
   const showAiPanel = (mode === 'preview' || mode === 'live') && !inboundPreAnswer;
 
   return (
-    <div className="dash-enter flex flex-col h-full bg-zinc-950 overflow-hidden" aria-label="AI Dialer">
+    <div className="flex h-full flex-col overflow-hidden bg-gd-canvas" aria-label="Dialer">
 
       {/* Header strip — always visible */}
       <HeaderStrip
@@ -585,7 +580,7 @@ export default function DialerPage() {
         onReconnect={reconnect}
       />
 
-      <div className="dash-enter dash-enter-1 flex-shrink-0 border-b border-white/[0.06] bg-white/[0.01] px-4 py-3 backdrop-blur-xl">
+      <div className="flex-shrink-0 border-b border-gd-line bg-gd-canvas px-4 py-2.5">
         <DialModeSegmented
           mode={dialMode}
           onModeChange={setDialMode}
@@ -604,8 +599,8 @@ export default function DialerPage() {
           className={cn(
             'flex flex-shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 text-xs',
             micPermission === 'denied'
-              ? isDark ? 'border-rose-500/20 bg-rose-500/[0.06] text-rose-200' : 'border-rose-600/20 bg-rose-50 text-rose-800'
-              : isDark ? 'border-amber-500/20 bg-amber-500/[0.06] text-amber-100' : 'border-amber-600/20 bg-amber-50 text-amber-900',
+              ? 'border-gd-danger/30 bg-gd-danger-soft text-gd-danger'
+              : 'border-gd-warn/30 bg-gd-warn-soft text-gd-warn',
           )}
         >
           {micPermission === 'denied'
@@ -621,7 +616,7 @@ export default function DialerPage() {
             onClick={() => setMicCheckOpen(true)}
             className={cn(
               'rounded-lg px-2.5 py-1 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60',
-              isDark ? 'bg-white/[0.08] text-white hover:bg-white/[0.14]' : 'bg-zinc-950 text-white hover:bg-zinc-800',
+              'bg-gd-line text-gd-fg hover:bg-gd-line-strong',
             )}
           >
             Test microphone
@@ -638,20 +633,16 @@ export default function DialerPage() {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 40, opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="flex-shrink-0 flex min-w-0 items-center gap-3 px-4 border-b border-red-500/20 overflow-hidden"
-            style={{ background: 'rgba(239,68,68,0.06)' }}
+            className="flex flex-shrink-0 min-w-0 items-center gap-3 overflow-hidden border-b border-gd-success/25 bg-gd-success-soft px-4"
+            role="status"
+            aria-live="polite"
           >
-            <motion.div
-              className="w-2 h-2 shrink-0 rounded-full bg-red-400"
-              animate={{ opacity: [1, 0.3, 1] }}
-              transition={{ duration: 1, repeat: Infinity }}
-            />
-            <span className="shrink-0 text-sm font-semibold text-red-400">LIVE</span>
-            <span className="shrink-0 text-sm text-white/50 tabular-nums font-mono">{callTimer.formatted}</span>
-            <span className="hidden text-white/25 sm:inline">·</span>
-            <span className="hidden text-sm text-white/50 font-mono sm:inline">{selectedLead.phone}</span>
-            <span className="hidden text-white/25 sm:inline">→</span>
-            <span className="min-w-0 truncate text-sm text-white/80">{selectedLead.name}</span>
+            <span className="dash-live-dot" aria-hidden />
+            <span className="shrink-0 text-[13px] font-semibold text-gd-success">On call</span>
+            <span className="shrink-0 font-mono text-[13px] font-medium tabular-nums text-gd-fg" aria-label={`Call duration ${callTimer.formatted}`}>{callTimer.formatted}</span>
+            <span className="h-3.5 w-px shrink-0 bg-gd-line-strong" aria-hidden />
+            <span className="min-w-0 truncate text-[13px] font-medium text-gd-fg">{selectedLead.name}</span>
+            <span className="hidden shrink-0 font-mono text-[12.5px] tabular-nums text-gd-fg-muted sm:inline">{selectedLead.phone}</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -686,23 +677,25 @@ export default function DialerPage() {
 
         {/* Queue column */}
         <div
-          className={`dash-enter dash-enter-2 flex-shrink-0 border-r border-white/[0.06] overflow-hidden bg-white/[0.01] transition-all duration-300 backdrop-blur-xl ${
-            isLive ? 'w-0 md:w-20' : 'w-0 md:w-[300px] lg:w-[380px]'
+          className={`flex-shrink-0 overflow-hidden border-r border-gd-line bg-gd-panel transition-[width] duration-300 ease-[var(--gd-ease)] motion-reduce:transition-none ${
+            isLive ? 'w-0 md:w-[72px]' : 'w-0 md:w-[300px] lg:w-[340px]'
           } flex-col hidden md:flex`}
         >
           {isLive ? (
             /* Collapsed avatar strip */
             <div className="flex flex-col items-center gap-2 pt-4 px-2">
-              <span className="text-[9px] uppercase tracking-widest text-white/25 mb-1">Next</span>
+              <span className="mb-1 text-[11px] font-medium text-gd-fg-subtle">Up next</span>
               {queueLeads.slice(0, 6).map((lead, i) => (
                 <button
                   key={lead.id}
                   title={lead.name}
                   onClick={() => setSwitchLeadTarget(lead)}
-                  className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-semibold text-white transition-opacity ${
-                    i === 0 ? 'ring-2 ring-red-500/60' : 'opacity-50 hover:opacity-80'
+                  aria-label={`Switch to ${lead.name}`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border text-[11px] font-semibold outline-none transition-colors focus-visible:shadow-[var(--gd-ring)] ${
+                    i === 0
+                      ? 'border-gd-accent-line bg-gd-accent-soft text-gd-accent-text'
+                      : 'border-gd-line bg-gd-raised text-gd-fg-muted hover:text-gd-fg'
                   }`}
-                  style={{ background: 'linear-gradient(135deg, #7C3AED, #06B6D4)' }}
                 >
                   {lead.name.split(' ').slice(0, 2).map((w) => w[0]).join('')}
                 </button>
@@ -720,12 +713,7 @@ export default function DialerPage() {
         </div>
 
         {/* Center stage */}
-        <div className="dash-enter dash-enter-3 relative min-w-0 flex-1 overflow-hidden">
-          <DialerStageAmbient
-            variant={
-              isLive ? 'live' : powerDialer.isActive ? 'power' : 'idle'
-            }
-          />
+        <div className="relative min-w-0 flex-1 overflow-hidden bg-gd-canvas">
           <AnimatePresence mode="wait">
             {mode === 'browse' && parallelDialer.isActive && parallelDialer.session && (
               <motion.div key="parallel" className="absolute inset-0">
@@ -811,7 +799,7 @@ export default function DialerPage() {
               animate={{ width: 340, opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 200, damping: 25 }}
-              className="dash-enter dash-enter-4 flex-shrink-0 border-l border-white/[0.06] overflow-hidden hidden xl:flex flex-col bg-white/[0.01] backdrop-blur-xl"
+              className="hidden flex-shrink-0 flex-col overflow-hidden border-l border-gd-line bg-gd-panel xl:flex"
             >
               {mode === 'preview' ? (
                 <AiBriefPanel lead={selectedLead} />
@@ -831,18 +819,17 @@ export default function DialerPage() {
             initial={{ y: 80 }}
             animate={{ y: 0 }}
             exit={{ y: 80 }}
-            className="lg:hidden flex-shrink-0 flex items-center gap-2 px-4 py-3 border-t border-white/[0.06]"
-            style={{ background: isDark ? 'rgba(9,9,11,0.9)' : 'rgba(255,255,255,0.94)' }}
+            className="flex flex-shrink-0 items-center gap-2 border-t border-gd-line bg-gd-panel px-4 py-3 lg:hidden"
           >
             <button
               onClick={() => setDialpadOpen(true)}
-              className={isDark ? "dash-btn-ghost flex-1 h-11" : cn('inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-950/10 bg-white px-4 py-2 text-[14px] font-medium text-zinc-600 shadow-sm transition-all duration-150 select-none hover:bg-zinc-50 hover:text-zinc-900', "flex-1 h-11")}
+              className={"dash-btn-ghost flex-1 h-11"}
             >
               <Phone className="w-4 h-4" />
               Manual Dial
             </button>
             <button
-              className={isDark ? "dash-btn-ghost flex-1 h-11" : cn('inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-950/10 bg-white px-4 py-2 text-[14px] font-medium text-zinc-600 shadow-sm transition-all duration-150 select-none hover:bg-zinc-50 hover:text-zinc-900', "flex-1 h-11")}
+              className={"dash-btn-ghost flex-1 h-11"}
               onClick={() => setMobileQueueOpen(true)}
             >
               Filters
@@ -885,11 +872,11 @@ export default function DialerPage() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.94, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className={cn('w-full max-w-sm rounded-2xl border p-6 shadow-2xl space-y-4', isDark ? 'border-white/[0.10] bg-zinc-900' : 'border-zinc-950/[0.08] bg-white')}
+              className={cn('w-full max-w-sm rounded-gd-xl border p-6 shadow-gd-3 space-y-4', 'border-gd-line-strong bg-gd-panel')}
             >
               <div>
-                <h2 className={cn('text-base font-semibold', isDark ? 'text-white' : 'text-zinc-950')}>Mark as Do Not Call?</h2>
-                <p className={cn('text-sm mt-1', isDark ? 'text-white/50' : 'text-zinc-500')}>
+                <h2 className={cn('text-base font-semibold', 'text-gd-fg')}>Mark as Do Not Call?</h2>
+                <p className={cn('text-sm mt-1', 'text-gd-fg-muted')}>
                   {selectedLead.name} will be removed from your queue and flagged DNC.
                 </p>
               </div>
@@ -897,14 +884,14 @@ export default function DialerPage() {
                 <button
                   type="button"
                   onClick={() => setDncConfirmOpen(false)}
-                  className={isDark ? "dash-btn-ghost flex-1 min-h-11" : cn('inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-950/10 bg-white px-4 py-2 text-[14px] font-medium text-zinc-600 shadow-sm transition-all duration-150 select-none hover:bg-zinc-50 hover:text-zinc-900', "flex-1 min-h-11")}
+                  className={"dash-btn-ghost flex-1 min-h-11"}
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={() => void confirmDnc()}
-                  className="flex-[2] min-h-11 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-500 transition-all active:scale-[0.98]"
+                  className="flex-[2] min-h-11 rounded-lg bg-gd-danger-fill text-sm font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
                 >
                   Mark DNC
                 </button>
@@ -930,17 +917,17 @@ export default function DialerPage() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.94, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className={cn('w-full max-w-sm rounded-2xl border p-6 shadow-2xl space-y-4', isDark ? 'border-white/[0.10] bg-zinc-900' : 'border-zinc-950/[0.08] bg-white')}
+              className={cn('w-full max-w-sm rounded-gd-xl border p-6 shadow-gd-3 space-y-4', 'border-gd-line-strong bg-gd-panel')}
             >
               <div>
-                <h2 className={cn('text-base font-semibold', isDark ? 'text-white' : 'text-zinc-950')}>Switch to {switchLeadTarget.name}?</h2>
-                <p className={cn('text-sm mt-1', isDark ? 'text-white/50' : 'text-zinc-500')}>Your current call will end before switching leads.</p>
+                <h2 className={cn('text-base font-semibold', 'text-gd-fg')}>Switch to {switchLeadTarget.name}?</h2>
+                <p className={cn('text-sm mt-1', 'text-gd-fg-muted')}>Your current call will end before switching leads.</p>
               </div>
               <div className="flex gap-3">
                 <button
                   type="button"
                   onClick={() => setSwitchLeadTarget(null)}
-                  className={isDark ? "dash-btn-ghost flex-1 min-h-11" : cn('inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-950/10 bg-white px-4 py-2 text-[14px] font-medium text-zinc-600 shadow-sm transition-all duration-150 select-none hover:bg-zinc-50 hover:text-zinc-900', "flex-1 min-h-11")}
+                  className={"dash-btn-ghost flex-1 min-h-11"}
                 >
                   Cancel
                 </button>
@@ -983,11 +970,11 @@ export default function DialerPage() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.94, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className={cn('w-full max-w-sm rounded-2xl border p-6 shadow-2xl space-y-4', isDark ? 'border-white/[0.10] bg-zinc-900' : 'border-zinc-950/[0.08] bg-white')}
+              className={cn('w-full max-w-sm rounded-gd-xl border p-6 shadow-gd-3 space-y-4', 'border-gd-line-strong bg-gd-panel')}
             >
               <div>
-                <h2 className={cn('text-base font-semibold', isDark ? 'text-white' : 'text-zinc-950')}>Start AI Power Dial</h2>
-                <p className={cn('text-sm mt-1', isDark ? 'text-white/50' : 'text-zinc-500')}>
+                <h2 className={cn('text-base font-semibold', 'text-gd-fg')}>Start AI Power Dial</h2>
+                <p className={cn('text-sm mt-1', 'text-gd-fg-muted')}>
                   {queueCounts.queue > 0
                     ? `Auto-dial ${queueCounts.queue} leads in queue. You'll review each before the call connects.`
                     : 'No leads in queue. Import leads first.'}
@@ -996,7 +983,7 @@ export default function DialerPage() {
               <div className="flex gap-3">
                 <button
                   onClick={() => setPowerConfirmOpen(false)}
-                  className={isDark ? "dash-btn-ghost flex-1 h-10" : cn('inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-950/10 bg-white px-4 py-2 text-[14px] font-medium text-zinc-600 shadow-sm transition-all duration-150 select-none hover:bg-zinc-50 hover:text-zinc-900', "flex-1 h-10")}
+                  className={"dash-btn-ghost flex-1 h-10"}
                 >
                   Cancel
                 </button>
@@ -1037,16 +1024,16 @@ export default function DialerPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           >
             <motion.div
               initial={{ scale: 0.92, opacity: 0, y: 16 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              className={cn('w-full max-w-sm rounded-2xl border p-6 shadow-2xl space-y-5', isDark ? 'border-white/[0.10] bg-zinc-900' : 'border-zinc-950/[0.08] bg-white')}
+              className={cn('w-full max-w-sm rounded-gd-xl border p-6 shadow-gd-3 space-y-5', 'border-gd-line-strong bg-gd-panel')}
             >
               <div className="text-center space-y-1">
-                <h2 className={cn('text-lg font-semibold', isDark ? 'text-white' : 'text-zinc-950')}>Parallel session complete</h2>
-                <p className={cn('text-sm', isDark ? 'text-white/40' : 'text-zinc-500')}>
+                <h2 className={cn('text-lg font-semibold', 'text-gd-fg')}>Parallel session complete</h2>
+                <p className={cn('text-sm', 'text-gd-fg-subtle')}>
                   {Math.floor(parallelDialer.summary.duration_seconds / 60)}m{' '}
                   {parallelDialer.summary.duration_seconds % 60}s ·{' '}
                   {parallelDialer.summary.connect_rate}% connect rate
@@ -1077,18 +1064,17 @@ export default function DialerPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           >
             <motion.div
               initial={{ scale: 0.92, opacity: 0, y: 16 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.92, opacity: 0 }}
-              className={cn('w-full max-w-sm rounded-2xl border p-6 shadow-2xl space-y-5', isDark ? 'border-white/[0.10] bg-zinc-900' : 'border-zinc-950/[0.08] bg-white')}
+              className={cn('w-full max-w-sm rounded-gd-xl border p-6 shadow-gd-3 space-y-5', 'border-gd-line-strong bg-gd-panel')}
             >
               <div className="text-center space-y-1">
-                <div className="text-4xl mb-1">⚡</div>
-                <h2 className={cn('text-lg font-semibold', isDark ? 'text-white' : 'text-zinc-950')}>Session Complete</h2>
-                <p className={cn('text-sm', isDark ? 'text-white/40' : 'text-zinc-500')}>
+                                <h2 className={cn('text-lg font-semibold', 'text-gd-fg')}>Session Complete</h2>
+                <p className={cn('text-sm', 'text-gd-fg-subtle')}>
                   {Math.floor((powerDialer.summary.duration ?? 0) / 60)}m{' '}
                   {(powerDialer.summary.duration ?? 0) % 60}s total
                 </p>
@@ -1147,15 +1133,15 @@ export default function DialerPage() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className={cn('md:hidden fixed bottom-0 left-0 right-0 z-[var(--z-drawer)] flex flex-col rounded-t-3xl border-t overflow-hidden', isDark ? 'border-white/[0.10] bg-zinc-900' : 'border-zinc-950/[0.08] bg-white')}
+              className={cn('md:hidden fixed bottom-0 left-0 right-0 z-[var(--z-drawer)] flex flex-col rounded-t-gd-xl border-t overflow-hidden', 'border-gd-line-strong bg-gd-panel')}
               style={{ height: '80vh', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
             >
-              <div className={cn('flex items-center justify-between border-b px-5 py-4', isDark ? 'border-white/[0.06]' : 'border-zinc-950/[0.06]')}>
-                <span className={cn('text-sm font-semibold', isDark ? 'text-white' : 'text-zinc-950')}>Call Queue</span>
+              <div className={cn('flex items-center justify-between border-b px-5 py-4', 'border-gd-line')}>
+                <span className={cn('text-sm font-semibold', 'text-gd-fg')}>Call Queue</span>
                 <button
                   type="button"
                   onClick={() => setMobileQueueOpen(false)}
-                  className={cn('flex min-h-11 min-w-11 items-center justify-center rounded-full', isDark ? 'bg-white/[0.06] text-slate-400 hover:text-white' : 'bg-zinc-950/[0.05] text-zinc-500 hover:text-zinc-900')}
+                  className={cn('flex min-h-11 min-w-11 items-center justify-center rounded-full', 'bg-gd-line text-gd-fg-muted hover:text-gd-fg')}
                 >
                   <XIcon className="h-4 w-4" />
                 </button>
@@ -1192,15 +1178,15 @@ export default function DialerPage() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className={cn('md:hidden fixed bottom-0 left-0 right-0 z-[var(--z-drawer)] flex flex-col rounded-t-3xl border-t overflow-hidden', isDark ? 'border-white/[0.10] bg-zinc-900' : 'border-zinc-950/[0.08] bg-white')}
+              className={cn('md:hidden fixed bottom-0 left-0 right-0 z-[var(--z-drawer)] flex flex-col rounded-t-gd-xl border-t overflow-hidden', 'border-gd-line-strong bg-gd-panel')}
               style={{ height: '80vh', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
             >
-              <div className={cn('flex items-center justify-between border-b px-5 py-4', isDark ? 'border-white/[0.06]' : 'border-zinc-950/[0.06]')}>
-                <span className={cn('text-sm font-semibold', isDark ? 'text-white' : 'text-zinc-950')}>AI Brief</span>
+              <div className={cn('flex items-center justify-between border-b px-5 py-4', 'border-gd-line')}>
+                <span className={cn('text-sm font-semibold', 'text-gd-fg')}>AI Brief</span>
                 <button
                   type="button"
                   onClick={() => setMobileAiBriefOpen(false)}
-                  className={cn('flex min-h-11 min-w-11 items-center justify-center rounded-full', isDark ? 'bg-white/[0.06] text-slate-400 hover:text-white' : 'bg-zinc-950/[0.05] text-zinc-500 hover:text-zinc-900')}
+                  className={cn('flex min-h-11 min-w-11 items-center justify-center rounded-full', 'bg-gd-line text-gd-fg-muted hover:text-gd-fg')}
                 >
                   <XIcon className="h-4 w-4" />
                 </button>
@@ -1231,15 +1217,15 @@ export default function DialerPage() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className={cn('md:hidden fixed bottom-0 left-0 right-0 z-[var(--z-drawer)] flex flex-col rounded-t-3xl border-t overflow-hidden', isDark ? 'border-white/[0.10] bg-zinc-900' : 'border-zinc-950/[0.08] bg-white')}
+              className={cn('md:hidden fixed bottom-0 left-0 right-0 z-[var(--z-drawer)] flex flex-col rounded-t-gd-xl border-t overflow-hidden', 'border-gd-line-strong bg-gd-panel')}
               style={{ height: '80vh', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
             >
-              <div className={cn('flex items-center justify-between border-b px-5 py-4', isDark ? 'border-white/[0.06]' : 'border-zinc-950/[0.06]')}>
-                <span className={cn('text-sm font-semibold', isDark ? 'text-white' : 'text-zinc-950')}>Live insights</span>
+              <div className={cn('flex items-center justify-between border-b px-5 py-4', 'border-gd-line')}>
+                <span className={cn('text-sm font-semibold', 'text-gd-fg')}>Live insights</span>
                 <button
                   type="button"
                   onClick={() => setMobileLiveInsightsOpen(false)}
-                  className={cn('flex min-h-11 min-w-11 items-center justify-center rounded-full', isDark ? 'bg-white/[0.06] text-slate-400 hover:text-white' : 'bg-zinc-950/[0.05] text-zinc-500 hover:text-zinc-900')}
+                  className={cn('flex min-h-11 min-w-11 items-center justify-center rounded-full', 'bg-gd-line text-gd-fg-muted hover:text-gd-fg')}
                 >
                   <XIcon className="h-4 w-4" />
                 </button>

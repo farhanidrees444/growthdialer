@@ -44,7 +44,7 @@ export function AiOrb() {
       {PARTICLES.map((p, i) => (
         <motion.div
           key={i}
-          className="absolute w-1.5 h-1.5 rounded-full bg-cyan-400/60"
+          className="absolute w-1.5 h-1.5 rounded-full bg-gd-info-soft"
           style={{ x: p.x, y: p.y }}
           animate={{
             y: [p.y, p.y - 8, p.y],

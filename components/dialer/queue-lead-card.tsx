@@ -11,8 +11,8 @@ const LAST_DISPOSITION_COLOR: Record<string, string> = {
   interested: 'bg-cyan-400',
   meeting_booked: 'bg-violet-400',
   callback: 'bg-cyan-400',
-  voicemail: 'bg-white/35',
-  not_interested: 'bg-white/25',
+  voicemail: 'bg-gd-line-strong',
+  not_interested: 'bg-gd-line-strong',
   dnc: 'bg-violet-300',
   no_answer: 'bg-zinc-500',
 };
@@ -40,10 +40,10 @@ export function QueueLeadCard({ lead, selected, lastDisposition, onClick, index 
       whileTap={reduce ? undefined : { scale: 0.99 }}
       onClick={onClick}
       className={cn(
-        'relative mb-1 w-full flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all duration-200 group focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus-visible:ring-offset-0',
+        'relative mb-1 w-full flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all duration-200 group outline-none focus-visible:shadow-[var(--gd-ring)]',
         selected
-          ? 'border-white/[0.10] bg-white/[0.065] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_16px_42px_rgba(0,0,0,0.28)] backdrop-blur-xl'
-          : 'border-transparent hover:border-white/[0.07] hover:bg-white/[0.035] hover:shadow-[0_10px_30px_rgba(0,0,0,0.22)]',
+          ? 'border-gd-line-strong bg-gd-raised shadow-gd-1'
+          : 'border-transparent hover:bg-gd-hover',
       )}
       aria-selected={selected}
       aria-label={`Select ${lead.name}`}
@@ -51,8 +51,7 @@ export function QueueLeadCard({ lead, selected, lastDisposition, onClick, index 
       {selected && (
         <motion.div
           layoutId="queue-lead-accent"
-          className="absolute left-0 top-2 bottom-2 w-1 rounded-full shadow-[0_0_18px_rgba(139,92,246,0.5)]"
-          style={{ background: 'linear-gradient(to bottom, #8B5CF6, #06B6D4)' }}
+          className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-gd-accent"
           transition={{ type: 'spring', stiffness: 200, damping: 25 }}
         />
       )}
@@ -62,8 +61,7 @@ export function QueueLeadCard({ lead, selected, lastDisposition, onClick, index 
         style={{ background: 'linear-gradient(135deg, rgba(139,92,246,0.9), rgba(6,182,212,0.68))' }}
         whileHover={reduce ? undefined : { scale: 1.05 }}
       >
-        <span className="absolute inset-0 rounded-full opacity-40 blur-md" style={{ background: gradient.css }} />
-        <span className="relative flex h-full w-full items-center justify-center rounded-full border border-white/[0.08]" style={{ background: gradient.css }}>
+        <span className="relative flex h-full w-full items-center justify-center rounded-full border border-gd-line" style={{ background: gradient.css }}>
           {getInitials(lead.name)}
         </span>
       </motion.div>
@@ -77,15 +75,15 @@ export function QueueLeadCard({ lead, selected, lastDisposition, onClick, index 
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <span className="truncate text-sm font-medium text-white">{lead.name}</span>
+          <span className="truncate text-sm font-medium text-gd-fg">{lead.name}</span>
           {(lead.ai_score ?? 0) >= 70 && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-violet-400/20 bg-white/[0.035] px-1.5 py-0.5 text-[9px] font-semibold text-violet-200">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gd-accent-line bg-gd-hover px-1.5 py-0.5 text-[9px] font-semibold text-gd-accent-text">
               <span className="h-1.5 w-1.5 rounded-full bg-violet-300" />
               PR
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1 truncate text-xs text-white/50">
+        <div className="flex items-center gap-1 truncate text-xs text-gd-fg-muted">
           {lead.company && <span>{lead.company}</span>}
           {lead.company && lead.title && <span>·</span>}
           {lead.title && <span className="truncate">{lead.title}</span>}
@@ -98,15 +96,15 @@ export function QueueLeadCard({ lead, selected, lastDisposition, onClick, index 
             className={cn(
               'inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
               tz.isUnsafe
-                ? 'border-cyan-400/20 bg-white/[0.035] text-cyan-200'
-                : 'border-white/[0.06] bg-white/[0.035] text-white/50',
+                ? 'border-gd-info/30 bg-gd-hover text-gd-info'
+                : 'border-gd-line bg-gd-hover text-gd-fg-muted',
             )}
           >
-            <span className={cn('h-1.5 w-1.5 rounded-full', tz.isUnsafe ? 'bg-cyan-300' : 'bg-white/25')} />
+            <span className={cn('h-1.5 w-1.5 rounded-full', tz.isUnsafe ? 'bg-cyan-300' : 'bg-gd-line-strong')} />
             {tz.stateAbbr} {tz.time}
           </span>
         )}
-        <ChevronRight className="h-3.5 w-3.5 text-white/20 transition-colors group-hover:text-white/50" />
+        <ChevronRight className="h-3.5 w-3.5 text-gd-fg-subtle transition-colors group-hover:text-gd-fg-muted" />
       </div>
 
       {lastDisposition && (

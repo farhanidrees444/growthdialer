@@ -39,7 +39,7 @@ export function SessionReplayMap({ calls, onDotClick }: SessionReplayMapProps) {
   if (visible.length === 0) {
     return (
       <div className="flex items-center justify-center h-full">
-        <span className="text-[11px] text-white/20 tracking-widest">—— today&apos;s calls appear here ——</span>
+        <span className="text-[11px] text-gd-fg-subtle tracking-widest">—— today&apos;s calls appear here ——</span>
       </div>
     );
   }

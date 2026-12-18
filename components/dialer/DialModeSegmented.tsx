@@ -1,7 +1,6 @@
 'use client';
 
 import { motion, useReducedMotion } from 'framer-motion';
-import { useSiteTheme } from '@/components/theme/site-theme';
 import { Phone, Zap, Grid3x3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -40,7 +39,6 @@ export default function DialModeSegmented({
   className,
 }: DialModeSegmentedProps) {
   const reduce = useReducedMotion();
-  const { isDark } = useSiteTheme();
 
   const handleClick = (id: DialMode) => {
     if (disabled) return;
@@ -52,23 +50,13 @@ export default function DialModeSegmented({
   return (
     <div
       className={cn(
-        'relative inline-flex w-full max-w-md rounded-2xl border p-1 backdrop-blur-xl',
-        isDark
-          ? 'border-white/[0.06] bg-white/[0.02] shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_18px_50px_rgba(0,0,0,0.28)]'
-          : 'border-zinc-950/[0.08] bg-white shadow-[0_2px_12px_rgba(9,9,11,0.06)]',
+        'relative inline-flex w-full max-w-md gap-0.5 rounded-gd-md border border-gd-line bg-gd-sunken p-0.5',
         className,
       )}
       role="tablist"
       aria-label="Dial mode"
     >
-      {!reduce && (
-        <div
-          className="pointer-events-none absolute inset-0 rounded-2xl bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(139,92,246,0.10),transparent_70%)]"
-          aria-hidden
-        />
-      )}
-
-      {SEGMENTS.map(({ id, label, Icon, activeGradient }) => {
+      {SEGMENTS.map(({ id, label, Icon }) => {
         const isActive =
           mode === id || (id === 'power' && powerActive) || (id === 'parallel' && parallelActive);
         return (
@@ -80,40 +68,25 @@ export default function DialModeSegmented({
             disabled={disabled}
             onClick={() => handleClick(id)}
             className={cn(
-              'relative flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70',
+              'relative flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[6px] px-3 text-[12.5px] font-medium outline-none transition-colors duration-150 focus-visible:shadow-[var(--gd-ring)]',
               disabled && 'cursor-not-allowed opacity-50',
-              !disabled && !isActive && (isDark ? 'cursor-pointer text-zinc-500 hover:text-zinc-200' : 'cursor-pointer text-zinc-500 hover:text-zinc-900'),
-              isActive && 'text-white',
+              !isActive && 'text-gd-fg-subtle hover:text-gd-fg',
+              isActive && 'text-gd-fg',
             )}
           >
             {isActive && (
-              <motion.div
-                layoutId="dial-mode-pill-enterprise"
-                className={cn('absolute inset-0 rounded-xl bg-gradient-to-r shadow-[0_10px_24px_rgba(0,0,0,0.24)]', activeGradient)}
-                transition={{ type: 'spring', stiffness: 200, damping: 25 }}
+              <motion.span
+                layoutId="dial-mode-pill"
+                className="absolute inset-0 rounded-[6px] border border-gd-line bg-gd-panel shadow-gd-1"
+                transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 40 }}
               />
             )}
-            {isActive && !reduce && id !== 'manual' && (
-              <motion.div
-                aria-hidden
-                className="absolute inset-0 rounded-xl opacity-50"
-                style={{
-                  background: id === 'power'
-                    ? 'radial-gradient(circle at 50% 0%, rgba(167,139,250,0.4), transparent 70%)'
-                    : 'radial-gradient(circle at 50% 0%, rgba(34,211,238,0.35), transparent 70%)',
-                }}
-                animate={{ opacity: [0.3, 0.6, 0.3] }}
-                transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
-              />
-            )}
-            <motion.span
-              className="relative z-10 flex items-center gap-1.5"
-              animate={isActive && !reduce ? { scale: [1, 1.04, 1] } : { scale: 1 }}
-              transition={{ duration: 2, repeat: isActive ? Infinity : 0, ease: 'easeInOut' }}
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
+            <span className="relative z-10 flex items-center gap-1.5">
+              <Icon className={cn('h-3.5 w-3.5 shrink-0', isActive && id !== 'manual' && 'text-gd-accent-text')} aria-hidden />
               <span className="truncate">{label}</span>
-            </motion.span>
+              {id === 'power' && powerActive && <span className="dash-live-dot ml-0.5 scale-75" aria-label="running" />}
+              {id === 'parallel' && parallelActive && <span className="dash-live-dot ml-0.5 scale-75" aria-label="running" />}
+            </span>
           </button>
         );
       })}

@@ -28,10 +28,10 @@ export function ParallelDialStage({ session, legs, state }: ParallelDialStagePro
       animate={{ opacity: 1 }}
       className="flex h-full flex-col overflow-hidden"
     >
-      <div className="flex-shrink-0 border-b border-white/[0.06] px-5 py-4">
+      <div className="flex-shrink-0 border-b border-gd-line px-5 py-4">
         <DialerSurface variant="violet" glow className="p-4">
           <div className="flex items-center gap-3">
-            <span className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/20 text-violet-300 ring-1 ring-violet-500/25">
+            <span className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-gd-accent-soft text-gd-accent-text ring-1 ring-violet-500/25">
               <Grid3x3 className="h-5 w-5" />
               {state === 'dialing' && (
                 <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3">
@@ -49,12 +49,12 @@ export function ParallelDialStage({ session, legs, state }: ParallelDialStagePro
                     : 'Parallel session'}
               </h2>
               <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
-                <Radio className="h-3 w-3 text-cyan-400" />
+                <Radio className="h-3 w-3 text-gd-info" />
                 Batch {session.total_batches} · {liveCount} ringing · {connected} connected
               </p>
             </div>
             {winner && (
-              <Badge className="gap-1 bg-emerald-500/15 text-emerald-300 border-emerald-500/25 shrink-0">
+              <Badge className="gap-1 bg-gd-success-soft text-gd-success border-gd-success/30 shrink-0">
                 <Trophy className="h-3 w-3" />
                 {winner.lead_name?.split(' ')[0] ?? 'Winner'}
               </Badge>

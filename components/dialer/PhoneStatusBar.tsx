@@ -13,9 +13,9 @@ function StatusDot({ status }: { status: PhoneStatus }) {
     );
   }
   if (status === 'initializing') {
-    return <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />;
+    return <Loader2 className="h-3.5 w-3.5 animate-spin text-gd-warn" />;
   }
-  return <WifiOff className="h-3.5 w-3.5 text-rose-400" />;
+  return <WifiOff className="h-3.5 w-3.5 text-gd-danger" />;
 }
 
 export default function PhoneStatusBar() {
@@ -33,10 +33,10 @@ export default function PhoneStatusBar() {
 
   const colorClass =
     phoneStatus === 'ready'
-      ? 'border-emerald-500/25 bg-emerald-500/[0.08] text-emerald-300'
+      ? 'border-gd-success/30 bg-gd-success-soft text-gd-success'
       : phoneStatus === 'initializing'
-        ? 'border-amber-500/25 bg-amber-500/[0.08] text-amber-300'
-        : 'border-rose-500/25 bg-rose-500/[0.08] text-rose-300';
+        ? 'border-gd-warn/30 bg-gd-warn-soft text-gd-warn'
+        : 'border-gd-danger/30 bg-gd-danger-soft text-gd-danger';
 
   return (
     <div className={`${baseClass} ${colorClass}`}>
@@ -46,7 +46,7 @@ export default function PhoneStatusBar() {
         <button
           type="button"
           onClick={reconnect}
-          className="ml-1 flex items-center gap-1 rounded-full border border-rose-500/30 px-2 py-0.5 text-[10px] hover:border-rose-400/50 hover:bg-rose-500/10 transition-colors"
+          className="ml-1 flex items-center gap-1 rounded-full border border-gd-danger/30 px-2 py-0.5 text-[10px] hover:border-gd-danger/30 hover:bg-gd-danger-soft transition-colors"
           title="Reconnect"
         >
           <RefreshCw className="h-2.5 w-2.5" />

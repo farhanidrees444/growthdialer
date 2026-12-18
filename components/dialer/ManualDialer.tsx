@@ -60,12 +60,12 @@ export default function ManualDialer({
   const canDial = phoneNumber.replace(/\D/g, '').length >= 7;
 
   return (
-    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5 backdrop-blur-xl">
+    <div className="rounded-2xl border border-gd-line bg-gd-hover p-5 backdrop-blur-xl">
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[10px] uppercase tracking-widest text-emerald-400/70">Manual Dial</p>
+        <p className="text-[10px] uppercase tracking-widest text-gd-success">Manual Dial</p>
         <span
           className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-            isReady ? 'bg-emerald-500/10 text-emerald-300' : 'bg-slate-700 text-slate-400'
+            isReady ? 'bg-gd-success-soft text-gd-success' : 'bg-slate-700 text-gd-fg-muted'
           }`}
         >
           {isReady ? '● Live' : '○ Offline'}
@@ -81,12 +81,12 @@ export default function ManualDialer({
             className="dash-input appearance-none py-3 pl-3 pr-7"
           >
             {COUNTRY_OPTIONS.map((opt) => (
-              <option key={opt.code} value={opt.code} className="bg-slate-900">
+              <option key={opt.code} value={opt.code} className="bg-gd-panel">
                 {opt.label}
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gd-fg-muted" />
         </div>
 
         <input
@@ -114,7 +114,7 @@ export default function ManualDialer({
         <button
           type="button"
           onClick={onBackspace}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.03] py-3 text-xs font-semibold text-slate-400 transition hover:border-white/20 hover:text-white"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-gd-line bg-gd-hover py-3 text-xs font-semibold text-gd-fg-muted transition hover:border-gd-line-strong hover:text-white"
         >
           <Delete className="h-4 w-4" />
           Delete
@@ -122,7 +122,7 @@ export default function ManualDialer({
         <button
           type="button"
           onClick={handlePaste}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.03] py-3 text-xs font-semibold text-slate-400 transition hover:border-white/20 hover:text-white"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-gd-line bg-gd-hover py-3 text-xs font-semibold text-gd-fg-muted transition hover:border-gd-line-strong hover:text-white"
         >
           <Clipboard className="h-4 w-4" />
           Paste
@@ -131,7 +131,7 @@ export default function ManualDialer({
           type="button"
           onClick={onDial}
           disabled={!canDial}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 py-3 font-mono text-xs font-bold uppercase tracking-wider text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.12)] transition-all duration-300 hover:border-emerald-500/60 hover:bg-emerald-500/20 hover:shadow-[0_0_25px_rgba(16,185,129,0.22)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-gd-success/30 bg-gd-success-soft py-3 font-mono text-xs font-bold uppercase tracking-wider text-gd-success shadow-gd-2 transition-all duration-300 hover:border-gd-success/30 hover:bg-gd-success-soft hover:shadow-gd-2 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Phone className="h-4 w-4" />
           Dial

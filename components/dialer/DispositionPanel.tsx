@@ -36,8 +36,8 @@ export default function DispositionPanel({ notes, onSaveNotes, onDisposition }: 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-[10px] uppercase tracking-widest text-emerald-400/70">Call Outcome</p>
-        <span className="text-[10px] text-slate-500">Select disposition to advance →</span>
+        <p className="text-[10px] uppercase tracking-widest text-gd-success">Call Outcome</p>
+        <span className="text-[10px] text-gd-fg-subtle">Select disposition to advance →</span>
       </div>
 
       {/* Notes */}
@@ -47,7 +47,7 @@ export default function DispositionPanel({ notes, onSaveNotes, onDisposition }: 
         onBlur={() => { if (localNotes !== notes) onSaveNotes(localNotes); }}
         rows={3}
         placeholder="Add call notes, objections, next steps…"
-        className="w-full resize-none rounded-xl border border-white/[0.06] bg-white/[0.03] px-4 py-3 text-sm text-white placeholder:text-slate-600 outline-none transition focus:border-emerald-500/30"
+        className="w-full resize-none rounded-xl border border-gd-line bg-gd-hover px-4 py-3 text-sm text-white placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30"
       />
 
       {/* Disposition buttons */}
@@ -57,7 +57,7 @@ export default function DispositionPanel({ notes, onSaveNotes, onDisposition }: 
           type="button"
           disabled={submitting !== null}
           onClick={() => handleDisp('Not Interested')}
-          className="flex items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/[0.08] px-4 py-3 text-sm font-semibold text-rose-300 transition hover:bg-rose-500/15 disabled:opacity-50"
+          className="flex items-center justify-center gap-2 rounded-xl border border-gd-danger/30 bg-gd-danger-soft px-4 py-3 text-sm font-semibold text-gd-danger transition hover:bg-gd-danger-soft disabled:opacity-50"
         >
           <XCircle className="h-4 w-4 shrink-0" />
           Not Interested
@@ -70,8 +70,8 @@ export default function DispositionPanel({ notes, onSaveNotes, onDisposition }: 
           onClick={() => setShowCallback((v) => !v)}
           className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition disabled:opacity-50 ${
             showCallback
-              ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
-              : 'border-amber-500/30 bg-amber-500/[0.08] text-amber-300 hover:bg-amber-500/15'
+              ? 'border-gd-warn/30 bg-gd-warn-soft text-gd-warn'
+              : 'border-gd-warn/30 bg-gd-warn-soft text-gd-warn hover:bg-gd-warn-soft'
           }`}
         >
           <CalendarClock className="h-4 w-4 shrink-0" />
@@ -96,7 +96,7 @@ export default function DispositionPanel({ notes, onSaveNotes, onDisposition }: 
           type="button"
           disabled={submitting !== null}
           onClick={() => handleDisp('Wrong Number')}
-          className="flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm font-semibold text-slate-400 transition hover:border-white/20 hover:text-slate-200 disabled:opacity-50"
+          className="flex items-center justify-center gap-2 rounded-xl border border-gd-line bg-gd-hover px-4 py-3 text-sm font-semibold text-gd-fg-muted transition hover:border-gd-line-strong hover:text-gd-fg disabled:opacity-50"
         >
           <PhoneMissed className="h-4 w-4 shrink-0" />
           Wrong Number
@@ -119,9 +119,9 @@ export default function DispositionPanel({ notes, onSaveNotes, onDisposition }: 
         <motion.div
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center gap-3 rounded-xl border border-amber-400/20 bg-amber-500/[0.06] px-4 py-3"
+          className="flex items-center gap-3 rounded-xl border border-gd-warn/30 bg-gd-warn-soft px-4 py-3"
         >
-          <CalendarClock className="h-4 w-4 shrink-0 text-amber-400" />
+          <CalendarClock className="h-4 w-4 shrink-0 text-gd-warn" />
           <input
             type="datetime-local"
             value={callbackAt}

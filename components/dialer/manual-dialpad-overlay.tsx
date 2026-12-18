@@ -85,10 +85,10 @@ function validatePhone(raw: string, country: CountryCode) {
       const t = p.getType();
       const tLabel = t === 'MOBILE' ? 'mobile' : t === 'FIXED_LINE' ? 'landline' : 'number';
       const countryLabel = displayNames.of(country) ?? country;
-      return { valid: true, label: `✓ Valid ${countryLabel} ${tLabel}`, color: 'text-emerald-400' };
+      return { valid: true, label: `✓ Valid ${countryLabel} ${tLabel}`, color: 'text-gd-success' };
     }
   } catch { /* */ }
-  if (digits.length < 6) return { valid: false, label: 'Keep typing…', color: 'text-white/25' };
+  if (digits.length < 6) return { valid: false, label: 'Keep typing…', color: 'text-gd-fg-subtle' };
   return { valid: false, label: '⚠ Invalid format', color: 'text-yellow-400' };
 }
 
@@ -303,7 +303,7 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
         <>
           {/* Backdrop */}
           <motion.div
-            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -314,7 +314,7 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
           <motion.div
             ref={overlayRef}
             tabIndex={-1}
-            className={cn('fixed right-0 top-0 bottom-0 z-50 flex flex-col w-full max-w-[400px] border-l outline-none', isDark ? 'bg-zinc-950 border-white/[0.08]' : 'bg-white border-zinc-950/[0.08]')}
+            className={cn('fixed right-0 top-0 bottom-0 z-50 flex flex-col w-full max-w-[400px] border-l outline-none', 'bg-gd-canvas border-gd-line')}
             style={{ boxShadow: '-8px 0 48px rgba(0,0,0,0.6)' }}
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
@@ -323,11 +323,11 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
           >
 
             {/* ── Header ───────────────────────────────────────────────────── */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06] flex-shrink-0">
-              <span className={cn('text-sm font-semibold tracking-wide', isDark ? 'text-white' : 'text-zinc-950')}>Manual Dial</span>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gd-line flex-shrink-0">
+              <span className={cn('text-sm font-semibold tracking-wide', 'text-gd-fg')}>Manual Dial</span>
               <button
                 onClick={onClose}
-                className={cn('p-1.5 rounded-lg transition-colors', isDark ? 'text-white/40 hover:text-white hover:bg-white/[0.07]' : 'text-zinc-400 hover:text-zinc-900 hover:bg-zinc-950/[0.05]')}
+                className={cn('p-1.5 rounded-lg transition-colors', 'text-gd-fg-subtle hover:text-gd-fg hover:bg-gd-line')}
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -337,7 +337,7 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
             {noPurchasedNumbers ? (
               <div className="flex-1 flex flex-col items-center justify-center gap-4 px-6 text-center">
                 <div className="text-4xl">📞</div>
-                <p className={cn('text-sm', isDark ? 'text-white/60' : 'text-zinc-500')}>You need a phone number to make calls.</p>
+                <p className={cn('text-sm', 'text-gd-fg-muted')}>You need a phone number to make calls.</p>
                 <a
                   href="/numbers"
                   className="px-4 py-2 rounded-xl text-sm font-semibold text-white"
@@ -353,14 +353,14 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
                 <div className="relative">
                   <button
                     onClick={() => { setPickerOpen((p) => !p); setSearch(''); }}
-                    className={cn('flex items-center gap-2.5 w-full px-3.5 py-2.5 rounded-xl border transition-all text-left', isDark ? 'bg-white/[0.04] border-white/[0.08] hover:bg-white/[0.07] hover:border-white/[0.14]' : 'bg-zinc-950/[0.03] border-zinc-950/[0.08] hover:bg-zinc-950/[0.05] hover:border-zinc-950/[0.14]')}
+                    className={cn('flex items-center gap-2.5 w-full px-3.5 py-2.5 rounded-xl border transition-all text-left', 'bg-gd-hover border-gd-line hover:bg-gd-line hover:border-gd-line-strong')}
                     aria-label="Select country"
                   >
                     <FlagIcon code={selected.code} className="w-6 h-[18px] flex-shrink-0 rounded-[2px]" />
-                    <span className={cn('flex-1 text-sm font-medium', isDark ? 'text-white/80' : 'text-zinc-800')}>{selected.label}</span>
-                    <span className={cn('text-sm tabular-nums font-mono', isDark ? 'text-white/40' : 'text-zinc-500')}>{selected.dialCode}</span>
+                    <span className={cn('flex-1 text-sm font-medium', 'text-gd-fg')}>{selected.label}</span>
+                    <span className={cn('text-sm tabular-nums font-mono', 'text-gd-fg-subtle')}>{selected.dialCode}</span>
                     <ChevronDown
-                      className={cn('w-3.5 h-3.5 transition-transform', isDark ? 'text-white/30' : 'text-zinc-400', pickerOpen && 'rotate-180')}
+                      className={cn('w-3.5 h-3.5 transition-transform', 'text-gd-fg-subtle', pickerOpen && 'rotate-180')}
                     />
                   </button>
 
@@ -371,19 +371,19 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -6, scale: 0.98 }}
                         transition={{ duration: 0.14 }}
-                        className={cn('absolute top-full left-0 right-0 z-20 mt-1.5 rounded-xl border shadow-2xl overflow-hidden', isDark ? 'bg-zinc-900 border-white/[0.08]' : 'bg-white border-zinc-950/[0.08]')}
+                        className={cn('absolute top-full left-0 right-0 z-20 mt-1.5 rounded-xl border shadow-2xl overflow-hidden', 'bg-gd-panel border-gd-line')}
                         style={{ maxHeight: 240 }}
                       >
                         {/* Search */}
-                        <div className={cn('flex items-center gap-2 px-3 py-2 border-b', isDark ? 'border-white/[0.06]' : 'border-zinc-950/[0.06]')}>
-                          <Search className={cn('w-3.5 h-3.5 flex-shrink-0', isDark ? 'text-white/30' : 'text-zinc-400')} />
+                        <div className={cn('flex items-center gap-2 px-3 py-2 border-b', 'border-gd-line')}>
+                          <Search className={cn('w-3.5 h-3.5 flex-shrink-0', 'text-gd-fg-subtle')} />
                           <input
                             ref={searchRef}
                             type="text"
                             placeholder="Search country or code…"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            className={cn('flex-1 bg-transparent text-sm outline-none', isDark ? 'text-white placeholder:text-white/25' : 'text-zinc-900 placeholder:text-zinc-400')}
+                            className={cn('flex-1 bg-transparent text-sm outline-none', 'text-gd-fg placeholder:text-gd-fg-subtle')}
                             autoComplete="off"
                           />
                         </div>
@@ -391,19 +391,19 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
                         {/* Country list */}
                         <div className="overflow-y-auto scrollbar-hide" style={{ maxHeight: 196 }}>
                           {filteredCountries.length === 0 && (
-                            <div className={cn('px-3 py-4 text-sm text-center', isDark ? 'text-white/30' : 'text-zinc-400')}>No matches</div>
+                            <div className={cn('px-3 py-4 text-sm text-center', 'text-gd-fg-subtle')}>No matches</div>
                           )}
                           {filteredCountries.map((opt) => (
                             <button
                               key={opt.code}
                               onClick={() => { setCountry(opt.code); setPickerOpen(false); setSearch(''); }}
-                              className={cn('w-full flex items-center gap-2.5 px-3 py-2.5 text-sm transition-colors text-left', isDark ? 'hover:bg-white/[0.06]' : 'hover:bg-zinc-950/[0.04]', opt.code === country && 'bg-cyan-500/10')}
+                              className={cn('w-full flex items-center gap-2.5 px-3 py-2.5 text-sm transition-colors text-left', 'hover:bg-gd-line', opt.code === country && 'bg-gd-info-soft')}
                             >
                               <FlagIcon code={opt.code} className="w-5 h-[15px] flex-shrink-0 rounded-[2px]" />
-                              <span className={cn('flex-1 truncate', isDark ? 'text-white/80' : 'text-zinc-800')}>{opt.label}</span>
-                              <span className={cn('tabular-nums text-xs font-mono', isDark ? 'text-white/30' : 'text-zinc-400')}>{opt.dialCode}</span>
+                              <span className={cn('flex-1 truncate', 'text-gd-fg')}>{opt.label}</span>
+                              <span className={cn('tabular-nums text-xs font-mono', 'text-gd-fg-subtle')}>{opt.dialCode}</span>
                               {opt.code === country && (
-                                <span className="text-cyan-400 text-xs font-bold">✓</span>
+                                <span className="text-gd-info text-xs font-bold">✓</span>
                               )}
                             </button>
                           ))}
@@ -415,20 +415,20 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
 
                 {/* ── Phone input display ─────────────────────────────────── */}
                 <div
-                  className={cn('rounded-xl border px-4 py-3 transition-all focus-within:border-cyan-500/40', isDark ? 'border-white/[0.08] bg-white/[0.03] focus-within:bg-white/[0.05]' : 'border-zinc-950/[0.10] bg-zinc-950/[0.02] focus-within:bg-white shadow-sm')}
+                  className={cn('rounded-xl border px-4 py-3 transition-all focus-within:border-gd-info/30', 'border-gd-line bg-gd-hover focus-within:bg-gd-hover')}
                   style={{ boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.3)' }}
                 >
                   <div className="flex items-center gap-2">
-                    <span className={cn('text-xl font-mono flex-shrink-0 tabular-nums', isDark ? 'text-white/35' : 'text-zinc-400')}>
+                    <span className={cn('text-xl font-mono flex-shrink-0 tabular-nums', 'text-gd-fg-subtle')}>
                       {dialCode}
                     </span>
                     <div className="flex-1 min-w-0">
                       {displayText ? (
-                        <span className={cn('text-2xl font-light tabular-nums tracking-wider', isDark ? 'text-white' : 'text-zinc-950')}>
+                        <span className={cn('text-2xl font-light tabular-nums tracking-wider', 'text-gd-fg')}>
                           {displayText}
                         </span>
                       ) : (
-                        <span className={cn('text-2xl font-light tabular-nums tracking-wider select-none', isDark ? 'text-white/15' : 'text-zinc-300')}>
+                        <span className={cn('text-2xl font-light tabular-nums tracking-wider select-none', 'text-gd-fg-subtle')}>
                           555 123 4567
                         </span>
                       )}
@@ -442,7 +442,7 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
                       onTouchEnd={onBackspaceUp}
                       disabled={!raw}
                       whileTap={{ scale: 0.88 }}
-                      className={cn('p-2 rounded-lg disabled:opacity-20 disabled:cursor-not-allowed transition-colors flex-shrink-0', isDark ? 'text-white/30 hover:text-white hover:bg-white/[0.07]' : 'text-zinc-400 hover:text-zinc-900 hover:bg-zinc-950/[0.05]')}
+                      className={cn('p-2 rounded-lg disabled:opacity-20 disabled:cursor-not-allowed transition-colors flex-shrink-0', 'text-gd-fg-subtle hover:text-gd-fg hover:bg-gd-line')}
                       aria-label="Backspace (long-press to clear)"
                     >
                       <Delete className="w-4.5 h-4.5" style={{ width: 18, height: 18 }} />
@@ -466,7 +466,7 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
                 <div className="flex gap-2">
                   <button
                     onClick={handlePaste}
-                    className={cn('flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl text-sm border transition-all', isDark ? 'text-white/50 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.06] hover:border-white/[0.12]' : 'text-zinc-600 hover:text-zinc-900 bg-white hover:bg-zinc-50 border-zinc-950/[0.08] hover:border-zinc-950/[0.14] shadow-sm')}
+                    className={cn('flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl text-sm border transition-all', 'text-gd-fg-muted hover:text-gd-fg bg-gd-hover hover:bg-gd-line border-gd-line hover:border-gd-line-strong')}
                   >
                     <ClipboardPaste className="w-3.5 h-3.5" />
                     Paste
@@ -474,7 +474,7 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
                   <button
                     onClick={() => setRaw('')}
                     disabled={!raw}
-                    className={cn('flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl text-sm border transition-all disabled:opacity-25 disabled:cursor-not-allowed', isDark ? 'text-white/50 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.06] hover:border-white/[0.12]' : 'text-zinc-600 hover:text-zinc-900 bg-white hover:bg-zinc-50 border-zinc-950/[0.08] hover:border-zinc-950/[0.14] shadow-sm')}
+                    className={cn('flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl text-sm border transition-all disabled:opacity-25 disabled:cursor-not-allowed', 'text-gd-fg-muted hover:text-gd-fg bg-gd-hover hover:bg-gd-line border-gd-line hover:border-gd-line-strong')}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Clear
@@ -500,9 +500,9 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
                       }}
                       aria-label={digit}
                     >
-                      <span className={cn('text-[26px] font-light leading-none tabular-nums', isDark ? 'text-white' : 'text-zinc-950')}>{digit}</span>
+                      <span className={cn('text-[26px] font-light leading-none tabular-nums', 'text-gd-fg')}>{digit}</span>
                       {sub && (
-                        <span className={cn('text-[9px] uppercase tracking-widest mt-1 leading-none', isDark ? 'text-white/30' : 'text-zinc-400')}>
+                        <span className={cn('text-[9px] uppercase tracking-widest mt-1 leading-none', 'text-gd-fg-subtle')}>
                           {sub}
                         </span>
                       )}
@@ -530,9 +530,9 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
                 {recents.length > 0 && (
                   <div className="pb-1">
                     <div className="flex items-center gap-2 mb-2">
-                      <div className={cn('h-px flex-1', isDark ? 'bg-white/[0.06]' : 'bg-zinc-950/[0.08]')} />
-                      <span className={cn('text-[11px] uppercase tracking-widest', isDark ? 'text-white/25' : 'text-zinc-400')}>Recent</span>
-                      <div className={cn('h-px flex-1', isDark ? 'bg-white/[0.06]' : 'bg-zinc-950/[0.08]')} />
+                      <div className={cn('h-px flex-1', 'bg-gd-line')} />
+                      <span className={cn('text-[11px] uppercase tracking-widest', 'text-gd-fg-subtle')}>Recent</span>
+                      <div className={cn('h-px flex-1', 'bg-gd-line')} />
                     </div>
                     <div className="space-y-1">
                       {recents.map((num) => {
@@ -555,11 +555,11 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
                               setCountry(cc);
                               setRaw(stripped);
                             }}
-                            className={cn('w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors', isDark ? 'text-white/60 hover:text-white hover:bg-white/[0.05]' : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-950/[0.04]')}
+                            className={cn('w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors', 'text-gd-fg-muted hover:text-gd-fg hover:bg-gd-line')}
                           >
                             <FlagIcon code={cc} className="w-5 h-[15px] flex-shrink-0 rounded-[2px]" />
                             <span className="flex-1 text-left font-mono tabular-nums">{displayNum}</span>
-                            <span className={cn('text-xs', isDark ? 'text-white/20' : 'text-zinc-400')}>{opt.dialCode}</span>
+                            <span className={cn('text-xs', 'text-gd-fg-subtle')}>{opt.dialCode}</span>
                           </button>
                         );
                       })}

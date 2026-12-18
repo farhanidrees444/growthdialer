@@ -15,7 +15,7 @@ export default function Keypad({ onPress, className = '' }: KeypadProps) {
           key={digit}
           type="button"
           whileTap={{ scale: 0.93 }}
-          className="flex aspect-square min-h-[52px] w-full items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.03] text-xl font-semibold text-white transition-colors hover:border-white/[0.14] hover:bg-white/[0.07] active:bg-white/[0.10]"
+          className="flex aspect-square min-h-[52px] w-full items-center justify-center rounded-2xl border border-gd-line bg-gd-hover text-xl font-semibold text-white transition-colors hover:border-gd-line-strong hover:bg-gd-line active:bg-gd-line-strong"
           onClick={() => onPress(digit)}
         >
           {digit}

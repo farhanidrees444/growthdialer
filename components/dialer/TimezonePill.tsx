@@ -16,10 +16,10 @@ export default function TimezonePill({ phone, size = 'sm', className }: Timezone
   if (!info.hasData) return null;
 
   const color = info.isUnsafe
-    ? 'text-red-400 border-red-500/30 bg-red-500/10'
+    ? 'text-gd-danger border-gd-danger/30 bg-gd-danger-soft'
     : info.isCaution
-    ? 'text-amber-400 border-amber-500/30 bg-amber-500/10'
-    : 'text-slate-500 border-white/[0.06] bg-white/[0.02]';
+    ? 'text-gd-warn border-gd-warn/30 bg-gd-warn-soft'
+    : 'text-gd-fg-subtle border-gd-line bg-gd-hover';
 
   const label = `${info.stateAbbr} ${info.time}`;
   const title = `${info.timezone}${info.isUnsafe ? ' — Outside TCPA safe hours (8am–9pm)' : info.isCaution ? ' — Near TCPA boundary' : ' — Safe to call'}`;

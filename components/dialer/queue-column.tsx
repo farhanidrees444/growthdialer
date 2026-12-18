@@ -148,25 +148,25 @@ export function QueueColumn({ selectedLeadId, onSelectLead, searchRef, onCountsC
   ];
 
   return (
-    <div className="flex h-full flex-col bg-white/[0.01] backdrop-blur-xl">
+    <div className="flex h-full flex-col bg-gd-panel">
 
       {/* Search */}
       <div className="px-3 pt-3 pb-2">
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/30" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gd-fg-subtle" />
           <input
             ref={searchRef}
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search leads..."
-            className="w-full rounded-xl border border-white/[0.06] bg-white/[0.02] py-2 pl-8 pr-8 text-sm text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] backdrop-blur-xl transition-all duration-200 placeholder:text-white/25 focus:border-cyan-400/40 focus:outline-none focus:ring-2 focus:ring-cyan-400/50"
+            className="dash-input h-8 w-full py-1.5 pl-8 pr-8 text-[13px]"
             aria-label="Search queue"
           />
           {search && (
             <button
               onClick={() => setSearch('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded text-white/30 transition-colors duration-200 hover:text-white/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded text-gd-fg-subtle transition-colors duration-200 hover:text-gd-fg-muted outline-none focus-visible:shadow-[var(--gd-ring)]"
               aria-label="Clear search"
             >
               <X className="w-3 h-3" />
@@ -176,26 +176,25 @@ export function QueueColumn({ selectedLeadId, onSelectLead, searchRef, onCountsC
       </div>
 
       {/* Tabs */}
-      <div className="relative flex gap-0 px-3 pb-2 border-b border-white/[0.06]">
+      <div className="relative flex gap-0 px-3 pb-2 border-b border-gd-line">
         {tabDefs.map(({ key, label, count }) => (
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`relative flex-1 flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
-              tab === key ? 'text-white' : 'text-white/40 hover:text-white/60'
+            className={`relative flex-1 flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all duration-200 outline-none focus-visible:shadow-[var(--gd-ring)] ${
+              tab === key ? 'text-gd-fg' : 'text-gd-fg-subtle hover:text-gd-fg-muted'
             }`}
           >
             {label}
             {count > 0 && (
-              <span className={`text-[10px] tabular-nums ${tab === key ? 'text-white/60' : 'text-white/25'}`}>
+              <span className={`text-[10px] tabular-nums ${tab === key ? 'text-gd-fg-muted' : 'text-gd-fg-subtle'}`}>
                 {count}
               </span>
             )}
             {tab === key && (
               <motion.div
                 layoutId="queue-tab-indicator"
-                className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full"
-                style={{ background: 'linear-gradient(90deg, #8B5CF6, #06B6D4)' }}
+                className="absolute -bottom-2 left-2 right-2 h-0.5 rounded-full bg-gd-accent"
                 transition={{ type: 'spring', stiffness: 200, damping: 25 }}
               />
             )}
@@ -204,11 +203,11 @@ export function QueueColumn({ selectedLeadId, onSelectLead, searchRef, onCountsC
       </div>
 
       {/* Sort + Filter row — now above the list */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.04]">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-gd-line">
 
         {/* Sort dropdown */}
         <Popover>
-          <PopoverTrigger className="flex items-center gap-1.5 text-xs text-white/50 hover:text-white/80 px-2 py-1 rounded-lg hover:bg-white/[0.04] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60">
+          <PopoverTrigger className="flex items-center gap-1.5 text-xs text-gd-fg-muted hover:text-gd-fg px-2 py-1 rounded-lg hover:bg-gd-line transition-all duration-200 outline-none focus-visible:shadow-[var(--gd-ring)]">
             <ArrowDownUp size={12} />
             {SORT_LABELS[sort]}
             <ChevronDown size={10} />
@@ -216,7 +215,7 @@ export function QueueColumn({ selectedLeadId, onSelectLead, searchRef, onCountsC
           <PopoverContent
             align="start"
             side="bottom"
-            className="w-48 p-1 bg-zinc-900/95 border-white/10 backdrop-blur-xl"
+            className="w-48 p-1 bg-gd-panel border-gd-line-strong backdrop-blur-xl"
           >
             {SORT_OPTIONS.map(({ id, label, Icon }) => (
               <button
@@ -224,8 +223,8 @@ export function QueueColumn({ selectedLeadId, onSelectLead, searchRef, onCountsC
                 onClick={() => setSort(id)}
                 className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all ${
                   sort === id
-                    ? 'bg-cyan-500/10 text-cyan-200'
-                    : 'text-white/70 hover:bg-white/[0.05]'
+                    ? 'bg-gd-info-soft text-gd-info'
+                    : 'text-gd-fg-muted hover:bg-gd-line'
                 }`}
               >
                 <Icon size={14} />
@@ -237,11 +236,11 @@ export function QueueColumn({ selectedLeadId, onSelectLead, searchRef, onCountsC
 
         {/* Filter dropdown */}
         <Popover>
-          <PopoverTrigger className="flex items-center gap-1.5 text-xs text-white/50 hover:text-white/80 px-2 py-1 rounded-lg hover:bg-white/[0.04] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60">
+          <PopoverTrigger className="flex items-center gap-1.5 text-xs text-gd-fg-muted hover:text-gd-fg px-2 py-1 rounded-lg hover:bg-gd-line transition-all duration-200 outline-none focus-visible:shadow-[var(--gd-ring)]">
             <Filter size={12} />
             Filter
             {activeFilterCount > 0 && (
-              <span className="ml-0.5 rounded-full border border-cyan-400/20 bg-white/[0.04] px-1.5 py-0.5 text-[10px] tabular-nums text-cyan-200">
+              <span className="ml-0.5 rounded-full border border-gd-info/30 bg-gd-hover px-1.5 py-0.5 text-[10px] tabular-nums text-gd-info">
                 {activeFilterCount}
               </span>
             )}
@@ -249,29 +248,29 @@ export function QueueColumn({ selectedLeadId, onSelectLead, searchRef, onCountsC
           <PopoverContent
             align="end"
             side="bottom"
-            className="w-56 p-3 bg-zinc-900/95 border-white/10 backdrop-blur-xl"
+            className="w-56 p-3 bg-gd-panel border-gd-line-strong backdrop-blur-xl"
           >
-            <p className="text-[10px] tracking-widest text-white/40 mb-2 uppercase">Filters</p>
+            <p className="text-[10px] tracking-widest text-gd-fg-subtle mb-2 uppercase">Filters</p>
             <div className="space-y-0.5">
               {FILTER_OPTIONS.map(({ id, label }) => (
                 <label
                   key={id}
-                  className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/[0.04] cursor-pointer transition-colors duration-200"
+                  className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gd-line cursor-pointer transition-colors duration-200"
                 >
                   <input
                     type="checkbox"
                     checked={filters[id]}
                     onChange={(e) => setFilters((prev) => ({ ...prev, [id]: e.target.checked }))}
-                    className="w-3.5 h-3.5 rounded border-white/20 bg-white/5 accent-cyan-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
+                    className="w-3.5 h-3.5 rounded border-gd-line-strong bg-gd-hover accent-cyan-500 outline-none focus-visible:shadow-[var(--gd-ring)]"
                   />
-                  <span className="text-sm text-white/80">{label}</span>
+                  <span className="text-sm text-gd-fg">{label}</span>
                 </label>
               ))}
             </div>
             {activeFilterCount > 0 && (
               <button
                 onClick={() => setFilters(DEFAULT_FILTERS)}
-                className="w-full border-t border-white/[0.06] mt-2.5 pt-2 text-xs text-white/40 transition-colors duration-200 hover:text-white/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
+                className="w-full border-t border-gd-line mt-2.5 pt-2 text-xs text-gd-fg-subtle transition-colors duration-200 hover:text-gd-fg-muted outline-none focus-visible:shadow-[var(--gd-ring)]"
               >
                 Clear all filters
               </button>
@@ -286,22 +285,21 @@ export function QueueColumn({ selectedLeadId, onSelectLead, searchRef, onCountsC
         {loading ? (
           <div className="space-y-2 px-1">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="relative h-[76px] overflow-hidden rounded-xl border border-white/[0.04] bg-white/[0.02]">
-                <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-violet-400/30 to-cyan-400/30" />
-                <motion.div
+              <div key={i} className="relative h-[76px] overflow-hidden rounded-xl border border-gd-line bg-gd-hover">
+                                <motion.div
                   aria-hidden
-                  className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/[0.055] to-transparent"
+                  className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-gd-hover to-transparent"
                   initial={{ x: '-120%' }}
                   animate={{ x: '240%' }}
                   transition={{ duration: 1.7, repeat: Infinity, ease: 'linear' }}
                 />
                 <div className="flex h-full items-center gap-3 px-3">
-                  <div className="h-10 w-10 rounded-full bg-white/[0.045]" />
+                  <div className="h-10 w-10 rounded-full bg-gd-hover" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-3 w-2/3 rounded-full bg-white/[0.045]" />
-                    <div className="h-2.5 w-1/2 rounded-full bg-white/[0.035]" />
+                    <div className="h-3 w-2/3 rounded-full bg-gd-hover" />
+                    <div className="h-2.5 w-1/2 rounded-full bg-gd-hover" />
                   </div>
-                  <div className="h-5 w-14 rounded-full bg-white/[0.035]" />
+                  <div className="h-5 w-14 rounded-full bg-gd-hover" />
                 </div>
               </div>
             ))}
@@ -309,7 +307,7 @@ export function QueueColumn({ selectedLeadId, onSelectLead, searchRef, onCountsC
         ) : displayLeads.length === 0 ? (
           debouncedSearch ? (
             <div className="flex flex-col items-center justify-center h-32 text-center px-4">
-              <p className="text-sm text-white/30">No results</p>
+              <p className="text-sm text-gd-fg-subtle">No results</p>
             </div>
           ) : tab === 'queue' ? (
             <PremiumEmptyState
