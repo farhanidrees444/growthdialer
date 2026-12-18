@@ -41,7 +41,6 @@ import {
   type BillingPlan,
   type BillingCycle,
 } from "@/lib/billing/catalog";
-import { WorkspaceBillingPanel } from "./workspace-billing-panel";
 import "./billing-workspace.css";
 
 type Snapshot = {
@@ -358,12 +357,6 @@ export function BillingWorkspace({
       <div className="gd-billing">
         <div className="bill-skeleton" />
         <p className="bill-muted mt-5">Loading your billing workspace…</p>
-      </div>
-    );
-  if (snapshot?.provider === "legacy" && snapshot.billingEnabled && !preview)
-    return (
-      <div className="gd-billing">
-        <WorkspaceBillingPanel />
       </div>
     );
   return (

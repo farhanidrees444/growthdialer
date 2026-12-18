@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import { getWorkspacePlanLimits } from '@/lib/billing/workspace-plans';
 
 function slugFromName(name: string) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -44,12 +43,11 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = await request.json() as { name: string; slug?: string; plan?: string };
+  const body = await request.json() as { name: string; slug?: string };
   if (!body.name?.trim()) {
     return NextResponse.json({ error: 'Workspace name is required' }, { status: 400 });
   }
 
-  const limits = getWorkspacePlanLimits(body.plan);
   const slug = body.slug?.trim() || slugFromName(body.name.trim());
   const name = body.name.trim();
 
@@ -62,8 +60,9 @@ export async function POST(request: NextRequest) {
       name,
       slug,
       owner_id: user.id,
-      plan: limits.plan,
-      max_seats: limits.max_seats,
+      // New workspaces start on the base tier; seats are not sold through this route.
+      plan: 'free',
+      max_seats: 1,
     })
     .select()
     .single();

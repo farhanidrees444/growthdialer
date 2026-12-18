@@ -12,7 +12,7 @@
 
 AI-powered sales dialer SaaS for outbound teams. Core loop: **import leads → dial (manual or power) → disposition → analytics/recordings**. Built for solo reps and small teams with workspace/team scaffolding for scale.
 
-**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind + shadcn/ui · Supabase (auth + Postgres + RLS) · Telnyx (WebRTC voice) · Stripe (billing) · Groq/Gemini (AI) · Vercel
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind + shadcn/ui · Supabase (auth + Postgres + RLS) · Telnyx (WebRTC voice) · Whop (billing — the only provider; Stripe/Polar code removed Dec 2026) · Groq/Gemini (AI) · Vercel
 
 ---
 
@@ -72,7 +72,7 @@ AI-powered sales dialer SaaS for outbound teams. Core loop: **import leads → d
 
 ### Analytics & billing
 - [x] Analytics dashboard (KPIs, charts, date range)
-- [x] Stripe checkout + portal + webhook (plan columns on user)
+- [x] Whop checkout + membership portal + webhook (`lib/billing/catalog.ts` is the single price source). Old Stripe/Polar checkout, portal and webhook URLs return 410; `/api/checkout` redirects to `/checkout`. `stripe_*` DB columns are kept (number billing still reads `stripe_subscription_id`).
 - [x] Voicemails library (upload, drop on live call)
 
 ### Integrations (UI only)
@@ -131,7 +131,8 @@ Pushed to `main` on GitHub; Vercel auto-deploys.
 12. **Protect public health endpoints** — `/api/system/health`, `/api/telnyx/health`
 13. **Voice token** — Per-user Telnyx credentials; never return shared SIP password to browser
 14. **Workspace role PATCH validation** — Block arbitrary `owner` promotion via API
-15. **Stripe checkout** — Require auth before creating session
+15. ~~**Stripe checkout**~~ — ✅ Retired (Dec 2026): billing is Whop-only
+15b. **Workspace seat limits under Whop** — `workspaces.max_seats` is not updated from Whop seat purchases yet (new workspaces start at 1 seat)
 
 ### P2 — Data model cleanup
 16. **Single lead status enum** — Zod schema shared by API + UI (currently 4 incompatible enums)
@@ -184,8 +185,14 @@ TELNYX_CONNECTION_ID
 TELNYX_PUBLIC_KEY          # required in production for webhooks
 TELNYX_TELEPHONY_CREDENTIAL_ID (or SIP creds)
 APP_URL                      # e.g. https://app.growthdialer.com
-STRIPE_SECRET_KEY
-STRIPE_WEBHOOK_SECRET
+BILLING_PROVIDER=whop
+BILLING_ENABLED              # true in production
+WHOP_COMPANY_API_KEY
+WHOP_COMPANY_ID
+WHOP_WEBHOOK_SECRET
+WHOP_PRODUCT_STARTER / WHOP_PRODUCT_GROWTH / WHOP_PRODUCT_PRO
+WHOP_SANDBOX                 # false for live payments
+WHOP_LIVE_PAYMENTS_APPROVED  # true when WHOP_SANDBOX=false
 RESEND_API_KEY               # team invites
 INTERNAL_API_SECRET          # AI pipeline
 GROQ_API_KEY / GEMINI_API_KEY
