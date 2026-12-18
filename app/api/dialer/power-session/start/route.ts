@@ -4,10 +4,10 @@ import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/worksp
 import { assertUserCanPlaceCalls } from '@/lib/billing/workspace-billing-gate';
 import {
   countDialerQueueLeads,
-  fetchDialerQueueLeads,
   type DialerQueueConfig,
 } from '@/lib/dialer/queue-query';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
+import { fetchNextDialableLead } from '@/lib/dialer/next-dialable-lead';
 
 export async function POST(request: NextRequest) {
   try {
@@ -61,15 +61,14 @@ export async function POST(request: NextRequest) {
       offset: 0,
     };
 
-    const { data: leads, error: queueError } = await fetchDialerQueueLeads(
+    // Compliance guard: skip DNC / outside-calling-hours leads and continue.
+    const { lead: firstLead, error: queueError } = await fetchNextDialableLead(
       supabase,
       userId,
       queueConfig,
     );
 
     if (queueError) throw queueError;
-
-    const firstLead = leads?.[0] ?? null;
 
     const { count: queueSize, error: countError } = await countDialerQueueLeads(
       supabase,

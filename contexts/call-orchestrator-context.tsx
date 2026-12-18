@@ -86,7 +86,11 @@ export function useCallOrchestrator(): CallOrchestratorValue {
 }
 
 export function CallOrchestratorProvider({ children }: { children: ReactNode }) {
-  const { callStatus, activeCallId, isInboundRinging, hasOutboundSession } = useWebPhone();
+  const { callStatus, activeCallId, isInboundRinging, hasOutboundSession, hangup } = useWebPhone();
+  const hangupRef = useRef(hangup);
+  useEffect(() => {
+    hangupRef.current = hangup;
+  }, [hangup]);
   const { activeLead, activePhone } = useCallContext();
   const { apiFetch } = useWorkspace();
 
@@ -234,7 +238,15 @@ export function CallOrchestratorProvider({ children }: { children: ReactNode }) 
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ to: e164, lead_id: leadId, call_control_id: activeCallId }),
         });
-        const data = await r.json() as { db_id?: string; error?: string };
+        const data = await r.json() as { db_id?: string; error?: string; code?: string };
+        if (r.status === 403 && data.code === 'DIAL_BLOCKED') {
+          // Compliance guard (DNC / calling hours) — server already hung up the
+          // leg; end it locally too and don't retry.
+          pendingRegRef.current = null;
+          hangupRef.current();
+          toast.error(data.error ?? 'This call is not allowed right now');
+          return;
+        }
         if (data.db_id) {
           pendingRegRef.current = null;
           setCallDbId(data.db_id);

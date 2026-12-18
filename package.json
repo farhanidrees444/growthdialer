@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:billing": "node --experimental-strip-types --test tests/billing/*.test.mjs",
+    "test:compliance": "node --experimental-strip-types --test tests/compliance/*.test.mjs",
     "billing:setup-sandbox": "node --experimental-strip-types scripts/setup-whop-sandbox.mjs"
   },
   "dependencies": {

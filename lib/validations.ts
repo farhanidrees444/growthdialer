@@ -57,6 +57,8 @@ export const dialRequestSchema = z.object({
   lead_id: z.string().uuid().optional(),
   call_control_id: z.string().min(1).optional(),
   workspace_id: z.string().uuid().optional(),
+  /** Run the compliance guard only (no call registration) — used before placing a browser call. */
+  preflight: z.boolean().optional(),
 });
 
 export const dispositionRequestSchema = z.object({

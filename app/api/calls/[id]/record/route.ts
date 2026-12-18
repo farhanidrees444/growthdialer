@@ -4,7 +4,9 @@ import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/worksp
 import { isCallAccessError, requireCallAccess } from '@/lib/auth/call-access';
 import { hasPermission } from '@/lib/auth/permissions';
 import { getTelephonyProvider } from '@/lib/telephony';
-import { resolveRecordableControlId } from '@/lib/telephony/telnyx/recording';
+import { resolveRecordableControlId, speakOnCall } from '@/lib/telephony/telnyx/recording';
+import { RECORDING_NOTICE_TEXT } from '@/lib/compliance/dial-rules';
+import { resolveRecordingConsent } from '@/lib/recordings/auto-start';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -48,6 +50,21 @@ export async function POST(request: NextRequest, { params }: Ctx) {
 
   try {
     if (action === 'record_start') {
+      // Recording-consent setting applies to manual starts too.
+      const consent = await resolveRecordingConsent(supabase, {
+        id: call.id,
+        user_id: call.user_id ?? user.id,
+        direction: call.direction ?? null,
+        to_number: call.to_number ?? null,
+        from_number: call.from_number ?? null,
+      });
+      if (!consent.record) {
+        return NextResponse.json(
+          { error: "Recording is turned off for this contact's state by your recording consent setting" },
+          { status: 403 },
+        );
+      }
+      if (consent.announce) await speakOnCall(callControlId, RECORDING_NOTICE_TEXT);
       await provider.startRecording(callControlId, call.id);
       return NextResponse.json({ ok: true, action, message: 'Recording started' });
     }

@@ -92,3 +92,23 @@ export async function startMediaForkRecording(
   }
   return true;
 }
+
+/**
+ * Speak a short TTS notice on a call leg via Call Control `speak`.
+ * Used for the recording-consent announcement on the answered prospect leg.
+ */
+export async function speakOnCall(callControlId: string, text: string): Promise<boolean> {
+  try {
+    await telephonyRequest(
+      `/calls/${encodeURIComponent(callControlId)}/actions/speak`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ payload: text, voice: 'female', language: 'en-US' }),
+      },
+    );
+    return true;
+  } catch (err) {
+    console.error('[REC] speak notice failed:', callControlId, err);
+    return false;
+  }
+}

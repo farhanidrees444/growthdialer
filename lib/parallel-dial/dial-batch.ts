@@ -9,6 +9,7 @@ import { resolveWorkspaceOutboundTrust } from '@/lib/compliance/workspace-trust'
 import { resolveVoiceWebhookUrl } from '@/lib/voice/webhook-url';
 import { getTelephonyProvider } from '@/lib/telephony';
 import { triggerParallelLegTrackingAsync } from './leg-tracking';
+import { checkDialAllowed } from '@/lib/compliance/dial-guard';
 
 export async function dialParallelBatch(
   supabase: SupabaseClient,
@@ -24,10 +25,16 @@ export async function dialParallelBatch(
     throw new Error('Voice dial application is not configured');
   }
 
-  const queueConfig: DialerQueueConfig = {
+  const baseConfig: DialerQueueConfig = {
     ...(session.queue_config ?? { tab: 'queue', sort: 'priority' }),
     ...options.queueConfig,
-    limit: session.lines_count,
+  };
+  // Compliance: force the calling-hours post-filter and over-fetch a little so
+  // leads the guard skips (DNC / outside 8am–9pm) don't shrink the batch.
+  const queueConfig: DialerQueueConfig = {
+    ...baseConfig,
+    filters: { ...baseConfig.filters, tzSafe: true },
+    limit: Math.min(session.lines_count * 3, 30),
     offset: 0,
     excludeIds: options.excludeLeadIds ?? [],
   };
@@ -35,13 +42,29 @@ export async function dialParallelBatch(
   // Single-user mode: queue leads are scoped by user_id. (Previously this
   // passed session.workspace_id, which is null since workspace tenancy was
   // removed — the queue query then matched zero leads.)
-  const { data: leads, error } = await fetchDialerQueueLeads(
+  const { data: candidates, error } = await fetchDialerQueueLeads(
     supabase,
     userId,
     queueConfig,
   );
   if (error) throw error;
-  if (!leads?.length) return { legs: [], leads: [] };
+  if (!candidates?.length) return { legs: [], leads: [] };
+
+  // Server-side dial guard per lead — blocked leads are skipped, batch continues.
+  const decisions = await Promise.all(
+    (candidates as LeadRecord[]).map((lead) =>
+      checkDialAllowed(supabase, {
+        userId,
+        phone: lead.phone,
+        leadId: lead.id,
+        lead: { dnc: lead.dnc, status: lead.status },
+      }),
+    ),
+  );
+  const leads = (candidates as LeadRecord[])
+    .filter((_, i) => decisions[i].allowed)
+    .slice(0, session.lines_count);
+  if (!leads.length) return { legs: [], leads: [] };
 
   const batchNumber = session.total_batches + 1;
   const webhookUrl = resolveVoiceWebhookUrl();
@@ -142,7 +165,7 @@ export async function dialParallelBatch(
 
   // Genuine race — originate every line concurrently, not sequentially.
   const settled = await Promise.allSettled(
-    (leads as LeadRecord[]).map((lead) => dialLead(lead)),
+    leads.map((lead) => dialLead(lead)),
   );
 
   const legs = settled
@@ -160,7 +183,7 @@ export async function dialParallelBatch(
     })
     .eq('id', session.id);
 
-  return { legs, leads: leads as LeadRecord[] };
+  return { legs, leads };
 }
 
 export async function cancelRingingLegs(

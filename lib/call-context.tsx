@@ -12,6 +12,7 @@ import {
 import { toast } from 'sonner';
 import { useWebPhone } from '@/contexts/webphone-context';
 import { bestEffortE164 } from '@/lib/phone';
+import { preflightDial } from '@/lib/dialer/dial-preflight';
 import type { LeadRecord } from '@/components/dialer/LeadCard';
 
 export interface CallMeta {
@@ -131,6 +132,13 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
     if (!fromNumber) {
       toast.error('No active caller ID — extend or add a number in My Numbers');
+      return;
+    }
+
+    // Server-side compliance guard (DNC + 8am–9pm local) before placing the call.
+    const blocked = await preflightDial(fetch, e164, lead?.id);
+    if (blocked) {
+      toast.error(blocked);
       return;
     }
 
