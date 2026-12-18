@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
     const fromExplicit = from ? (normalizePhone(from) ?? normalizeE164(from)) : null;
     const { fromNumber } = fromExplicit
       ? { fromNumber: fromExplicit }
-      : await resolveCallerIdForLead(supabase, user.id, leadPhone ?? e164);
+      : await resolveCallerIdForLead(supabase, user.id, leadPhone ?? e164, { ignoreCap: true });
 
     if (!fromNumber) {
       return NextResponse.json(

@@ -143,3 +143,19 @@ export function getBestCallerNumber(
   // 4. First available
   return { number: purchasedNumbers[0].phone_number, matchType: 'default', matchLabel: 'Default' };
 }
+
+/**
+ * Presence tier of one caller number for a lead: 0 = same area code,
+ * 1 = same state, 2 = no local match. Used by cap-aware rotation.
+ */
+export function getPresenceTier(leadPhone: string | null | undefined, numberPhone: string): 0 | 1 | 2 {
+  if (!leadPhone) return 2;
+  const leadCode = extractAreaCode(leadPhone);
+  if (!leadCode) return 2;
+  const numCode = extractAreaCode(numberPhone);
+  if (numCode && numCode === leadCode) return 0;
+  const leadState = AREA_CODE_STATE[leadCode] ?? null;
+  const numState = numCode ? (AREA_CODE_STATE[numCode] ?? null) : null;
+  if (leadState && numState === leadState) return 1;
+  return 2;
+}

@@ -11,6 +11,7 @@ import { resolveCallerIdForLead } from '@/lib/dialer/resolve-caller-id';
 import { getTelephonyProvider } from '@/lib/telephony';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { checkDialAllowed } from '@/lib/compliance/dial-guard';
+import { CALLER_ID_CAP_MESSAGE, CALLER_ID_CAP_REASON } from '@/lib/dialer/caller-id-caps';
 
 export async function POST(request: NextRequest) {
   try {
@@ -77,7 +78,22 @@ export async function POST(request: NextRequest) {
       );
     }
     if (preflight) {
-      return NextResponse.json({ allowed: true, to: e164 });
+      // Caller-ID reputation: pick a number under today's cap (local presence
+      // first, fewest calls today among equals) and hand it to the browser.
+      const leadPhone = lead_id ? await fetchLeadPhone(supabase, userId, lead_id) : null;
+      const caller = await resolveCallerIdForLead(supabase, userId, leadPhone ?? e164);
+      if (caller.allCapped) {
+        return NextResponse.json(
+          { error: CALLER_ID_CAP_MESSAGE, code: 'DIAL_BLOCKED', reason: CALLER_ID_CAP_REASON },
+          { status: 429 },
+        );
+      }
+      return NextResponse.json({
+        allowed: true,
+        to: e164,
+        from_number: caller.fromNumber || null,
+        match_label: caller.fromNumber ? caller.matchLabel : null,
+      });
     }
 
     if (!call_control_id) {
@@ -87,18 +103,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let leadPhone: string | null = null;
-    if (lead_id) {
-      const { data: leadRow } = await supabase
-        .from('leads')
-        .select('phone')
-        .eq('id', lead_id)
-        .eq('user_id', userId)
-        .maybeSingle();
-      leadPhone = leadRow?.phone ?? null;
-    }
+    const leadPhone = lead_id ? await fetchLeadPhone(supabase, userId, lead_id) : null;
 
-    const { fromNumber } = await resolveCallerIdForLead(supabase, userId, leadPhone ?? to);
+    const { fromNumber, allCapped } = await resolveCallerIdForLead(
+      supabase,
+      userId,
+      leadPhone ?? to,
+      { excludeCallControlId: call_control_id },
+    );
+    if (allCapped) {
+      // Backstop for clients that skipped preflight: tear down our own leg.
+      const { data: legRow } = await supabase
+        .from('calls')
+        .select('user_id')
+        .eq('telnyx_call_id', call_control_id)
+        .maybeSingle();
+      if (!legRow || legRow.user_id === userId) {
+        await provider.hangupCall(call_control_id).catch((err) => {
+          console.error('[dial] cap hangup failed:', call_control_id, err);
+        });
+      }
+      return NextResponse.json(
+        { error: CALLER_ID_CAP_MESSAGE, code: 'DIAL_BLOCKED', reason: CALLER_ID_CAP_REASON },
+        { status: 429 },
+      );
+    }
     if (!fromNumber) {
       return NextResponse.json(
         { error: 'No active caller ID — extend or add a number in My Numbers.' },
@@ -163,4 +192,18 @@ export async function POST(request: NextRequest) {
       { status: 500 },
     );
   }
+}
+
+async function fetchLeadPhone(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  leadId: string,
+): Promise<string | null> {
+  const { data: leadRow } = await supabase
+    .from('leads')
+    .select('phone')
+    .eq('id', leadId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  return (leadRow?.phone as string | null | undefined) ?? null;
 }

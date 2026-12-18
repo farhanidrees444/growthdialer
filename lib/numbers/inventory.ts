@@ -36,6 +36,10 @@ export type PurchasedNumberRecord = {
     connected: number;
     connect_rate: number;
     last_used: string | null;
+    /** Outbound calls today (UTC day) from this caller ID. */
+    calls_today?: number;
+    /** Safe daily outbound limit for this caller ID. */
+    daily_cap?: number;
   };
   computed_health?: number | null;
   reputation_score?: number | null;

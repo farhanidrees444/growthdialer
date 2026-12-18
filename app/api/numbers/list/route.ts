@@ -4,6 +4,7 @@ import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/worksp
 import { withBillingMeta } from '@/lib/numbers/billing-lifecycle';
 import { computeNumberHealth } from '@/lib/numbers/health';
 import { getPhoneNumberSettings } from '@/lib/voice/phone-number-settings';
+import { DAILY_CALLER_ID_CAP, utcDayStartIso } from '@/lib/dialer/caller-id-caps';
 
 export async function GET(request: NextRequest) {
   try {
@@ -35,10 +36,11 @@ export async function GET(request: NextRequest) {
     }
 
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const todayStart = utcDayStartIso();
 
     const withStats = await Promise.all(
       (numbers || []).map(async (num) => {
-        const [totalRes, connectedRes, lastRes, settings] = await Promise.all([
+        const [totalRes, connectedRes, lastRes, settings, todayRes] = await Promise.all([
           supabase
             .from('calls')
             .select('*', { count: 'exact', head: true })
@@ -61,6 +63,13 @@ export async function GET(request: NextRequest) {
             .limit(1)
             .maybeSingle(),
           getPhoneNumberSettings(supabase, num.id as string),
+          supabase
+            .from('calls')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', user.id)
+            .eq('direction', 'outbound')
+            .eq('from_number', num.phone_number)
+            .gte('started_at', todayStart),
         ]);
 
         const total = totalRes.count ?? 0;
@@ -88,6 +97,8 @@ export async function GET(request: NextRequest) {
             connected,
             connect_rate: connectRate,
             last_used: lastRes.data?.started_at ?? null,
+            calls_today: todayRes.count ?? 0,
+            daily_cap: DAILY_CALLER_ID_CAP,
           },
           ...health,
         });

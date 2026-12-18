@@ -184,6 +184,14 @@ export function NumberInventoryRow({
                 label="30d calls"
                 value={stats.total_calls === 0 ? '—' : String(stats.total_calls)}
               />
+              {typeof stats.daily_cap === 'number' && (
+                <MetricPill
+                  label="Today"
+                  value={String(stats.calls_today ?? 0)}
+                  sub={`/${stats.daily_cap}`}
+                  warn={(stats.calls_today ?? 0) >= stats.daily_cap}
+                />
+              )}
               <MetricPill
                 label="Connect"
                 value={stats.total_calls === 0 ? '—' : `${stats.connect_rate}%`}
@@ -401,11 +409,13 @@ function MetricPill({
   value,
   sub,
   highlight,
+  warn,
 }: {
   label: string;
   value: string;
   sub?: string;
   highlight?: boolean;
+  warn?: boolean;
 }) {
   const { isDark } = useSiteTheme();
   return (
@@ -414,7 +424,7 @@ function MetricPill({
       isDark ? 'border-white/[0.06] bg-black/20' : 'border-zinc-950/[0.07] bg-white shadow-sm',
     )}>
       <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-600">{label}</p>
-      <p className={cn('mt-0.5 text-xs font-semibold tabular-nums', highlight ? 'text-emerald-400' : 'text-slate-300')}>
+      <p className={cn('mt-0.5 text-xs font-semibold tabular-nums', warn ? 'text-amber-400' : highlight ? 'text-emerald-400' : 'text-slate-300')}>
         {value}
         {sub && <span className="text-[10px] font-normal text-slate-600">{sub}</span>}
       </p>

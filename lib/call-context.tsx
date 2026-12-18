@@ -136,11 +136,14 @@ export function CallProvider({ children }: { children: ReactNode }) {
     }
 
     // Server-side compliance guard (DNC + 8am–9pm local) before placing the call.
-    const blocked = await preflightDial(fetch, e164, lead?.id);
-    if (blocked) {
-      toast.error(blocked);
+    const preflight = await preflightDial(fetch, e164, lead?.id);
+    if (preflight.blocked) {
+      toast.error(preflight.blocked);
       return;
     }
+    // Server-picked caller ID (local presence + daily-cap rotation) unless the
+    // caller passed an explicit number.
+    if (!callerNumber && preflight.fromNumber) fromNumber = preflight.fromNumber;
 
     registerCallMeta(lead ?? null, e164);
     makeCall(e164, fromNumber);

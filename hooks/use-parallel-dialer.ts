@@ -53,6 +53,7 @@ export function useParallelDialer(options: UseParallelDialerOptions = {}) {
   const onLeadConnectedRef = useRef(options.onLeadConnected);
   const onSessionCompleteRef = useRef(options.onSessionComplete);
   const legsRef = useRef(legs);
+  const endSessionRef = useRef<((sess: ParallelDialSession) => Promise<void>) | null>(null);
 
   stateRef.current = state;
   sessionRef.current = session;
@@ -126,8 +127,13 @@ export function useParallelDialer(options: UseParallelDialerOptions = {}) {
     });
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({})) as { error?: string };
+      const err = await res.json().catch(() => ({})) as { error?: string; code?: string };
       toast.error(err.error ?? 'Failed to dial batch');
+      if (err.code === 'caller_id_cap') {
+        // Every caller ID hit today's safe limit — end the session cleanly.
+        await endSessionRef.current?.(sess);
+        return false;
+      }
       setState('paused');
       return false;
     }
@@ -167,6 +173,7 @@ export function useParallelDialer(options: UseParallelDialerOptions = {}) {
     setDialedLeadIds([]);
     setState('idle');
   }, [apiFetch, clearLS]);
+  useEffect(() => { endSessionRef.current = endSession; }, [endSession]);
 
   const start = useCallback(async (cfg?: Partial<ParallelSessionConfig>) => {
     if (stateRef.current !== 'idle') return;
