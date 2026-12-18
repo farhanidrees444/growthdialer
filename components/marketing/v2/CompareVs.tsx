@@ -11,6 +11,7 @@ import { APP_SIGNUP } from '@/components/marketing/v2/copy';
 import type { PseoCompetitor } from '@/lib/marketing/pseo-competitors';
 import {
   GROWTHDIALER_PRICE,
+  GROWTHDIALER_PRICE_ANNUAL,
   getFeatureRows,
   getRelatedCompetitors,
   parsePriceNumber,
@@ -71,7 +72,7 @@ function defaultVerdict(competitor: PseoCompetitor): CompareVerdict {
   };
   return {
     pickThem: pickThemByCategory[category],
-    pickUs: `Pick GrowthDialer if you want power + parallel dial (up to 5 lines) with AI summaries, call briefs, and a live coaching floor included — from ${GROWTHDIALER_PRICE}/workspace/mo, 7-day free trial, no credit card.`,
+    pickUs: `Pick GrowthDialer if you want power + parallel dial (up to 5 lines) with AI summaries, call briefs, and a live coaching floor included — from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually), 7-day free trial, no credit card.`,
   };
 }
 
@@ -123,7 +124,7 @@ export function CompareVsTemplate({
     ...buildVsFaqs(competitor).map((f) => ({ q: f.question, a: f.answer })),
     {
       q: `Should we switch from ${competitor.name} to GrowthDialer?`,
-      a: `If your team wants AI summaries, pre-call briefs, and a coaching floor bundled with power and parallel dial — and you're comfortable with HubSpot as the live CRM connector while others stay waitlist-only — run the 7-day trial on your own list and judge it there. If ${competitor.knownFor} is your core need and you're happy, stay.`,
+      a: `If your team wants AI summaries, pre-call briefs, and a coaching floor bundled with power and parallel dial — and you're comfortable with HubSpot as the live CRM connector while others are in development — run the 7-day trial on your own list and judge it there. If ${competitor.knownFor} is your core need and you're happy, stay.`,
     },
     {
       q: 'How honest is this comparison?',
@@ -308,7 +309,7 @@ export function CompareVsTemplate({
                     <div className="mb-2 flex items-center justify-between text-sm">
                       <span className="font-semibold text-violet-700">GrowthDialer</span>
                       <span className="tabular-nums font-semibold text-zinc-950">
-                        {GROWTHDIALER_PRICE}/workspace/mo
+                        {GROWTHDIALER_PRICE}/seat/mo · {GROWTHDIALER_PRICE_ANNUAL} billed annually
                       </span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-zinc-950/[0.06]">

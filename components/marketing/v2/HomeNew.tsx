@@ -3,7 +3,7 @@
 /**
  * Homepage enhancement sections (2026-09-23).
  * New content sections built strictly on the existing pm-* design system:
- * trust strip, problem→solution, intent roadmap, AI agents (coming soon),
+ * trust strip, problem→solution, intent roadmap, AI agents (roadmap),
  * omnichannel roadmap, why-GrowthDialer, live-vs-roadmap.
  *
  * Rules: one H1 stays on the page (these use H2 via SectionHead);
@@ -26,6 +26,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { HOME_LIVE_ITEMS, HOME_ROADMAP_ITEMS, STATUS_LABEL, featureLabel } from '@/lib/marketing/feature-status';
 import { Reveal } from '@/components/ui/reveal';
 import { SectionHead } from './Sections';
 import { Marquee, useCycle, useIsCoarsePointer } from './motion';
@@ -359,22 +360,22 @@ export function IntentRoadmap() {
   );
 }
 
-/* ══ 4 · AI voice agents — COMING SOON ════════════════════ */
+/* ══ 4 · AI voice agents — ROADMAP ════════════════════════ */
 const AGENT_CARDS = [
   {
     title: 'AI Sales Agent',
     body: 'Designed for qualification, follow-up, and repetitive outbound conversations.',
-    status: 'Coming soon',
+    status: featureLabel('aiVoiceAgents'),
   },
   {
     title: 'AI Receptionist',
     body: 'Designed to answer inbound calls when your team is unavailable and route conversations intelligently.',
-    status: 'Coming soon',
+    status: featureLabel('aiReceptionist'),
   },
   {
     title: 'Human Handoff',
     body: 'Designed to transfer qualified or complex conversations to the right human rep.',
-    status: 'Roadmap',
+    status: featureLabel('aiVoiceAgents'),
   },
 ];
 
@@ -394,7 +395,7 @@ function VoiceLoop() {
           Inbound call · sample
         </p>
         <span className="rounded-full border border-dashed border-zinc-950/20 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-zinc-400">
-          Coming soon
+          {featureLabel('aiReceptionist')}
         </span>
       </div>
 
@@ -451,7 +452,7 @@ export function AiAgents() {
     <section className="pm-section pm-divider bg-white">
       <div className="pm-container">
         <SectionHead
-          eyebrow="AI voice · Coming soon"
+          eyebrow={`AI voice · ${featureLabel('aiVoiceAgents')}`}
           title="Human reps when it matters. AI when it doesn't."
           lede="GrowthDialer is expanding toward AI-assisted voice workflows that can handle repetitive conversations while keeping humans in control of important opportunities."
         />
@@ -484,7 +485,7 @@ export function AiAgents() {
         </div>
         <Reveal delay={200}>
           <p className="mx-auto mt-10 max-w-2xl text-center text-[13.5px] text-zinc-500">
-            Autonomous AI calling is not live — these workflows are in development, with humans always in control of handoff.{' '}
+            Autonomous AI calling is not live. These workflows are on the roadmap, and humans will always stay in control of handoff.{' '}
             <Link href="/roadmap" className="font-semibold text-[#6d28d9] underline-offset-4 hover:underline">
               See the roadmap <ArrowRight className="inline h-3.5 w-3.5" />
             </Link>
@@ -731,27 +732,9 @@ export function WhyGrowthDialer() {
 }
 
 /* ══ 7 · Live today vs roadmap ═══════════════════════════ */
-const LIVE_ITEMS = [
-  'Browser-based calling',
-  'Power Dialer',
-  'Parallel Dialer',
-  'Call Recording',
-  'AI Transcription',
-  'AI Call Summaries',
-  'Conversation Intelligence',
-  'Lead Management',
-  'Analytics',
-  'Number Health',
-  'HubSpot Integration',
-];
-const ROADMAP_ITEMS = [
-  { name: 'AI Voice Agents', status: 'In development' },
-  { name: 'AI Receptionist', status: 'In development' },
-  { name: 'Advanced Buyer Intent', status: 'Roadmap' },
-  { name: 'Expanded CRM Integrations', status: 'Roadmap' },
-  { name: 'Connected Multichannel Outreach', status: 'Roadmap' },
-  { name: 'Advanced Workflow Automation', status: 'Roadmap' },
-];
+/* Both lists come from lib/marketing/feature-status.ts — one status per feature. */
+const LIVE_ITEMS = HOME_LIVE_ITEMS;
+const ROADMAP_ITEMS = HOME_ROADMAP_ITEMS.map((name) => ({ name, status: STATUS_LABEL.roadmap }));
 
 export function LiveRoadmap() {
   return (
@@ -812,9 +795,7 @@ export function LiveRoadmap() {
                       <span
                         className={cn(
                           'shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em]',
-                          item.status === 'In development'
-                            ? 'bg-[#6d28d9]/[0.08] text-[#6d28d9]'
-                            : 'bg-zinc-950/[0.05] text-zinc-500'
+                          'bg-zinc-950/[0.05] text-zinc-500'
                         )}
                       >
                         {item.status}

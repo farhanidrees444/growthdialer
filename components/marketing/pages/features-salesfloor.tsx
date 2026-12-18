@@ -281,10 +281,10 @@ export function CoachingDepth() {
                 <Ear className="h-5 w-5" />
               </span>
               <div>
-                <h3 className="text-[16.5px] font-semibold text-zinc-950">Whisper & barge coaching — coming soon.</h3>
+                <h3 className="text-[16.5px] font-semibold text-zinc-950">Whisper & barge coaching — live on Pro.</h3>
                 <p className="mt-1.5 max-w-xl text-[14.5px] leading-relaxed text-zinc-600">
-                  Coach a rep mid-call without the prospect hearing. Today you get listen mode, takeover,
-                  and structured post-call feedback.
+                  Coach a rep mid-call without the prospect hearing, barge in, or take over — alongside
+                  listen mode and structured post-call feedback.
                 </p>
               </div>
             </div>

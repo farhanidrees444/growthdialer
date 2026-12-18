@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { CheckCircle2 } from "lucide-react";
-import { GROWTHDIALER_PRICING } from "@/lib/marketing/honest-copy";
+import { STARTING_PRICE } from "@/lib/marketing/plan-pricing";
 import { Reveal } from "@/components/ui/reveal";
 import {
   ArticleCta,
@@ -143,7 +143,7 @@ export default function ParallelDialingGuide() {
           items={[
             { value: '5', label: 'Max parallel lines on GrowthDialer Pro' },
             { value: 'AMD', label: 'Auto hang-up on machines + VM drop' },
-            { value: GROWTHDIALER_PRICING.proAnnualShort, label: 'Pro workspace (annual) includes parallel' },
+            { value: STARTING_PRICE.monthly, label: `Per seat / mo to start (${STARTING_PRICE.annual} billed annually), parallel included` },
           ]}
         />
 
@@ -176,7 +176,7 @@ export default function ParallelDialingGuide() {
           </p>
 
           <div className="mt-8 overflow-x-auto rounded-2xl border border-zinc-950/[0.08] bg-zinc-950/[0.02] p-6 font-mono text-[13px] leading-loose">
-            <p className="text-zinc-400">// Simple explanation in code logic:</p>
+            <p className="text-zinc-400">{'// Simple explanation in code logic:'}</p>
             <div className="mt-3 text-zinc-700">
               <p>dial_batch_size = 5</p>
               <p>for prospect in queue:</p>

@@ -47,7 +47,7 @@ export default function GuidesPage() {
           eyebrow="Guides"
           title={
             <>
-              Playbooks for
+              Playbooks for{' '}
               <br />
               outbound that scales.
             </>

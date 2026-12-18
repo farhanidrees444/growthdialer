@@ -78,7 +78,7 @@ export default function CareersPage() {
           eyebrow="Careers"
           title={
             <>
-              Small team.
+              Small team.{' '}
               <br />
               Hard problems.
             </>

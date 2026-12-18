@@ -38,7 +38,7 @@ const SUBPAGES = [
   {
     icon: BrainCircuit,
     title: 'AI platform',
-    body: 'Call briefs live today, conversation intelligence built in, coaching listen mode — and the AI voice agent roadmap.',
+    body: 'Call briefs and conversation intelligence live today, live coaching for managers — and the AI voice agent on the roadmap.',
     href: '/features/ai',
   },
   {
@@ -50,7 +50,7 @@ const SUBPAGES = [
   {
     icon: Plug2,
     title: 'Integrations',
-    body: 'Native CRM integrations are in development — join the waitlist and we’ll notify you when yours ships.',
+    body: 'HubSpot call logging is live. More CRM connectors are in development — join the waitlist and we’ll tell you when yours ships.',
     href: '/integrations',
   },
 ];
@@ -58,7 +58,7 @@ const SUBPAGES = [
 const FEATURES_FAQS = [
   {
     q: 'Is everything on this page live today?',
-    a: 'Almost. Dialing, recordings, transcripts, AI briefs, analytics, and the coaching listen mode are live. Whisper/barge coaching audio is coming soon, and native CRM integrations are waitlist-only. We label each one on the site.',
+    a: 'Almost. Dialing, recordings, transcripts, AI briefs, analytics, live coaching (listen, whisper, barge), and HubSpot call logging are live. Other CRM connectors are in development and waitlist-only, and we label each one on the site.',
   },
   {
     q: 'How does the AI work — is it a black box?',
@@ -66,11 +66,11 @@ const FEATURES_FAQS = [
   },
   {
     q: 'Do I need a phone system to use GrowthDialer?',
-    a: 'No. Calls run in your browser over WebRTC. Bring your own numbers or buy local ones in-app — every number gets spam-risk and reputation scoring.',
+    a: 'No. Calls run in your browser, so a computer and a headset are enough. You buy local numbers in-app, and every number gets spam-risk and reputation scoring.',
   },
   {
     q: 'What about compliance?',
-    a: 'Recording consent controls, DNC flagging, and a full audit trail are built in: flagged leads leave every queue instantly, and every call, recording, and disposition is logged on the lead timeline. Spam-risk scoring watches every number you own.',
+    a: 'We give you controls and records, not a certificate. Leads flagged Do Not Call are removed from every dialing queue, the dialer can skip leads outside their local calling hours, and every call, recording, and disposition is logged on the lead timeline as an audit trail. You stay responsible for your own consent and calling rules.',
   },
 ] as const;
 

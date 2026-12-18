@@ -1,4 +1,5 @@
 import type { SolutionPageData } from '@/components/marketing/SolutionPage';
+import { PRICING_SUMMARY } from './plan-pricing';
 
 export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
   'sdr-teams': {
@@ -27,7 +28,7 @@ export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
       'Eight dispositions with callback and meeting scheduling',
       'Call recording + AI transcription + conversation summaries',
       'Local presence numbers and spam-risk checks',
-      'CRM integrations on the waitlist — CSV export today',
+      'HubSpot call logging live — other CRMs in development, CSV export today',
     ],
     outcome:
       'SDR managers get connect-rate visibility in Analytics while reps spend their shift talking — not typing.',
@@ -81,7 +82,7 @@ export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
       },
       {
         title: 'Integration backlog',
-        body: 'Native CRM integrations are waitlist-only today. Until yours ships, CSV export keeps every record portable.',
+        body: 'HubSpot call logging is live today; other CRM connectors are in development. Until yours ships, CSV export keeps every record portable.',
       },
     ],
     capabilities: [
@@ -108,7 +109,7 @@ export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
       },
       {
         title: 'Per-seat pricing stacks up',
-        body: 'Per-seat plans (Starter $49, Growth $79, Pro $119) scale by team size — not per-client platform fees.',
+        body: `Per-seat plans (${PRICING_SUMMARY}) scale by team size — not per-client platform fees.`,
       },
       {
         title: 'Proof of performance',

@@ -44,7 +44,7 @@ export function SolutionPage({ data }: { data: SolutionPageData }) {
           eyebrow={data.eyebrow}
           title={
             <>
-              {data.title}
+              {data.title}{' '}
               <br />
               {data.titleAccent}
             </>

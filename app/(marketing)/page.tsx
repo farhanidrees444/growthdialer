@@ -37,13 +37,25 @@ import {
   TrustStrip,
   WhyGrowthDialer,
 } from '@/components/marketing/v2/HomeNew';
-import { POSITIONING } from '@/components/marketing/v2/copy';
+import { FAQS, POSITIONING } from '@/components/marketing/v2/copy';
+import { JsonLd } from '@/components/marketing/v2/JsonLd';
+import { STARTING_PRICE, TRIAL_DAYS } from '@/lib/marketing/plan-pricing';
 
 export const metadata: Metadata = {
   title: { absolute: 'GrowthDialer — The AI Dialer for Teams That Close on Calls' },
   description:
-    'Power and parallel dialing, automatic transcripts, and AI-written call briefs. The voice-first sales dialer for outbound teams. Start free — 7-day trial, no credit card.',
+    `Power and parallel dialing, automatic transcripts, and AI-written call briefs. The voice-first sales dialer for outbound teams. From ${STARTING_PRICE.monthly}/seat/mo, or ${STARTING_PRICE.annual} billed annually. ${TRIAL_DAYS}-day free trial, no credit card.`,
   alternates: { canonical: 'https://growthdialer.com' },
+};
+
+const FAQ_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQS.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
 };
 
 const DIALING_ROWS: FeatureRow[] = [
@@ -85,7 +97,7 @@ const DIALING_ROWS: FeatureRow[] = [
     bullets: [
       'WebRTC calling built into the browser',
       'Recording on every call, automatically',
-      'Bring your own numbers or buy local ones in-app',
+      'Buy local numbers in-app in a few clicks',
     ],
     visual: (
       <BrowserFrame url="app.growthdialer.com/leads" caption={null}>
@@ -183,6 +195,7 @@ export default function LandingPage() {
     <div className="theme-marketing min-h-screen bg-white text-zinc-950 antialiased">
       <Navbar />
       <main>
+        <JsonLd data={FAQ_JSON_LD} />
         <Hero />
         <ProofBand />
         <CapabilityMarquee />

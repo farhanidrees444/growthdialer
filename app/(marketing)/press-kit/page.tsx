@@ -48,7 +48,7 @@ export default function PressKitPage() {
           eyebrow="Press Kit"
           title={
             <>
-              Facts and assets
+              Facts and assets{' '}
               <br />
               for media coverage.
             </>

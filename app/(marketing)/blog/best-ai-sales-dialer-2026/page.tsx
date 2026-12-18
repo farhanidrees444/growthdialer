@@ -1,7 +1,8 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { GROWTHDIALER_PRICING, NO_VANITY_METRICS, SHIPPED_TODAY } from "@/lib/marketing/honest-copy";
+import { NO_VANITY_METRICS, SHIPPED_TODAY } from "@/lib/marketing/honest-copy";
+import { PRICING_SUMMARY, STARTING_PRICE, TRIAL_DAYS } from "@/lib/marketing/plan-pricing";
 import {
   ArticleCta,
   ArticleHeader,
@@ -118,8 +119,8 @@ export default function BestAISalesDialers2026() {
         <ArticleStats
           items={[
             { value: '5', label: 'Parallel lines on GrowthDialer Pro' },
-            { value: 'Free', label: 'Starter tier — dial, record, AI summaries' },
-            { value: GROWTHDIALER_PRICING.proAnnualShort, label: 'Pro workspace (annual billing, up to 3 seats)' },
+            { value: `${TRIAL_DAYS} days`, label: 'Free trial — dial, record, AI summaries, no card' },
+            { value: STARTING_PRICE.monthly, label: `Per seat / mo to start (${STARTING_PRICE.annual} billed annually)` },
           ]}
         />
 
@@ -217,8 +218,7 @@ export default function BestAISalesDialers2026() {
                 1. GrowthDialer — Best overall AI sales dialer
               </h2>
               <p className="pm-small mt-3">
-                Starter: {GROWTHDIALER_PRICING.starter} · Pro: {GROWTHDIALER_PRICING.proMonthly}{' '}
-                ({GROWTHDIALER_PRICING.proAnnual} annual) · Team & Enterprise on{' '}
+                {PRICING_SUMMARY} · details on{' '}
                 <Link href="/pricing" className="font-semibold text-violet-700 hover:underline">
                   pricing
                 </Link>
@@ -244,7 +244,7 @@ export default function BestAISalesDialers2026() {
               <div className="mt-4">
                 <ProsCons
                   pros={[
-                    'Free Starter tier — validate recording and AI summaries before you pay',
+                    '7-day free trial, no credit card — validate recording and AI summaries before you pay',
                     'Parallel dialing with AMD + voicemail drop on Pro',
                     'Transparent workspace pricing (not opaque per-seat enterprise quotes)',
                     'HubSpot integration live; other CRMs labeled on roadmap',
@@ -355,7 +355,7 @@ export default function BestAISalesDialers2026() {
               </thead>
               <tbody>
                 {[
-                  { name: 'GrowthDialer', ai: 'Post-call', parallel: true, price: GROWTHDIALER_PRICING.proAnnualShort, best: 'Best value' },
+                  { name: 'GrowthDialer', ai: 'Post-call', parallel: true, price: `${STARTING_PRICE.monthly}/seat/mo`, best: 'Best value' },
                   { name: 'Orum', ai: 'Live coach', parallel: true, price: 'Vendor-quoted', best: 'Enterprise' },
                   { name: 'Nooks', ai: 'Live coach', parallel: true, price: 'Vendor-quoted', best: 'Virtual floor' },
                   { name: 'PhoneBurner', ai: '—', parallel: true, price: 'Vendor-quoted', best: 'Power dial' },

@@ -121,7 +121,7 @@ export default function DemoPage() {
             </Reveal>
             <Reveal delay={80}>
               <h1 className="pm-h-display">
-                Walk the floor
+                Walk the floor{' '}
                 <br />
                 in four minutes.
               </h1>

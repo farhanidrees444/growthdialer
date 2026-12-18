@@ -1,23 +1,32 @@
 import type { Metadata } from "next";
 import { whopReady } from "@/lib/billing/whop";
-import { Suspense } from "react";
 import { Navbar, Footer } from "@/components/marketing/v2/Chrome";
 import { PricingPage } from "@/components/pricing/pricing-page";
 import { MARKETING_SITE } from "@/lib/marketing/navigation";
+import { JsonLd } from "@/components/marketing/v2/JsonLd";
+import { PRICING_SUMMARY, TRIAL_DAYS, planOffersJsonLd } from "@/lib/marketing/plan-pricing";
 export const metadata: Metadata = {
   title: "Pricing — A plan for every sales floor",
   description:
-    "Starter $49, Growth $79, Pro $119 per seat per month. Clear monthly or annual subscriptions. Calling and messaging usage may cost extra.",
-  openGraph: { title: "GrowthDialer pricing", description: "Clear monthly or annual plans for your sales floor. Starter $49, Growth $79, Pro $119 per seat monthly.", url: `${MARKETING_SITE}/pricing`, images: [{ url: "/billing/conversation-sculpture.webp", width: 1672, height: 941, alt: "GrowthDialer — a clearer signal" }] },
+    `${PRICING_SUMMARY}. ${TRIAL_DAYS}-day free trial, no credit card. Calling and messaging usage may cost extra.`,
+  openGraph: { title: "GrowthDialer pricing", description: `Clear monthly or annual plans for your sales floor. ${PRICING_SUMMARY}.`, url: `${MARKETING_SITE}/pricing`, images: [{ url: "/billing/conversation-sculpture.webp", width: 1672, height: 941, alt: "GrowthDialer — a clearer signal" }] },
   alternates: { canonical: `${MARKETING_SITE}/pricing` },
 };
 export default function Pricing() {
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: "GrowthDialer",
+          description: "AI sales dialer with per-seat monthly or annual plans.",
+          url: `${MARKETING_SITE}/pricing`,
+          offers: planOffersJsonLd(`${MARKETING_SITE}/pricing`),
+        }}
+      />
       <Navbar signupLabel="Create account" />
-      <Suspense fallback={<div className="min-h-screen" />}>
-        <PricingPage checkoutAvailable={whopReady()} />
-      </Suspense>
+      <PricingPage checkoutAvailable={whopReady()} />
       <Footer signupLabel="Create account" />
     </>
   );
