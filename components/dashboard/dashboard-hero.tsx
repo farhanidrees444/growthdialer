@@ -11,6 +11,8 @@ interface DashboardHeroProps {
   greeting: string;
   firstName: string;
   dateStr: string;
+  /** Slim greeting only — used while the activation checklist is the page hero. */
+  compact?: boolean;
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -43,7 +45,7 @@ const ACCENT_TILE_DARK: Record<string, string> = {
   emerald: 'bg-emerald-400/10 text-emerald-300',
 };
 
-export function DashboardHero({ greeting, firstName, dateStr }: DashboardHeroProps) {
+export function DashboardHero({ greeting, firstName, dateStr, compact = false }: DashboardHeroProps) {
   const reduce = useReducedMotion();
   const { setImportOpen } = useLeads();
   const { isDark } = useSiteTheme();
@@ -55,6 +57,18 @@ export function DashboardHero({ greeting, firstName, dateStr }: DashboardHeroPro
       animate="show"
       className="relative px-4 pb-4 pt-5 lg:px-6 lg:pb-5 lg:pt-6"
     >
+      {compact ? (
+        <motion.div variants={item} className="px-1">
+          <h1 className={cn('text-2xl font-light tracking-[-0.04em] sm:text-3xl', isDark ? 'text-white' : 'text-zinc-950')}>
+            {greeting}
+            {firstName ? ', ' : ''}
+            <span className="font-semibold">{firstName}</span>
+          </h1>
+          <p className={cn('mt-1 text-sm', isDark ? 'text-slate-400' : 'text-zinc-500')}>
+            {dateStr}. Let’s get you to your first live call.
+          </p>
+        </motion.div>
+      ) : (
       <div
         className={cn(
           'relative overflow-hidden rounded-[1.75rem] border p-5 backdrop-blur-xl lg:p-6',
@@ -234,6 +248,7 @@ export function DashboardHero({ greeting, firstName, dateStr }: DashboardHeroPro
           ))}
         </div>
       </div>
+      )}
     </motion.div>
   );
 }

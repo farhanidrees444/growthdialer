@@ -22,6 +22,8 @@ import { useSiteTheme } from "@/components/theme/site-theme";
 import { cn } from "@/lib/utils";
 import type { SystemMetricsData, HourlyMetricPoint } from "@/lib/dashboard-types";
 import { ActivationChecklist } from "@/components/activation/activation-checklist";
+import { useActivationProgress } from "@/hooks/use-activation-progress";
+import { useActivationDismissed } from "@/hooks/use-onboarding-client-state";
 import { DashboardHero } from "@/components/dashboard/dashboard-hero";
 import { KpiGhostSparkline } from "@/components/dashboard/kpi-ghost-sparkline";
 import { PremiumEmptyState } from "@/components/ui/premium-empty-state";
@@ -449,6 +451,17 @@ export default function DashboardPage() {
 
   const [timeRange, setTimeRange] = useState<'24H' | '7D'>('24H');
 
+  // Activation: while setup is incomplete the checklist is the hero, and the
+  // KPI row stays hidden until the first completed (connected) call.
+  const activation = useActivationProgress();
+  const refreshActivation = activation.refresh;
+  const activationDismissed = useActivationDismissed();
+  const onboardingActive =
+    !activation.loading &&
+    !activationDismissed &&
+    activation.completedCount < activation.totalSteps;
+  const showKpis = activation.loading || activation.completedCallCount > 0;
+
   const firstName = session?.user?.user_metadata?.full_name?.split(' ')[0]
     ?? session?.user?.email?.split('@')[0]
     ?? '';
@@ -503,11 +516,12 @@ export default function DashboardPage() {
         () => {
           if (tokenRef.current) fetchMetrics(tokenRef.current);
           void fetchRecentCalls();
+          refreshActivation();
         },
       )
       .subscribe();
     return () => { sb.removeChannel(channel); };
-  }, [session?.user?.id, fetchMetrics, fetchRecentCalls]);
+  }, [session?.user?.id, fetchMetrics, fetchRecentCalls, refreshActivation]);
 
   useEffect(() => {
     if (!session?.user?.id) return;
@@ -602,7 +616,7 @@ export default function DashboardPage() {
 
   const allLoading = metricsLoading || statsLoading;
   const hasCallsToday = (stats?.callsToday ?? 0) > 0;
-  const reduceMotion = useReducedMotion();
+  const { isDark } = useSiteTheme();
 
   useEffect(() => {
     if (!allLoading) {
@@ -619,11 +633,24 @@ export default function DashboardPage() {
       >
         <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_42%_0%,rgba(139,92,246,0.1),transparent_32%),radial-gradient(circle_at_92%_28%,rgba(6,182,212,0.06),transparent_28%)]" />
         <div className="relative z-[1]">
-        <DashboardHero greeting={greeting} firstName={firstName} dateStr={dateStr} />
+        <DashboardHero greeting={greeting} firstName={firstName} dateStr={dateStr} compact={onboardingActive} />
 
-        <ActivationChecklist />
+        <ActivationChecklist progress={activation} />
+
+        {!showKpis && (
+          <p
+            className={cn(
+              "dash-enter dash-enter-1 mx-4 flex items-center gap-2 text-xs lg:mx-6",
+              isDark ? "text-slate-500" : "text-zinc-500",
+            )}
+          >
+            <Activity className="h-3.5 w-3.5" aria-hidden />
+            Metrics unlock after your first completed call.
+          </p>
+        )}
 
         {/* KPI Grid — 2×2 mobile, 4×1 desktop */}
+        {showKpis && (
         <div className="dash-enter dash-enter-1 grid grid-cols-2 gap-3.5 px-4 pt-1 lg:grid-cols-4 lg:gap-4 lg:px-6 lg:pt-0 xl:gap-5">
           <KpiCard
             title="Calls Today"
@@ -681,6 +708,7 @@ export default function DashboardPage() {
             trend={null}
           />
         </div>
+        )}
 
         {/* Call Activity Chart */}
         <div className="dash-enter dash-enter-2 mt-4 px-4 lg:mt-5 lg:px-6">

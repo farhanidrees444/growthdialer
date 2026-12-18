@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { isSamplePhone } from '@/lib/compliance/dial-rules';
 import type { VoiceSdkCall } from '@/lib/voice/telnyx-call-shim';
 
 type Call = VoiceSdkCall;
@@ -887,6 +888,11 @@ export function WebPhoneProvider({ children }: { children: ReactNode }) {
 
   // ── Call actions ─────────────────────────────────────────────────────────────
   const makeCall = useCallback(async (destination: string, _callerNumber?: string) => {
+    // Backstop: onboarding sample leads use fictional 555-01xx numbers.
+    if (isSamplePhone(destination)) {
+      console.warn('[WebPhone] makeCall: refusing to dial sample number');
+      return;
+    }
     if (!twilioDevice.device || !twilioDevice.isReady) {
       console.warn('[WebPhone] makeCall: device not ready');
       return;

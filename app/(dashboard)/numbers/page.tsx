@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Phone, Plus,
   CheckCircle2, Loader2, AlertCircle, ChevronDown,
-  X, Search, Signal,
+  X, Search, Signal, ArrowRight, MapPin,
 } from 'lucide-react';
 import CountryCard from '@/components/numbers/country-card';
 import AvailableNumberCard from '@/components/numbers/available-number-card';
@@ -45,13 +47,28 @@ const REGION_ORDER = [
 
 // ─── Buy New tab ──────────────────────────────────────────────────────────────
 
-function BuyNew({ onPurchased }: { onPurchased: () => void }) {
+interface BuyNewPrefill {
+  /** ISO country from a deep link (e.g. onboarding). Overrides IP detection. */
+  country?: string;
+  /** 3-digit area code to pre-fill and search immediately. */
+  areaCode?: string;
+}
+
+function prefillCountry(code: string | undefined): TelnyxCountry | null {
+  if (!code) return null;
+  return TELNYX_COUNTRIES.find((c) => c.code === code.toUpperCase() && c.is_live) ?? null;
+}
+
+function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: BuyNewPrefill }) {
+  const prefilledCountry = prefillCountry(prefill?.country);
+  const prefilledAreaCode =
+    prefilledCountry?.supportsAreaCode && /^\d{3}$/.test(prefill?.areaCode ?? '') ? prefill!.areaCode! : '';
   const [detectedCountry, setDetectedCountry] = useState<string | null>(null);
-  const [selectedCountry, setSelectedCountry] = useState<TelnyxCountry>(POPULAR_COUNTRIES[0]);
+  const [selectedCountry, setSelectedCountry] = useState<TelnyxCountry>(prefilledCountry ?? POPULAR_COUNTRIES[0]);
   const [showAllCountries, setShowAllCountries] = useState(false);
   const [countrySearch, setCountrySearch] = useState('');
   const [type, setType] = useState<'local' | 'toll_free' | 'mobile' | 'national'>('local');
-  const [areaCode, setAreaCode] = useState('');
+  const [areaCode, setAreaCode] = useState(prefilledAreaCode);
   const [locality, setLocality] = useState('');
   const [numberContains, setNumberContains] = useState('');
   const [searching, setSearching] = useState(false);
@@ -70,10 +87,12 @@ function BuyNew({ onPurchased }: { onPurchased: () => void }) {
         const code = data?.country_code;
         if (!code) return;
         setDetectedCountry(code);
+        if (prefilledCountry) return; // deep link wins over IP detection
         const found = TELNYX_COUNTRIES.find((c) => c.code === code && c.is_live);
         if (found) setSelectedCountry(found);
       })
       .catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
   }, []);
 
   useEffect(() => {
@@ -100,7 +119,8 @@ function BuyNew({ onPurchased }: { onPurchased: () => void }) {
         })).filter((g) => g.countries.length > 0)
       : [];
 
-  async function handleSearch() {
+  async function handleSearch(overrides?: { areaCode?: string }) {
+    const searchAreaCode = overrides?.areaCode ?? areaCode;
     setSearching(true); setSearchError(null); setResults(null);
     try {
       const res = await fetch('/api/numbers/search', {
@@ -108,7 +128,7 @@ function BuyNew({ onPurchased }: { onPurchased: () => void }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           country: selectedCountry.code,
-          areaCode: areaCode || undefined,
+          areaCode: searchAreaCode || undefined,
           locality: locality || undefined,
           numberContains: numberContains || undefined,
           type,
@@ -121,6 +141,16 @@ function BuyNew({ onPurchased }: { onPurchased: () => void }) {
       setSearchError('Could not search for phone numbers');
     } finally { setSearching(false); }
   }
+
+  // Deep-linked with an area code: show matching numbers right away. Search only —
+  // nothing is purchased until the user clicks Buy on a specific number.
+  const autoSearched = useRef(false);
+  useEffect(() => {
+    if (autoSearched.current || !prefilledAreaCode) return;
+    autoSearched.current = true;
+    void handleSearch({ areaCode: prefilledAreaCode });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the deep-link prefill
+  }, []);
 
   async function handleBuy(num: AvailableNumber) {
     setBuyingPhone(num.phoneNumber);
@@ -151,6 +181,15 @@ function BuyNew({ onPurchased }: { onPurchased: () => void }) {
 
   return (
     <div className="max-w-3xl space-y-5">
+      {prefilledAreaCode && (
+        <div className="flex items-start gap-2 rounded-xl border border-violet-500/20 bg-violet-500/[0.06] px-4 py-3 text-sm text-violet-200">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>
+            Showing numbers in area code <strong className="font-semibold">{prefilledAreaCode}</strong> based on your timezone.
+            Change the filters below any time — nothing is purchased until you choose a number.
+          </span>
+        </div>
+      )}
       <AnimatePresence>
         {successMsg && (
           <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
@@ -261,9 +300,10 @@ function BuyNew({ onPurchased }: { onPurchased: () => void }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {selectedCountry.supportsAreaCode && (
             <div className="space-y-1.5">
-              <label className="text-[11px] font-medium text-white/40">Area Code</label>
+              <label htmlFor="numbers-area-code" className="text-[11px] font-medium text-white/40">Area Code</label>
               <input
-                type="text" value={areaCode}
+                id="numbers-area-code"
+                type="text" inputMode="numeric" value={areaCode}
                 onChange={(e) => setAreaCode(e.target.value.replace(/\D/g, '').slice(0, 3))}
                 placeholder="e.g. 415" maxLength={3}
                 className="dash-input w-full px-3 py-2"
@@ -354,10 +394,26 @@ function BuyNew({ onPurchased }: { onPurchased: () => void }) {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function NumbersPage() {
-  const [tab, setTab] = useState<'my' | 'buy'>('my');
+  return (
+    <Suspense fallback={null}>
+      <NumbersPageContent />
+    </Suspense>
+  );
+}
+
+function NumbersPageContent() {
+  const searchParams = useSearchParams();
+  const fromOnboarding = searchParams.get('from') === 'onboarding';
+  const [prefill] = useState<BuyNewPrefill>(() => ({
+    country: searchParams.get('country') ?? undefined,
+    areaCode: searchParams.get('areaCode') ?? undefined,
+  }));
+  const [tab, setTab] = useState<'my' | 'buy'>(() => (searchParams.get('tab') === 'buy' ? 'buy' : 'my'));
+  const [purchasedThisVisit, setPurchasedThisVisit] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
 
   function handlePurchased() {
+    setPurchasedThisVisit(true);
     setRefreshSignal((s) => s + 1);
     setTab('my');
   }
@@ -402,10 +458,25 @@ export default function NumbersPage() {
           ))}
         </div>
 
+        {fromOnboarding && purchasedThisVisit && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-4 py-3 text-sm text-emerald-200">
+            <span className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+              Your caller ID is ready.
+            </span>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+            >
+              Continue setup <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          </div>
+        )}
+
         {tab === 'my' ? (
           <MyNumbersPanel refreshSignal={refreshSignal} onBuyNew={() => setTab('buy')} />
         ) : (
-          <BuyNew onPurchased={handlePurchased} />
+          <BuyNew onPurchased={handlePurchased} prefill={prefill} />
         )}
       </div>
     </main>

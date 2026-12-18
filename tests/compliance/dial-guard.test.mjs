@@ -64,3 +64,19 @@ test("recording consent modes", () => {
   assert.deepEqual(planRecording("no_record_all_party_states", "TX"), { record: true, announce: false });
   assert.deepEqual(planRecording("no_record_all_party_states", null), { record: true, announce: false });
 });
+
+test("fictional 555-01xx sample numbers are never dialable", async () => {
+  const { isSamplePhone } = await import("../../lib/compliance/dial-rules.ts");
+  assert.equal(isSamplePhone("+12025550101"), true);
+  assert.equal(isSamplePhone("(212) 555-0199"), true);
+  assert.equal(isSamplePhone("2125550100"), true);
+  assert.equal(isSamplePhone("+12125550200"), false);
+  assert.equal(isSamplePhone("+12125551234"), false);
+  assert.equal(isSamplePhone("+442071234567"), false);
+  assert.equal(isSamplePhone(null), false);
+
+  const ny = getAreaInfo("+12125550101");
+  const blocked = evaluateDial({ dnc: false, sample: true, area: ny, now: NOON_NY });
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.allowed ? null : blocked.reason, "sample");
+});

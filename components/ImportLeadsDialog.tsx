@@ -4,8 +4,9 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import {
-  Upload, FileSpreadsheet, Loader2, AlertTriangle, CheckCircle2, Phone, Users,
+  Upload, FileSpreadsheet, Loader2, AlertTriangle, CheckCircle2, Phone, Users, FlaskConical,
 } from "lucide-react";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +27,7 @@ import { useLeads } from "@/contexts/leads-context";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/client";
+import { insertSampleLeads } from "@/lib/onboarding/sample-leads";
 
 const COUNTRIES = [
   { code: "US", label: "🇺🇸 United States" },
@@ -56,6 +58,7 @@ export function ImportLeadsDialog() {
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [defaultCountry, setDefaultCountry] = useState("US");
   const [dragOver, setDragOver] = useState(false);
+  const [sampleLoading, setSampleLoading] = useState(false);
 
   const resetState = useCallback(() => {
     setError(null);
@@ -111,6 +114,25 @@ export function ImportLeadsDialog() {
     },
     [apiFetch, defaultCountry, refresh]
   );
+
+  async function addSampleList() {
+    setSampleLoading(true);
+    setError(null);
+    try {
+      const inserted = await insertSampleLeads(apiFetch);
+      refresh();
+      toast.success(
+        inserted > 0
+          ? `Added ${inserted} sample leads — fictional numbers, safe to explore`
+          : "Sample leads are already in your list",
+      );
+      handleOpenChange(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add the sample list.");
+    } finally {
+      setSampleLoading(false);
+    }
+  }
 
   function goToLeads() {
     handleOpenChange(false);
@@ -279,6 +301,32 @@ export function ImportLeadsDialog() {
                 <p className="mt-1 text-xs text-muted-foreground">Saved permanently to your leads queue</p>
               </div>
             </label>
+
+            <div className="flex items-center gap-3 text-[11px] uppercase tracking-widest text-muted-foreground/60" aria-hidden>
+              <span className="h-px flex-1 bg-white/10" />
+              or
+              <span className="h-px flex-1 bg-white/10" />
+            </div>
+
+            <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">Just exploring?</p>
+                <p className="text-xs text-muted-foreground">
+                  Add 3 labelled sample leads with fictional numbers. They can&apos;t be dialed.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void addSampleList()}
+                disabled={sampleLoading || loading}
+                className="shrink-0 gap-1.5"
+              >
+                {sampleLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FlaskConical className="h-3.5 w-3.5" />}
+                Use sample list
+              </Button>
+            </div>
 
             {error && (
               <p className="text-sm text-red-400" role="alert">

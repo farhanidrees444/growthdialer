@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Phone } from 'lucide-react';
+import { Mic, MicOff, Phone } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useWebPhone } from '@/contexts/webphone-context';
@@ -45,6 +45,10 @@ import { DialerStageAmbient } from '@/components/dialer/dialer-stage-ambient';
 import type { LeadRecord, DispositionType } from '@/lib/dialer/dialer-types';
 import { isInboundPreAnswer } from '@/lib/inbound/pre-answer';
 import { noteManualDial } from '@/lib/analytics/client';
+import { DIAL_BLOCK_MESSAGES } from '@/lib/compliance/dial-rules';
+import { isSampleLead, isSamplePhone } from '@/lib/onboarding/sample-leads';
+import { MicCheckDialog } from '@/components/onboarding/mic-check';
+import { useMicCheckPassed } from '@/hooks/use-onboarding-client-state';
 
 // ── DTMF keypad overlay ────────────────────────────────────────────────────────
 const DTMF_KEYS = ['1','2','3','4','5','6','7','8','9','*','0','#'];
@@ -137,7 +141,10 @@ export default function DialerPage() {
     callStatus, isMuted, isOnHold, phoneStatus, activeCallId,
     isInboundRinging, hasOutboundSession,
     makeCall, hangup, toggleMute, toggleHold, sendDTMF, waitForPhoneReady, reconnect, voiceError,
+    micPermission,
   } = useWebPhone();
+  const micCheckPassed = useMicCheckPassed();
+  const [micCheckOpen, setMicCheckOpen] = useState(false);
 
   const { mode, selectedLead, activeCallDbId, selectLead, startCall, endCall } = useDialerMode();
   const { registerCallMeta } = useCallContext();
@@ -367,6 +374,14 @@ export default function DialerPage() {
       toast.error('Invalid phone number');
       return;
     }
+    // Onboarding sample leads use fictional numbers — never dial them
+    // (the server-side dial guard blocks these too).
+    if (isSamplePhone(e164)) {
+      toast.error(DIAL_BLOCK_MESSAGES.sample);
+      const pd = powerDialerRef.current;
+      if (lead && pd.isActive && pd.currentLead?.id === lead.id) void pd.skipBlockedLead();
+      return;
+    }
 
     const ready = await waitForPhoneReady();
     if (!ready) {
@@ -416,6 +431,24 @@ export default function DialerPage() {
     noteManualDial();
     makeCall(e164, callerId);
   }, [callStatus, waitForPhoneReady, makeCall, fromNumber, apiFetch, startCall, registerCallMeta, selectLead, callTimer, beginOutboundCall, router]);
+
+  // Onboarding deep link (/dialer?start=first-call): once the queue loads,
+  // preview the first real lead so the user is one click from a live call.
+  const firstCallHandledRef = useRef(false);
+  useEffect(() => {
+    if (firstCallHandledRef.current || queueLeads.length === 0) return;
+    if (new URLSearchParams(window.location.search).get('start') !== 'first-call') return;
+    firstCallHandledRef.current = true;
+    router.replace('/dialer');
+    if (selectedLead) return;
+    const realLead = queueLeads.find((l) => !isSampleLead(l));
+    if (realLead) {
+      selectLead(realLead);
+      return;
+    }
+    selectLead(queueLeads[0]);
+    toast.info('Only sample leads so far — their numbers can’t be dialed. Use the dialpad to call your own phone as a test.');
+  }, [queueLeads, selectedLead, selectLead, router]);
 
   // Update ref on every render so powerDialer.onShouldDial always calls latest version
   initiateCallRef.current = initiateCall;
@@ -556,6 +589,39 @@ export default function DialerPage() {
           disabled={isLive}
         />
       </div>
+
+      {/* Mic readiness — shown until the browser grants microphone access */}
+      {!isLive && micPermission !== 'granted' && !(micPermission === 'unknown' && micCheckPassed) && (
+        <div
+          role="status"
+          className={cn(
+            'flex flex-shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 text-xs',
+            micPermission === 'denied'
+              ? isDark ? 'border-rose-500/20 bg-rose-500/[0.06] text-rose-200' : 'border-rose-600/20 bg-rose-50 text-rose-800'
+              : isDark ? 'border-amber-500/20 bg-amber-500/[0.06] text-amber-100' : 'border-amber-600/20 bg-amber-50 text-amber-900',
+          )}
+        >
+          {micPermission === 'denied'
+            ? <MicOff className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            : <Mic className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+          <span className="min-w-0 flex-1">
+            {micPermission === 'denied'
+              ? 'Microphone is blocked in this browser — prospects won’t hear you.'
+              : 'Microphone not enabled yet. Run a quick check before your first call.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setMicCheckOpen(true)}
+            className={cn(
+              'rounded-lg px-2.5 py-1 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60',
+              isDark ? 'bg-white/[0.08] text-white hover:bg-white/[0.14]' : 'bg-zinc-950 text-white hover:bg-zinc-800',
+            )}
+          >
+            Test microphone
+          </button>
+        </div>
+      )}
+      <MicCheckDialog open={micCheckOpen} onOpenChange={setMicCheckOpen} />
 
       {/* Live call banner */}
       <AnimatePresence>

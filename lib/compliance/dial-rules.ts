@@ -16,13 +16,26 @@
 export const CALLING_WINDOW_START_HOUR = 8;
 export const CALLING_WINDOW_END_HOUR = 21;
 
-export type DialBlockReason = 'dnc' | 'calling_hours';
+export type DialBlockReason = 'dnc' | 'calling_hours' | 'sample';
 
 /** Generic, vendor-neutral copy shown to end users when a dial is blocked. */
 export const DIAL_BLOCK_MESSAGES: Record<DialBlockReason, string> = {
   dnc: 'This contact is on your Do Not Call list',
   calling_hours: "It's outside calling hours (8am–9pm) for this contact",
+  sample: 'This is a sample lead with a fictional number — it can’t be dialed. Import your own leads to make real calls.',
 };
+
+/**
+ * North American "fictional use" range: NXX-555-0100 through NXX-555-0199.
+ * Onboarding sample leads use these numbers; they must never be dialed.
+ */
+export function isSamplePhone(phone: string | null | undefined): boolean {
+  if (!phone) return false;
+  let digits = phone.replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('1')) digits = digits.slice(1);
+  if (digits.length !== 10) return false;
+  return digits.slice(3, 6) === '555' && digits.slice(6, 8) === '01';
+}
 
 export interface AreaTimezone {
   tz: string;
@@ -63,7 +76,7 @@ export function isWithinCallingWindow(tz: string, now: Date = new Date()): boole
 }
 
 /**
- * Core allow/deny decision. DNC wins over calling hours.
+ * Core allow/deny decision. Sample numbers are always blocked; DNC wins over calling hours.
  * Unknown destination timezone (non-US / unmapped area code) → allowed;
  * the caller is expected to log it.
  */
@@ -71,8 +84,13 @@ export function evaluateDial(input: {
   dnc: boolean;
   area: AreaTimezone | null;
   now?: Date;
+  /** Destination is a fictional onboarding sample number (always blocked). */
+  sample?: boolean;
 }): DialDecision {
   const timezone = input.area?.tz ?? null;
+  if (input.sample) {
+    return { allowed: false, reason: 'sample', message: DIAL_BLOCK_MESSAGES.sample, timezone };
+  }
   if (input.dnc) {
     return { allowed: false, reason: 'dnc', message: DIAL_BLOCK_MESSAGES.dnc, timezone };
   }
