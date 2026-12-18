@@ -208,24 +208,20 @@ function DeleteConfirmModal({
       <motion.div initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }}
         className={cn(
           "relative z-10 w-full max-w-sm rounded-2xl border p-6 shadow-2xl",
-          isDark
-            ? "border-white/[0.10] bg-[oklch(0.09_0.006_285)]"
-            : "border-zinc-950/[0.08] bg-white shadow-[0_24px_70px_rgba(76,29,149,0.12),0_2px_8px_rgba(9,9,11,0.06)]",
+          "border-gd-line-strong bg-gd-overlay",
         )}>
-        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-red-500/15">
-          <Trash2 className="h-5 w-5 text-red-400" />
+        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-gd-danger-soft">
+          <Trash2 className="h-5 w-5 text-gd-danger" />
         </div>
-        <h3 className={cn("text-base font-bold mb-1.5", isDark ? "text-white" : "text-zinc-950")}>Delete {name}?</h3>
-        <p className={cn("text-sm mb-5 leading-relaxed", isDark ? "text-slate-400" : "text-zinc-500")}>
+        <h3 className={cn("text-base font-bold mb-1.5", "text-gd-fg")}>Delete {name}?</h3>
+        <p className={cn("text-sm mb-5 leading-relaxed", "text-gd-fg-muted")}>
           This lead will be moved to trash and automatically deleted after 7 days. Restore from the Trash tab.
         </p>
         <div className="flex gap-2">
           <button type="button" onClick={onCancel} disabled={loading}
             className={cn(
               "flex-1 rounded-xl border py-2.5 text-sm font-semibold transition",
-              isDark
-                ? "border-white/[0.08] text-slate-300 hover:bg-white/[0.04]"
-                : "border-zinc-950/10 bg-white text-zinc-700 shadow-sm hover:border-violet-500/30 hover:bg-violet-50/60",
+              "border-gd-line text-gd-fg-muted hover:bg-gd-line",
             )}>
             Cancel
           </button>
@@ -268,15 +264,9 @@ function LeadCard({
       onClick={onView}
       className={cn(
         "group relative flex h-full cursor-pointer flex-col gap-4 overflow-hidden rounded-2xl border p-4 transition-all",
-        isDark
-          ? "border-white/[0.07] bg-[oklch(0.09_0.006_285)] hover:border-emerald-500/20 hover:bg-emerald-500/[0.03] hover:-translate-y-0.5 hover:shadow-[0_8px_32px_rgba(52,211,153,0.08)]"
-          : "border-zinc-950/[0.07] bg-white shadow-[0_1px_2px_rgba(9,9,11,0.04)] hover:border-emerald-600/25 hover:bg-emerald-50/40 hover:-translate-y-0.5 hover:shadow-[0_8px_32px_rgba(16,185,129,0.10)]",
-        isHot && (isDark
-          ? "border-amber-500/25 hover:border-amber-500/40 hover:shadow-[0_8px_32px_rgba(245,158,11,0.1)]"
-          : "border-amber-600/30 hover:border-amber-600/45 hover:shadow-[0_8px_32px_rgba(217,119,6,0.12)]"),
-        selected && (isDark
-          ? "border-emerald-500/35 bg-emerald-500/5 shadow-[0_0_24px_rgba(52,211,153,0.1)]"
-          : "border-emerald-600/40 bg-emerald-50/60 shadow-[0_0_24px_rgba(16,185,129,0.12)]"),
+        "border-gd-line bg-gd-overlay hover:border-gd-success/30 hover:bg-gd-success-soft hover:-translate-y-0.5 hover:shadow-gd-2",
+        isHot && ("border-gd-warn/30 hover:border-gd-warn/30 hover:shadow-gd-2"),
+        selected && ("border-gd-success/30 bg-gd-success-soft shadow-gd-2"),
         focused && (isDark
           ? "ring-2 ring-[#8B5CF6]/40 ring-offset-2 ring-offset-[oklch(0.09_0.006_285)]"
           : "ring-2 ring-violet-600/40 ring-offset-2 ring-offset-white"),
@@ -301,8 +291,8 @@ function LeadCard({
       {/* 3-dot menu top-right */}
       <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
         {isHot && (
-          <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-amber-500/15 bg-amber-500/10">
-            <Sparkles className="h-3 w-3 text-amber-400" />
+          <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-gd-warn/30 bg-gd-warn-soft">
+            <Sparkles className="h-3 w-3 text-gd-warn" />
           </span>
         )}
         <LeadMenu lead={lead} onCall={onCall} onView={onView} onEdit={onEdit} onDelete={onDelete} />
@@ -324,7 +314,7 @@ function LeadCard({
         <div className="min-w-0 flex-1 pt-0.5">
           <motion.p layoutId={`lead-name-${lead.id}`} className="truncate text-base font-semibold leading-tight text-white">{lead.name}</motion.p>
           {(lead.title || lead.company) && (
-            <p className="mt-1 truncate text-xs leading-tight text-slate-400">
+            <p className="mt-1 truncate text-xs leading-tight text-gd-fg-muted">
               {[lead.title, lead.company].filter(Boolean).join(" · ")}
             </p>
           )}
@@ -335,20 +325,20 @@ function LeadCard({
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={lead.status} />
         {lead.call_attempts != null && lead.call_attempts > 0 && (
-          <span className="flex items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.025] px-2 py-0.5 text-[10px] text-slate-500">
+          <span className="flex items-center gap-1 rounded-full border border-gd-line bg-gd-hover px-2 py-0.5 text-[10px] text-gd-fg-subtle">
             <Phone className="h-2.5 w-2.5" /> {lead.call_attempts}×
           </span>
         )}
       </div>
 
       {/* Contact info */}
-      <div className="space-y-1.5 rounded-2xl border border-white/[0.05] bg-white/[0.025] p-3">
-        <p className="flex items-center gap-2 font-mono text-xs text-slate-300">
-          <Phone className="h-3.5 w-3.5 shrink-0 text-emerald-400" />{lead.phone}
+      <div className="space-y-1.5 rounded-2xl border border-gd-line bg-gd-hover p-3">
+        <p className="flex items-center gap-2 font-mono text-xs text-gd-fg-muted">
+          <Phone className="h-3.5 w-3.5 shrink-0 text-gd-success" />{lead.phone}
         </p>
         {lead.email && (
-          <p className="flex items-center gap-2 truncate text-xs text-slate-500">
-            <Mail className="h-3.5 w-3.5 shrink-0 text-slate-600" />{lead.email}
+          <p className="flex items-center gap-2 truncate text-xs text-gd-fg-subtle">
+            <Mail className="h-3.5 w-3.5 shrink-0 text-gd-fg-subtle" />{lead.email}
           </p>
         )}
       </div>
@@ -357,26 +347,26 @@ function LeadCard({
       {(lead.tags ?? []).length > 0 && (
         <div className="flex flex-wrap gap-1">
           {(lead.tags ?? []).slice(0, 2).map((t) => (
-            <span key={t} className="rounded-full border border-violet-500/20 bg-violet-500/10 px-1.5 py-0.5 text-[10px] text-violet-300">
+            <span key={t} className="rounded-full border border-gd-accent-line bg-gd-accent-soft px-1.5 py-0.5 text-[10px] text-gd-accent-text">
               {t}
             </span>
           ))}
           {(lead.tags ?? []).length > 2 && (
-            <span className="text-[10px] text-slate-600">+{(lead.tags ?? []).length - 2}</span>
+            <span className="text-[10px] text-gd-fg-subtle">+{(lead.tags ?? []).length - 2}</span>
           )}
         </div>
       )}
 
       {/* Footer */}
       <div className="mt-auto flex items-center justify-between">
-        <span className="flex items-center gap-1 text-[10px] text-slate-600">
+        <span className="flex items-center gap-1 text-[10px] text-gd-fg-subtle">
           <Clock className="h-2.5 w-2.5" />
           {formatLastCall(lead.last_called_at)}
         </span>
         {lead.linkedin && (
           <a href={lead.linkedin} target="_blank" rel="noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="flex h-6 w-6 items-center justify-center rounded-lg border border-white/[0.06] text-slate-600 hover:text-slate-300 hover:border-white/10 transition">
+            className="flex h-6 w-6 items-center justify-center rounded-lg border border-gd-line text-gd-fg-subtle hover:text-gd-fg-muted hover:border-gd-line-strong transition">
             <ExternalLink className="h-3 w-3" />
           </a>
         )}
@@ -385,11 +375,11 @@ function LeadCard({
       {/* Action buttons */}
       <div className="grid grid-cols-2 gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={onCall}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/25 bg-gradient-to-r from-emerald-600 to-teal-500 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-500/15 transition hover:shadow-emerald-500/25">
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-gd-success/30 bg-gradient-to-r from-emerald-600 to-teal-500 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-500/15 transition hover:shadow-emerald-500/25">
           <Phone className="h-3.5 w-3.5" /> Call
         </button>
         <button type="button" onClick={onView}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/[0.06] hover:text-white">
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-gd-line bg-gd-hover py-2 text-xs font-semibold text-gd-fg-muted transition hover:bg-gd-line hover:text-white">
           View
         </button>
       </div>
@@ -417,13 +407,13 @@ function TrashLeadCard({
   const daysLeft = Math.max(0, 7 - daysAgo);
 
   return (
-    <div className="relative flex flex-col gap-3 rounded-2xl border border-red-500/10 bg-red-500/[0.03] p-4 opacity-70 transition-all hover:opacity-90 hover:border-red-500/20">
+    <div className="relative flex flex-col gap-3 rounded-2xl border border-gd-danger/30 bg-gd-danger-soft p-4 opacity-70 transition-all hover:opacity-90 hover:border-gd-danger/30">
       {/* Deleted badge */}
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold text-red-400">
+        <span className="rounded-full bg-gd-danger-soft px-2 py-0.5 text-[10px] font-semibold text-gd-danger">
           Deleted {daysAgo === 0 ? "today" : `${daysAgo}d ago`}
         </span>
-        <span className="text-[10px] text-slate-600">
+        <span className="text-[10px] text-gd-fg-subtle">
           Auto-deletes in {daysLeft} day{daysLeft !== 1 ? "s" : ""}
         </span>
       </div>
@@ -436,21 +426,21 @@ function TrashLeadCard({
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-white">{lead.name}</p>
           {(lead.title || lead.company) && (
-            <p className="truncate text-[11px] text-slate-500">
+            <p className="truncate text-[11px] text-gd-fg-subtle">
               {[lead.title, lead.company].filter(Boolean).join(" · ")}
             </p>
           )}
         </div>
       </div>
 
-      <p className="font-mono text-[11px] text-slate-500">{lead.phone}</p>
+      <p className="font-mono text-[11px] text-gd-fg-subtle">{lead.phone}</p>
 
       {/* Actions */}
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={onRestore}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/25 bg-emerald-600/20 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-600/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/35"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-gd-success/30 bg-gd-success-soft py-2 text-xs font-semibold text-gd-success transition hover:bg-gd-success-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/35"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Restore
@@ -458,7 +448,7 @@ function TrashLeadCard({
         <button
           type="button"
           onClick={onDeleteForever}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-red-500/25 bg-red-600/15 py-2 text-xs font-semibold text-red-400 transition hover:bg-red-600/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/35"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-gd-danger/30 bg-gd-danger-soft py-2 text-xs font-semibold text-gd-danger transition hover:bg-gd-danger-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/35"
         >
           <Trash2 className="h-3.5 w-3.5" />
           Delete Forever
@@ -929,13 +919,13 @@ export default function LeadsPage() {
       <main className="flex-1 overflow-y-auto">
         {/* Stats strip */}
         {!loading && leads.filter((l) => !l.deleted_at).length > 0 && (
-          <div className="border-b border-white/[0.06] px-4 py-4 lg:px-6">
+          <div className="border-b border-gd-line px-4 py-4 lg:px-6">
             <LeadsStatsStrip stats={stats} />
           </div>
         )}
 
         {/* Toolbar */}
-        <div className="border-b border-white/[0.06] bg-zinc-950/40 px-4 py-3 space-y-3 backdrop-blur-sm lg:px-6">
+        <div className="border-b border-gd-line bg-gd-canvas px-4 py-3 space-y-3 backdrop-blur-sm lg:px-6">
           {/* Title row */}
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
@@ -953,21 +943,19 @@ export default function LeadsPage() {
           <div className="flex flex-wrap items-center gap-2">
             {/* Search */}
             <div className="relative min-w-[180px] flex-1 sm:max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gd-fg-subtle" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by name, company, phone…"
                 className={cn(
                   "w-full rounded-lg border py-2.5 pl-9 pr-3 text-[14px] transition-all duration-150",
-                  isDark
-                    ? "dash-input"
-                    : "border-zinc-950/10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus:border-violet-500/50 focus:outline-none focus:ring-[0_0_0_3px_rgba(139,92,246,0.15)]",
+                  "dash-input",
                 )}
               />
               {search && (
                 <button type="button" onClick={() => setSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-400">
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gd-fg-subtle hover:text-gd-fg-muted">
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
@@ -980,12 +968,8 @@ export default function LeadsPage() {
                 onClick={() => setFilterDrawerOpen(true)}
                 className={cn(
                   "relative",
-                  isDark
-                    ? "dash-btn-ghost"
-                    : "inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-950/10 bg-white px-4 py-2 text-[14px] font-medium text-zinc-700 shadow-[0_1px_2px_rgba(9,9,11,0.05)] transition-all duration-150 select-none hover:border-violet-500/30 hover:bg-violet-50/60 hover:text-zinc-900",
-                  isFilterActive(filters) && (isDark
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                    : "border-emerald-600/30 bg-emerald-500/10 text-emerald-700"),
+                  "dash-btn-ghost",
+                  isFilterActive(filters) && ("border-gd-success/30 bg-gd-success-soft text-gd-success"),
                 )}
               >
                 <Filter className="h-3.5 w-3.5" />
@@ -1002,9 +986,7 @@ export default function LeadsPage() {
                 type="button"
                 onClick={() => setShowExport(true)}
                 className={cn(
-                  isDark
-                    ? "dash-btn-ghost"
-                    : "inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-950/10 bg-white px-4 py-2 text-[14px] font-medium text-zinc-700 shadow-[0_1px_2px_rgba(9,9,11,0.05)] transition-all duration-150 select-none hover:border-violet-500/30 hover:bg-violet-50/60 hover:text-zinc-900",
+                  "dash-btn-ghost",
                 )}
               >
                 <Download className="h-3.5 w-3.5" />
@@ -1016,9 +998,7 @@ export default function LeadsPage() {
                 type="button"
                 onClick={() => setImportOpen(true)}
                 className={cn(
-                  isDark
-                    ? "dash-btn-ghost"
-                    : "inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-950/10 bg-white px-4 py-2 text-[14px] font-medium text-zinc-700 shadow-[0_1px_2px_rgba(9,9,11,0.05)] transition-all duration-150 select-none hover:border-violet-500/30 hover:bg-violet-50/60 hover:text-zinc-900",
+                  "dash-btn-ghost",
                 )}
               >
                 <Upload className="h-3.5 w-3.5" />
@@ -1033,9 +1013,7 @@ export default function LeadsPage() {
                 type="button"
                 onClick={() => setShowAddModal(true)}
                 className={cn(
-                  isDark
-                    ? "dash-btn-primary"
-                    : "inline-flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-[14px] font-medium text-white shadow-[0_8px_20px_-6px_rgba(124,58,237,0.5)] transition-all duration-150 select-none hover:bg-violet-500",
+                  "dash-btn-primary",
                 )}
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -1047,9 +1025,9 @@ export default function LeadsPage() {
           {/* Filter chips */}
           {isFilterActive(filters) && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] text-slate-600">Filters:</span>
+              <span className="text-[10px] text-gd-fg-subtle">Filters:</span>
               {filters.statuses.map((s) => (
-                <span key={s} className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-300">
+                <span key={s} className="flex items-center gap-1 rounded-full border border-gd-line bg-gd-hover px-2 py-0.5 text-[10px] text-gd-fg-muted">
                   {s.replace(/_/g, " ")}
                   <button type="button" onClick={() => setFilters((f) => ({ ...f, statuses: f.statuses.filter((x) => x !== s) }))}>
                     <X className="h-2.5 w-2.5" />
@@ -1057,7 +1035,7 @@ export default function LeadsPage() {
                 </span>
               ))}
               {filters.lastContact && (
-                <span className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-300">
+                <span className="flex items-center gap-1 rounded-full border border-gd-line bg-gd-hover px-2 py-0.5 text-[10px] text-gd-fg-muted">
                   {filters.lastContact}
                   <button type="button" onClick={() => setFilters((f) => ({ ...f, lastContact: "" }))}>
                     <X className="h-2.5 w-2.5" />
@@ -1065,7 +1043,7 @@ export default function LeadsPage() {
                 </span>
               )}
               <button type="button" onClick={() => setFilters(EMPTY_FILTERS)}
-                className="text-[10px] text-slate-600 hover:text-slate-400 transition">
+                className="text-[10px] text-gd-fg-subtle hover:text-gd-fg-muted transition">
                 Clear all
               </button>
             </div>
@@ -1108,7 +1086,7 @@ export default function LeadsPage() {
           {loading ? (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className={cn("h-52 rounded-md", isDark ? "dash-skeleton" : "bg-zinc-950/[0.06]")} aria-hidden />
+                <div key={i} className={cn("h-52 rounded-md", "dash-skeleton")} aria-hidden />
               ))}
             </div>
           ) : paginated.length === 0 ? (
@@ -1133,18 +1111,18 @@ export default function LeadsPage() {
             <>
               {/* Select all bar (only in grid view when something's selected) */}
               {selectedIds.size > 0 && (
-                <div className="mb-3 flex items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-2.5">
-                  <span className="text-xs text-slate-400">
+                <div className="mb-3 flex items-center gap-2 rounded-xl border border-gd-line bg-gd-hover px-4 py-2.5">
+                  <span className="text-xs text-gd-fg-muted">
                     {selectedIds.size} of {paginated.length} selected
                   </span>
                   {selectedIds.size < paginated.length && (
                     <button type="button" onClick={handleSelectAll}
-                      className="text-xs text-emerald-400 hover:text-emerald-300 transition">
+                      className="text-xs text-gd-success hover:text-gd-success transition">
                       Select all {paginated.length}
                     </button>
                   )}
                   <button type="button" onClick={() => setSelectedIds(new Set())}
-                    className="ml-auto text-xs text-slate-600 hover:text-slate-400 transition">
+                    className="ml-auto text-xs text-gd-fg-subtle hover:text-gd-fg-muted transition">
                     Clear
                   </button>
                 </div>
@@ -1186,7 +1164,7 @@ export default function LeadsPage() {
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="mt-6 flex items-center justify-between">
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-gd-fg-subtle">
                 {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}
               </p>
               <div className="flex items-center gap-2">
@@ -1194,20 +1172,16 @@ export default function LeadsPage() {
                   aria-label="Previous page"
                   className={cn(
                     "dash-press flex h-8 w-8 items-center justify-center rounded-xl border transition disabled:opacity-30",
-                    isDark
-                      ? "border-white/[0.08] bg-white/[0.03] text-slate-400 hover:bg-white/[0.06] hover:text-white"
-                      : "border-zinc-950/10 bg-white text-zinc-500 shadow-sm hover:border-violet-500/30 hover:text-zinc-800",
+                    "border-gd-line bg-gd-hover text-gd-fg-muted hover:bg-gd-line hover:text-gd-fg",
                   )}>
                   <ChevronLeft className="h-4 w-4" />
                 </button>
-                <span className="text-xs text-slate-500 tabular-nums" aria-current="page">Page {page} / {totalPages}</span>
+                <span className="text-xs text-gd-fg-subtle tabular-nums" aria-current="page">Page {page} / {totalPages}</span>
                 <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages}
                   aria-label="Next page"
                   className={cn(
                     "dash-press flex h-8 w-8 items-center justify-center rounded-xl border transition disabled:opacity-30",
-                    isDark
-                      ? "border-white/[0.08] bg-white/[0.03] text-slate-400 hover:bg-white/[0.06] hover:text-white"
-                      : "border-zinc-950/10 bg-white text-zinc-500 shadow-sm hover:border-violet-500/30 hover:text-zinc-800",
+                    "border-gd-line bg-gd-hover text-gd-fg-muted hover:bg-gd-line hover:text-gd-fg",
                   )}>
                   <ChevronRight className="h-4 w-4" />
                 </button>

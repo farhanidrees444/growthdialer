@@ -36,23 +36,23 @@ interface CallLogRowCardProps {
 }
 
 const LIGHT_DISP_COLORS: Record<string, string> = {
-  interested: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25',
-  callback: 'bg-amber-500/10 text-amber-700 border-amber-500/25',
-  meeting_booked: 'bg-violet-500/10 text-violet-700 border-violet-500/25',
+  interested: 'bg-gd-success-soft text-emerald-700 border-gd-success/30',
+  callback: 'bg-gd-warn-soft text-amber-700 border-gd-warn/30',
+  meeting_booked: 'bg-gd-accent-soft text-violet-700 border-gd-accent-line',
   voicemail: 'bg-blue-500/10 text-blue-700 border-blue-500/25',
-  not_interested: 'bg-zinc-500/10 text-zinc-600 border-zinc-500/20',
-  wrong_number: 'bg-red-500/10 text-red-700 border-red-500/25',
-  gatekeeper: 'bg-purple-500/10 text-purple-700 border-purple-500/25',
-  dnc: 'bg-red-600/10 text-red-700 border-red-600/25',
-  missed: 'bg-red-500/10 text-red-700 border-red-500/20',
-  no_answer: 'bg-zinc-500/10 text-zinc-600 border-zinc-500/20',
+  not_interested: 'bg-zinc-500/10 text-gd-fg-subtle border-zinc-500/20',
+  wrong_number: 'bg-gd-danger-soft text-red-700 border-gd-danger/30',
+  gatekeeper: 'bg-gd-accent-soft text-purple-700 border-gd-accent-line',
+  dnc: 'bg-gd-danger-soft text-red-700 border-gd-danger/30',
+  missed: 'bg-gd-danger-soft text-red-700 border-gd-danger/30',
+  no_answer: 'bg-zinc-500/10 text-gd-fg-subtle border-zinc-500/20',
 };
 
 const LIGHT_STATUS_PILL: Record<string, string> = {
   Voicemail: 'bg-blue-500/10 text-blue-700 border-blue-500/25',
-  Missed: 'bg-red-500/10 text-red-700 border-red-500/25',
-  Connected: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25',
-  'No answer': 'bg-zinc-500/10 text-zinc-600 border-zinc-500/20',
+  Missed: 'bg-gd-danger-soft text-red-700 border-gd-danger/30',
+  Connected: 'bg-gd-success-soft text-emerald-700 border-gd-success/30',
+  'No answer': 'bg-zinc-500/10 text-gd-fg-subtle border-zinc-500/20',
 };
 
 const LIGHT_ICON_COLOR: Record<string, string> = {
@@ -83,20 +83,20 @@ export function CallLogRowCard({ call, index = 0 }: CallLogRowCardProps) {
       : PhoneOutgoing;
 
   const iconWrap = missed
-    ? 'bg-red-500/10 border-red-500/20'
+    ? 'bg-gd-danger-soft border-gd-danger/30'
     : voicemail
       ? 'bg-blue-500/10 border-blue-500/20'
       : inbound
-        ? 'bg-sky-500/10 border-sky-500/20'
-        : 'bg-cyan-500/10 border-cyan-500/20';
+        ? 'bg-gd-info-soft border-gd-info/30'
+        : 'bg-gd-info-soft border-gd-info/30';
 
   const iconColor = missed
-    ? 'text-red-400'
+    ? 'text-gd-danger'
     : voicemail
       ? 'text-blue-400'
       : inbound
-        ? 'text-sky-400'
-        : 'text-cyan-400';
+        ? 'text-gd-info'
+        : 'text-gd-info';
 
   const cardInner = (
     <>
@@ -106,7 +106,7 @@ export function CallLogRowCard({ call, index = 0 }: CallLogRowCardProps) {
           iconWrap,
         )}
       >
-        <DirectionIcon className={cn('h-4 w-4', isDark ? iconColor : (LIGHT_ICON_COLOR[iconColor] ?? iconColor))} />
+        <DirectionIcon className={cn('h-4 w-4', isDark || iconColor.includes('-gd-') ? iconColor : (LIGHT_ICON_COLOR[iconColor] ?? iconColor))} />
       </div>
 
       <div className="min-w-0 flex-1">
@@ -125,9 +125,9 @@ export function CallLogRowCard({ call, index = 0 }: CallLogRowCardProps) {
               className={cn(
                 'rounded-full border px-2 py-0.5 text-[9px] font-semibold capitalize',
                 isDark
-                  ? (DISP_COLORS[call.disposition] ?? 'bg-white/[0.05] text-slate-400 border-white/[0.08]')
+                  ? (DISP_COLORS[call.disposition] ?? 'bg-gd-hover text-gd-fg-muted border-gd-line')
                   : (LIGHT_DISP_COLORS[call.disposition] ??
-                    'bg-zinc-950/[0.04] text-zinc-500 border-zinc-950/[0.08]'),
+                    'bg-gd-canvas text-gd-fg-subtle border-zinc-950/[0.08]'),
               )}
             >
               {disp}
@@ -135,24 +135,24 @@ export function CallLogRowCard({ call, index = 0 }: CallLogRowCardProps) {
           )}
           {(call.was_recorded || call.recording_url) && (
             <span className={cn(
-              'flex items-center gap-0.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold',
-              isDark ? 'text-emerald-400' : 'text-emerald-600',
+              'flex items-center gap-0.5 rounded-full border border-gd-success/30 bg-gd-success-soft px-1.5 py-0.5 text-[9px] font-semibold',
+              'text-gd-success',
             )}>
               <Mic className="h-2.5 w-2.5" />
               Rec
             </span>
           )}
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-gd-fg-subtle">
           <span>{fmtCallTime(call.started_at ?? call.created_at)}</span>
-          <span className="font-medium tabular-nums text-slate-400">
+          <span className="font-medium tabular-nums text-gd-fg-muted">
             {fmtCallDuration(call.duration_seconds)}
           </span>
           {inbound && inboundCaller && (
-            <span className="tabular-nums text-slate-400">{inboundCaller}</span>
+            <span className="tabular-nums text-gd-fg-muted">{inboundCaller}</span>
           )}
           {inbound && yourLine && (
-            <span className="tabular-nums text-slate-600">→ {fmtPhone(yourLine)}</span>
+            <span className="tabular-nums text-gd-fg-subtle">→ {fmtPhone(yourLine)}</span>
           )}
           {!inbound && rawNumber && counterparty !== fmtPhone(rawNumber) && (
             <span className="tabular-nums">{fmtPhone(rawNumber)}</span>
@@ -171,7 +171,7 @@ export function CallLogRowCard({ call, index = 0 }: CallLogRowCardProps) {
           <Link
             href={`/recordings/${call.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/10 to-teal-500/10 text-emerald-300 transition hover:border-emerald-500/40 hover:from-emerald-500/20 hover:shadow-[0_0_12px_rgba(52,211,153,0.12)]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-gd-success/30 bg-gradient-to-br from-emerald-500/10 to-teal-500/10 text-emerald-300 transition hover:border-gd-success/30 hover:from-emerald-500/20 hover:shadow-gd-2"
             title="Play recording"
             aria-label="Play recording"
           >
@@ -184,9 +184,7 @@ export function CallLogRowCard({ call, index = 0 }: CallLogRowCardProps) {
             onClick={(e) => e.stopPropagation()}
             className={cn(
               'flex h-10 w-10 items-center justify-center rounded-xl border transition',
-              isDark
-                ? 'border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/20 hover:text-white'
-                : 'border-zinc-950/10 bg-white text-zinc-500 shadow-sm hover:border-zinc-950/20 hover:text-zinc-900',
+              'border-gd-line-strong bg-gd-hover text-gd-fg-muted hover:border-gd-line-strong hover:text-gd-fg',
             )}
             title="View lead"
             aria-label="View lead"
@@ -195,7 +193,7 @@ export function CallLogRowCard({ call, index = 0 }: CallLogRowCardProps) {
           </Link>
         )}
         {detailHref && (
-          <ChevronRight className="hidden h-4 w-4 text-slate-600 sm:block" />
+          <ChevronRight className="hidden h-4 w-4 text-gd-fg-subtle sm:block" />
         )}
       </div>
     </>
@@ -203,13 +201,11 @@ export function CallLogRowCard({ call, index = 0 }: CallLogRowCardProps) {
 
   const cardClass = cn(
     'group relative flex items-center gap-3 rounded-2xl border p-3.5 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99] sm:p-4',
-    isDark
-      ? 'border-white/[0.07] bg-[oklch(0.09_0.006_285)]'
-      : 'border-zinc-950/[0.07] bg-white shadow-[0_1px_2px_rgba(9,9,11,0.05)]',
-    missed && 'hover:border-red-500/25 hover:shadow-[0_8px_24px_rgba(239,68,68,0.08)]',
-    connected && !missed && 'hover:border-emerald-500/20 hover:shadow-[0_8px_24px_rgba(52,211,153,0.08)]',
-    !missed && !connected && inbound && 'hover:border-sky-500/20 hover:shadow-[0_8px_24px_rgba(56,189,248,0.08)]',
-    !missed && !connected && !inbound && 'hover:border-cyan-500/20 hover:shadow-[0_8px_24px_rgba(34,211,238,0.08)]',
+    'border-gd-line bg-gd-overlay',
+    missed && 'hover:border-gd-danger/30 hover:shadow-gd-2',
+    connected && !missed && 'hover:border-gd-success/30 hover:shadow-gd-2',
+    !missed && !connected && inbound && 'hover:border-gd-info/30 hover:shadow-gd-2',
+    !missed && !connected && !inbound && 'hover:border-gd-info/30 hover:shadow-gd-2',
   );
 
   return (

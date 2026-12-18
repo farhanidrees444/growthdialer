@@ -110,7 +110,7 @@ export function WorkspaceSettingsPanel() {
         </p>
       </div>
 
-      <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5 space-y-4">
+      <div className="rounded-2xl border border-gd-line bg-gd-hover p-5 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">Plan</span>
           <Badge variant="secondary" className="capitalize">{workspace.plan}</Badge>
@@ -125,13 +125,13 @@ export function WorkspaceSettingsPanel() {
         </div>
 
         <div className="pt-2 space-y-2">
-          <label className="text-xs font-medium text-white/70">Workspace name</label>
+          <label className="text-xs font-medium text-gd-fg-muted">Workspace name</label>
           <div className="flex gap-2">
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
               disabled={!canEdit}
-              className="bg-white/[0.04] border-white/[0.08]"
+              className="bg-gd-hover border-gd-line"
             />
             <Button
               type="button"
@@ -148,8 +148,8 @@ export function WorkspaceSettingsPanel() {
       {canDelete && (
         <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 space-y-4">
           <div>
-            <h3 className="text-sm font-semibold text-red-300">Danger zone</h3>
-            <p className="text-xs text-red-200/60 mt-1 leading-relaxed">
+            <h3 className="text-sm font-semibold text-gd-danger">Danger zone</h3>
+            <p className="text-xs text-gd-danger mt-1 leading-relaxed">
               Permanently delete this workspace, all leads, calls, and team data. This cannot be undone.
             </p>
           </div>
@@ -160,7 +160,7 @@ export function WorkspaceSettingsPanel() {
               <Trash2 className="h-4 w-4" />
               Delete workspace
             </AlertDialogTrigger>
-            <AlertDialogContent className="bg-card border-white/10">
+            <AlertDialogContent className="bg-card border-gd-line-strong">
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete &quot;{workspace.name}&quot;?</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -171,7 +171,7 @@ export function WorkspaceSettingsPanel() {
                 value={confirmName}
                 onChange={(e) => setConfirmName(e.target.value)}
                 placeholder={workspace.name}
-                className="bg-white/[0.04]"
+                className="bg-gd-hover"
               />
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>

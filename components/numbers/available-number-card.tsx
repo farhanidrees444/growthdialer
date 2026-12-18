@@ -35,7 +35,7 @@ export default function AvailableNumberCard({ num, countryCode, buyingPhone, onB
     <motion.div
       variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }}
       transition={{ duration: 0.2 }}
-      className="dash-card group p-4 hover:border-emerald-500/20"
+      className="dash-card group p-4 hover:border-gd-success/30"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
@@ -45,14 +45,14 @@ export default function AvailableNumberCard({ num, countryCode, buyingPhone, onB
             </div>
             <p className="font-mono text-sm font-bold text-white">{fmtPhone(num.phoneNumber)}</p>
           </div>
-          <p className="mt-0.5 text-[11px] text-slate-500">
+          <p className="mt-0.5 text-[11px] text-gd-fg-subtle">
             {[num.city, num.state].filter(Boolean).join(', ') || 'Available'}
           </p>
           <div className="mt-2 flex items-center gap-2">
-            <span className="rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-0.5 text-[10px] text-slate-500">
+            <span className="rounded-full border border-gd-line bg-gd-hover px-2 py-0.5 text-[10px] text-gd-fg-subtle">
               {typeLabel}
             </span>
-            <span className="text-xs font-semibold text-emerald-400">${num.monthlyCost.toFixed(2)}/mo</span>
+            <span className="text-xs font-semibold text-gd-success">${num.monthlyCost.toFixed(2)}/mo</span>
           </div>
         </div>
         <button

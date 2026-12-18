@@ -30,7 +30,7 @@ export function NumberBillingBadge({
 
   if (billing.subscribed) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+      <span className="inline-flex items-center gap-1 rounded-md border border-gd-success/30 bg-gd-success-soft px-2 py-0.5 text-[10px] font-semibold text-gd-success">
         Subscription active
       </span>
     );
@@ -44,10 +44,10 @@ export function NumberBillingBadge({
         className={cn(
           'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold tabular-nums',
           billing.expired
-            ? 'border-red-500/30 bg-red-500/10 text-red-300'
+            ? 'border-gd-danger/30 bg-gd-danger-soft text-gd-danger'
             : billing.expiringSoon
-              ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-              : 'border-violet-500/20 bg-violet-500/10 text-violet-200',
+              ? 'border-gd-warn/30 bg-gd-warn-soft text-gd-warn'
+              : 'border-gd-accent-line bg-gd-accent-soft text-gd-accent-text',
         )}
       >
         {billing.expired ? (
@@ -62,7 +62,7 @@ export function NumberBillingBadge({
           type="button"
           disabled={extending}
           onClick={() => void handleExtend()}
-          className="inline-flex items-center gap-1 rounded-md border border-violet-400/30 bg-violet-500/15 px-2 py-0.5 text-[10px] font-semibold text-violet-200 transition hover:bg-violet-500/25 disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-md border border-gd-accent-line bg-gd-accent-soft px-2 py-0.5 text-[10px] font-semibold text-gd-accent-text transition hover:bg-gd-accent-soft disabled:opacity-50"
         >
           {extending ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
           Extend 30 days

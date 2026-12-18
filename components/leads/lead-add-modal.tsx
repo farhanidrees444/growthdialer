@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Phone, Mail, Building2, Briefcase, User, Loader2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { useSiteTheme } from '@/components/theme/site-theme';
 import { cn } from '@/lib/utils';
 
 interface FormData {
@@ -30,7 +29,6 @@ const INITIAL: FormData = {
 
 export function LeadAddModal({ onClose, onCreated }: Props) {
   const { apiFetch } = useWorkspace();
-  const { isDark } = useSiteTheme();
   const [form, setForm] = useState<FormData>(INITIAL);
   const [errors, setErrors] = useState<Partial<FormData>>({});
   const [saving, setSaving] = useState(false);
@@ -112,21 +110,17 @@ export function LeadAddModal({ onClose, onCreated }: Props) {
         transition={{ type: 'spring', damping: 26, stiffness: 300 }}
         className={cn(
           'relative z-10 w-full max-w-md rounded-3xl border overflow-hidden',
-          isDark
-            ? 'border-white/[0.10] bg-[oklch(0.09_0.006_285)] shadow-2xl shadow-black/70'
-            : 'border-zinc-950/[0.08] bg-white shadow-[0_24px_70px_rgba(76,29,149,0.12),0_2px_8px_rgba(9,9,11,0.06)]',
+          'border-gd-line-strong bg-gd-overlay shadow-gd-3',
         )}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 pt-6 pb-4">
-          <h2 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-zinc-950')}>Add Lead</h2>
+          <h2 className={cn('text-base font-bold', 'text-gd-fg')}>Add Lead</h2>
           <button type="button" onClick={onClose}
             className={cn(
               'flex h-8 w-8 items-center justify-center rounded-xl border transition',
-              isDark
-                ? 'border-white/[0.08] text-slate-500 hover:text-white'
-                : 'border-zinc-950/10 bg-white text-zinc-400 shadow-sm hover:text-zinc-700',
+              'border-gd-line text-gd-fg-subtle hover:text-gd-fg',
             )}>
             <X className="h-4 w-4" />
           </button>
@@ -139,10 +133,10 @@ export function LeadAddModal({ onClose, onCreated }: Props) {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="mx-6 mb-2 flex items-center gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2.5"
+              className="mx-6 mb-2 flex items-center gap-2.5 rounded-xl border border-gd-warn/30 bg-gd-warn-soft px-3 py-2.5"
             >
-              <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
-              <p className="text-xs text-amber-300">{duplicateWarning}</p>
+              <AlertCircle className="h-4 w-4 shrink-0 text-gd-warn" />
+              <p className="text-xs text-gd-warn">{duplicateWarning}</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -207,7 +201,7 @@ export function LeadAddModal({ onClose, onCreated }: Props) {
 
           {/* Notes */}
           <div>
-            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-slate-600">Notes</label>
+            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-gd-fg-subtle">Notes</label>
             <textarea
               value={form.notes}
               onChange={set('notes')}
@@ -215,9 +209,7 @@ export function LeadAddModal({ onClose, onCreated }: Props) {
               placeholder="Optional notes…"
               className={cn(
                 'w-full resize-none rounded-lg border px-3 py-2.5 text-[14px] transition-all duration-150',
-                isDark
-                  ? 'dash-input'
-                  : 'border-zinc-950/10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus:border-violet-500/50 focus:outline-none focus:ring-[0_0_0_3px_rgba(139,92,246,0.15)]',
+                'dash-input',
               )}
             />
           </div>
@@ -227,9 +219,7 @@ export function LeadAddModal({ onClose, onCreated }: Props) {
             disabled={saving}
             className={cn(
               'w-full',
-              isDark
-                ? 'dash-btn-primary'
-                : 'inline-flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-[14px] font-medium text-white shadow-[0_8px_20px_-6px_rgba(124,58,237,0.5)] transition-all duration-150 select-none hover:bg-violet-500 disabled:opacity-50',
+              'dash-btn-primary',
             )}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Add Lead'}
@@ -253,13 +243,12 @@ const Field = forwardRef<HTMLInputElement, {
   error?: string;
   icon?: React.ReactNode;
 }>(function Field({ label, value, onChange, placeholder, type = 'text', error, icon }, ref) {
-  const { isDark } = useSiteTheme();
   return (
     <div>
-      <label className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-slate-600">{label}</label>
+      <label className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-gd-fg-subtle">{label}</label>
       <div className="relative">
         {icon && (
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-600">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gd-fg-subtle">
             {icon}
           </span>
         )}
@@ -271,15 +260,13 @@ const Field = forwardRef<HTMLInputElement, {
           placeholder={placeholder}
           className={cn(
             'w-full rounded-lg border px-3 py-2.5 text-[14px] transition-all duration-150',
-            isDark
-              ? 'dash-input'
-              : 'border-zinc-950/10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus:border-violet-500/50 focus:outline-none focus:ring-[0_0_0_3px_rgba(139,92,246,0.15)]',
+            'dash-input',
             icon && 'pl-9',
             error && 'border-red-500/40!',
           )}
         />
       </div>
-      {error && <p className="mt-1 text-[11px] text-red-400">{error}</p>}
+      {error && <p className="mt-1 text-[11px] text-gd-danger">{error}</p>}
     </div>
   );
 });

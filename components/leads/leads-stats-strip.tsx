@@ -31,8 +31,8 @@ const ACCENT_RING: Record<string, string> = {
 };
 
 const ACCENT_ICON: Record<string, string> = {
-  emerald: 'text-emerald-400',
-  amber: 'text-amber-400',
+  emerald: 'text-gd-success',
+  amber: 'text-gd-warn',
   teal: 'text-teal-400',
 };
 
@@ -69,14 +69,12 @@ export function LeadsStatsStrip({ stats, className }: LeadsStatsStripProps) {
           whileHover={reduce ? undefined : { y: -2 }}
           className={cn(
             'relative overflow-hidden rounded-xl border px-3 py-3 transition-all duration-200',
-            isDark
-              ? 'dash-card'
-              : 'border-zinc-950/[0.07] bg-white shadow-[0_1px_2px_rgba(9,9,11,0.04)]',
+            'dash-card',
           )}
         >
           <div className={cn('pointer-events-none absolute inset-0 bg-gradient-to-b', ACCENT_RING[accent])} aria-hidden />
           <div className="relative flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.03]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gd-line bg-gd-hover">
               <Icon className={cn('h-3.5 w-3.5', isDark ? ACCENT_ICON[accent] : ACCENT_ICON_LIGHT[accent])} />
             </div>
             <div className="min-w-0">
@@ -86,12 +84,12 @@ export function LeadsStatsStrip({ stats, className }: LeadsStatsStripProps) {
                 animate={{ scale: 1, opacity: 1 }}
                 className={cn(
                   'text-lg font-bold tabular-nums leading-none',
-                  key === 'rate' && stats.rate >= 20 ? 'text-emerald-300' : 'text-white',
+                  key === 'rate' && stats.rate >= 20 ? 'text-gd-success' : 'text-white',
                 )}
               >
                 {values[key]}
               </motion.p>
-              <p className="mt-0.5 truncate text-[10px] uppercase tracking-wider text-zinc-500">{label}</p>
+              <p className="mt-0.5 truncate text-[10px] uppercase tracking-wider text-gd-fg-subtle">{label}</p>
             </div>
           </div>
         </motion.div>

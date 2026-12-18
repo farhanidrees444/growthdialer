@@ -76,21 +76,21 @@ const DISPOSITIONS = [
 ] as const;
 
 const DISPOSITION_CLASS: Record<string, string> = {
-  emerald: 'border-emerald-500/35 bg-emerald-500/[0.09] text-emerald-200 hover:bg-emerald-500/[0.14]',
-  violet: 'border-violet-500/35 bg-violet-500/[0.09] text-violet-200 hover:bg-violet-500/[0.14]',
-  amber: 'border-amber-500/35 bg-amber-500/[0.09] text-amber-200 hover:bg-amber-500/[0.14]',
+  emerald: 'border-gd-success/30 bg-gd-success-soft text-gd-success hover:bg-gd-success-soft',
+  violet: 'border-gd-accent-line bg-gd-accent-soft text-gd-accent-text hover:bg-gd-accent-soft',
+  amber: 'border-gd-warn/30 bg-gd-warn-soft text-gd-warn hover:bg-gd-warn-soft',
   blue: 'border-blue-500/35 bg-blue-500/[0.09] text-blue-200 hover:bg-blue-500/[0.14]',
-  slate: 'border-white/[0.09] bg-white/[0.035] text-slate-300 hover:bg-white/[0.055]',
-  red: 'border-red-500/35 bg-red-500/[0.08] text-red-200 hover:bg-red-500/[0.13]',
+  slate: 'border-gd-line-strong bg-gd-hover text-gd-fg-muted hover:bg-gd-line',
+  red: 'border-gd-danger/30 bg-gd-danger-soft text-gd-danger hover:bg-gd-danger-soft',
 };
 
 const DISPOSITION_CLASS_LIGHT: Record<string, string> = {
-  emerald: 'border-emerald-600/30 bg-emerald-500/[0.08] text-emerald-700 hover:bg-emerald-500/[0.14]',
-  violet: 'border-violet-500/30 bg-violet-500/[0.08] text-violet-700 hover:bg-violet-500/[0.14]',
-  amber: 'border-amber-500/30 bg-amber-500/[0.08] text-amber-700 hover:bg-amber-500/[0.14]',
+  emerald: 'border-gd-success/30 bg-gd-success-soft text-emerald-700 hover:bg-gd-success-soft',
+  violet: 'border-gd-accent-line bg-gd-accent-soft text-violet-700 hover:bg-gd-accent-soft',
+  amber: 'border-gd-warn/30 bg-gd-warn-soft text-amber-700 hover:bg-gd-warn-soft',
   blue: 'border-blue-500/30 bg-blue-500/[0.08] text-blue-700 hover:bg-blue-500/[0.14]',
-  slate: 'border-zinc-950/10 bg-zinc-950/[0.03] text-zinc-600 hover:bg-zinc-950/[0.06]',
-  red: 'border-red-500/30 bg-red-500/[0.08] text-red-700 hover:bg-red-500/[0.14]',
+  slate: 'border-zinc-950/10 bg-gd-canvas text-gd-fg-subtle hover:bg-gd-canvas',
+  red: 'border-gd-danger/30 bg-gd-danger-soft text-red-700 hover:bg-gd-danger-soft',
 };
 
 function formatDuration(seconds?: number | null): string {
@@ -137,9 +137,7 @@ function aiStatusCopy(status: AiStatus, hasAnalytics: boolean, aiError: string |
       icon: Unplug,
       label: 'AI analysis needs attention',
       body: aiError ?? 'The analysis service could not complete this call.',
-      className: isDark
-        ? 'border-amber-500/25 bg-amber-500/[0.07] text-amber-200'
-        : 'border-amber-500/30 bg-amber-500/[0.08] text-amber-700',
+      className: 'border-gd-warn/30 bg-gd-warn-soft text-gd-warn',
     };
   }
   if (hasAnalytics || status === 'completed') {
@@ -147,9 +145,7 @@ function aiStatusCopy(status: AiStatus, hasAnalytics: boolean, aiError: string |
       icon: Sparkles,
       label: 'AI analysis ready',
       body: 'Summary, sentiment, and next-step signals are available from saved call data.',
-      className: isDark
-        ? 'border-emerald-500/25 bg-emerald-500/[0.07] text-emerald-200'
-        : 'border-emerald-600/25 bg-emerald-500/[0.08] text-emerald-700',
+      className: 'border-gd-success/30 bg-gd-success-soft text-gd-success',
     };
   }
   if (status === 'processing' || status === 'pending') {
@@ -157,9 +153,7 @@ function aiStatusCopy(status: AiStatus, hasAnalytics: boolean, aiError: string |
       icon: Loader2,
       label: 'AI analysis is processing',
       body: 'Transcript and summary appear automatically after the recorded call is analyzed.',
-      className: isDark
-        ? 'border-cyan-500/25 bg-cyan-500/[0.07] text-cyan-200'
-        : 'border-cyan-600/25 bg-cyan-500/[0.08] text-cyan-700',
+      className: 'border-gd-info/30 bg-gd-info-soft text-gd-info',
       spin: true,
     };
   }
@@ -168,18 +162,14 @@ function aiStatusCopy(status: AiStatus, hasAnalytics: boolean, aiError: string |
       icon: Headphones,
       label: 'Short call',
       body: 'This call was too short for a useful recording analysis.',
-      className: isDark
-        ? 'border-white/[0.09] bg-white/[0.035] text-slate-300'
-        : 'border-zinc-950/10 bg-zinc-950/[0.03] text-zinc-600',
+      className: 'border-gd-line-strong bg-gd-hover text-gd-fg-muted',
     };
   }
   return {
     icon: RefreshCw,
     label: 'Waiting for post-call data',
     body: 'Recording, transcript, and AI analysis will fill in here when available.',
-    className: isDark
-      ? 'border-white/[0.09] bg-white/[0.035] text-slate-300'
-      : 'border-zinc-950/10 bg-zinc-950/[0.03] text-zinc-600',
+    className: 'border-gd-line-strong bg-gd-hover text-gd-fg-muted',
   };
 }
 
@@ -253,9 +243,7 @@ export function PostCallCommandCenter({
     <section className={cn(
       'relative overflow-hidden rounded-[28px] border shadow-2xl',
       compact ? 'p-4' : 'p-5 sm:p-6',
-      isDark
-        ? 'border-white/[0.08] bg-[oklch(0.085_0.008_285)] shadow-black/30'
-        : 'border-zinc-950/[0.08] bg-[linear-gradient(135deg,#ffffff_0%,#fbfbff_55%,#f2fbf7_100%)] shadow-[0_24px_70px_rgba(16,185,129,0.10),0_2px_8px_rgba(9,9,11,0.05)]',
+      'border-gd-line bg-gd-overlay',
     )}>
       <div
         className={cn(
@@ -276,14 +264,14 @@ export function PostCallCommandCenter({
       <div className="relative space-y-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-emerald-300/80">
+            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-gd-success">
               <ClipboardCheck className="h-3.5 w-3.5" />
               Post-call command center
             </p>
             <h2 className="mt-2 text-xl font-semibold tracking-tight text-white sm:text-2xl">
               Finish the call while context is fresh
             </h2>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-gd-fg-muted">
               {call.leadName}
               {call.company ? ` at ${call.company}` : ''}
               {' '}· {formatDuration(call.durationSeconds)}
@@ -303,32 +291,30 @@ export function PostCallCommandCenter({
           <div className="space-y-4">
             <div className={cn(
                 'rounded-2xl border p-4',
-                isDark
-                  ? 'border-white/[0.07] bg-white/[0.03]'
-                  : 'border-zinc-950/[0.07] bg-white shadow-[0_1px_2px_rgba(9,9,11,0.04)]',
+                'border-gd-line bg-gd-hover',
               )}>
               <div className="mb-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-emerald-300" />
+                  <Sparkles className="h-4 w-4 text-gd-success" />
                   <p className="text-sm font-semibold text-white">Outcome and AI summary</p>
                 </div>
-                <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold capitalize text-slate-400">
+                <span className="rounded-full border border-gd-line bg-gd-hover px-2.5 py-1 text-[10px] font-semibold capitalize text-gd-fg-muted">
                   {formatDisposition(call.disposition)}
                 </span>
               </div>
               {summaryBullets.length > 0 ? (
                 <ul className="space-y-2">
                   {summaryBullets.map((bullet) => (
-                    <li key={bullet} className="flex gap-2 text-sm leading-relaxed text-slate-300">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                    <li key={bullet} className="flex gap-2 text-sm leading-relaxed text-gd-fg-muted">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gd-success" />
                       {bullet}
                     </li>
                   ))}
                 </ul>
               ) : (
                 <div className={cn(
-                    'rounded-xl border border-dashed p-4 text-sm text-slate-500',
-                    isDark ? 'border-white/[0.08] bg-black/15' : 'border-zinc-950/[0.08] bg-zinc-950/[0.03]',
+                    'rounded-xl border border-dashed p-4 text-sm text-gd-fg-subtle',
+                    'border-gd-line bg-gd-sunken',
                   )}>
                   No AI summary is available yet. This panel will populate from real transcript analysis when processing completes.
                 </div>
@@ -337,12 +323,12 @@ export function PostCallCommandCenter({
               {(analytics?.sentiment || analytics?.suggested_disposition) && (
                 <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
                   {analytics.sentiment && (
-                    <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 font-semibold capitalize text-emerald-300">
+                    <span className="rounded-full border border-gd-success/30 bg-gd-success-soft px-2.5 py-1 font-semibold capitalize text-gd-success">
                       Sentiment: {analytics.sentiment}
                     </span>
                   )}
                   {analytics.suggested_disposition && (
-                    <span className="rounded-full border border-cyan-500/20 bg-cyan-500/10 px-2.5 py-1 font-semibold capitalize text-cyan-300">
+                    <span className="rounded-full border border-gd-info/30 bg-gd-info-soft px-2.5 py-1 font-semibold capitalize text-gd-info">
                       Suggested: {formatDisposition(analytics.suggested_disposition)}
                     </span>
                   )}
@@ -352,25 +338,23 @@ export function PostCallCommandCenter({
 
             <div className={cn(
                 'rounded-2xl border p-4',
-                isDark
-                  ? 'border-white/[0.07] bg-white/[0.03]'
-                  : 'border-zinc-950/[0.07] bg-white shadow-[0_1px_2px_rgba(9,9,11,0.04)]',
+                'border-gd-line bg-gd-hover',
               )}>
               <div className="mb-3 flex items-center gap-2">
-                <BadgeCheck className="h-4 w-4 text-cyan-300" />
+                <BadgeCheck className="h-4 w-4 text-gd-info" />
                 <p className="text-sm font-semibold text-white">Evidence and review links</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
                 {recordingHref ? (
                   <Link
                     href={recordingHref}
-                    className="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-3 py-3 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/[0.12]"
+                    className="flex items-center justify-between rounded-xl border border-gd-success/30 bg-gd-success-soft px-3 py-3 text-xs font-semibold text-gd-success transition hover:bg-gd-success-soft"
                   >
                     Recording
                     <Headphones className="h-3.5 w-3.5" />
                   </Link>
                 ) : (
-                  <span className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-3 text-xs text-slate-500">
+                  <span className="rounded-xl border border-gd-line bg-gd-hover px-3 py-3 text-xs text-gd-fg-subtle">
                     Recording pending
                   </span>
                 )}
@@ -379,23 +363,21 @@ export function PostCallCommandCenter({
                     type="button"
                     onClick={onOpenTranscript}
                     disabled={!onOpenTranscript}
-                    className="flex items-center justify-between rounded-xl border border-cyan-500/20 bg-cyan-500/[0.07] px-3 py-3 text-left text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/[0.12] disabled:opacity-60"
+                    className="flex items-center justify-between rounded-xl border border-gd-info/30 bg-gd-info-soft px-3 py-3 text-left text-xs font-semibold text-gd-info transition hover:bg-gd-info-soft disabled:opacity-60"
                   >
                     Transcript
                     <FileText className="h-3.5 w-3.5" />
                   </button>
                 ) : (
-                  <span className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-3 text-xs text-slate-500">
+                  <span className="rounded-xl border border-gd-line bg-gd-hover px-3 py-3 text-xs text-gd-fg-subtle">
                     Transcript pending
                   </span>
                 )}
                 <Link
                   href={integrationsHref}
                   className={cn(
-                      'flex items-center justify-between rounded-xl border px-3 py-3 text-xs font-semibold text-slate-400 transition',
-                      isDark
-                        ? 'border-white/[0.07] bg-white/[0.025] hover:border-violet-500/25 hover:text-violet-200'
-                        : 'border-zinc-950/[0.07] bg-white shadow-sm hover:border-violet-500/30 hover:text-violet-700',
+                      'flex items-center justify-between rounded-xl border px-3 py-3 text-xs font-semibold text-gd-fg-muted transition',
+                      'border-gd-line bg-gd-hover hover:border-gd-accent-line hover:text-gd-accent-text',
                     )}
                 >
                   CRM setup
@@ -408,12 +390,10 @@ export function PostCallCommandCenter({
           <div className="space-y-4">
             <div className={cn(
                 'rounded-2xl border p-4',
-                isDark
-                  ? 'border-white/[0.07] bg-white/[0.03]'
-                  : 'border-zinc-950/[0.07] bg-white shadow-[0_1px_2px_rgba(9,9,11,0.04)]',
+                'border-gd-line bg-gd-hover',
               )}>
               <div className="mb-3 flex items-center gap-2">
-                <MessageSquareText className="h-4 w-4 text-emerald-300" />
+                <MessageSquareText className="h-4 w-4 text-gd-success" />
                 <p className="text-sm font-semibold text-white">Rep wrap-up</p>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -436,7 +416,7 @@ export function PostCallCommandCenter({
 
               {(selectedDisposition === 'callback' || selectedDisposition === 'meeting_booked') && (
                 <label className="mt-3 block">
-                  <span className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+                  <span className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-gd-fg-muted">
                     <CalendarClock className="h-3.5 w-3.5" />
                     {selectedDisposition === 'callback' ? 'Callback reminder' : 'Meeting time'}
                   </span>
@@ -449,16 +429,14 @@ export function PostCallCommandCenter({
                     }}
                     className={cn(
                       'w-full rounded-xl border px-3 py-2.5 text-sm outline-none transition',
-                      isDark
-                        ? 'border-white/[0.08] bg-black/20 text-white focus:border-emerald-500/30'
-                        : 'border-zinc-950/10 bg-zinc-950/[0.03] text-zinc-900 focus:border-emerald-600/40',
+                      'border-gd-line bg-gd-sunken text-gd-fg focus:border-gd-success/30',
                     )}
                   />
                 </label>
               )}
 
               <label className="mt-3 block">
-                <span className="mb-1.5 block text-[11px] font-semibold text-slate-400">Call note or recap</span>
+                <span className="mb-1.5 block text-[11px] font-semibold text-gd-fg-muted">Call note or recap</span>
                 <textarea
                   rows={compact ? 3 : 4}
                   value={notes}
@@ -466,9 +444,7 @@ export function PostCallCommandCenter({
                   placeholder="Add the recap, objections, commitments, and anything the next rep needs."
                   className={cn(
                     'w-full resize-none rounded-xl border px-3 py-3 text-sm leading-relaxed outline-none transition',
-                    isDark
-                      ? 'border-white/[0.08] bg-black/20 text-white placeholder:text-slate-600 focus:border-emerald-500/30'
-                      : 'border-zinc-950/10 bg-zinc-950/[0.03] text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-600/40',
+                    'border-gd-line bg-gd-sunken text-gd-fg placeholder:text-gd-fg-subtle focus:border-gd-success/30',
                   )}
                 />
               </label>
@@ -486,29 +462,27 @@ export function PostCallCommandCenter({
 
             <div className={cn(
                 'rounded-2xl border p-4',
-                isDark
-                  ? 'border-white/[0.07] bg-white/[0.03]'
-                  : 'border-zinc-950/[0.07] bg-white shadow-[0_1px_2px_rgba(9,9,11,0.04)]',
+                'border-gd-line bg-gd-hover',
               )}>
               <p className="text-sm font-semibold text-white">Next best action</p>
               {nextSteps.length > 0 ? (
                 <ul className="mt-3 space-y-2">
                   {nextSteps.map((step) => (
-                    <li key={step} className="flex gap-2 text-sm leading-relaxed text-slate-300">
-                      <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300" />
+                    <li key={step} className="flex gap-2 text-sm leading-relaxed text-gd-fg-muted">
+                      <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gd-info" />
                       {step}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                <p className="mt-2 text-sm leading-relaxed text-gd-fg-subtle">
                   No AI next step is available. Draft a follow-up below without syncing it to a CRM.
                 </p>
               )}
               <label className="mt-3 block">
-                <span className="mb-1.5 block text-[11px] font-semibold text-slate-400">
+                <span className="mb-1.5 block text-[11px] font-semibold text-gd-fg-muted">
                   Follow-up draft
-                  <span className="ml-2 rounded-full border border-white/[0.08] px-2 py-0.5 text-[10px] text-slate-500">Draft only</span>
+                  <span className="ml-2 rounded-full border border-gd-line px-2 py-0.5 text-[10px] text-gd-fg-subtle">Draft only</span>
                 </span>
                 <textarea
                   rows={3}
@@ -517,19 +491,17 @@ export function PostCallCommandCenter({
                   placeholder="Draft the next step or reminder. CRM sync is not enabled from this panel yet."
                   className={cn(
                     'w-full resize-none rounded-xl border px-3 py-3 text-sm leading-relaxed outline-none transition',
-                    isDark
-                      ? 'border-white/[0.08] bg-black/20 text-white placeholder:text-slate-600 focus:border-cyan-500/30'
-                      : 'border-zinc-950/10 bg-zinc-950/[0.03] text-zinc-900 placeholder:text-zinc-400 focus:border-cyan-600/40',
+                    'border-gd-line bg-gd-sunken text-gd-fg placeholder:text-gd-fg-subtle focus:border-gd-info/30',
                   )}
                 />
               </label>
               <div className={cn(
                   'mt-3 rounded-xl border border-dashed p-3',
-                  isDark ? 'border-white/[0.08] bg-black/15' : 'border-zinc-950/[0.08] bg-zinc-950/[0.03]',
+                  'border-gd-line bg-gd-sunken',
                 )}>
                 <div className="flex items-start gap-2">
-                  <Unplug className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
-                  <p className="text-xs leading-relaxed text-slate-500">
+                  <Unplug className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gd-fg-subtle" />
+                  <p className="text-xs leading-relaxed text-gd-fg-subtle">
                     CRM handoff is shown as a setup affordance only. Connect an integration before automatic sync actions appear here.
                   </p>
                 </div>

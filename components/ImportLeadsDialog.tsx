@@ -146,7 +146,7 @@ export function ImportLeadsDialog() {
 
   return (
     <Dialog open={importOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="overflow-hidden border-white/10 bg-[oklch(0.09_0.006_285)] sm:max-w-lg">
+      <DialogContent className="overflow-hidden border-gd-line-strong bg-[oklch(0.09_0.006_285)] sm:max-w-lg">
         <div
           className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_80%_100%_at_50%_0%,rgba(52,211,153,0.12),transparent)]"
           aria-hidden
@@ -154,7 +154,7 @@ export function ImportLeadsDialog() {
 
         <DialogHeader className="relative">
           <DialogTitle className="font-display flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5 text-emerald-400" />
+            <FileSpreadsheet className="h-5 w-5 text-gd-success" />
             {summary ? "Import complete" : "Import leads"}
           </DialogTitle>
           <DialogDescription className="text-muted-foreground text-sm">
@@ -178,9 +178,9 @@ export function ImportLeadsDialog() {
             animate={{ opacity: 1, y: 0 }}
             className="relative space-y-4"
           >
-            <div className="flex items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 shadow-[0_0_24px_rgba(52,211,153,0.08)]">
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
-              <p className="text-sm font-medium text-emerald-200">
+            <div className="flex items-center gap-3 rounded-xl border border-gd-success/30 bg-gd-success-soft px-4 py-3 shadow-gd-2">
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-gd-success" />
+              <p className="text-sm font-medium text-gd-success">
                 {summary.inserted > 0
                   ? `${summary.inserted} lead${summary.inserted === 1 ? "" : "s"} added to your workspace`
                   : "Import processed"}
@@ -195,29 +195,29 @@ export function ImportLeadsDialog() {
               ].map(({ label, value, highlight }) => (
                 <div
                   key={label}
-                  className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-3 text-center"
+                  className="relative overflow-hidden rounded-xl border border-gd-line bg-gd-hover px-3 py-3 text-center"
                 >
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-emerald-500/10 to-transparent opacity-50" aria-hidden />
                   <p className={cn(
                     'relative text-lg font-bold tabular-nums',
-                    highlight && label === 'Invalid' ? 'text-amber-400' : highlight ? 'text-white' : 'text-slate-400',
+                    highlight && label === 'Invalid' ? 'text-gd-warn' : highlight ? 'text-white' : 'text-gd-fg-muted',
                   )}>
                     {value}
                   </p>
-                  <p className="relative text-[10px] uppercase tracking-wider text-slate-500">{label}</p>
+                  <p className="relative text-[10px] uppercase tracking-wider text-gd-fg-subtle">{label}</p>
                 </div>
               ))}
             </div>
 
             {summary.invalidPhones > 0 && (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-300">
+              <div className="flex items-start gap-2 rounded-lg border border-gd-warn/30 bg-gd-warn-soft px-3 py-2.5 text-xs text-gd-warn">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 {summary.invalidPhones} lead{summary.invalidPhones === 1 ? "" : "s"} had unrecognized phone formats and were saved with &quot;invalid phone&quot; status. Fix them on the Leads page.
               </div>
             )}
 
             {summary.skipped > 0 && (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-gd-fg-subtle">
                 {summary.skipped} duplicate{summary.skipped === 1 ? "" : "s"} were skipped — existing records were kept.
               </p>
             )}
@@ -232,7 +232,7 @@ export function ImportLeadsDialog() {
                   type="button"
                   size="sm"
                   onClick={startDialing}
-                  className="gap-1.5 border border-violet-500/25 bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:opacity-90"
+                  className="gap-1.5 border border-gd-accent-line bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:opacity-90"
                 >
                   <Phone className="h-3.5 w-3.5" />
                   Start dialing
@@ -253,7 +253,7 @@ export function ImportLeadsDialog() {
                 Leads country <span className="text-muted-foreground/50">(for phone formatting)</span>
               </label>
               <Select value={defaultCountry} onValueChange={(v) => { if (v) setDefaultCountry(v); }}>
-                <SelectTrigger className="h-9 border-white/15 bg-white/5 text-sm focus:border-emerald-500/30">
+                <SelectTrigger className="h-9 border-gd-line-strong bg-gd-hover text-sm focus:border-gd-success/30">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -268,8 +268,8 @@ export function ImportLeadsDialog() {
               className={cn(
                 'flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 py-10 cursor-pointer transition-all duration-200',
                 dragOver
-                  ? 'border-emerald-500/50 bg-emerald-500/[0.06] shadow-[0_0_32px_rgba(52,211,153,0.12)]'
-                  : 'border-white/15 bg-white/[0.03] hover:border-emerald-500/35 hover:bg-emerald-500/[0.04]',
+                  ? 'border-gd-success/30 bg-gd-success-soft shadow-gd-2'
+                  : 'border-gd-line-strong bg-gd-hover hover:border-gd-success/30 hover:bg-gd-success-soft',
               )}
               onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
               onDragLeave={() => setDragOver(false)}
@@ -287,13 +287,13 @@ export function ImportLeadsDialog() {
                 onChange={(e) => onFile(e.target.files?.[0] ?? null)}
               />
               {loading ? (
-                <Loader2 className="h-10 w-10 animate-spin text-emerald-400" />
+                <Loader2 className="h-10 w-10 animate-spin text-gd-success" />
               ) : (
                 <motion.div
                   animate={reduce || dragOver ? undefined : { y: [0, -4, 0] }}
                   transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
                 >
-                  <Upload className="h-10 w-10 text-emerald-400/90" />
+                  <Upload className="h-10 w-10 text-gd-success" />
                 </motion.div>
               )}
               <div className="text-center">
@@ -303,12 +303,12 @@ export function ImportLeadsDialog() {
             </label>
 
             <div className="flex items-center gap-3 text-[11px] uppercase tracking-widest text-muted-foreground/60" aria-hidden>
-              <span className="h-px flex-1 bg-white/10" />
+              <span className="h-px flex-1 bg-gd-line-strong" />
               or
-              <span className="h-px flex-1 bg-white/10" />
+              <span className="h-px flex-1 bg-gd-line-strong" />
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2 rounded-xl border border-gd-line-strong bg-gd-hover px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-medium">Just exploring?</p>
                 <p className="text-xs text-muted-foreground">
@@ -329,7 +329,7 @@ export function ImportLeadsDialog() {
             </div>
 
             {error && (
-              <p className="text-sm text-red-400" role="alert">
+              <p className="text-sm text-gd-danger" role="alert">
                 {error}
               </p>
             )}

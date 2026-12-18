@@ -14,7 +14,7 @@ export function NumberStatusIndicator({
 
   return (
     <div
-      className="relative flex shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-white/[0.03]"
+      className="relative flex shrink-0 items-center justify-center rounded-xl border border-gd-line bg-gd-hover"
       style={{ width: size, height: size }}
       aria-hidden
     >

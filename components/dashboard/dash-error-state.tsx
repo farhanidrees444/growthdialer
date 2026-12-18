@@ -38,7 +38,7 @@ export function DashErrorState({
       role="alert"
       className={cn(
         'relative mx-auto flex w-full flex-col items-center justify-center overflow-hidden rounded-2xl text-center',
-        'border border-rose-500/[0.12] bg-rose-500/[0.03] backdrop-blur-md',
+        'border border-gd-danger/30 bg-gd-danger-soft backdrop-blur-md',
         compact ? 'max-w-md px-6 py-10' : 'max-w-xl px-6 py-14 sm:py-16',
         className,
       )}
@@ -49,15 +49,15 @@ export function DashErrorState({
       />
       <div
         className={cn(
-          'relative flex items-center justify-center rounded-2xl border border-rose-500/20 bg-rose-500/10',
+          'relative flex items-center justify-center rounded-2xl border border-gd-danger/30 bg-gd-danger-soft',
           compact ? 'mb-4 h-11 w-11' : 'mb-6 h-14 w-14',
         )}
       >
-        <AlertTriangle className={cn('text-rose-400', compact ? 'h-5 w-5' : 'h-6 w-6')} aria-hidden />
+        <AlertTriangle className={cn('text-gd-danger', compact ? 'h-5 w-5' : 'h-6 w-6')} aria-hidden />
       </div>
       <h2
         className={cn(
-          'relative font-semibold tracking-tight text-zinc-100',
+          'relative font-semibold tracking-tight text-gd-fg',
           compact ? 'text-sm' : 'text-lg sm:text-xl',
         )}
       >
@@ -65,7 +65,7 @@ export function DashErrorState({
       </h2>
       <p
         className={cn(
-          'relative mt-2 max-w-sm leading-relaxed text-zinc-500',
+          'relative mt-2 max-w-sm leading-relaxed text-gd-fg-subtle',
           compact ? 'text-xs' : 'text-sm',
         )}
       >

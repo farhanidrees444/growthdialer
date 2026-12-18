@@ -75,15 +75,13 @@ export default function CallsOverlay() {
       <div
         className={cn(
           'pointer-events-none absolute inset-0 backdrop-blur-md',
-          isDark ? 'bg-black/75' : 'bg-zinc-950/50',
+          'bg-black/75',
         )}
       />
       <motion.div
         className={cn(
           'pointer-events-auto relative isolate w-full max-w-lg overflow-hidden rounded-[28px] border',
-          isDark
-            ? 'border-white/[0.08] shadow-[0_0_120px_rgba(6,182,212,0.25)]'
-            : 'border-zinc-950/[0.08] shadow-[0_32px_90px_rgba(8,145,178,0.18),0_2px_8px_rgba(9,9,11,0.06)]',
+          'border-gd-line shadow-gd-2',
         )}
         style={
           isDark
@@ -96,12 +94,12 @@ export default function CallsOverlay() {
             <motion.div
               animate={{ scale: [1, 1.4, 1], opacity: [0.2, 0, 0.2] }}
               transition={{ duration: 2.2, repeat: Infinity }}
-              className="pointer-events-none absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-400/20"
+              className="pointer-events-none absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full border border-gd-info/30"
             />
             <motion.div
               animate={{ scale: [1, 1.55, 1], opacity: [0.12, 0, 0.12] }}
               transition={{ duration: 2.2, repeat: Infinity, delay: 0.35 }}
-              className="pointer-events-none absolute left-1/2 top-1/3 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full border border-violet-400/15"
+              className="pointer-events-none absolute left-1/2 top-1/3 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full border border-gd-accent-line"
             />
           </>
         )}
@@ -111,7 +109,7 @@ export default function CallsOverlay() {
             <p
               className={cn(
                 'flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em]',
-                isDark ? 'text-cyan-400' : 'text-cyan-600',
+                'text-gd-info',
               )}
             >
               <motion.span
@@ -123,9 +121,7 @@ export default function CallsOverlay() {
             </p>
             <span className={cn(
                 'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px]',
-                isDark
-                  ? 'border-white/[0.08] bg-white/[0.04] text-white/45'
-                  : 'border-zinc-950/10 bg-zinc-950/[0.03] text-zinc-500',
+                'border-gd-line bg-gd-hover text-gd-fg-subtle',
               )}>
               <Clock className="h-3 w-3" />
               {fmtTime(ringElapsedSec)}
@@ -138,7 +134,7 @@ export default function CallsOverlay() {
                 <motion.div
                   animate={{ scale: [1, 1.15, 1], opacity: [0.35, 0, 0.35] }}
                   transition={{ duration: 1.8, repeat: Infinity }}
-                  className="absolute inset-[-12px] rounded-3xl bg-cyan-400/20"
+                  className="absolute inset-[-12px] rounded-3xl bg-gd-info-soft"
                 />
               )}
               <div
@@ -150,20 +146,20 @@ export default function CallsOverlay() {
             </div>
             <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">{displayName}</h2>
             {fromNumber && (
-              <p className="mt-3 font-mono text-base text-white/50">{formatInboundCallerDisplay(fromNumber)}</p>
+              <p className="mt-3 font-mono text-base text-gd-fg-muted">{formatInboundCallerDisplay(fromNumber)}</p>
             )}
-            <p className="mt-1 text-xs text-white/30">To your line {fmtLine(toNumber)}</p>
+            <p className="mt-1 text-xs text-gd-fg-subtle">To your line {fmtLine(toNumber)}</p>
             {isConnecting && (
               <div className="mt-6 w-full">
                 <WaveBars />
-                <p className="mt-3 flex items-center justify-center gap-2 text-sm text-cyan-200/75">
+                <p className="mt-3 flex items-center justify-center gap-2 text-sm text-gd-info">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   Securing voice link…
                 </p>
               </div>
             )}
             {connectError && (
-              <p className="mt-4 text-center text-xs text-red-300/90">{connectError}</p>
+              <p className="mt-4 text-center text-xs text-gd-danger">{connectError}</p>
             )}
           </div>
 
@@ -173,37 +169,37 @@ export default function CallsOverlay() {
               animate={{ opacity: 1, y: 0 }}
               className={cn(
                 'mb-6 rounded-2xl border p-4 text-left',
-                isDark ? 'border-white/[0.08] bg-white/[0.03]' : 'border-zinc-950/[0.08] bg-zinc-950/[0.02]',
+                'border-gd-line bg-gd-hover',
               )}
             >
               <p
                 className={cn(
                   'mb-2 text-[10px] font-bold uppercase tracking-widest',
-                  isDark ? 'text-violet-400/90' : 'text-violet-600',
+                  'text-gd-accent-text',
                 )}
               >
                 Caller context
               </p>
-              <div className="space-y-1.5 text-sm text-white/70">
+              <div className="space-y-1.5 text-sm text-gd-fg-muted">
                 {callerContext.company && (
                   <p className="flex items-center gap-2">
-                    <Building2 className={cn('h-3.5 w-3.5', isDark ? 'text-cyan-400/80' : 'text-cyan-600')} />
+                    <Building2 className={cn('h-3.5 w-3.5', 'text-gd-info')} />
                     {callerContext.company}
                   </p>
                 )}
                 {callerContext.carrier && (
-                  <p className="text-xs text-white/40">{callerContext.carrier}</p>
+                  <p className="text-xs text-gd-fg-subtle">{callerContext.carrier}</p>
                 )}
                 {callerContext.pastCallCount > 0 && (
                   <p className="flex items-center gap-2 text-xs">
-                    <History className={cn('h-3.5 w-3.5', isDark ? 'text-violet-400/80' : 'text-violet-600')} />
+                    <History className={cn('h-3.5 w-3.5', 'text-gd-accent-text')} />
                     {callerContext.pastCallCount} prior call{callerContext.pastCallCount === 1 ? '' : 's'}
                     {callerContext.lastDisposition ? ` · last: ${callerContext.lastDisposition}` : ''}
                   </p>
                 )}
               </div>
               {callerContext.loading && (
-                <p className="mt-2 text-[10px] text-white/30">Loading enrichment…</p>
+                <p className="mt-2 text-[10px] text-gd-fg-subtle">Loading enrichment…</p>
               )}
             </motion.div>
           )}
@@ -216,7 +212,7 @@ export default function CallsOverlay() {
                 decline();
               }}
               disabled={isEnded}
-              className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-red-500/35 bg-red-500/12 py-4 text-sm font-semibold text-red-300 transition hover:bg-red-500/22 active:scale-[0.98] disabled:opacity-40"
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-gd-danger/30 bg-gd-danger-soft py-4 text-sm font-semibold text-gd-danger transition hover:bg-gd-danger-soft active:scale-[0.98] disabled:opacity-40"
             >
               <PhoneOff className="h-5 w-5" />
               {isConnecting ? 'Cancel' : 'Decline'}

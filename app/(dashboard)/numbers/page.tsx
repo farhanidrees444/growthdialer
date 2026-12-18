@@ -182,7 +182,7 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
   return (
     <div className="max-w-3xl space-y-5">
       {prefilledAreaCode && (
-        <div className="flex items-start gap-2 rounded-xl border border-violet-500/20 bg-violet-500/[0.06] px-4 py-3 text-sm text-violet-200">
+        <div className="flex items-start gap-2 rounded-xl border border-gd-accent-line bg-gd-accent-soft px-4 py-3 text-sm text-gd-accent-text">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span>
             Showing numbers in area code <strong className="font-semibold">{prefilledAreaCode}</strong> based on your timezone.
@@ -193,7 +193,7 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
       <AnimatePresence>
         {successMsg && (
           <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-            className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+            className="flex items-center gap-2 rounded-xl border border-gd-success/30 bg-gd-success-soft px-4 py-3 text-sm text-gd-success">
             <CheckCircle2 className="h-4 w-4 shrink-0" /> {successMsg}
           </motion.div>
         )}
@@ -203,18 +203,18 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
       <div className="dash-card p-5">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-violet-500/15 text-[11px] font-bold text-violet-400">1</div>
+            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gd-accent-soft text-[11px] font-bold text-gd-accent-text">1</div>
             <span className="text-sm font-semibold text-white">Select Country</span>
           </div>
           {detectedCountry && (
-            <span className="flex items-center gap-1.5 text-[11px] text-white/30">
+            <span className="flex items-center gap-1.5 text-[11px] text-gd-fg-subtle">
               <div className="h-3 w-4 overflow-hidden rounded-[2px]"><CountryFlag code={detectedCountry} /></div>
               Detected: {detectedCountry}
             </span>
           )}
         </div>
         <div className="relative mb-3">
-          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/30" />
+          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gd-fg-subtle" />
           <input
             type="text" value={countrySearch}
             onChange={(e) => { setCountrySearch(e.target.value); if (e.target.value) setShowAllCountries(true); }}
@@ -222,13 +222,13 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
             className="dash-input w-full py-2 pl-9 pr-3"
           />
           {countrySearch && (
-            <button type="button" onClick={() => setCountrySearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60">
+            <button type="button" onClick={() => setCountrySearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gd-fg-subtle hover:text-gd-fg-muted">
               <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
         {!countrySearch && !showAllCountries && (
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-white/25">Popular</p>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gd-fg-subtle">Popular</p>
         )}
         {(!showAllCountries || countrySearch) && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -242,7 +242,7 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
           <div className="space-y-4">
             {groupedCountries.map((group) => (
               <div key={group.region}>
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-white/25">{group.region}</p>
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gd-fg-subtle">{group.region}</p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {group.countries.map((c) => (
                     <CountryCard key={c.code} country={c} selected={selectedCountry.code === c.code}
@@ -255,7 +255,7 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
         )}
         {!countrySearch && (
           <button type="button" onClick={() => setShowAllCountries((v) => !v)}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 py-2 text-[11px] font-semibold text-white/30 transition hover:text-white/60">
+            className="mt-3 flex w-full items-center justify-center gap-1.5 py-2 text-[11px] font-semibold text-gd-fg-subtle transition hover:text-gd-fg-muted">
             {showAllCountries ? 'Show fewer countries' : `Show all ${TELNYX_COUNTRIES.length} countries`}
             <ChevronDown className={`h-3 w-3 transition-transform ${showAllCountries ? 'rotate-180' : ''}`} />
           </button>
@@ -265,7 +265,7 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
       {/* Step 2: Number Type */}
       <div className="dash-card p-5">
         <div className="flex items-center gap-2 mb-4">
-          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-violet-500/15 text-[11px] font-bold text-violet-400">2</div>
+          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gd-accent-soft text-[11px] font-bold text-gd-accent-text">2</div>
           <span className="text-sm font-semibold text-white">Number Type</span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -275,17 +275,17 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
               <button key={t} type="button" disabled={!supported} onClick={() => setType(t)}
                 className={`rounded-xl border px-4 py-2 text-xs font-semibold transition-all ${
                   type === t && supported
-                    ? 'border-violet-500/40 bg-violet-500/[0.08] text-violet-300'
+                    ? 'border-gd-accent-line bg-gd-accent-soft text-gd-accent-text'
                     : supported
-                    ? 'border-white/[0.06] bg-white/[0.02] text-white/50 hover:border-white/[0.12] hover:text-white/80'
-                    : 'cursor-not-allowed border-white/[0.03] text-white/20'
+                    ? 'border-gd-line bg-gd-hover text-gd-fg-muted hover:border-gd-line-strong hover:text-gd-fg'
+                    : 'cursor-not-allowed border-gd-line text-gd-fg-subtle'
                 }`}>
                 {NUMBER_TYPE_LABELS[t]}
               </button>
             );
           })}
         </div>
-        <p className="mt-2 text-[10px] text-white/30">
+        <p className="mt-2 text-[10px] text-gd-fg-subtle">
           {selectedCountry.name} supports: {selectedCountry.types.map((t) => NUMBER_TYPE_LABELS[t]).join(', ')}
         </p>
       </div>
@@ -293,14 +293,14 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
       {/* Step 3: Filters */}
       <div className="dash-card p-5">
         <div className="flex items-center gap-2 mb-4">
-          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.06] text-[11px] font-bold text-white/40">3</div>
+          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gd-line text-[11px] font-bold text-gd-fg-subtle">3</div>
           <span className="text-sm font-semibold text-white">Filters</span>
-          <span className="rounded-full bg-white/[0.04] px-2 py-0.5 text-[10px] text-white/30">Optional</span>
+          <span className="rounded-full bg-gd-hover px-2 py-0.5 text-[10px] text-gd-fg-subtle">Optional</span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {selectedCountry.supportsAreaCode && (
             <div className="space-y-1.5">
-              <label htmlFor="numbers-area-code" className="text-[11px] font-medium text-white/40">Area Code</label>
+              <label htmlFor="numbers-area-code" className="text-[11px] font-medium text-gd-fg-subtle">Area Code</label>
               <input
                 id="numbers-area-code"
                 type="text" inputMode="numeric" value={areaCode}
@@ -311,14 +311,14 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
             </div>
           )}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-medium text-white/40">City / Region</label>
+            <label className="text-[11px] font-medium text-gd-fg-subtle">City / Region</label>
             <input
               type="text" value={locality} onChange={(e) => setLocality(e.target.value)} placeholder="e.g. New York"
               className="dash-input w-full px-3 py-2"
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-[11px] font-medium text-white/40">Number Contains</label>
+            <label className="text-[11px] font-medium text-gd-fg-subtle">Number Contains</label>
             <input
               type="text" value={numberContains}
               onChange={(e) => setNumberContains(e.target.value.replace(/\D/g, ''))}
@@ -346,7 +346,7 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
 
       {/* Error */}
       {searchError && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-3 text-sm text-red-400">
+        <div className="flex items-center gap-2 rounded-xl border border-gd-danger/30 bg-gd-danger-soft px-4 py-3 text-sm text-gd-danger">
           <AlertCircle className="h-4 w-4 shrink-0" /> {searchError}
         </div>
       )}
@@ -364,10 +364,10 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
       {results !== null && !searching && (
         results.length === 0
           ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] py-14 text-center">
-              <Signal className="h-8 w-8 text-white/20" />
-              <p className="text-sm font-semibold text-white/50">No numbers found</p>
-              <p className="text-xs text-white/30">Try a different area code or remove the filters.</p>
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-gd-line bg-gd-hover py-14 text-center">
+              <Signal className="h-8 w-8 text-gd-fg-subtle" />
+              <p className="text-sm font-semibold text-gd-fg-muted">No numbers found</p>
+              <p className="text-xs text-gd-fg-subtle">Try a different area code or remove the filters.</p>
             </div>
           ) : (
             <motion.div
@@ -438,7 +438,7 @@ function NumbersPageContent() {
           )}
         </PageHeader>
 
-        <div className="mb-8 inline-flex rounded-xl border border-white/[0.08] bg-white/[0.02] p-1">
+        <div className="mb-8 inline-flex rounded-xl border border-gd-line bg-gd-hover p-1">
           {([
             { key: 'my', label: 'Your lines' },
             { key: 'buy', label: 'Add new' },
@@ -449,8 +449,8 @@ function NumbersPageContent() {
               onClick={() => setTab(key)}
               className={`dash-press rounded-lg px-5 py-2 text-sm font-semibold transition-all ${
                 tab === key
-                  ? 'bg-violet-500/20 text-violet-100 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-300'
+                  ? 'bg-gd-accent-soft text-violet-100 shadow-sm'
+                  : 'text-gd-fg-subtle hover:text-gd-fg-muted'
               }`}
             >
               {label}
@@ -459,14 +459,14 @@ function NumbersPageContent() {
         </div>
 
         {fromOnboarding && purchasedThisVisit && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-4 py-3 text-sm text-emerald-200">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gd-success/30 bg-gd-success-soft px-4 py-3 text-sm text-gd-success">
             <span className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
               Your caller ID is ready.
             </span>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gd-success-soft px-3 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-gd-success-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
             >
               Continue setup <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>

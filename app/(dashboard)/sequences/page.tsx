@@ -131,7 +131,7 @@ export default function SequencesPage() {
           description="Call cadences with automatic step advance — call, wait, call again."
           icon={Zap}
         >
-          <Button variant="outline" size="sm" onClick={() => void processDue()} className="gap-2 border-white/10">
+          <Button variant="outline" size="sm" onClick={() => void processDue()} className="gap-2 border-gd-line-strong">
             <Play className="h-3.5 w-3.5" />
             Run due steps
           </Button>
@@ -147,7 +147,7 @@ export default function SequencesPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. 3-touch outbound"
-              className="flex-1 bg-white/[0.04] border-white/[0.08]"
+              className="flex-1 bg-gd-hover border-gd-line"
             />
             <div className="flex items-center gap-2 text-xs text-muted-foreground shrink-0">
               <span>Wait</span>
@@ -157,7 +157,7 @@ export default function SequencesPage() {
                 max={14}
                 value={waitDays}
                 onChange={(e) => setWaitDays(Number(e.target.value))}
-                className="w-16 text-center bg-white/[0.04] border-white/[0.08]"
+                className="w-16 text-center bg-gd-hover border-gd-line"
               />
               <span>days</span>
             </div>
@@ -208,7 +208,7 @@ export default function SequencesPage() {
                   )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Badge variant="outline" className="capitalize border-white/10">
+                  <Badge variant="outline" className="capitalize border-gd-line-strong">
                     {seq.status}
                   </Badge>
                   <Badge className="bg-primary/15 text-primary border-0">
@@ -217,7 +217,7 @@ export default function SequencesPage() {
                   <button
                     type="button"
                     onClick={() => setArchiveTarget(seq)}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] text-slate-500 transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-gd-line text-gd-fg-subtle transition hover:border-gd-danger/30 hover:bg-gd-danger-soft hover:text-gd-danger"
                     aria-label={`Remove ${seq.name}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -227,7 +227,7 @@ export default function SequencesPage() {
 
               <SequenceTimeline steps={seq.sequence_steps ?? []} />
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/[0.06]">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-gd-line">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Users className="h-3.5 w-3.5" />
                   Enroll leads from bulk actions on the Leads page

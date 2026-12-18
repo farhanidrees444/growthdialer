@@ -20,10 +20,10 @@ interface Lead {
 }
 
 function scoreColor(score: number | null) {
-  if (score === null) return 'text-slate-600';
-  if (score >= 80) return 'text-emerald-400';
-  if (score >= 50) return 'text-amber-400';
-  return 'text-slate-400';
+  if (score === null) return 'text-gd-fg-subtle';
+  if (score >= 80) return 'text-gd-success';
+  if (score >= 50) return 'text-gd-warn';
+  return 'text-gd-fg-muted';
 }
 
 function initials(name: string | null): string {
@@ -50,14 +50,14 @@ export default function UpNextQueue() {
   }, [apiFetch]);
 
   return (
-    <Card className="relative flex h-full flex-col overflow-hidden rounded-[1.5rem] border-white/[0.08] bg-[linear-gradient(180deg,rgba(255,255,255,0.055),rgba(255,255,255,0.02))] shadow-[0_20px_70px_rgba(0,0,0,0.34)] backdrop-blur-xl transition-all hover:border-white/[0.12] hover:shadow-[0_26px_90px_rgba(0,0,0,0.42)]">
+    <Card className="relative flex h-full flex-col overflow-hidden rounded-[1.5rem] border-gd-line bg-[linear-gradient(180deg,rgba(255,255,255,0.055),rgba(255,255,255,0.02))] shadow-gd-2 backdrop-blur-xl transition-all hover:border-gd-line-strong hover:shadow-gd-2">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_0%,rgba(99,102,241,0.14),transparent_34%)]" aria-hidden />
-      <div className="relative flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
+      <div className="relative flex items-center justify-between border-b border-gd-line px-4 py-3">
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-indigo-400" />
           <span className="text-xs font-semibold text-white">Up Next</span>
         </div>
-        <span className="text-[10px] font-mono text-slate-600 uppercase tracking-widest">
+        <span className="text-[10px] font-mono text-gd-fg-subtle uppercase tracking-widest">
           By priority
         </span>
       </div>
@@ -66,7 +66,7 @@ export default function UpNextQueue() {
         {loading ? (
           <div className="space-y-2 pt-1">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-12 animate-pulse rounded-xl border border-white/[0.04] bg-white/[0.02]" />
+              <div key={i} className="h-12 animate-pulse rounded-xl border border-gd-line bg-gd-hover" />
             ))}
           </div>
         ) : leads.length === 0 ? (
@@ -96,7 +96,7 @@ export default function UpNextQueue() {
                 variants={{ hidden: { opacity: 0, x: 8 }, show: { opacity: 1, x: 0 } }}
                 transition={{ duration: 0.18 }}
                 onClick={() => router.push(`/dialer?lead_id=${lead.id}`)}
-                className="group flex w-full items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 text-left transition-all hover:border-white/[0.07] hover:bg-white/[0.045]"
+                className="group flex w-full items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 text-left transition-all hover:border-gd-line-strong hover:bg-gd-line"
               >
                 {/* Avatar */}
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/15 text-[11px] font-bold text-indigo-300">
@@ -105,10 +105,10 @@ export default function UpNextQueue() {
 
                 {/* Info */}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-slate-200">
+                  <p className="truncate text-xs font-semibold text-gd-fg">
                     {lead.name ?? 'Unknown'}
                   </p>
-                  <p className="truncate text-[10px] text-slate-600">
+                  <p className="truncate text-[10px] text-gd-fg-subtle">
                     {[lead.title, lead.company].filter(Boolean).join(' · ') || lead.status}
                   </p>
                 </div>
@@ -120,7 +120,7 @@ export default function UpNextQueue() {
                       {lead.ai_score}
                     </span>
                   )}
-                  <ChevronRight className="h-3 w-3 text-slate-700 transition-colors group-hover:text-slate-400" />
+                  <ChevronRight className="h-3 w-3 text-gd-fg-subtle transition-colors group-hover:text-gd-fg-muted" />
                 </div>
               </motion.button>
             ))}
@@ -128,10 +128,10 @@ export default function UpNextQueue() {
         )}
       </div>
 
-      <div className="relative border-t border-white/[0.06] px-4 py-2.5">
+      <div className="relative border-t border-gd-line px-4 py-2.5">
         <Link
           href="/leads"
-          className="flex items-center justify-center gap-1 text-[11px] font-medium text-slate-500 transition-colors hover:text-slate-300"
+          className="flex items-center justify-center gap-1 text-[11px] font-medium text-gd-fg-subtle transition-colors hover:text-gd-fg-muted"
         >
           View all leads
           <ChevronRight className="h-3 w-3" />

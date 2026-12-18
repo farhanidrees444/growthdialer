@@ -41,7 +41,7 @@ export default function MultiLineChart({ data }: MultiLineChartProps) {
   const monoStyle = { fontFamily: "monospace" };
 
   return (
-    <Card className="border-white/10 bg-[oklch(0.09_0.006_285)]/95 p-5 shadow-lg shadow-black/25 backdrop-blur-sm">
+    <Card className="border-gd-line-strong bg-[oklch(0.09_0.006_285)]/95 p-5 shadow-lg shadow-black/25 backdrop-blur-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold">Activity — Today (hourly)</p>
         <div className="flex flex-wrap gap-1.5">

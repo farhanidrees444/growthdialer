@@ -19,7 +19,6 @@ import { SubscriptionPanel } from "@/components/billing/subscription-panel";
 import { createClient } from "@/lib/supabase/client";
 import { resetAnalytics } from "@/lib/analytics/client";
 import { cn } from "@/lib/utils";
-import { useSiteTheme } from "@/components/theme/site-theme";
 import { SoundDesignToggle } from "@/components/premium/sound-design-toggle";
 import {
   MIN_PLAYABLE_RECORDING_SECONDS,
@@ -137,16 +136,16 @@ function ToggleRow({ label, description, checked, onChange, icon: Icon, iconColo
   icon?: LucideIcon; iconColor?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3 border-b border-white/[0.04] last:border-0">
+    <div className="flex items-center justify-between gap-4 py-3 border-b border-gd-line last:border-0">
       <div className="flex items-start gap-3 min-w-0">
         {Icon && (
-          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.04]">
+          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gd-hover">
             <Icon className={cn("h-3.5 w-3.5", iconColor)} />
           </div>
         )}
         <div className="min-w-0">
-          <p className="text-sm font-medium text-white/80">{label}</p>
-          {description && <p className="text-xs text-white/35 leading-relaxed mt-0.5">{description}</p>}
+          <p className="text-sm font-medium text-gd-fg">{label}</p>
+          {description && <p className="text-xs text-gd-fg-subtle leading-relaxed mt-0.5">{description}</p>}
         </div>
       </div>
       <Toggle checked={checked} onChange={onChange} />
@@ -188,7 +187,7 @@ function ProfileTab({ userName, userEmail }: { userName: string; userEmail: stri
       <SectionCard title="Profile" description="Your display name and account email">
         <div className="space-y-4">
           <div>
-            <label className="text-[11px] font-semibold text-white/40 mb-1.5 block uppercase tracking-wider">
+            <label className="text-[11px] font-semibold text-gd-fg-subtle mb-1.5 block uppercase tracking-wider">
               Display Name
             </label>
             <input
@@ -198,7 +197,7 @@ function ProfileTab({ userName, userEmail }: { userName: string; userEmail: stri
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-white/40 mb-1.5 block uppercase tracking-wider">
+            <label className="text-[11px] font-semibold text-gd-fg-subtle mb-1.5 block uppercase tracking-wider">
               Email
             </label>
             <input
@@ -206,10 +205,10 @@ function ProfileTab({ userName, userEmail }: { userName: string; userEmail: stri
               disabled
               className="dash-input w-full cursor-not-allowed px-3 py-2.5 opacity-60"
             />
-            <p className="mt-1 text-[11px] text-white/25">Managed by your identity provider</p>
+            <p className="mt-1 text-[11px] text-gd-fg-subtle">Managed by your identity provider</p>
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-white/40 mb-1.5 block uppercase tracking-wider">
+            <label className="text-[11px] font-semibold text-gd-fg-subtle mb-1.5 block uppercase tracking-wider">
               Timezone
             </label>
             <input
@@ -233,8 +232,8 @@ function ProfileTab({ userName, userEmail }: { userName: string; userEmail: stri
       <SectionCard title="Password" description="Send a password reset email to your account address">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-white/80">Change Password</p>
-            <p className="text-xs text-white/35 mt-0.5">A reset link will be sent to {userEmail}</p>
+            <p className="text-sm font-medium text-gd-fg">Change Password</p>
+            <p className="text-xs text-gd-fg-subtle mt-0.5">A reset link will be sent to {userEmail}</p>
           </div>
           <button
             type="button"
@@ -304,8 +303,8 @@ function RecordingModeCard({ mode, selected, onSelect }: {
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-white/35">{c.description}</p>
-          <p className="mt-1 text-[11px] text-white/25">{c.detail}</p>
+          <p className="mt-0.5 text-xs text-gd-fg-subtle">{c.description}</p>
+          <p className="mt-1 text-[11px] text-gd-fg-subtle">{c.detail}</p>
         </div>
         <div className={cn(
           "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2",
@@ -364,13 +363,13 @@ function RecordingTab({ settings, onChange, recordingStats, consentAvailable }: 
             'Webhook signing key is configured in production so call events are accepted.',
             'Saved-audio storage and AI service keys are available for playback, transcripts, and summaries.',
           ].map((item) => (
-            <div key={item} className="flex items-start gap-2 rounded-xl border border-white/[0.05] bg-white/[0.02] p-3">
+            <div key={item} className="flex items-start gap-2 rounded-xl border border-gd-line bg-gd-hover p-3">
               <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#06B6D4]" />
-              <p className="text-xs leading-relaxed text-white/45">{item}</p>
+              <p className="text-xs leading-relaxed text-gd-fg-subtle">{item}</p>
             </div>
           ))}
         </div>
-        <p className="mt-3 text-[11px] leading-relaxed text-white/25">
+        <p className="mt-3 text-[11px] leading-relaxed text-gd-fg-subtle">
           Diagnostics on the Recordings page only warn about eligible calls. Calls at or under {MIN_PLAYABLE_RECORDING_SECONDS} seconds are treated as skipped, not stuck.
         </p>
       </SectionCard>
@@ -378,13 +377,13 @@ function RecordingTab({ settings, onChange, recordingStats, consentAvailable }: 
       <SectionCard title="Storage & Retention">
         <div className="mb-5">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs text-white/40 flex items-center gap-1.5">
-              <HardDrive className="h-3.5 w-3.5 text-white/25" />
+            <span className="text-xs text-gd-fg-subtle flex items-center gap-1.5">
+              <HardDrive className="h-3.5 w-3.5 text-gd-fg-subtle" />
               {recordingStats.storageMb.toFixed(0)} MB / 1,024 MB used
             </span>
-            <span className="text-[11px] text-white/25 tabular-nums">{storagePercent.toFixed(1)}%</span>
+            <span className="text-[11px] text-gd-fg-subtle tabular-nums">{storagePercent.toFixed(1)}%</span>
           </div>
-          <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+          <div className="h-1.5 rounded-full bg-gd-line overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${storagePercent}%` }}
@@ -394,12 +393,12 @@ function RecordingTab({ settings, onChange, recordingStats, consentAvailable }: 
               )}
             />
           </div>
-          <p className="mt-2 text-[11px] text-white/25 tabular-nums">
+          <p className="mt-2 text-[11px] text-gd-fg-subtle tabular-nums">
             {recordingStats.count} recordings · {recordingStats.hours.toFixed(1)}h of audio
           </p>
         </div>
         <div>
-          <label className="text-[11px] font-semibold text-white/40 mb-2 block uppercase tracking-wider flex items-center gap-1.5">
+          <label className="text-[11px] font-semibold text-gd-fg-subtle mb-2 block uppercase tracking-wider flex items-center gap-1.5">
             <Clock className="h-3 w-3" /> Retention Period
           </label>
           <div className="flex gap-2 flex-wrap">
@@ -419,14 +418,14 @@ function RecordingTab({ settings, onChange, recordingStats, consentAvailable }: 
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[11px] text-white/25">Recordings older than this are automatically deleted</p>
+          <p className="mt-2 text-[11px] text-gd-fg-subtle">Recordings older than this are automatically deleted</p>
         </div>
       </SectionCard>
 
       <SectionCard title="Privacy & Compliance">
         {consentAvailable && (
-          <div className="py-3 border-b border-white/[0.04]">
-            <label className="text-[11px] font-semibold text-white/40 mb-2 block uppercase tracking-wider">
+          <div className="py-3 border-b border-gd-line">
+            <label className="text-[11px] font-semibold text-gd-fg-subtle mb-2 block uppercase tracking-wider">
               Recording consent
             </label>
             <div className="flex gap-2 flex-wrap">
@@ -447,19 +446,19 @@ function RecordingTab({ settings, onChange, recordingStats, consentAvailable }: 
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-[11px] text-white/25">
+            <p className="mt-2 text-[11px] text-gd-fg-subtle">
               {RECORDING_CONSENT_OPTIONS.find((o) => o.value === settings.recording_consent_mode)?.description}.
               {' '}Not legal advice — confirm requirements with your counsel.
             </p>
           </div>
         )}
-        <div className="flex items-start gap-3 py-3 border-b border-white/[0.04]">
-          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.04]">
-            <Trash2 className="h-3.5 w-3.5 text-red-400/70" />
+        <div className="flex items-start gap-3 py-3 border-b border-gd-line">
+          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gd-hover">
+            <Trash2 className="h-3.5 w-3.5 text-gd-danger" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-white/80">Short calls are excluded</p>
-            <p className="text-xs text-white/35 leading-relaxed mt-0.5">
+            <p className="text-sm font-medium text-gd-fg">Short calls are excluded</p>
+            <p className="text-xs text-gd-fg-subtle leading-relaxed mt-0.5">
               Calls at or under {MIN_PLAYABLE_RECORDING_SECONDS} seconds are not shown in Recordings or sent for AI analysis, which keeps accidental and dropped calls out of your library.
             </p>
           </div>
@@ -511,11 +510,11 @@ function AiTab({ settings, onChange }: { settings: UserSettings; onChange: (patc
         />
       </SectionCard>
 
-      <div className="flex items-start gap-3 rounded-xl border border-white/[0.05] bg-white/[0.02] p-4">
-        <Sparkles className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
+      <div className="flex items-start gap-3 rounded-xl border border-gd-line bg-gd-hover p-4">
+        <Sparkles className="h-4 w-4 shrink-0 text-gd-warn mt-0.5" />
         <div>
-          <p className="text-xs font-semibold text-white/70">How AI processing works</p>
-          <p className="mt-0.5 text-[11px] text-white/35 leading-relaxed">
+          <p className="text-xs font-semibold text-gd-fg-muted">How AI processing works</p>
+          <p className="mt-0.5 text-[11px] text-gd-fg-subtle leading-relaxed">
             After each recorded call, the recording pipeline transcribes audio and runs AI analysis for summaries, sentiment, and intent. These settings are read at the trigger point — turning off a feature stops new processing without affecting existing results.
           </p>
         </div>
@@ -569,14 +568,14 @@ function CallingTab({ settings, onChange }: { settings: UserSettings; onChange: 
               <p className={cn("text-sm font-semibold", settings.inbound_mode === id ? "text-white" : "text-white/60")}>
                 {title}
               </p>
-              <p className="text-xs text-white/35">{desc}</p>
+              <p className="text-xs text-gd-fg-subtle">{desc}</p>
             </button>
           ))}
         </div>
 
         {settings.inbound_mode === 'forward' && (
           <div className="mb-5 space-y-1.5">
-            <label className="block text-xs font-semibold text-white/40">Forward-to number (E.164)</label>
+            <label className="block text-xs font-semibold text-gd-fg-subtle">Forward-to number (E.164)</label>
             <input
               type="tel"
               value={settings.inbound_forward_number}
@@ -588,8 +587,8 @@ function CallingTab({ settings, onChange }: { settings: UserSettings; onChange: 
               )}
             />
             {fwdError
-              ? <p className="text-xs text-red-400">{fwdError}</p>
-              : <p className="text-xs text-white/25">All incoming calls forward to this number</p>
+              ? <p className="text-xs text-gd-danger">{fwdError}</p>
+              : <p className="text-xs text-gd-fg-subtle">All incoming calls forward to this number</p>
             }
           </div>
         )}
@@ -597,7 +596,7 @@ function CallingTab({ settings, onChange }: { settings: UserSettings; onChange: 
         {(settings.inbound_mode === 'browser' || settings.inbound_mode === 'forward') && (
           <div className="mb-5 space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-white/40">Ring duration before voicemail</label>
+              <label className="text-xs font-semibold text-gd-fg-subtle">Ring duration before voicemail</label>
               <span className="text-xs font-mono tabular-nums text-[#06B6D4]">{settings.inbound_ring_seconds}s</span>
             </div>
             <input
@@ -606,16 +605,16 @@ function CallingTab({ settings, onChange }: { settings: UserSettings; onChange: 
               onChange={(e) => onChange({ inbound_ring_seconds: Number(e.target.value) })}
               className="w-full accent-[#8B5CF6]"
             />
-            <div className="flex justify-between text-[10px] text-white/25">
+            <div className="flex justify-between text-[10px] text-gd-fg-subtle">
               <span>10s</span><span>45s</span>
             </div>
           </div>
         )}
 
-        <div className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3">
+        <div className="flex items-center justify-between rounded-xl border border-gd-line bg-gd-hover px-4 py-3">
           <div>
-            <p className="text-sm font-medium text-white/80">Notify me of missed calls</p>
-            <p className="text-xs text-white/35">In-app notification when you miss an inbound call</p>
+            <p className="text-sm font-medium text-gd-fg">Notify me of missed calls</p>
+            <p className="text-xs text-gd-fg-subtle">In-app notification when you miss an inbound call</p>
           </div>
           <Toggle
             checked={settings.missed_call_notify}
@@ -756,32 +755,32 @@ function VoicemailsTab() {
           )}
         >
           {uploading ? (
-            <><Loader2 className="h-7 w-7 animate-spin text-[#8B5CF6]" /><p className="text-sm text-white/40">Uploading…</p></>
+            <><Loader2 className="h-7 w-7 animate-spin text-[#8B5CF6]" /><p className="text-sm text-gd-fg-subtle">Uploading…</p></>
           ) : (
             <>
-              <Upload className="h-7 w-7 text-white/25" />
-              <p className="text-sm font-medium text-white/60">
+              <Upload className="h-7 w-7 text-gd-fg-subtle" />
+              <p className="text-sm font-medium text-gd-fg-muted">
                 Drop an audio file or{' '}
                 <button type="button" onClick={() => fileInputRef.current?.click()} className="text-[#8B5CF6] hover:underline underline-offset-2">
                   browse
                 </button>
               </p>
-              <p className="text-xs text-white/25">MP3, WAV, M4A, OGG · max 5 MB</p>
+              <p className="text-xs text-gd-fg-subtle">MP3, WAV, M4A, OGG · max 5 MB</p>
             </>
           )}
         </div>
         <input ref={fileInputRef} type="file" accept="audio/*" className="hidden" onChange={handleFileInput} />
 
         {voicemails.length === 0 ? (
-          <p className="py-4 text-center text-sm text-white/25">No voicemails yet — upload one above</p>
+          <p className="py-4 text-center text-sm text-gd-fg-subtle">No voicemails yet — upload one above</p>
         ) : (
           <div className="space-y-2">
             {voicemails.map((vm) => (
-              <div key={vm.id} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3">
+              <div key={vm.id} className="flex items-center gap-3 rounded-xl border border-gd-line bg-gd-hover px-4 py-3">
                 <button
                   type="button"
                   onClick={() => togglePlay(vm)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.10] bg-white/[0.04] text-white/50 transition hover:border-[#8B5CF6]/40 hover:text-[#8B5CF6]"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gd-line-strong bg-gd-hover text-gd-fg-muted transition hover:border-[#8B5CF6]/40 hover:text-[#8B5CF6]"
                 >
                   {playingId === vm.id
                     ? <span className="h-3 w-3 rounded-sm bg-current" />
@@ -789,7 +788,7 @@ function VoicemailsTab() {
                 </button>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-white">{vm.name}</p>
-                  <p className="text-[11px] text-white/30">
+                  <p className="text-[11px] text-gd-fg-subtle">
                     {fmtVmDur(vm.duration_seconds)}
                     {vm.drop_count > 0 && ` · ${vm.drop_count} drop${vm.drop_count !== 1 ? 's' : ''}`}
                   </p>
@@ -797,7 +796,7 @@ function VoicemailsTab() {
                 <button
                   type="button"
                   onClick={() => handleDelete(vm)}
-                  className="shrink-0 rounded-lg p-1.5 text-white/25 transition hover:text-red-400"
+                  className="shrink-0 rounded-lg p-1.5 text-gd-fg-subtle transition hover:text-gd-danger"
                 >
                   <XIcon className="h-3.5 w-3.5" />
                 </button>
@@ -833,14 +832,14 @@ function NotificationsTab({ settings, onChange }: {
       </SectionCard>
 
       <SectionCard title="Email Notifications">
-        <div className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
-          <Mail className="mt-0.5 h-4 w-4 shrink-0 text-white/25" />
+        <div className="flex items-start gap-3 rounded-xl border border-gd-line bg-gd-hover p-4">
+          <Mail className="mt-0.5 h-4 w-4 shrink-0 text-gd-fg-subtle" />
           <div>
-            <p className="text-sm font-medium text-white/60">Email digests</p>
-            <p className="mt-1 text-xs text-white/30 leading-relaxed">
+            <p className="text-sm font-medium text-gd-fg-muted">Email digests</p>
+            <p className="mt-1 text-xs text-gd-fg-subtle leading-relaxed">
               Daily and weekly call summaries via email are coming soon. Your notification preferences will sync automatically when this launches.
             </p>
-            <span className="mt-2 inline-block rounded-full border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[10px] font-semibold text-white/30">
+            <span className="mt-2 inline-block rounded-full border border-gd-line bg-gd-hover px-2 py-0.5 text-[10px] font-semibold text-gd-fg-subtle">
               Coming soon
             </span>
           </div>
@@ -884,8 +883,8 @@ function SecurityTab({
       <SectionCard title="Password & Authentication">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-white/80">Change Password</p>
-            <p className="text-xs text-white/35 mt-0.5">A secure reset link will be sent to {userEmail}</p>
+            <p className="text-sm font-medium text-gd-fg">Change Password</p>
+            <p className="text-xs text-gd-fg-subtle mt-0.5">A secure reset link will be sent to {userEmail}</p>
           </div>
           <button
             type="button"
@@ -905,22 +904,22 @@ function SecurityTab({
       </SectionCard>
 
       {/* Danger Zone */}
-      <div className="rounded-2xl border border-red-500/20 bg-red-500/[0.03] p-5">
+      <div className="rounded-2xl border border-gd-danger/30 bg-gd-danger-soft p-5">
         <div className="mb-4 flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 text-red-400" />
-          <p className="text-sm font-bold text-red-400">Danger Zone</p>
+          <AlertTriangle className="h-4 w-4 text-gd-danger" />
+          <p className="text-sm font-bold text-gd-danger">Danger Zone</p>
         </div>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-white/70">Delete Account</p>
-            <p className="text-xs text-white/35 mt-0.5 leading-relaxed">
+            <p className="text-sm font-medium text-gd-fg-muted">Delete Account</p>
+            <p className="text-xs text-gd-fg-subtle mt-0.5 leading-relaxed">
               Permanently deletes your account, all calls, recordings, leads, and settings. This cannot be undone.
             </p>
           </div>
           <button
             type="button"
             onClick={onDeleteRequest}
-            className="shrink-0 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-400 transition hover:bg-red-500/20"
+            className="shrink-0 rounded-xl border border-gd-danger/30 bg-gd-danger-soft px-4 py-2 text-xs font-semibold text-gd-danger transition hover:bg-gd-danger-soft"
           >
             Delete Account
           </button>
@@ -936,7 +935,6 @@ function DeleteAccountModal({ onClose, userEmail }: { onClose: () => void; userE
   const [input, setInput]     = useState('');
   const [deleting, setDeleting] = useState(false);
   const [error, setError]     = useState('');
-  const { isDark } = useSiteTheme();
 
   async function handleDelete() {
     if (input !== 'DELETE') { setError('Type DELETE exactly'); return; }
@@ -970,16 +968,16 @@ function DeleteAccountModal({ onClose, userEmail }: { onClose: () => void; userE
         transition={{ type: 'spring', stiffness: 200, damping: 25 }}
         className={cn(
           "relative z-10 w-full max-w-md rounded-2xl border border-red-500/20 p-6 shadow-2xl",
-          isDark ? "bg-[oklch(0.09_0.006_285)]" : "bg-white shadow-[0_24px_70px_rgba(9,9,11,0.18)]",
+          "bg-gd-overlay",
         )}
       >
         <div className="mb-5 flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10">
-            <AlertTriangle className="h-5 w-5 text-red-400" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gd-danger-soft">
+            <AlertTriangle className="h-5 w-5 text-gd-danger" />
           </div>
           <div>
             <h3 className="text-base font-bold text-white">Delete Account</h3>
-            <p className="mt-0.5 text-xs text-white/40">
+            <p className="mt-0.5 text-xs text-gd-fg-subtle">
               This permanently deletes {userEmail} and all associated data. There is no undo.
             </p>
           </div>
@@ -987,18 +985,18 @@ function DeleteAccountModal({ onClose, userEmail }: { onClose: () => void; userE
 
         <div className="space-y-3">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-white/40">
-              Type <span className="font-mono text-red-400">DELETE</span> to confirm
+            <label className="mb-1.5 block text-xs font-semibold text-gd-fg-subtle">
+              Type <span className="font-mono text-gd-danger">DELETE</span> to confirm
             </label>
             <input
               autoFocus
               value={input}
               onChange={(e) => { setInput(e.target.value); setError(''); }}
               placeholder="DELETE"
-              className="w-full rounded-xl border border-red-500/20 bg-red-500/[0.04] px-3 py-2.5 text-sm font-mono text-red-300 placeholder:text-red-500/30 outline-none focus:border-red-500/40 transition"
+              className="w-full rounded-xl border border-gd-danger/30 bg-gd-danger-soft px-3 py-2.5 text-sm font-mono text-gd-danger placeholder:text-red-500/30 outline-none focus:border-gd-danger/30 transition"
             />
           </div>
-          {error && <p className="text-xs text-red-400">{error}</p>}
+          {error && <p className="text-xs text-gd-danger">{error}</p>}
           <div className="flex gap-3 pt-1">
             <button
               type="button"
@@ -1042,7 +1040,6 @@ export default function SettingsPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   // Billing bypass: hidden only once the server positively reports it off.
   const [billingEnabled, setBillingEnabled] = useState<boolean | null>(null);
-  const { isDark } = useSiteTheme();
 
   useEffect(() => {
     let cancelled = false;
@@ -1197,7 +1194,7 @@ export default function SettingsPage() {
     <>
       <div className="flex flex-1 overflow-hidden">
         {/* Desktop sidebar tabs */}
-        <nav className="hidden w-52 shrink-0 flex-col gap-0.5 border-r border-white/[0.06] p-3 lg:flex">
+        <nav className="hidden w-52 shrink-0 flex-col gap-0.5 border-r border-gd-line p-3 lg:flex">
           {visibleTabs.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -1217,7 +1214,7 @@ export default function SettingsPage() {
         </nav>
 
         {/* Mobile tab bar */}
-        <div className="flex border-b border-white/[0.06] overflow-x-auto scrollbar-none lg:hidden shrink-0 absolute top-[57px] left-0 right-0 z-10 bg-[oklch(0.05_0.005_285)]/95 backdrop-blur-xl px-3 py-2 gap-1">
+        <div className="flex border-b border-gd-line overflow-x-auto scrollbar-none lg:hidden shrink-0 absolute top-[57px] left-0 right-0 z-10 bg-[oklch(0.05_0.005_285)]/95 backdrop-blur-xl px-3 py-2 gap-1">
           {visibleTabs.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -1300,11 +1297,9 @@ export default function SettingsPage() {
           >
             <div className={cn(
               "flex items-center justify-center gap-3 rounded-2xl border px-4 py-2.5 shadow-2xl backdrop-blur-xl",
-              isDark
-                ? "border-white/[0.08] bg-[oklch(0.09_0.006_285)]/95"
-                : "border-zinc-950/[0.08] bg-white/95 shadow-[0_16px_50px_rgba(9,9,11,0.16)]",
+              "border-gd-line bg-gd-overlay",
             )}>
-              {saveError && <p className="text-xs text-red-400">{saveError}</p>}
+              {saveError && <p className="text-xs text-gd-danger">{saveError}</p>}
               <button
                 type="button"
                 onClick={saveSettings}

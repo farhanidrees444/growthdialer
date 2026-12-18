@@ -110,18 +110,16 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
     'inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 focus-visible:ring-offset-2',
     isDark
-      ? 'bg-white text-zinc-950 shadow-[0_0_30px_rgba(255,255,255,0.10)] hover:bg-zinc-100 focus-visible:ring-offset-zinc-950'
-      : 'bg-zinc-950 text-white shadow-[0_10px_30px_rgba(9,9,11,0.2)] hover:bg-zinc-800 focus-visible:ring-offset-white',
+      ? 'bg-white text-gd-fg-subtle shadow-gd-2 hover:bg-zinc-100 focus-visible:ring-offset-zinc-950'
+      : 'bg-gd-canvas text-white shadow-gd-2 hover:bg-gd-raised focus-visible:ring-offset-white',
   );
   const secondaryBtn = cn(
     'inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition disabled:opacity-60',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70',
-    isDark
-      ? 'border-white/[0.10] bg-white/[0.05] text-zinc-200 hover:border-violet-400/35 hover:bg-white/[0.08]'
-      : 'border-zinc-950/10 bg-white text-zinc-700 shadow-sm hover:border-violet-500/30 hover:bg-violet-50/60',
+    'border-gd-line-strong bg-gd-hover text-gd-fg hover:border-gd-accent-line hover:bg-gd-line',
   );
-  const muted = isDark ? 'text-slate-400' : 'text-zinc-500';
-  const note = cn('text-xs leading-relaxed', isDark ? 'text-slate-500' : 'text-zinc-500');
+  const muted = 'text-gd-fg-muted';
+  const note = cn('text-xs leading-relaxed', 'text-gd-fg-subtle');
 
   function renderActions(id: ActivationStepId) {
     switch (id) {
@@ -218,8 +216,8 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
         className={cn(
           'relative overflow-hidden rounded-[1.75rem] border backdrop-blur-xl',
           isDark
-            ? 'border-white/[0.08] bg-[linear-gradient(135deg,rgba(39,39,42,0.7),rgba(9,9,11,0.72)_56%,rgba(6,182,212,0.08))] shadow-[0_24px_90px_rgba(0,0,0,0.36)]'
-            : 'border-zinc-950/[0.07] bg-[linear-gradient(135deg,#ffffff_0%,#fbfbff_55%,#f0fafb_100%)] shadow-[0_24px_70px_rgba(8,145,178,0.09),0_2px_8px_rgba(9,9,11,0.05)]',
+            ? 'border-gd-line bg-[linear-gradient(135deg,rgba(39,39,42,0.7),rgba(9,9,11,0.72)_56%,rgba(6,182,212,0.08))] shadow-gd-2'
+            : 'border-zinc-950/[0.07] bg-[linear-gradient(135deg,#ffffff_0%,#fbfbff_55%,#f0fafb_100%)] shadow-gd-2',
         )}
       >
         <div
@@ -233,18 +231,18 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
         />
 
         {/* Header */}
-        <div className={cn('relative flex items-start gap-4 border-b px-5 py-5 sm:px-6', isDark ? 'border-white/[0.06]' : 'border-zinc-950/[0.06]')}>
+        <div className={cn('relative flex items-start gap-4 border-b px-5 py-5 sm:px-6', 'border-gd-line')}>
           <span
             className={cn(
               'hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl border sm:flex',
-              isDark ? 'border-violet-500/25 bg-violet-500/10 text-violet-300' : 'border-violet-500/20 bg-violet-500/[0.08] text-violet-600',
+              'border-gd-accent-line bg-gd-accent-soft text-gd-accent-text',
             )}
             aria-hidden
           >
             <Rocket className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id={`${baseId}-title`} className={cn('text-base font-bold sm:text-lg', isDark ? 'text-white' : 'text-zinc-950')}>
+            <h2 id={`${baseId}-title`} className={cn('text-base font-bold sm:text-lg', 'text-gd-fg')}>
               Make your first call in under 5 minutes
             </h2>
             <p className={cn('mt-1 text-xs sm:text-sm', muted)}>
@@ -256,7 +254,7 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
               aria-valuemin={0}
               aria-valuemax={totalSteps}
               aria-valuenow={completedCount}
-              className={cn('mt-3 h-1.5 max-w-md overflow-hidden rounded-full', isDark ? 'bg-white/[0.06]' : 'bg-zinc-950/[0.07]')}
+              className={cn('mt-3 h-1.5 max-w-md overflow-hidden rounded-full', 'bg-gd-line')}
             >
               <motion.div
                 className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-violet-500 to-cyan-400"
@@ -271,7 +269,7 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
             onClick={dismissActivationChecklist}
             className={cn(
               'shrink-0 rounded-lg p-1.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60',
-              isDark ? 'text-slate-500 hover:bg-white/[0.05] hover:text-slate-300' : 'text-zinc-400 hover:bg-zinc-950/[0.05] hover:text-zinc-600',
+              'text-gd-fg-subtle hover:bg-gd-line hover:text-gd-fg-muted',
             )}
             aria-label="Hide setup checklist"
           >
@@ -293,10 +291,10 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
                 className={cn(
                   'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border',
                   done
-                    ? isDark ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400' : 'border-emerald-600/25 bg-emerald-500/10 text-emerald-600'
+                    ? 'border-gd-success/30 bg-gd-success-soft text-gd-success'
                     : isActive
-                      ? isDark ? 'border-violet-500/30 bg-violet-500/10 text-violet-300' : 'border-violet-500/25 bg-violet-500/[0.08] text-violet-600'
-                      : isDark ? 'border-white/[0.08] bg-white/[0.02] text-slate-500' : 'border-zinc-950/[0.08] bg-zinc-950/[0.02] text-zinc-400',
+                      ? 'border-gd-accent-line bg-gd-accent-soft text-gd-accent-text'
+                      : 'border-gd-line bg-gd-hover text-gd-fg-subtle',
                 )}
                 aria-hidden
               >
@@ -311,8 +309,8 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
                   className={cn(
                     'rounded-2xl px-3 py-4 sm:px-4',
                     isDark
-                      ? 'bg-white/[0.055] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] ring-1 ring-violet-500/20'
-                      : 'bg-violet-500/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] ring-1 ring-violet-500/20',
+                      ? 'bg-gd-line shadow-gd-2 ring-1 ring-violet-500/20'
+                      : 'bg-gd-accent-soft shadow-gd-2 ring-1 ring-violet-500/20',
                   )}
                   aria-current="step"
                 >
@@ -320,10 +318,10 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
                     {badge}
                     <div id={panelId} className="min-w-0 flex-1 space-y-3">
                       <div>
-                        <p className={cn('text-[11px] font-semibold uppercase tracking-[0.14em]', isDark ? 'text-violet-300/80' : 'text-violet-600')}>
+                        <p className={cn('text-[11px] font-semibold uppercase tracking-[0.14em]', 'text-gd-accent-text')}>
                           Step {index + 1} · Up next
                         </p>
-                        <h3 className={cn('mt-0.5 text-base font-semibold', isDark ? 'text-white' : 'text-zinc-950')}>
+                        <h3 className={cn('mt-0.5 text-base font-semibold', 'text-gd-fg')}>
                           {meta.title}
                         </h3>
                         <p className={cn('mt-1 text-sm', muted)}>{meta.description}</p>
@@ -348,7 +346,7 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
               return (
                 <li key={id} className="flex items-center gap-3 rounded-xl px-3 py-2 sm:gap-4 sm:px-4">
                   {badge}
-                  <span className={cn('text-sm font-medium line-through', isDark ? 'text-slate-500' : 'text-zinc-400')}>
+                  <span className={cn('text-sm font-medium line-through', 'text-gd-fg-subtle')}>
                     {meta.title}
                   </span>
                   <span className="sr-only">(completed)</span>
@@ -365,14 +363,14 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
                   className={cn(
                     'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition sm:gap-4 sm:px-4',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60',
-                    isDark ? 'hover:bg-white/[0.04]' : 'hover:bg-zinc-950/[0.03]',
+                    'hover:bg-gd-line',
                   )}
                 >
                   {badge}
-                  <span className={cn('min-w-0 flex-1 text-sm font-medium', isDark ? 'text-slate-300' : 'text-zinc-700')}>
+                  <span className={cn('min-w-0 flex-1 text-sm font-medium', 'text-gd-fg-muted')}>
                     {meta.title}
                   </span>
-                  <ChevronDown className={cn('h-4 w-4 shrink-0', isDark ? 'text-slate-500' : 'text-zinc-400')} aria-hidden />
+                  <ChevronDown className={cn('h-4 w-4 shrink-0', 'text-gd-fg-subtle')} aria-hidden />
                   <span className="sr-only">Show step {index + 1}</span>
                 </button>
               </li>

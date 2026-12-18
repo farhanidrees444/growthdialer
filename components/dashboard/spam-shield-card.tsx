@@ -62,15 +62,15 @@ export default function SpamShieldCard({ data, loading }: SpamShieldCardProps) {
   });
 
   return (
-    <Card className="border-white/10 bg-[oklch(0.09_0.006_285)]/95 p-5 shadow-lg shadow-black/25 backdrop-blur-sm">
+    <Card className="border-gd-line-strong bg-[oklch(0.09_0.006_285)]/95 p-5 shadow-lg shadow-black/25 backdrop-blur-sm">
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 border border-white/10">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gd-accent-soft border border-gd-line-strong">
           <ShieldCheck className="h-5 w-5 text-indigo-400" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-muted-foreground">Spam Shield</p>
           {loading ? (
-            <div className="mt-1 h-8 w-20 animate-pulse rounded bg-white/10" />
+            <div className="mt-1 h-8 w-20 animate-pulse rounded bg-gd-line-strong" />
           ) : (
             <div className="mt-1 flex items-baseline gap-2">
               <p className={cn("font-display text-2xl font-bold tracking-tight", healthColor)}>
@@ -96,7 +96,7 @@ export default function SpamShieldCard({ data, loading }: SpamShieldCardProps) {
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="mt-4 space-y-2 rounded-lg border border-white/8 bg-white/3 px-3 py-2.5"
+          className="mt-4 space-y-2 rounded-lg border border-gd-line bg-gd-hover px-3 py-2.5"
         >
           {data.numbers.map((n) => (
             <NumberRow key={n.number} stat={n} />

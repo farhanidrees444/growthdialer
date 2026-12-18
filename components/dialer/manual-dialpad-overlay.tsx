@@ -7,7 +7,6 @@ import { parsePhoneNumberFromString, getCountries, getCountryCallingCode, type C
 import * as Flags from 'country-flag-icons/react/3x2';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
-import { useSiteTheme } from '@/components/theme/site-theme';
 import { cn } from '@/lib/utils';
 
 // ── Dialpad key layout ─────────────────────────────────────────────────────────
@@ -100,7 +99,6 @@ interface ManualDialpadOverlayProps {
 }
 
 export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOverlayProps) {
-  const { isDark } = useSiteTheme();
   const [raw, setRaw] = useState('');
   const [country, setCountry] = useState<CountryCode>('US');
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -415,8 +413,7 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
 
                 {/* ── Phone input display ─────────────────────────────────── */}
                 <div
-                  className={cn('rounded-xl border px-4 py-3 transition-all focus-within:border-gd-info/30', 'border-gd-line bg-gd-hover focus-within:bg-gd-hover')}
-                  style={{ boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.3)' }}
+                  className="rounded-gd-lg border border-gd-line-strong bg-gd-sunken px-4 py-3 transition-colors focus-within:border-gd-accent"
                 >
                   <div className="flex items-center gap-2">
                     <span className={cn('text-xl font-mono flex-shrink-0 tabular-nums', 'text-gd-fg-subtle')}>
@@ -486,23 +483,15 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
                   {KEYS.map(({ digit, sub }) => (
                     <motion.button
                       key={digit}
+                      type="button"
                       onClick={() => press(digit)}
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.93, backgroundColor: 'rgba(255,255,255,0.12)' }}
-                      className="relative rounded-2xl flex flex-col items-center justify-center py-4 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 transition-colors"
-                      style={{
-                        background: isDark
-                          ? 'linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02))'
-                          : 'linear-gradient(145deg, #ffffff, #f4f4f5)',
-                        border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(9,9,11,0.10)',
-                        boxShadow: isDark ? undefined : '0 1px 3px rgba(9,9,11,0.06)',
-                        minHeight: 64,
-                      }}
+                      whileTap={{ scale: 0.95 }}
+                      className="relative flex min-h-[60px] select-none flex-col items-center justify-center rounded-gd-lg border border-gd-line bg-gd-panel shadow-gd-1 outline-none transition-colors hover:border-gd-line-strong hover:bg-gd-raised active:bg-gd-hover focus-visible:shadow-[var(--gd-ring)]"
                       aria-label={digit}
                     >
-                      <span className={cn('text-[26px] font-light leading-none tabular-nums', 'text-gd-fg')}>{digit}</span>
+                      <span className="text-[24px] font-normal leading-none tabular-nums text-gd-fg">{digit}</span>
                       {sub && (
-                        <span className={cn('text-[9px] uppercase tracking-widest mt-1 leading-none', 'text-gd-fg-subtle')}>
+                        <span className="mt-1 text-[10px] font-medium leading-none tracking-[0.12em] text-gd-fg-subtle">
                           {sub}
                         </span>
                       )}
@@ -514,10 +503,8 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
                 <motion.button
                   onClick={dial}
                   disabled={!validation.valid || isDialing}
-                  whileHover={validation.valid ? { scale: 1.02, boxShadow: '0 0 28px rgba(22,163,74,0.45)' } : {}}
-                  whileTap={validation.valid ? { scale: 0.97 } : {}}
-                  className="h-14 rounded-2xl flex items-center justify-center gap-2.5 text-base font-semibold text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-                  style={{ background: 'linear-gradient(135deg, #16a34a, #15803d)' }}
+                  whileTap={validation.valid ? { scale: 0.98 } : {}}
+                  className="flex h-12 items-center justify-center gap-2.5 rounded-gd-lg bg-gd-accent text-[15px] font-semibold text-gd-accent-fg shadow-gd-1 outline-none transition-colors hover:bg-gd-accent-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:shadow-[var(--gd-ring)]"
                   aria-label={`Call ${callLabel}`}
                 >
                   <PhoneCall className="w-5 h-5" />

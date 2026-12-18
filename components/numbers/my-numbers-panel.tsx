@@ -20,7 +20,6 @@ import {
 } from '@/lib/numbers/inventory';
 import { sortNumbersByPriority } from '@/lib/numbers/health';
 import { cn } from '@/lib/utils';
-import { useSiteTheme } from '@/components/theme/site-theme';
 
 const FILTERS: { key: NumberFilter; label: string }[] = [
   { key: 'all', label: 'All lines' },
@@ -43,7 +42,6 @@ export function MyNumbersPanel({
   const [filter, setFilter] = useState<NumberFilter>('all');
   const [view, setView] = useState<'list' | 'grid'>('list');
   const [bulkChecking, setBulkChecking] = useState(false);
-  const { isDark } = useSiteTheme();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -290,12 +288,12 @@ export function MyNumbersPanel({
 
       <SurfaceCard variant="violet" className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-500/20 text-violet-300">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gd-accent-soft text-gd-accent-text">
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
             <p className="text-sm font-semibold text-white">Automatic line protection</p>
-            <p className="text-xs leading-relaxed text-slate-400">
+            <p className="text-xs leading-relaxed text-gd-fg-muted">
               We monitor reputation, suggest rotation, and only alert you when a line is confirmed flagged.
             </p>
           </div>
@@ -328,12 +326,12 @@ export function MyNumbersPanel({
                 className={cn(
                   'rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all',
                   filter === f.key
-                    ? 'border-violet-500/40 bg-violet-500/15 text-violet-100 shadow-sm shadow-violet-900/20'
-                    : 'border-white/[0.08] bg-white/[0.02] text-slate-500 hover:border-white/15 hover:text-slate-300',
+                    ? 'border-gd-accent-line bg-gd-accent-soft text-violet-100 shadow-sm shadow-violet-900/20'
+                    : 'border-gd-line bg-gd-hover text-gd-fg-subtle hover:border-gd-line-strong hover:text-gd-fg-muted',
                 )}
               >
                 {f.label}
-                <span className="ml-1.5 tabular-nums text-slate-600">{count}</span>
+                <span className="ml-1.5 tabular-nums text-gd-fg-subtle">{count}</span>
               </button>
             );
           })}
@@ -342,7 +340,7 @@ export function MyNumbersPanel({
         <div className="flex items-center gap-2">
           <div className={cn(
               'flex rounded-xl border p-0.5',
-              isDark ? 'border-white/10 bg-black/20' : 'border-zinc-950/[0.08] bg-zinc-950/[0.03]',
+              'border-gd-line-strong bg-gd-sunken',
             )}>
             <button
               type="button"
@@ -350,8 +348,8 @@ export function MyNumbersPanel({
               className={cn(
                 'flex h-9 w-9 items-center justify-center rounded-lg transition',
                 view === 'list'
-                  ? isDark ? 'bg-white/10 text-white' : 'bg-white text-zinc-900 shadow-sm'
-                  : isDark ? 'text-slate-500 hover:text-slate-300' : 'text-zinc-400 hover:text-zinc-600',
+                  ? 'bg-gd-line-strong text-gd-fg'
+                  : 'text-gd-fg-subtle hover:text-gd-fg-muted',
               )}
               aria-label="List view"
             >
@@ -363,8 +361,8 @@ export function MyNumbersPanel({
               className={cn(
                 'flex h-9 w-9 items-center justify-center rounded-lg transition',
                 view === 'grid'
-                  ? isDark ? 'bg-white/10 text-white' : 'bg-white text-zinc-900 shadow-sm'
-                  : isDark ? 'text-slate-500 hover:text-slate-300' : 'text-zinc-400 hover:text-zinc-600',
+                  ? 'bg-gd-line-strong text-gd-fg'
+                  : 'text-gd-fg-subtle hover:text-gd-fg-muted',
               )}
               aria-label="Grid view"
             >
@@ -375,7 +373,7 @@ export function MyNumbersPanel({
       </div>
 
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+        <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gd-fg-subtle" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -386,7 +384,7 @@ export function MyNumbersPanel({
           <button
             type="button"
             onClick={() => setSearch('')}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-white"
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-gd-fg-subtle transition hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -394,7 +392,7 @@ export function MyNumbersPanel({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="py-20 text-center text-sm text-slate-500">
+        <p className="py-20 text-center text-sm text-gd-fg-subtle">
           {search ? `No lines match "${search}"` : 'No lines in this view'}
         </p>
       ) : (
@@ -427,14 +425,14 @@ export function MyNumbersPanel({
             <button
               type="button"
               onClick={onBuyNew}
-              className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-violet-500/20 bg-violet-500/[0.03] p-8 text-center transition hover:border-violet-500/35 hover:bg-violet-500/[0.06]"
+              className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-gd-accent-line bg-gd-accent-soft p-8 text-center transition hover:border-gd-accent-line hover:bg-gd-accent-soft"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-500/25 bg-violet-500/10 text-violet-300">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-gd-accent-line bg-gd-accent-soft text-gd-accent-text">
                 <Plus className="h-5 w-5" />
               </span>
               <div>
                 <p className="text-sm font-semibold text-white">Add another line</p>
-                <p className="mx-auto mt-1 max-w-[16rem] text-xs leading-relaxed text-slate-500">
+                <p className="mx-auto mt-1 max-w-[16rem] text-xs leading-relaxed text-gd-fg-subtle">
                   Rotate caller IDs to keep answer rates high as volume grows.
                 </p>
               </div>

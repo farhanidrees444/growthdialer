@@ -60,14 +60,14 @@ export function TeamPerformancePanel() {
     : 0;
 
   return (
-    <section className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+    <section className="rounded-2xl border border-gd-line bg-gd-hover p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <BarChart3 className="h-4 w-4 text-indigo-400" />
           <h3 className="text-sm font-bold text-white">Team performance</h3>
-          <span className="text-[10px] uppercase tracking-widest text-slate-600">Manager view</span>
+          <span className="text-[10px] uppercase tracking-widest text-gd-fg-subtle">Manager view</span>
         </div>
-        <div className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] p-0.5">
+        <div className="flex items-center gap-1 rounded-lg border border-gd-line bg-gd-hover p-0.5">
           {[7, 30].map((d) => (
             <button
               key={d}
@@ -75,7 +75,7 @@ export function TeamPerformancePanel() {
               onClick={() => setDays(d)}
               className={cn(
                 'rounded-md px-2.5 py-1 text-[11px] font-semibold transition',
-                days === d ? 'bg-white/[0.10] text-white' : 'text-slate-500 hover:text-slate-300',
+                days === d ? 'bg-gd-line-strong text-white' : 'text-gd-fg-subtle hover:text-gd-fg-muted',
               )}
             >
               {d}d
@@ -90,25 +90,25 @@ export function TeamPerformancePanel() {
           { label: 'Connect rate', value: `${teamConnectRate}%`, icon: TrendingUp },
           { label: 'Meetings', value: totals.meetings, icon: Users },
         ].map(({ label, value, icon: Icon }) => (
-          <div key={label} className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-3 text-center">
-            <Icon className="mx-auto mb-1 h-3.5 w-3.5 text-slate-500" />
+          <div key={label} className="rounded-xl border border-gd-line bg-gd-hover px-3 py-3 text-center">
+            <Icon className="mx-auto mb-1 h-3.5 w-3.5 text-gd-fg-subtle" />
             <p className="text-lg font-bold text-white tabular-nums">{value}</p>
-            <p className="text-[10px] uppercase tracking-wider text-slate-600">{label}</p>
+            <p className="text-[10px] uppercase tracking-wider text-gd-fg-subtle">{label}</p>
           </div>
         ))}
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-8 text-sm text-slate-500">
+        <div className="flex items-center justify-center py-8 text-sm text-gd-fg-subtle">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading team stats…
         </div>
       ) : agents.length === 0 ? (
-        <p className="py-6 text-center text-sm text-slate-500">No call activity in this period.</p>
+        <p className="py-6 text-center text-sm text-gd-fg-subtle">No call activity in this period.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
             <thead>
-              <tr className="border-b border-white/[0.06] text-[10px] uppercase tracking-widest text-slate-600">
+              <tr className="border-b border-gd-line text-[10px] uppercase tracking-widest text-gd-fg-subtle">
                 <th className="pb-2 pr-4 font-semibold">Rep</th>
                 <th className="pb-2 pr-4 font-semibold">Calls</th>
                 <th className="pb-2 pr-4 font-semibold">Connects</th>
@@ -119,10 +119,10 @@ export function TeamPerformancePanel() {
             </thead>
             <tbody className="divide-y divide-white/[0.04]">
               {agents.map((a) => (
-                <tr key={a.user_id} className="text-slate-300">
+                <tr key={a.user_id} className="text-gd-fg-muted">
                   <td className="py-2.5 pr-4">
                     <p className="font-medium text-white">{a.full_name ?? a.email ?? 'Unknown'}</p>
-                    <p className="text-[11px] capitalize text-slate-600">{a.role}</p>
+                    <p className="text-[11px] capitalize text-gd-fg-subtle">{a.role}</p>
                   </td>
                   <td className="py-2.5 pr-4 tabular-nums">{a.calls}</td>
                   <td className="py-2.5 pr-4 tabular-nums">{a.connects}</td>

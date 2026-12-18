@@ -17,7 +17,6 @@ import { useWorkspace } from '@/contexts/workspace-context';
 import { cn } from '@/lib/utils';
 import { clearLeadTransitionId } from '@/lib/ui/lead-transition';
 import { LeadDetailHero } from '@/components/leads/lead-detail-hero';
-import { useSiteTheme } from '@/components/theme/site-theme';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -76,15 +75,15 @@ function formatRelative(iso: string | null) {
 }
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  new:            { bg: 'bg-slate-500/15',   text: 'text-slate-300' },
+  new:            { bg: 'bg-slate-500/15',   text: 'text-gd-fg-muted' },
   queued:         { bg: 'bg-blue-500/15',    text: 'text-blue-300' },
-  contacted:      { bg: 'bg-amber-500/15',   text: 'text-amber-300' },
-  connected:      { bg: 'bg-emerald-500/15', text: 'text-emerald-300' },
-  callback:       { bg: 'bg-amber-500/15',   text: 'text-amber-300' },
-  meeting_booked: { bg: 'bg-violet-500/15',  text: 'text-violet-300' },
-  not_interested: { bg: 'bg-red-500/15',     text: 'text-red-400' },
-  do_not_call:    { bg: 'bg-rose-900/40',    text: 'text-rose-400' },
-  wrong_number:   { bg: 'bg-red-500/15',     text: 'text-red-400' },
+  contacted:      { bg: 'bg-gd-warn-soft',   text: 'text-gd-warn' },
+  connected:      { bg: 'bg-gd-success-soft', text: 'text-gd-success' },
+  callback:       { bg: 'bg-gd-warn-soft',   text: 'text-gd-warn' },
+  meeting_booked: { bg: 'bg-gd-accent-soft',  text: 'text-gd-accent-text' },
+  not_interested: { bg: 'bg-gd-danger-soft',     text: 'text-gd-danger' },
+  do_not_call:    { bg: 'bg-gd-danger-soft',    text: 'text-gd-danger' },
+  wrong_number:   { bg: 'bg-gd-danger-soft',     text: 'text-gd-danger' },
 };
 
 const AVATAR_GRADIENTS = [
@@ -139,7 +138,7 @@ function InlineField({
 
   return (
     <div className="group">
-      <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-600">{label}</p>
+      <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-gd-fg-subtle">{label}</p>
       {editing ? (
         <div className="flex items-center gap-1.5">
           <input
@@ -148,24 +147,24 @@ function InlineField({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') cancel(); }}
-            className="flex-1 rounded-lg border border-emerald-500/30 bg-white/[0.04] px-2.5 py-1.5 text-sm text-white outline-none"
+            className="flex-1 rounded-lg border border-gd-success/30 bg-gd-hover px-2.5 py-1.5 text-sm text-white outline-none"
             placeholder={placeholder}
           />
           <button type="button" onClick={save} disabled={saving} className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50">
             {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
           </button>
-          <button type="button" onClick={cancel} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] text-slate-500 hover:text-white">
+          <button type="button" onClick={cancel} className="flex h-7 w-7 items-center justify-center rounded-lg border border-gd-line text-gd-fg-subtle hover:text-white">
             <X className="h-3 w-3" />
           </button>
         </div>
       ) : (
         <div
           onClick={startEdit}
-          className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-white hover:bg-white/[0.04] transition group/field"
+          className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-white hover:bg-gd-line transition group/field"
           title="Click to edit"
         >
-          <span className={value ? '' : 'text-slate-600 italic'}>{value || `Add ${label.toLowerCase()}…`}</span>
-          <Edit3 className="h-3 w-3 text-slate-700 opacity-0 group-hover/field:opacity-100 transition shrink-0" />
+          <span className={value ? '' : 'text-gd-fg-subtle italic'}>{value || `Add ${label.toLowerCase()}…`}</span>
+          <Edit3 className="h-3 w-3 text-gd-fg-subtle opacity-0 group-hover/field:opacity-100 transition shrink-0" />
         </div>
       )}
     </div>
@@ -186,18 +185,18 @@ function TimelineItem({ event }: { event: TimelineEvent }) {
   };
 
   const colors: Record<string, string> = {
-    call:              'bg-emerald-500/15 text-emerald-400 border-emerald-500/20',
-    'call.hangup':     'bg-red-500/15 text-red-400 border-red-500/20',
-    'call.answered':   'bg-emerald-500/15 text-emerald-400 border-emerald-500/20',
-    'recording.saved': 'bg-violet-500/15 text-violet-400 border-violet-500/20',
+    call:              'bg-gd-success-soft text-gd-success border-gd-success/30',
+    'call.hangup':     'bg-gd-danger-soft text-gd-danger border-gd-danger/30',
+    'call.answered':   'bg-gd-success-soft text-gd-success border-gd-success/30',
+    'recording.saved': 'bg-gd-accent-soft text-gd-accent-text border-gd-accent-line',
     note_added:        'bg-blue-500/15 text-blue-400 border-blue-500/20',
-    import:            'bg-amber-500/15 text-amber-400 border-amber-500/20',
-    created:           'bg-slate-500/15 text-slate-400 border-slate-500/20',
+    import:            'bg-gd-warn-soft text-gd-warn border-gd-warn/30',
+    created:           'bg-slate-500/15 text-gd-fg-muted border-slate-500/20',
   };
 
   const type = event.type;
   const icon = icons[type] ?? <ChevronRight className="h-3.5 w-3.5" />;
-  const color = colors[type] ?? 'bg-slate-500/15 text-slate-400 border-slate-500/20';
+  const color = colors[type] ?? 'bg-slate-500/15 text-gd-fg-muted border-slate-500/20';
   const recUrl = event.meta?.recording_url as string | undefined;
 
   return (
@@ -210,28 +209,28 @@ function TimelineItem({ event }: { event: TimelineEvent }) {
         <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border ${color}`}>
           {icon}
         </div>
-        <div className="mt-1 flex-1 w-px bg-white/[0.05]" />
+        <div className="mt-1 flex-1 w-px bg-gd-hover" />
       </div>
       <div className="pb-4 min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="text-sm font-medium text-white leading-tight">{event.label}</p>
-          <span className="shrink-0 text-[10px] text-slate-600 tabular-nums">{formatRelative(event.created_at)}</span>
+          <span className="shrink-0 text-[10px] text-gd-fg-subtle tabular-nums">{formatRelative(event.created_at)}</span>
         </div>
         {event.detail && (
-          <p className="mt-0.5 text-xs text-slate-500">{event.detail}</p>
+          <p className="mt-0.5 text-xs text-gd-fg-subtle">{event.detail}</p>
         )}
         {recUrl && (
           <a
             href={recUrl}
             target="_blank"
             rel="noreferrer"
-            className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 text-[11px] font-semibold text-violet-400 hover:bg-violet-500/15 transition"
+            className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-gd-accent-line bg-gd-accent-soft px-2.5 py-1 text-[11px] font-semibold text-gd-accent-text hover:bg-gd-accent-soft transition"
           >
             <PlayCircle className="h-3 w-3" /> Play recording
           </a>
         )}
         {Boolean(event.meta?.notes) && (
-          <p className="mt-1 rounded-lg bg-white/[0.03] px-2.5 py-1.5 text-xs text-slate-400 italic">
+          <p className="mt-1 rounded-lg bg-gd-hover px-2.5 py-1.5 text-xs text-gd-fg-muted italic">
             &ldquo;{String(event.meta?.notes ?? '').slice(0, 120)}&rdquo;
           </p>
         )}
@@ -246,14 +245,14 @@ function ProfileSkeleton() {
   return (
     <div className="animate-pulse space-y-4 p-5">
       <div className="flex items-center gap-4">
-        <div className="h-16 w-16 rounded-2xl bg-white/[0.06]" />
+        <div className="h-16 w-16 rounded-2xl bg-gd-line" />
         <div className="space-y-2 flex-1">
-          <div className="h-4 w-32 rounded bg-white/[0.06]" />
-          <div className="h-3 w-24 rounded bg-white/[0.04]" />
+          <div className="h-4 w-32 rounded bg-gd-line" />
+          <div className="h-3 w-24 rounded bg-gd-hover" />
         </div>
       </div>
       {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="h-8 rounded-lg bg-white/[0.04]" />
+        <div key={i} className="h-8 rounded-lg bg-gd-hover" />
       ))}
     </div>
   );
@@ -266,7 +265,6 @@ function DeleteConfirmModal({ name, onConfirm, onCancel }: {
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const { isDark } = useSiteTheme();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onCancel} />
@@ -275,16 +273,14 @@ function DeleteConfirmModal({ name, onConfirm, onCancel }: {
         animate={{ scale: 1, opacity: 1 }}
         className={cn(
           'relative z-10 w-full max-w-sm rounded-2xl border p-6 shadow-2xl',
-          isDark
-            ? 'border-white/[0.10] bg-[oklch(0.09_0.006_285)]'
-            : 'border-zinc-950/[0.08] bg-white shadow-[0_24px_70px_rgba(76,29,149,0.12),0_2px_8px_rgba(9,9,11,0.06)]',
+          'border-gd-line-strong bg-gd-overlay',
         )}
       >
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-500/15">
-          <Trash2 className="h-5 w-5 text-red-400" />
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gd-danger-soft">
+          <Trash2 className="h-5 w-5 text-gd-danger" />
         </div>
-        <h3 className={cn('text-base font-bold mb-2', isDark ? 'text-white' : 'text-zinc-950')}>Delete {name}?</h3>
-        <p className={cn('text-sm mb-5 leading-relaxed', isDark ? 'text-slate-400' : 'text-zinc-500')}>
+        <h3 className={cn('text-base font-bold mb-2', 'text-gd-fg')}>Delete {name}?</h3>
+        <p className={cn('text-sm mb-5 leading-relaxed', 'text-gd-fg-muted')}>
           This lead will be moved to trash and automatically deleted after 30 days.
           You can restore it from the Trash tab on the Leads page.
         </p>
@@ -292,9 +288,7 @@ function DeleteConfirmModal({ name, onConfirm, onCancel }: {
           <button type="button" onClick={onCancel}
             className={cn(
               'flex-1 rounded-xl border py-2.5 text-sm font-semibold transition',
-              isDark
-                ? 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.06]'
-                : 'border-zinc-950/10 bg-white text-zinc-700 shadow-sm hover:border-violet-500/30 hover:bg-violet-50/60',
+              'border-gd-line bg-gd-hover text-gd-fg-muted hover:bg-gd-line',
             )}>
             Cancel
           </button>
@@ -393,18 +387,18 @@ export default function LeadDetailPage() {
   if (loading) {
     return (
       <div className="flex h-full flex-col">
-        <div className="flex h-12 items-center gap-3 border-b border-white/[0.06] px-4 lg:px-6">
-          <div className="h-4 w-24 animate-pulse rounded bg-white/[0.06]" />
+        <div className="flex h-12 items-center gap-3 border-b border-gd-line px-4 lg:px-6">
+          <div className="h-4 w-24 animate-pulse rounded bg-gd-line" />
         </div>
         <div className="flex-1 overflow-y-auto">
           <div className="flex flex-col lg:flex-row gap-0">
-            <div className="w-full lg:w-[380px] border-b lg:border-b-0 lg:border-r border-white/[0.06]">
+            <div className="w-full lg:w-[380px] border-b lg:border-b-0 lg:border-r border-gd-line">
               <ProfileSkeleton />
             </div>
             <div className="flex-1 p-5">
               <div className="animate-pulse space-y-3">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-16 rounded-xl bg-white/[0.04]" />
+                  <div key={i} className="h-16 rounded-xl bg-gd-hover" />
                 ))}
               </div>
             </div>
@@ -417,7 +411,7 @@ export default function LeadDetailPage() {
   if (!lead) return null;
 
   const grad = avatarGradient(lead.name);
-  const { bg: sBg, text: sText } = STATUS_COLORS[lead.status] ?? { bg: 'bg-slate-500/15', text: 'text-slate-300' };
+  const { bg: sBg, text: sText } = STATUS_COLORS[lead.status] ?? { bg: 'bg-slate-500/15', text: 'text-gd-fg-muted' };
   const totalCalls = lead.call_attempts ?? 0;
 
   return (
@@ -461,7 +455,7 @@ export default function LeadDetailPage() {
       <div className="flex flex-1 flex-col overflow-hidden lg:flex-row">
 
         {/* Left panel: profile */}
-        <div className="w-full shrink-0 overflow-y-auto border-b border-white/[0.06] bg-zinc-950/30 lg:w-[380px] lg:border-b-0 lg:border-r">
+        <div className="w-full shrink-0 overflow-y-auto border-b border-gd-line bg-gd-canvas lg:w-[380px] lg:border-b-0 lg:border-r">
           <div className="p-5">
             {/* Editable fields */}
             <div className="space-y-3">
@@ -475,16 +469,16 @@ export default function LeadDetailPage() {
 
             {/* Tags */}
             <div className="mt-4">
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-600">Tags</p>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-gd-fg-subtle">Tags</p>
               <div className="flex flex-wrap gap-1.5">
                 {(lead.tags ?? []).length > 0
                   ? (lead.tags ?? []).map((tag) => (
-                      <span key={tag} className="flex items-center gap-1 rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-violet-300">
+                      <span key={tag} className="flex items-center gap-1 rounded-full border border-gd-accent-line bg-gd-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-gd-accent-text">
                         <Tag className="h-2.5 w-2.5" />
                         {tag}
                       </span>
                     ))
-                  : <span className="text-xs text-slate-600 italic">No tags</span>
+                  : <span className="text-xs text-gd-fg-subtle italic">No tags</span>
                 }
               </div>
             </div>
@@ -492,12 +486,12 @@ export default function LeadDetailPage() {
             {/* Source + created */}
             <div className="mt-4 space-y-1.5">
               {lead.source && (
-                <p className="flex items-center gap-1.5 text-[11px] text-slate-600">
+                <p className="flex items-center gap-1.5 text-[11px] text-gd-fg-subtle">
                   <Briefcase className="h-3 w-3" />
-                  Source: <span className="text-slate-500 capitalize">{lead.source}</span>
+                  Source: <span className="text-gd-fg-subtle capitalize">{lead.source}</span>
                 </p>
               )}
-              <p className="flex items-center gap-1.5 text-[11px] text-slate-600">
+              <p className="flex items-center gap-1.5 text-[11px] text-gd-fg-subtle">
                 <Clock className="h-3 w-3" />
                 Added {formatDate(lead.created_at)}
               </p>
@@ -518,9 +512,9 @@ export default function LeadDetailPage() {
                 { label: 'AI Score', value: lead.ai_score != null ? `${lead.ai_score}/100` : '—', accent: 'from-violet-500/15' },
                 { label: 'Status', value: lead.status.replace(/_/g, ' '), accent: 'from-amber-500/15' },
               ].map(({ label, value, accent }) => (
-                <div key={label} className="relative overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
+                <div key={label} className="relative overflow-hidden rounded-xl border border-gd-line bg-gd-hover px-3 py-2.5">
                   <div className={cn('pointer-events-none absolute inset-0 bg-gradient-to-b to-transparent', accent)} aria-hidden />
-                  <p className="relative text-[10px] text-slate-600">{label}</p>
+                  <p className="relative text-[10px] text-gd-fg-subtle">{label}</p>
                   <p className="relative text-sm font-semibold capitalize truncate text-white">{value}</p>
                 </div>
               ))}
@@ -528,11 +522,11 @@ export default function LeadDetailPage() {
 
             {/* Status selector */}
             <div className="mt-4">
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-600">Status</p>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-gd-fg-subtle">Status</p>
               <select
                 value={lead.status}
                 onChange={(e) => patchLead({ status: e.target.value })}
-                className="w-full rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2 text-sm text-white outline-none focus:border-emerald-500/25 appearance-none cursor-pointer"
+                className="w-full rounded-xl border border-gd-line bg-gd-hover px-3 py-2 text-sm text-white outline-none focus:border-gd-success/30 appearance-none cursor-pointer"
               >
                 {['new','queued','contacted','connected','callback','meeting_booked','not_interested','do_not_call','wrong_number'].map((s) => (
                   <option key={s} value={s} className="bg-[#111] capitalize">{s.replace(/_/g, ' ')}</option>
@@ -548,11 +542,11 @@ export default function LeadDetailPage() {
             {/* Notes */}
             <div className="mb-6">
               <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-                <MessageSquare className="h-4 w-4 text-slate-500" />
+                <MessageSquare className="h-4 w-4 text-gd-fg-subtle" />
                 Notes
               </h2>
               {lead.notes && (
-                <div className="mb-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-sm text-slate-300 whitespace-pre-wrap leading-relaxed">
+                <div className="mb-3 rounded-xl border border-gd-line bg-gd-hover px-4 py-3 text-sm text-gd-fg-muted whitespace-pre-wrap leading-relaxed">
                   {lead.notes}
                 </div>
               )}
@@ -562,7 +556,7 @@ export default function LeadDetailPage() {
                   onChange={(e) => setNewNote(e.target.value)}
                   placeholder="Add a note…"
                   rows={2}
-                  className="flex-1 resize-none rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 text-sm text-white placeholder:text-slate-600 outline-none focus:border-emerald-500/25 transition"
+                  className="flex-1 resize-none rounded-xl border border-gd-line bg-gd-hover px-3 py-2.5 text-sm text-white placeholder:text-gd-fg-subtle outline-none focus:border-gd-success/30 transition"
                 />
                 <button
                   type="button"
@@ -577,7 +571,7 @@ export default function LeadDetailPage() {
 
             {/* Activity timeline */}
             <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
-              <Clock className="h-4 w-4 text-slate-500" />
+              <Clock className="h-4 w-4 text-gd-fg-subtle" />
               Activity Timeline
             </h2>
 
@@ -585,21 +579,21 @@ export default function LeadDetailPage() {
               <div className="space-y-3">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <div key={i} className="flex gap-3 animate-pulse">
-                    <div className="h-7 w-7 rounded-xl bg-white/[0.05] shrink-0" />
+                    <div className="h-7 w-7 rounded-xl bg-gd-hover shrink-0" />
                     <div className="flex-1 space-y-1.5 pt-1">
-                      <div className="h-3 w-36 rounded bg-white/[0.05]" />
-                      <div className="h-2.5 w-20 rounded bg-white/[0.03]" />
+                      <div className="h-3 w-36 rounded bg-gd-hover" />
+                      <div className="h-2.5 w-20 rounded bg-gd-hover" />
                     </div>
                   </div>
                 ))}
               </div>
             ) : timeline.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.07] bg-white/[0.03]">
-                  <Clock className="h-5 w-5 text-slate-600" />
+                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-gd-line bg-gd-hover">
+                  <Clock className="h-5 w-5 text-gd-fg-subtle" />
                 </div>
                 <p className="text-sm font-semibold text-white">No activity yet</p>
-                <p className="mt-1 text-xs text-slate-500">Call history and events will appear here</p>
+                <p className="mt-1 text-xs text-gd-fg-subtle">Call history and events will appear here</p>
               </div>
             ) : (
               <div>

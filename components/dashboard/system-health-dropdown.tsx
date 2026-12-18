@@ -83,7 +83,7 @@ export default function SystemHealthDropdown() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-3 text-xs hover:bg-white/10 transition-colors"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gd-line-strong bg-gd-hover px-3 text-xs hover:bg-gd-line-strong transition-colors"
       >
         {/* Pulse dot */}
         <span className="relative flex h-2 w-2">
@@ -106,11 +106,11 @@ export default function SystemHealthDropdown() {
 
       <PopoverContent
         align="end"
-        className="w-72 border-white/10 bg-[oklch(0.09_0.006_285)] p-4 shadow-xl shadow-black/40"
+        className="w-72 border-gd-line-strong bg-[oklch(0.09_0.006_285)] p-4 shadow-xl shadow-gd-2"
       >
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
-            <Shield className="h-3.5 w-3.5 text-emerald-400" />
+            <Shield className="h-3.5 w-3.5 text-gd-success" />
             <p className="text-sm font-semibold">System Health</p>
           </div>
           <button
@@ -132,7 +132,7 @@ export default function SystemHealthDropdown() {
         {loading && (
           <div className="space-y-2">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-5 animate-pulse rounded bg-white/10" />
+              <div key={i} className="h-5 animate-pulse rounded bg-gd-line-strong" />
             ))}
           </div>
         )}
@@ -146,8 +146,8 @@ export default function SystemHealthDropdown() {
             {services.map((svc) => (
               <div key={svc.label} className="flex items-center gap-2 text-xs">
                 {svc.ok
-                  ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                  : <XCircle className="h-3.5 w-3.5 shrink-0 text-red-400" />}
+                  ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-gd-success" />
+                  : <XCircle className="h-3.5 w-3.5 shrink-0 text-gd-danger" />}
                 <span className="flex-1 text-muted-foreground">{svc.label}</span>
                 <span className={cn("font-mono text-muted-foreground", !svc.ok && "text-red-400")}>
                   {svc.ok ? svc.latency : "Offline"}
@@ -157,13 +157,13 @@ export default function SystemHealthDropdown() {
           </motion.div>
         )}
 
-        <div className="mt-3 border-t border-white/10 pt-3">
+        <div className="mt-3 border-t border-gd-line-strong pt-3">
           <div className="flex items-center gap-2 text-xs">
             {micState === "granted"
-              ? <Mic className="h-3.5 w-3.5 text-emerald-400" />
+              ? <Mic className="h-3.5 w-3.5 text-gd-success" />
               : micState === "denied"
-              ? <MicOff className="h-3.5 w-3.5 text-red-400" />
-              : <Mic className="h-3.5 w-3.5 text-amber-400" />}
+              ? <MicOff className="h-3.5 w-3.5 text-gd-danger" />
+              : <Mic className="h-3.5 w-3.5 text-gd-warn" />}
             <span className="flex-1 text-muted-foreground">Microphone</span>
             <span className={cn(
               "font-mono",
@@ -173,7 +173,7 @@ export default function SystemHealthDropdown() {
             </span>
           </div>
           {micState === "denied" && (
-            <p className="mt-1.5 text-[11px] text-red-400/80">
+            <p className="mt-1.5 text-[11px] text-gd-danger">
               Enable microphone access in your browser settings to make calls.
             </p>
           )}

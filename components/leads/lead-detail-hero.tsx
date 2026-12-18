@@ -38,7 +38,7 @@ export function LeadDetailHero({
   const { isDark } = useSiteTheme();
 
   return (
-    <div className="relative shrink-0 overflow-hidden border-b border-white/[0.06]">
+    <div className="relative shrink-0 overflow-hidden border-b border-gd-line">
       <div
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_120%_at_0%_0%,rgba(52,211,153,0.12),transparent_55%)]"
         aria-hidden
@@ -52,7 +52,7 @@ export function LeadDetailHero({
         <button
           type="button"
           onClick={onBack}
-          className="mb-4 flex items-center gap-1.5 text-xs font-medium text-slate-500 transition hover:text-emerald-300"
+          className="mb-4 flex items-center gap-1.5 text-xs font-medium text-gd-fg-subtle transition hover:text-gd-success"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Leads
@@ -82,12 +82,12 @@ export function LeadDetailHero({
                 {name}
               </motion.h1>
               {(title || company) && (
-                <p className="mt-0.5 truncate text-sm text-slate-500">
+                <p className="mt-0.5 truncate text-sm text-gd-fg-subtle">
                   {[title, company].filter(Boolean).join(' · ')}
                 </p>
               )}
               {company && !title && (
-                <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-600">
+                <p className="mt-0.5 flex items-center gap-1 text-xs text-gd-fg-subtle">
                   <Building2 className="h-3 w-3" />
                   {company}
                 </p>
@@ -110,7 +110,7 @@ export function LeadDetailHero({
               onClick={onCall}
               whileHover={reduce ? undefined : { scale: 1.02, y: -1 }}
               whileTap={reduce ? undefined : { scale: 0.98 }}
-              className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-gradient-to-r from-emerald-600 to-teal-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition-shadow hover:shadow-emerald-500/35"
+              className="inline-flex items-center gap-2 rounded-full border border-gd-success/30 bg-gradient-to-r from-emerald-600 to-teal-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition-shadow hover:shadow-emerald-500/35"
             >
               <Phone className="h-4 w-4" />
               Call now
@@ -118,7 +118,7 @@ export function LeadDetailHero({
             <button
               type="button"
               onClick={onDelete}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] text-slate-600 transition hover:border-red-500/30 hover:text-red-400"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-gd-line text-gd-fg-subtle transition hover:border-gd-danger/30 hover:text-gd-danger"
               aria-label="Delete lead"
             >
               <Trash2 className="h-4 w-4" />

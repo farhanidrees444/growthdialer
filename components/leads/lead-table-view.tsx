@@ -20,22 +20,22 @@ export interface TableLead {
 }
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  new:            { bg: 'bg-slate-500/15',   text: 'text-slate-300' },
+  new:            { bg: 'bg-slate-500/15',   text: 'text-gd-fg-muted' },
   queued:         { bg: 'bg-blue-500/15',    text: 'text-blue-300' },
-  contacted:      { bg: 'bg-amber-500/15',   text: 'text-amber-300' },
-  connected:      { bg: 'bg-emerald-500/15', text: 'text-emerald-300' },
-  callback:       { bg: 'bg-amber-500/15',   text: 'text-amber-300' },
-  meeting_booked: { bg: 'bg-violet-500/15',  text: 'text-violet-300' },
-  not_interested: { bg: 'bg-red-500/15',     text: 'text-red-400' },
-  do_not_call:    { bg: 'bg-rose-900/40',    text: 'text-rose-400' },
-  wrong_number:   { bg: 'bg-red-500/15',     text: 'text-red-400' },
+  contacted:      { bg: 'bg-gd-warn-soft',   text: 'text-gd-warn' },
+  connected:      { bg: 'bg-gd-success-soft', text: 'text-gd-success' },
+  callback:       { bg: 'bg-gd-warn-soft',   text: 'text-gd-warn' },
+  meeting_booked: { bg: 'bg-gd-accent-soft',  text: 'text-gd-accent-text' },
+  not_interested: { bg: 'bg-gd-danger-soft',     text: 'text-gd-danger' },
+  do_not_call:    { bg: 'bg-gd-danger-soft',    text: 'text-gd-danger' },
+  wrong_number:   { bg: 'bg-gd-danger-soft',     text: 'text-gd-danger' },
 };
 
 /** Light-mode overrides for status pills whose dark text washes out on white */
 const STATUS_COLORS_LIGHT: Record<string, { bg: string; text: string }> = {
-  not_interested: { bg: 'bg-red-500/15',  text: 'text-red-600' },
-  do_not_call:    { bg: 'bg-rose-500/12', text: 'text-rose-700' },
-  wrong_number:   { bg: 'bg-red-500/15',  text: 'text-red-600' },
+  not_interested: { bg: 'bg-gd-danger-soft',  text: 'text-red-600' },
+  do_not_call:    { bg: 'bg-gd-danger-soft', text: 'text-rose-700' },
+  wrong_number:   { bg: 'bg-gd-danger-soft',  text: 'text-red-600' },
 };
 
 const AVATAR_GRADIENTS = [
@@ -133,25 +133,23 @@ export function LeadTableView({
 
   return (
     <div className={cn(
-      'dash-table-scroll relative w-full overflow-x-auto rounded-2xl border border-white/[0.07] backdrop-blur-sm',
-      isDark
-        ? 'bg-zinc-900/30'
-        : 'bg-white shadow-[0_1px_2px_rgba(9,9,11,0.04)]',
+      'dash-table-scroll relative w-full overflow-x-auto rounded-2xl border border-gd-line backdrop-blur-sm',
+      'bg-gd-panel',
     )}>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/30 to-transparent" aria-hidden />
       <table className="w-full border-collapse text-sm">
         <thead className="sticky top-0 z-10">
-          <tr className="border-b border-white/[0.06] bg-zinc-950">
+          <tr className="border-b border-gd-line bg-gd-canvas">
             <th className="w-10 px-4 py-3">
               <input
                 type="checkbox"
                 checked={allSelected && leads.length > 0}
                 onChange={onSelectAll}
-                className="h-3.5 w-3.5 cursor-pointer rounded border-white/[0.20] bg-white/[0.05] accent-emerald-500"
+                className="h-3.5 w-3.5 cursor-pointer rounded border-gd-line-strong bg-gd-hover accent-emerald-500"
               />
             </th>
             {['Lead', 'Company', 'Phone', 'Status', 'Tags', 'Last Contact', 'Calls', ''].map((h) => (
-              <th key={h} className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+              <th key={h} className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-gd-fg-subtle">
                 {h}
               </th>
             ))}
@@ -160,7 +158,7 @@ export function LeadTableView({
         <tbody>
           {leads.map((lead, idx) => {
             const selected = selectedIds.has(lead.id);
-            const { bg: sBg, text: sText } = STATUS_COLORS[lead.status] ?? { bg: 'bg-slate-500/15', text: 'text-slate-300' };
+            const { bg: sBg, text: sText } = STATUS_COLORS[lead.status] ?? { bg: 'bg-slate-500/15', text: 'text-gd-fg-muted' };
             const lightOverride = !isDark ? STATUS_COLORS_LIGHT[lead.status] : undefined;
             const grad = avatarGradient(lead.name);
             return (
@@ -171,8 +169,8 @@ export function LeadTableView({
                 transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.3) }}
                 onClick={() => onView(lead)}
                 className={cn(
-                  'dash-table-row group cursor-pointer border-b border-white/[0.04]',
-                  selected && 'bg-emerald-500/[0.06]',
+                  'dash-table-row group cursor-pointer border-b border-gd-line',
+                  selected && 'bg-gd-success-soft',
                 )}
               >
                 <td className="px-4 py-3">
@@ -181,7 +179,7 @@ export function LeadTableView({
                     checked={selected}
                     onChange={(e) => { e.stopPropagation(); onToggleSelect(lead.id); }}
                     onClick={(e) => e.stopPropagation()}
-                    className="h-3.5 w-3.5 cursor-pointer rounded border-white/[0.20] bg-white/[0.05] accent-emerald-500"
+                    className="h-3.5 w-3.5 cursor-pointer rounded border-gd-line-strong bg-gd-hover accent-emerald-500"
                   />
                 </td>
                 <td className="max-w-[200px] px-4 py-3">
@@ -192,7 +190,7 @@ export function LeadTableView({
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-white">{lead.name}</p>
                       {lead.email && (
-                        <p className="flex items-center gap-1 truncate text-[10px] text-slate-600">
+                        <p className="flex items-center gap-1 truncate text-[10px] text-gd-fg-subtle">
                           <Mail className="h-2.5 w-2.5 shrink-0" />
                           {lead.email}
                         </p>
@@ -201,10 +199,10 @@ export function LeadTableView({
                   </div>
                 </td>
                 <td className="max-w-[140px] px-4 py-3">
-                  <p className="truncate text-slate-400">{lead.company ?? '—'}</p>
+                  <p className="truncate text-gd-fg-muted">{lead.company ?? '—'}</p>
                 </td>
                 <td className="px-4 py-3">
-                  <p className="font-mono text-xs text-slate-400">{lead.phone}</p>
+                  <p className="font-mono text-xs text-gd-fg-muted">{lead.phone}</p>
                 </td>
                 <td className="px-4 py-3">
                   <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize', lightOverride?.bg ?? sBg, lightOverride?.text ?? sText)}>
@@ -214,23 +212,23 @@ export function LeadTableView({
                 <td className="max-w-[140px] px-4 py-3">
                   <div className="flex flex-wrap gap-1">
                     {(lead.tags ?? []).slice(0, 2).map((t) => (
-                      <span key={t} className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                      <span key={t} className="rounded-full border border-gd-success/30 bg-gd-success-soft px-1.5 py-0.5 text-[10px] text-gd-success">
                         {t}
                       </span>
                     ))}
                     {(lead.tags ?? []).length > 2 && (
-                      <span className="text-[10px] text-slate-600">+{(lead.tags ?? []).length - 2}</span>
+                      <span className="text-[10px] text-gd-fg-subtle">+{(lead.tags ?? []).length - 2}</span>
                     )}
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="flex items-center gap-1 text-xs text-slate-500">
+                  <span className="flex items-center gap-1 text-xs text-gd-fg-subtle">
                     <Clock className="h-3 w-3" />
                     {formatRelative(lead.last_called_at)}
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="text-xs tabular-nums text-slate-600">
+                  <span className="text-xs tabular-nums text-gd-fg-subtle">
                     {lead.call_attempts ?? 0}×
                   </span>
                 </td>
@@ -241,9 +239,7 @@ export function LeadTableView({
                       onClick={(e) => { e.stopPropagation(); onCall(lead); }}
                       className={cn(
                         'flex h-7 w-7 items-center justify-center rounded-lg border transition active:scale-95',
-                        isDark
-                          ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
-                          : 'border-emerald-600/25 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20',
+                        'border-gd-success/30 bg-gd-success-soft text-gd-success hover:bg-gd-success-soft',
                       )}
                       aria-label="Call lead"
                     >
@@ -256,8 +252,8 @@ export function LeadTableView({
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
                         className={cn(
-                          'flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.06] text-slate-600 transition',
-                          isDark ? 'hover:text-blue-400' : 'hover:text-blue-700',
+                          'flex h-7 w-7 items-center justify-center rounded-lg border border-gd-line text-gd-fg-subtle transition',
+                          'hover:text-gd-info',
                         )}
                       >
                         <ExternalLink className="h-3 w-3" />
@@ -278,7 +274,7 @@ export function LeadTableView({
         </tbody>
       </table>
       {leads.length === 0 && (
-        <div className="py-16 text-center text-sm text-slate-600">No leads match your filters</div>
+        <div className="py-16 text-center text-sm text-gd-fg-subtle">No leads match your filters</div>
       )}
     </div>
   );

@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Filter, RotateCcw } from 'lucide-react';
-import { useSiteTheme } from '@/components/theme/site-theme';
 import { cn } from '@/lib/utils';
 
 export interface LeadFilters {
@@ -76,7 +75,6 @@ interface Props {
 
 export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
   const [draft, setDraft] = useState<LeadFilters>(filters);
-  const { isDark } = useSiteTheme();
 
   const toggleStatus = (v: string) => {
     setDraft((p) => ({
@@ -120,7 +118,7 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
+            className="fixed inset-0 z-40 bg-gd-sunken backdrop-blur-sm lg:hidden"
             onClick={onClose}
           />
 
@@ -132,19 +130,17 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
             transition={{ type: 'spring', damping: 26, stiffness: 280 }}
             className={cn(
               'fixed right-0 top-0 bottom-0 z-50 flex w-full max-w-sm flex-col border-l shadow-2xl',
-              isDark
-                ? 'border-white/[0.08] bg-[oklch(0.085_0.006_285)]'
-                : 'border-zinc-950/[0.08] bg-white shadow-[0_24px_70px_rgba(76,29,149,0.10)]',
+              'border-gd-line bg-gd-overlay',
             )}
           >
             {/* Header */}
             <div className={cn(
               'flex shrink-0 items-center justify-between px-5 py-4 border-b',
-              isDark ? 'border-white/[0.06]' : 'border-zinc-950/[0.06]',
+              'border-gd-line',
             )}>
               <div className="flex items-center gap-2">
-                <Filter className={cn('h-4 w-4', isDark ? 'text-slate-500' : 'text-zinc-400')} />
-                <h2 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-zinc-950')}>Filter Leads</h2>
+                <Filter className={cn('h-4 w-4', 'text-gd-fg-subtle')} />
+                <h2 className={cn('text-sm font-bold', 'text-gd-fg')}>Filter Leads</h2>
                 {filterActive && (
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-black">
                     {[draft.statuses.length > 0, draft.sources.length > 0, !!draft.lastContact, draft.hasPhone !== null, draft.hasEmail !== null, draft.hasNotes !== null].filter(Boolean).length}
@@ -154,9 +150,7 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
               <button type="button" onClick={onClose}
                 className={cn(
                   'flex h-8 w-8 items-center justify-center rounded-xl border transition',
-                  isDark
-                    ? 'border-white/[0.07] text-slate-500 hover:text-white'
-                    : 'border-zinc-950/10 bg-white text-zinc-400 shadow-sm hover:text-zinc-700',
+                  'border-gd-line text-gd-fg-subtle hover:text-gd-fg',
                 )}>
                 <X className="h-4 w-4" />
               </button>
@@ -175,12 +169,8 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
                       className={cn(
                         'rounded-full px-3 py-1.5 text-xs font-semibold transition',
                         draft.statuses.includes(value)
-                          ? isDark
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                            : 'bg-emerald-500/12 text-emerald-700 border border-emerald-600/30'
-                          : isDark
-                            ? 'border border-white/[0.07] text-slate-500 hover:text-slate-300 hover:border-white/10'
-                            : 'border border-zinc-950/10 text-zinc-500 hover:text-zinc-800 hover:border-zinc-950/20',
+                          ? 'bg-gd-success-soft text-gd-success border border-gd-success/30'
+                          : 'border border-gd-line text-gd-fg-subtle hover:text-gd-fg-muted hover:border-gd-line-strong',
                       )}
                     >
                       {label}
@@ -200,12 +190,8 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
                       className={cn(
                         'rounded-full px-3 py-1.5 text-xs font-semibold transition',
                         draft.sources.includes(value)
-                          ? isDark
-                            ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                            : 'bg-blue-500/12 text-blue-700 border border-blue-600/30'
-                          : isDark
-                            ? 'border border-white/[0.07] text-slate-500 hover:text-slate-300 hover:border-white/10'
-                            : 'border border-zinc-950/10 text-zinc-500 hover:text-zinc-800 hover:border-zinc-950/20',
+                          ? 'bg-gd-info-soft text-gd-info border border-gd-info/30'
+                          : 'border border-gd-line text-gd-fg-subtle hover:text-gd-fg-muted hover:border-gd-line-strong',
                       )}
                     >
                       {label}
@@ -225,12 +211,8 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
                       className={cn(
                         'rounded-xl px-3 py-2 text-xs font-semibold text-left transition',
                         draft.lastContact === value
-                          ? isDark
-                            ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
-                            : 'bg-violet-500/12 text-violet-700 border border-violet-600/30'
-                          : isDark
-                            ? 'border border-white/[0.06] text-slate-500 hover:text-slate-300 hover:border-white/10'
-                            : 'border border-zinc-950/10 text-zinc-500 hover:text-zinc-800 hover:border-zinc-950/20',
+                          ? 'bg-gd-accent-soft text-gd-accent-text border border-gd-accent-line'
+                          : 'border border-gd-line text-gd-fg-subtle hover:text-gd-fg-muted hover:border-gd-line-strong',
                       )}
                     >
                       {label}
@@ -247,7 +229,7 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
                     { label: 'Has notes', field: 'hasNotes' as const },
                   ].map(({ label, field }) => (
                     <div key={field} className="flex items-center justify-between">
-                      <span className={cn('text-sm', isDark ? 'text-slate-400' : 'text-zinc-600')}>{label}</span>
+                      <span className={cn('text-sm', 'text-gd-fg-muted')}>{label}</span>
                       <div className="flex gap-1.5">
                         {(['Any', 'Yes', 'No'] as const).map((opt) => {
                           const val = opt === 'Any' ? null : opt === 'Yes';
@@ -260,12 +242,8 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
                               className={cn(
                                 'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
                                 active
-                                  ? isDark
-                                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                    : 'bg-emerald-500/12 text-emerald-700 border border-emerald-600/30'
-                                  : isDark
-                                    ? 'border border-white/[0.06] text-slate-600 hover:text-slate-300'
-                                    : 'border border-zinc-950/10 text-zinc-500 hover:text-zinc-800',
+                                  ? 'bg-gd-success-soft text-gd-success border border-gd-success/30'
+                                  : 'border border-gd-line text-gd-fg-subtle hover:text-gd-fg-muted',
                               )}
                             >
                               {opt}
@@ -282,7 +260,7 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
               <FilterSection title="Call Attempts">
                 <div className="flex items-center gap-3">
                   <div className="flex-1">
-                    <label className="mb-1 block text-[10px] text-slate-600">Min</label>
+                    <label className="mb-1 block text-[10px] text-gd-fg-subtle">Min</label>
                     <input
                       type="number"
                       min={0}
@@ -291,15 +269,13 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
                       onChange={(e) => setDraft((p) => ({ ...p, minAttempts: Number(e.target.value) }))}
                       className={cn(
                         'w-full rounded-lg border px-3 py-2 text-[14px] transition-all duration-150',
-                        isDark
-                          ? 'dash-input'
-                          : 'border-zinc-950/10 bg-white text-zinc-900 shadow-sm focus:border-violet-500/50 focus:outline-none focus:ring-[0_0_0_3px_rgba(139,92,246,0.15)]',
+                        'dash-input',
                       )}
                     />
                   </div>
-                  <span className="mt-4 text-slate-600">–</span>
+                  <span className="mt-4 text-gd-fg-subtle">–</span>
                   <div className="flex-1">
-                    <label className="mb-1 block text-[10px] text-slate-600">Max</label>
+                    <label className="mb-1 block text-[10px] text-gd-fg-subtle">Max</label>
                     <input
                       type="number"
                       min={0}
@@ -308,10 +284,8 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
                       placeholder="Any"
                       onChange={(e) => setDraft((p) => ({ ...p, maxAttempts: e.target.value ? Number(e.target.value) : 999 }))}
                       className={cn(
-                        'w-full rounded-lg border px-3 py-2 text-[14px] transition-all duration-150 placeholder:text-zinc-400',
-                        isDark
-                          ? 'dash-input'
-                          : 'border-zinc-950/10 bg-white text-zinc-900 shadow-sm focus:border-violet-500/50 focus:outline-none focus:ring-[0_0_0_3px_rgba(139,92,246,0.15)]',
+                        'w-full rounded-lg border px-3 py-2 text-[14px] transition-all duration-150 placeholder:text-gd-fg-muted',
+                        'dash-input',
                       )}
                     />
                   </div>
@@ -322,16 +296,14 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
             {/* Footer */}
             <div className={cn(
               'shrink-0 flex gap-2 border-t px-5 py-4',
-              isDark ? 'border-white/[0.06]' : 'border-zinc-950/[0.06]',
+              'border-gd-line',
             )}>
               <button
                 type="button"
                 onClick={reset}
                 className={cn(
                   'px-4',
-                  isDark
-                    ? 'dash-btn-ghost'
-                    : 'inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-950/10 bg-white py-2 text-[14px] font-medium text-zinc-700 shadow-[0_1px_2px_rgba(9,9,11,0.05)] transition-all duration-150 select-none hover:border-violet-500/30 hover:bg-violet-50/60 hover:text-zinc-900',
+                  'dash-btn-ghost',
                 )}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -343,9 +315,7 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
                 disabled={!hasChanges}
                 className={cn(
                   'flex-1',
-                  isDark
-                    ? 'dash-btn-primary'
-                    : 'inline-flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-[14px] font-medium text-white shadow-[0_8px_20px_-6px_rgba(124,58,237,0.5)] transition-all duration-150 select-none hover:bg-violet-500 disabled:opacity-50',
+                  'dash-btn-primary',
                 )}
               >
                 Apply Filters
@@ -361,7 +331,7 @@ export function LeadFilterDrawer({ open, filters, onChange, onClose }: Props) {
 function FilterSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-2.5 text-[11px] font-bold uppercase tracking-widest text-slate-500">{title}</p>
+      <p className="mb-2.5 text-[11px] font-bold uppercase tracking-widest text-gd-fg-subtle">{title}</p>
       {children}
     </div>
   );

@@ -5,7 +5,6 @@ import { motion } from 'framer-motion';
 import { X, Phone, Mail, Building2, Briefcase, User, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { useSiteTheme } from '@/components/theme/site-theme';
 import { cn } from '@/lib/utils';
 
 interface LeadToEdit {
@@ -29,7 +28,6 @@ interface Props {
 
 export function LeadEditModal({ lead, onClose, onSaved }: Props) {
   const { apiFetch } = useWorkspace();
-  const { isDark } = useSiteTheme();
   const [form, setForm] = useState({
     first_name: lead.first_name ?? '',
     last_name: lead.last_name ?? '',
@@ -98,20 +96,16 @@ export function LeadEditModal({ lead, onClose, onSaved }: Props) {
         transition={{ type: 'spring', damping: 26, stiffness: 300 }}
         className={cn(
           'relative z-10 w-full max-w-md rounded-3xl border overflow-hidden',
-          isDark
-            ? 'border-white/[0.10] bg-[oklch(0.09_0.006_285)] shadow-2xl shadow-black/70'
-            : 'border-zinc-950/[0.08] bg-white shadow-[0_24px_70px_rgba(76,29,149,0.12),0_2px_8px_rgba(9,9,11,0.06)]',
+          'border-gd-line-strong bg-gd-overlay shadow-gd-3',
         )}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 pt-6 pb-4">
-          <h2 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-zinc-950')}>Edit Lead</h2>
+          <h2 className={cn('text-base font-bold', 'text-gd-fg')}>Edit Lead</h2>
           <button type="button" onClick={onClose}
             className={cn(
               'flex h-8 w-8 items-center justify-center rounded-xl border transition',
-              isDark
-                ? 'border-white/[0.08] text-slate-500 hover:text-white'
-                : 'border-zinc-950/10 bg-white text-zinc-400 shadow-sm hover:text-zinc-700',
+              'border-gd-line text-gd-fg-subtle hover:text-gd-fg',
             )}>
             <X className="h-4 w-4" />
           </button>
@@ -129,15 +123,13 @@ export function LeadEditModal({ lead, onClose, onSaved }: Props) {
 
           {/* Status */}
           <div>
-            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-slate-600">Status</label>
+            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-gd-fg-subtle">Status</label>
             <select
               value={form.status}
               onChange={set('status')}
               className={cn(
                 'w-full appearance-none rounded-lg border px-3 py-2.5 text-[14px] transition-all duration-150',
-                isDark
-                  ? 'dash-input'
-                  : 'border-zinc-950/10 bg-white text-zinc-900 shadow-sm focus:border-violet-500/50 focus:outline-none focus:ring-[0_0_0_3px_rgba(139,92,246,0.15)]',
+                'dash-input',
               )}
             >
               {['new','queued','contacted','connected','callback','meeting_booked','not_interested','do_not_call','wrong_number'].map((s) => (
@@ -147,7 +139,7 @@ export function LeadEditModal({ lead, onClose, onSaved }: Props) {
           </div>
 
           <div>
-            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-slate-600">Notes</label>
+            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-gd-fg-subtle">Notes</label>
             <textarea
               value={form.notes}
               onChange={set('notes')}
@@ -155,9 +147,7 @@ export function LeadEditModal({ lead, onClose, onSaved }: Props) {
               placeholder="Notes…"
               className={cn(
                 'w-full resize-none rounded-lg border px-3 py-2.5 text-[14px] transition-all duration-150',
-                isDark
-                  ? 'dash-input'
-                  : 'border-zinc-950/10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus:border-violet-500/50 focus:outline-none focus:ring-[0_0_0_3px_rgba(139,92,246,0.15)]',
+                'dash-input',
               )}
             />
           </div>
@@ -166,18 +156,14 @@ export function LeadEditModal({ lead, onClose, onSaved }: Props) {
             <button type="button" onClick={onClose}
               className={cn(
                 'flex-1',
-                isDark
-                  ? 'dash-btn-ghost'
-                  : 'inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-950/10 bg-white px-4 py-2 text-[14px] font-medium text-zinc-700 shadow-[0_1px_2px_rgba(9,9,11,0.05)] transition-all duration-150 select-none hover:border-violet-500/30 hover:bg-violet-50/60 hover:text-zinc-900',
+                'dash-btn-ghost',
               )}>
               Cancel
             </button>
             <button type="submit" disabled={saving}
               className={cn(
                 'flex-1',
-                isDark
-                  ? 'dash-btn-primary'
-                  : 'inline-flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-[14px] font-medium text-white shadow-[0_8px_20px_-6px_rgba(124,58,237,0.5)] transition-all duration-150 select-none hover:bg-violet-500 disabled:opacity-50',
+                'dash-btn-primary',
               )}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save Changes'}
             </button>
@@ -197,12 +183,11 @@ function ModalField({ label, value, onChange, placeholder, type = 'text', error,
   error?: string;
   icon?: React.ReactNode;
 }) {
-  const { isDark } = useSiteTheme();
   return (
     <div>
-      <label className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-slate-600">{label}</label>
+      <label className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-gd-fg-subtle">{label}</label>
       <div className="relative">
-        {icon && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-600">{icon}</span>}
+        {icon && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gd-fg-subtle">{icon}</span>}
         <input
           type={type}
           value={value}
@@ -210,15 +195,13 @@ function ModalField({ label, value, onChange, placeholder, type = 'text', error,
           placeholder={placeholder}
           className={cn(
             'w-full rounded-lg border py-2.5 text-[14px] transition-all duration-150',
-            isDark
-              ? 'dash-input'
-              : 'border-zinc-950/10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus:border-violet-500/50 focus:outline-none focus:ring-[0_0_0_3px_rgba(139,92,246,0.15)]',
+            'dash-input',
             icon ? 'pl-9! pr-3' : 'px-3',
             error && 'border-red-500/40!',
           )}
         />
       </div>
-      {error && <p className="mt-1 text-[11px] text-red-400">{error}</p>}
+      {error && <p className="mt-1 text-[11px] text-gd-danger">{error}</p>}
     </div>
   );
 }

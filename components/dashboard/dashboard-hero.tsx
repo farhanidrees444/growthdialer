@@ -34,15 +34,15 @@ const MINI_CARDS = [
 ] as const;
 
 const ACCENT_TILE: Record<string, string> = {
-  violet: 'bg-violet-600/10 text-violet-600',
-  cyan: 'bg-cyan-600/10 text-cyan-600',
-  emerald: 'bg-emerald-600/10 text-emerald-600',
+  violet: 'bg-gd-accent-soft text-violet-600',
+  cyan: 'bg-gd-info-soft text-cyan-600',
+  emerald: 'bg-gd-success-soft text-emerald-600',
 };
 
 const ACCENT_TILE_DARK: Record<string, string> = {
-  violet: 'bg-violet-400/10 text-violet-300',
-  cyan: 'bg-cyan-400/10 text-cyan-300',
-  emerald: 'bg-emerald-400/10 text-emerald-300',
+  violet: 'bg-gd-accent-soft text-gd-accent-text',
+  cyan: 'bg-gd-info-soft text-gd-info',
+  emerald: 'bg-gd-success-soft text-gd-success',
 };
 
 export function DashboardHero({ greeting, firstName, dateStr, compact = false }: DashboardHeroProps) {
@@ -59,12 +59,12 @@ export function DashboardHero({ greeting, firstName, dateStr, compact = false }:
     >
       {compact ? (
         <motion.div variants={item} className="px-1">
-          <h1 className={cn('text-2xl font-light tracking-[-0.04em] sm:text-3xl', isDark ? 'text-white' : 'text-zinc-950')}>
+          <h1 className={cn('text-2xl font-light tracking-[-0.04em] sm:text-3xl', 'text-gd-fg')}>
             {greeting}
             {firstName ? ', ' : ''}
             <span className="font-semibold">{firstName}</span>
           </h1>
-          <p className={cn('mt-1 text-sm', isDark ? 'text-slate-400' : 'text-zinc-500')}>
+          <p className={cn('mt-1 text-sm', 'text-gd-fg-muted')}>
             {dateStr}. Let’s get you to your first live call.
           </p>
         </motion.div>
@@ -73,8 +73,8 @@ export function DashboardHero({ greeting, firstName, dateStr, compact = false }:
         className={cn(
           'relative overflow-hidden rounded-[1.75rem] border p-5 backdrop-blur-xl lg:p-6',
           isDark
-            ? 'border-white/[0.08] bg-[linear-gradient(135deg,rgba(24,24,27,0.88),rgba(9,9,11,0.72)_48%,rgba(88,28,135,0.16))] shadow-[0_24px_90px_rgba(0,0,0,0.42)]'
-            : 'border-zinc-950/[0.07] bg-[linear-gradient(135deg,#ffffff_0%,#fafaff_42%,#f3f0ff_78%,#eefbff_100%)] shadow-[0_24px_70px_rgba(76,29,149,0.12),0_2px_8px_rgba(9,9,11,0.05)]',
+            ? 'border-gd-line bg-[linear-gradient(135deg,rgba(24,24,27,0.88),rgba(9,9,11,0.72)_48%,rgba(88,28,135,0.16))] shadow-gd-2'
+            : 'border-zinc-950/[0.07] bg-[linear-gradient(135deg,#ffffff_0%,#fafaff_42%,#f3f0ff_78%,#eefbff_100%)] shadow-gd-2',
         )}
       >
         {/* fine grid */}
@@ -92,14 +92,14 @@ export function DashboardHero({ greeting, firstName, dateStr, compact = false }:
           aria-hidden
           className={cn(
             'hero-orb-a pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full blur-3xl',
-            isDark ? 'bg-violet-500/20' : 'bg-violet-400/25',
+            'bg-gd-accent-soft',
           )}
         />
         <div
           aria-hidden
           className={cn(
             'hero-orb-b pointer-events-none absolute -left-20 bottom-0 h-52 w-52 rounded-full blur-3xl',
-            isDark ? 'bg-cyan-400/10' : 'bg-cyan-300/20',
+            'bg-gd-info-soft',
           )}
         />
         {/* animated shine sweep across the top hairline */}
@@ -126,14 +126,12 @@ export function DashboardHero({ greeting, firstName, dateStr, compact = false }:
               variants={item}
               className={cn(
                 'mb-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em]',
-                isDark
-                  ? 'border-white/[0.08] bg-white/[0.045] text-zinc-400'
-                  : 'border-violet-500/20 bg-white/70 text-violet-700 shadow-[0_1px_2px_rgba(9,9,11,0.05)] backdrop-blur',
+                'border-gd-line bg-gd-hover text-gd-fg-muted',
               )}
             >
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.9)]" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-gd-2" />
               </span>
               Revenue command center
             </motion.div>
@@ -141,7 +139,7 @@ export function DashboardHero({ greeting, firstName, dateStr, compact = false }:
               variants={item}
               className={cn(
                 'text-[clamp(2rem,4vw,3.75rem)] font-light leading-[0.98] tracking-[-0.055em]',
-                isDark ? 'text-white' : 'text-zinc-950',
+                'text-gd-fg',
               )}
             >
               {greeting}
@@ -161,7 +159,7 @@ export function DashboardHero({ greeting, firstName, dateStr, compact = false }:
               variants={item}
               className={cn(
                 'mt-3 max-w-2xl text-sm leading-relaxed sm:text-[15px]',
-                isDark ? 'text-slate-400' : 'text-zinc-500',
+                'text-gd-fg-muted',
               )}
             >
               {dateStr}. Your calls, leads, recordings, number health, and next actions are ready in one premium control room.
@@ -184,7 +182,7 @@ export function DashboardHero({ greeting, firstName, dateStr, compact = false }:
               href="/dialer"
               className={
                 isDark
-                  ? 'group inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-zinc-950 shadow-[0_0_30px_rgba(255,255,255,0.12)] transition hover:bg-zinc-100'
+                  ? 'group inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-gd-fg-subtle shadow-gd-2 transition hover:bg-zinc-100'
                   : 'group inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#09090b] px-3.5 py-2 text-xs font-bold text-white shadow-[0_10px_30px_rgba(9,9,11,0.25)] transition hover:bg-[#27272a] hover:shadow-[0_14px_36px_rgba(9,9,11,0.3)]'
               }
             >
@@ -197,12 +195,10 @@ export function DashboardHero({ greeting, firstName, dateStr, compact = false }:
               onClick={() => setImportOpen(true)}
               className={cn(
                 'inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition',
-                isDark
-                  ? 'border-white/[0.10] bg-white/[0.05] text-zinc-200 hover:border-violet-400/35 hover:bg-white/[0.08]'
-                  : 'border-zinc-950/10 bg-white/80 text-zinc-700 shadow-[0_1px_2px_rgba(9,9,11,0.05)] backdrop-blur hover:border-violet-500/30 hover:bg-violet-50/60',
+                'border-gd-line-strong bg-gd-hover text-gd-fg hover:border-gd-accent-line hover:bg-gd-line',
               )}
             >
-              <Upload className={cn('h-4 w-4', isDark ? 'text-violet-300' : 'text-violet-600')} />
+              <Upload className={cn('h-4 w-4', 'text-gd-accent-text')} />
               Import leads
             </button>
           </motion.div>
@@ -217,9 +213,7 @@ export function DashboardHero({ greeting, firstName, dateStr, compact = false }:
               transition={{ duration: 0.2 }}
               className={cn(
                 'group rounded-2xl border p-4 backdrop-blur-md transition-shadow',
-                isDark
-                  ? 'border-white/[0.07] bg-black/20 hover:border-white/[0.12] hover:shadow-[0_18px_50px_rgba(0,0,0,0.45)]'
-                  : 'border-zinc-950/[0.06] bg-white/75 shadow-[0_8px_24px_-12px_rgba(9,9,11,0.12)] hover:border-violet-500/20 hover:shadow-[0_16px_40px_-12px_rgba(76,29,149,0.22)]',
+                'border-gd-line bg-gd-sunken hover:border-gd-line-strong hover:shadow-gd-2',
               )}
             >
               <div className="flex items-center gap-2.5">
@@ -231,7 +225,7 @@ export function DashboardHero({ greeting, firstName, dateStr, compact = false }:
                 >
                   <Icon className="h-4 w-4" />
                 </span>
-                <p className={cn('text-[11px] font-semibold uppercase tracking-[0.13em]', isDark ? 'text-zinc-400' : 'text-zinc-500')}>
+                <p className={cn('text-[11px] font-semibold uppercase tracking-[0.13em]', 'text-gd-fg-muted')}>
                   {label}
                 </p>
                 {live && (
@@ -241,7 +235,7 @@ export function DashboardHero({ greeting, firstName, dateStr, compact = false }:
                   </span>
                 )}
               </div>
-              <p className={cn('mt-2.5 text-sm font-semibold', isDark ? 'text-zinc-100' : 'text-zinc-900')}>
+              <p className={cn('mt-2.5 text-sm font-semibold', 'text-gd-fg')}>
                 {value}
               </p>
             </motion.div>

@@ -74,31 +74,31 @@ interface CallConfidenceHealth {
 const STATUS_COPY: Record<ConfidenceStatus, { label: string; className: string; icon: LucideIcon }> = {
   healthy: {
     label: 'Ready',
-    className: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300',
+    className: 'border-gd-success/30 bg-gd-success-soft text-gd-success',
     icon: CheckCircle2,
   },
   warning: {
     label: 'Needs check',
-    className: 'border-amber-500/25 bg-amber-500/10 text-amber-300',
+    className: 'border-gd-warn/30 bg-gd-warn-soft text-gd-warn',
     icon: AlertTriangle,
   },
   blocked: {
     label: 'Blocked',
-    className: 'border-red-500/25 bg-red-500/10 text-red-300',
+    className: 'border-gd-danger/30 bg-gd-danger-soft text-gd-danger',
     icon: XCircle,
   },
   unknown: {
     label: 'No signal yet',
-    className: 'border-white/[0.10] bg-white/[0.04] text-slate-400',
+    className: 'border-gd-line-strong bg-gd-hover text-gd-fg-muted',
     icon: Clock,
   },
 };
 
 const STATUS_BADGE_LIGHT: Record<ConfidenceStatus, string> = {
-  healthy: 'border-emerald-600/25 bg-emerald-600/[0.08] text-emerald-700',
-  warning: 'border-amber-600/25 bg-amber-600/[0.08] text-amber-700',
-  blocked: 'border-red-600/25 bg-red-600/[0.08] text-red-700',
-  unknown: 'border-zinc-950/[0.10] bg-zinc-950/[0.03] text-zinc-500',
+  healthy: 'border-gd-success/30 bg-gd-success-soft text-emerald-700',
+  warning: 'border-gd-warn/30 bg-gd-warn-soft text-amber-700',
+  blocked: 'border-gd-danger/30 bg-gd-danger-soft text-red-700',
+  unknown: 'border-zinc-950/[0.10] bg-gd-canvas text-gd-fg-subtle',
 };
 
 const CHECK_ICONS: Record<string, LucideIcon> = {
@@ -226,20 +226,18 @@ function CheckCard({ check }: { check: ConfidenceCheck }) {
         <div className="flex items-center gap-2.5">
           <span className={cn(
             "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border",
-            isDark
-              ? "border-white/[0.07] bg-white/[0.04]"
-              : "border-zinc-950/[0.08] bg-white shadow-[0_1px_2px_rgba(9,9,11,0.06)]",
+            "border-gd-line bg-gd-hover",
           )}>
-            <Icon className={cn("h-4 w-4", isDark ? "text-cyan-300" : "text-cyan-600")} />
+            <Icon className={cn("h-4 w-4", "text-gd-info")} />
           </span>
           <div>
-            <p className={cn("text-sm font-semibold", isDark ? "text-white" : "text-zinc-900")}>{check.label}</p>
+            <p className={cn("text-sm font-semibold", "text-gd-fg")}>{check.label}</p>
             <div className="mt-1">{statusBadge(check.status, undefined, isDark)}</div>
           </div>
         </div>
       </div>
-      <p className={cn("mt-3 text-xs leading-relaxed", isDark ? "text-slate-400" : "text-zinc-500")}>{check.detail}</p>
-      <p className={cn("mt-2 text-[11px] leading-relaxed", isDark ? "text-slate-500" : "text-zinc-500")}>{check.action}</p>
+      <p className={cn("mt-3 text-xs leading-relaxed", "text-gd-fg-muted")}>{check.detail}</p>
+      <p className={cn("mt-2 text-[11px] leading-relaxed", "text-gd-fg-subtle")}>{check.action}</p>
     </div>
   );
 }
@@ -278,9 +276,7 @@ export function CallConfidenceCenter() {
   const checks = useMemo(() => [browserCheck, ...(health?.checks ?? [])], [browserCheck, health?.checks]);
   const overall = getOverall(checks, health?.overall ?? null);
   const overallMeta = STATUS_COPY[overall];
-  const nextActionLinkClass = isDark
-    ? "rounded-lg border border-white/10 bg-black/15 px-3 py-1.5 text-[11px] font-semibold text-white/80 transition hover:bg-white/10"
-    : "rounded-lg border border-zinc-950/[0.10] bg-zinc-950/[0.04] px-3 py-1.5 text-[11px] font-semibold text-zinc-700 transition hover:bg-zinc-950/[0.08]";
+  const nextActionLinkClass = "rounded-lg border border-gd-line-strong bg-gd-sunken px-3 py-1.5 text-[11px] font-semibold text-gd-fg transition hover:bg-gd-line-strong";
 
   return (
     <section
@@ -299,25 +295,23 @@ export function CallConfidenceCenter() {
             <div className="flex flex-wrap items-center gap-2">
               <p className={cn(
                 "text-[11px] font-bold uppercase tracking-[0.18em]",
-                isDark ? "text-cyan-300/80" : "text-cyan-700",
+                "text-gd-info",
               )}>
                 Production call confidence
               </p>
               {statusBadge(overall, undefined, isDark)}
             </div>
-            <h2 className={cn("mt-2 text-lg font-semibold tracking-tight sm:text-xl", isDark ? "text-white" : "text-zinc-950")}>
+            <h2 className={cn("mt-2 text-lg font-semibold tracking-tight sm:text-xl", "text-gd-fg")}>
               Call Confidence Center
             </h2>
-            <p className={cn("mt-1 max-w-2xl text-sm leading-relaxed", isDark ? "text-slate-400" : "text-zinc-500")}>
+            <p className={cn("mt-1 max-w-2xl text-sm leading-relaxed", "text-gd-fg-muted")}>
               One place to verify voice readiness, inbound routing, recordings, and AI analysis before a customer notices a gap.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className={cn(
               "rounded-full border px-3 py-1.5 text-[11px]",
-              isDark
-                ? "border-white/[0.08] bg-white/[0.03] text-slate-500"
-                : "border-zinc-950/[0.08] bg-white/70 text-zinc-500",
+              "border-gd-line bg-gd-hover text-gd-fg-subtle",
             )}>
               Checked {formatCheckedAt(health?.checked_at ?? null)}
             </span>
@@ -334,9 +328,9 @@ export function CallConfidenceCenter() {
         </div>
 
         {error && (
-          <div className="mt-4 rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-3">
-            <p className="text-sm font-semibold text-red-300">Could not load confidence checks</p>
-            <p className="mt-1 text-xs text-red-200/70">{error}</p>
+          <div className="mt-4 rounded-2xl border border-gd-danger/30 bg-gd-danger-soft p-3">
+            <p className="text-sm font-semibold text-gd-danger">Could not load confidence checks</p>
+            <p className="mt-1 text-xs text-gd-danger">{error}</p>
           </div>
         )}
 
@@ -352,7 +346,7 @@ export function CallConfidenceCenter() {
             isDark ? overallMeta.className : STATUS_BADGE_LIGHT[overall],
           )}>
             <p className="text-[11px] font-bold uppercase tracking-wider opacity-80">Next action</p>
-            <p className={cn("mt-2 text-sm font-semibold", isDark ? "text-white" : "text-zinc-950")}>
+            <p className={cn("mt-2 text-sm font-semibold", "text-gd-fg")}>
               {checks.find((check) => check.status === 'blocked')?.action
                 ?? checks.find((check) => check.status === 'warning')?.action
                 ?? health?.next_action
@@ -372,11 +366,11 @@ export function CallConfidenceCenter() {
           </div>
 
           <div className="dash-card p-4">
-            <p className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-slate-500" : "text-zinc-500")}>Last inbound route</p>
-            <p className={cn("mt-2 text-sm font-semibold capitalize", isDark ? "text-white" : "text-zinc-900")}>
+            <p className={cn("text-[11px] font-bold uppercase tracking-wider", "text-gd-fg-subtle")}>Last inbound route</p>
+            <p className={cn("mt-2 text-sm font-semibold capitalize", "text-gd-fg")}>
               {health?.last_inbound_call?.status?.replace(/_/g, ' ') ?? 'No inbound call yet'}
             </p>
-            <p className={cn("mt-1 text-xs", isDark ? "text-slate-500" : "text-zinc-500")}>
+            <p className={cn("mt-1 text-xs", "text-gd-fg-subtle")}>
               {formatDateTime(health?.last_inbound_call?.started_at)}
               {health?.last_inbound_call?.duration_seconds
                 ? ` - ${formatDuration(health.last_inbound_call.duration_seconds)}`
@@ -385,17 +379,17 @@ export function CallConfidenceCenter() {
           </div>
 
           <div className="dash-card p-4">
-            <p className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-slate-500" : "text-zinc-500")}>Latest call pipeline</p>
-            <p className={cn("mt-2 text-sm font-semibold capitalize", isDark ? "text-white" : "text-zinc-900")}>
+            <p className={cn("text-[11px] font-bold uppercase tracking-wider", "text-gd-fg-subtle")}>Latest call pipeline</p>
+            <p className={cn("mt-2 text-sm font-semibold capitalize", "text-gd-fg")}>
               {health?.last_call?.status?.replace(/_/g, ' ') ?? 'No calls yet'}
             </p>
-            <p className={cn("mt-1 text-xs", isDark ? "text-slate-500" : "text-zinc-500")}>
+            <p className={cn("mt-1 text-xs", "text-gd-fg-subtle")}>
               {health?.last_call
                 ? `${health.last_call.was_recorded ? 'Recorded' : 'No recording'} - AI ${health.last_call.ai_processing_status ?? 'not started'}`
                 : 'Start with a real test call.'}
             </p>
             {health?.last_call?.ai_error && (
-              <p className={cn("mt-2 line-clamp-2 text-[11px]", isDark ? "text-amber-300/80" : "text-amber-700")}>{health.last_call.ai_error}</p>
+              <p className={cn("mt-2 line-clamp-2 text-[11px]", "text-gd-warn")}>{health.last_call.ai_error}</p>
             )}
           </div>
         </div>

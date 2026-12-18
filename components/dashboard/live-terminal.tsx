@@ -117,8 +117,8 @@ export default function LiveTerminal({ compact = false }: LiveTerminalProps) {
   const visibleLogs = compact ? logs.slice(-4) : logs;
 
   return (
-    <Card className="border-white/10 bg-[oklch(0.06_0.018_286)] shadow-lg shadow-black/30 overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2">
+    <Card className="border-gd-line-strong bg-[oklch(0.06_0.018_286)] shadow-lg shadow-black/30 overflow-hidden">
+      <div className="flex items-center gap-2 border-b border-gd-line-strong px-4 py-2">
         <Terminal className="h-3.5 w-3.5 text-brand" />
         <span className="text-[10px] font-mono font-semibold text-brand">activity.log</span>
         <div className="ml-auto flex items-center gap-1.5">
@@ -147,7 +147,7 @@ export default function LiveTerminal({ compact = false }: LiveTerminalProps) {
               transition={{ duration: 0.12 }}
               className="flex items-start gap-2 py-0.5"
             >
-              <span className="shrink-0 text-slate-700">{log.timestamp}</span>
+              <span className="shrink-0 text-gd-fg-subtle">{log.timestamp}</span>
               <span
                 className={cn(
                   "shrink-0 rounded px-1 font-bold bg-white/5",
@@ -156,7 +156,7 @@ export default function LiveTerminal({ compact = false }: LiveTerminalProps) {
               >
                 {typeLabel(log.type)}
               </span>
-              <span className="text-slate-300 break-all">{log.message}</span>
+              <span className="text-gd-fg-muted break-all">{log.message}</span>
             </motion.div>
           ))}
         </AnimatePresence>

@@ -5,7 +5,6 @@ import { motion } from 'framer-motion';
 import { X, Download, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { useSiteTheme } from '@/components/theme/site-theme';
 import { cn } from '@/lib/utils';
 
 type Format = 'csv' | 'json';
@@ -30,7 +29,6 @@ const FIELD_OPTIONS = [
 
 export function LeadExportModal({ onClose, selectedCount, filteredCount, selectedIds }: Props) {
   const { apiFetch } = useWorkspace();
-  const { isDark } = useSiteTheme();
   const [format, setFormat] = useState<Format>('csv');
   const [scope, setScope] = useState<Scope>(selectedCount > 0 ? 'selected' : 'all');
   const [fields, setFields] = useState<string[]>(
@@ -91,23 +89,19 @@ export function LeadExportModal({ onClose, selectedCount, filteredCount, selecte
         transition={{ type: 'spring', damping: 26, stiffness: 300 }}
         className={cn(
           'relative z-10 w-full max-w-sm rounded-3xl border overflow-hidden',
-          isDark
-            ? 'border-white/[0.10] bg-[oklch(0.09_0.006_285)] shadow-2xl shadow-black/70'
-            : 'border-zinc-950/[0.08] bg-white shadow-[0_24px_70px_rgba(76,29,149,0.12),0_2px_8px_rgba(9,9,11,0.06)]',
+          'border-gd-line-strong bg-gd-overlay shadow-gd-3',
         )}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 pt-6 pb-4">
           <div className="flex items-center gap-2">
-            <Download className={cn('h-4 w-4', isDark ? 'text-slate-500' : 'text-zinc-400')} />
-            <h2 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-zinc-950')}>Export Leads</h2>
+            <Download className={cn('h-4 w-4', 'text-gd-fg-subtle')} />
+            <h2 className={cn('text-base font-bold', 'text-gd-fg')}>Export Leads</h2>
           </div>
           <button type="button" onClick={onClose}
             className={cn(
               'flex h-8 w-8 items-center justify-center rounded-xl border transition',
-              isDark
-                ? 'border-white/[0.08] text-slate-500 hover:text-white'
-                : 'border-zinc-950/10 bg-white text-zinc-400 shadow-sm hover:text-zinc-700',
+              'border-gd-line text-gd-fg-subtle hover:text-gd-fg',
             )}>
             <X className="h-4 w-4" />
           </button>
@@ -116,19 +110,15 @@ export function LeadExportModal({ onClose, selectedCount, filteredCount, selecte
         <div className="px-6 pb-6 space-y-5">
           {/* Format */}
           <div>
-            <label className="mb-2 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Format</label>
+            <label className="mb-2 block text-[11px] font-bold uppercase tracking-widest text-gd-fg-subtle">Format</label>
             <div className="grid grid-cols-2 gap-2">
               {(['csv', 'json'] as Format[]).map((f) => (
                 <button key={f} type="button" onClick={() => setFormat(f)}
                   className={cn(
                     'rounded-xl border py-2.5 text-sm font-semibold uppercase tracking-wide transition',
                     format === f
-                      ? isDark
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                        : 'border-emerald-600/30 bg-emerald-500/10 text-emerald-700'
-                      : isDark
-                        ? 'border-white/[0.07] text-slate-500 hover:text-slate-300'
-                        : 'border-zinc-950/10 text-zinc-500 hover:text-zinc-800',
+                      ? 'border-gd-success/30 bg-gd-success-soft text-gd-success'
+                      : 'border-gd-line text-gd-fg-subtle hover:text-gd-fg-muted',
                   )}>
                   {f}
                 </button>
@@ -138,7 +128,7 @@ export function LeadExportModal({ onClose, selectedCount, filteredCount, selecte
 
           {/* Scope */}
           <div>
-            <label className="mb-2 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Scope</label>
+            <label className="mb-2 block text-[11px] font-bold uppercase tracking-widest text-gd-fg-subtle">Scope</label>
             <div className="space-y-1.5">
               {[
                 { value: 'all' as Scope, label: 'All leads', count: null },
@@ -149,16 +139,12 @@ export function LeadExportModal({ onClose, selectedCount, filteredCount, selecte
                   className={cn(
                     'flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-sm font-semibold transition',
                     scope === value
-                      ? isDark
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                        : 'border-emerald-600/30 bg-emerald-500/10 text-emerald-700'
-                      : isDark
-                        ? 'border-white/[0.07] text-slate-400 hover:text-white'
-                        : 'border-zinc-950/10 text-zinc-500 hover:text-zinc-800',
+                      ? 'border-gd-success/30 bg-gd-success-soft text-gd-success'
+                      : 'border-gd-line text-gd-fg-muted hover:text-gd-fg',
                   )}>
                   <span>{label}</span>
                   {count != null && (
-                    <span className="text-xs text-slate-600 tabular-nums">{count} leads</span>
+                    <span className="text-xs text-gd-fg-subtle tabular-nums">{count} leads</span>
                   )}
                 </button>
               ))}
@@ -167,7 +153,7 @@ export function LeadExportModal({ onClose, selectedCount, filteredCount, selecte
 
           {/* Fields */}
           <div>
-            <label className="mb-2 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Fields</label>
+            <label className="mb-2 block text-[11px] font-bold uppercase tracking-widest text-gd-fg-subtle">Fields</label>
             <div className="space-y-1.5">
               {FIELD_OPTIONS.map(({ id, label, sublabel }) => {
                 const active = fields.includes(id);
@@ -176,24 +162,18 @@ export function LeadExportModal({ onClose, selectedCount, filteredCount, selecte
                     className={cn(
                       'flex cursor-pointer items-center justify-between rounded-xl border px-3 py-2 transition',
                       active
-                        ? isDark
-                          ? 'border-white/[0.10] bg-white/[0.04]'
-                          : 'border-zinc-950/10 bg-zinc-950/[0.03]'
-                        : isDark
-                          ? 'border-white/[0.05]'
-                          : 'border-zinc-950/[0.06]',
+                        ? 'border-gd-line-strong bg-gd-hover'
+                        : 'border-gd-line',
                     )}>
                     <div>
-                      <p className={cn('text-xs font-semibold', isDark ? 'text-white' : 'text-zinc-900')}>{label}</p>
-                      <p className="text-[10px] text-slate-600">{sublabel}</p>
+                      <p className={cn('text-xs font-semibold', 'text-gd-fg')}>{label}</p>
+                      <p className="text-[10px] text-gd-fg-subtle">{sublabel}</p>
                     </div>
                     <div className={cn(
                       'h-4 w-4 rounded border transition',
                       active
                         ? 'border-emerald-500 bg-emerald-500'
-                        : isDark
-                          ? 'border-white/[0.15]'
-                          : 'border-zinc-950/20',
+                        : 'border-gd-line-strong',
                     )}>
                       {active && (
                         <svg viewBox="0 0 12 12" className="h-4 w-4 p-0.5 text-black">
@@ -214,9 +194,7 @@ export function LeadExportModal({ onClose, selectedCount, filteredCount, selecte
             disabled={exporting || fields.length === 0}
             className={cn(
               'w-full',
-              isDark
-                ? 'dash-btn-primary'
-                : 'inline-flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-[14px] font-medium text-white shadow-[0_8px_20px_-6px_rgba(124,58,237,0.5)] transition-all duration-150 select-none hover:bg-violet-500 disabled:opacity-50',
+              'dash-btn-primary',
             )}
           >
             {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}

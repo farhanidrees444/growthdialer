@@ -25,7 +25,6 @@ import {
 } from '@/lib/numbers/health';
 import type { PurchasedNumberRecord } from '@/lib/numbers/inventory';
 import { cn } from '@/lib/utils';
-import { useSiteTheme } from '@/components/theme/site-theme';
 
 function fmtPhone(phone: string): string {
   const m = phone.match(/^\+1(\d{3})(\d{3})(\d{4})$/);
@@ -69,7 +68,6 @@ export function NumberInventoryRow({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { isDark } = useSiteTheme();
   const [confirmRelease, setConfirmRelease] = useState(false);
   const [busy, setBusy] = useState<'default' | 'spam' | 'release' | null>(null);
   const [copied, setCopied] = useState(false);
@@ -98,10 +96,10 @@ export function NumberInventoryRow({
       className={cn(
         'group overflow-hidden rounded-2xl border transition-all duration-200',
         num.is_expired
-          ? 'border-red-500/25 bg-red-500/[0.03] opacity-90'
+          ? 'border-gd-danger/30 bg-gd-danger-soft opacity-90'
           : num.needs_attention
           ? 'border-orange-500/25 bg-orange-500/[0.03] shadow-[0_0_0_1px_rgba(251,146,60,0.08)]'
-          : 'border-white/[0.08] bg-white/[0.025] hover:border-white/[0.14] hover:bg-white/[0.04]',
+          : 'border-gd-line bg-gd-hover hover:border-gd-line-strong hover:bg-gd-line',
         num.is_default && !num.is_expired && 'ring-1 ring-cyan-500/15',
       )}
     >
@@ -118,21 +116,21 @@ export function NumberInventoryRow({
                   setCopied(true);
                   setTimeout(() => setCopied(false), 1500);
                 }}
-                className="font-mono text-lg font-semibold tracking-tight text-white transition hover:text-cyan-300"
+                className="font-mono text-lg font-semibold tracking-tight text-white transition hover:text-gd-info"
               >
                 {fmtPhone(num.phone_number)}
               </button>
               {num.is_default && (
-                <span className="inline-flex items-center gap-1 rounded-md border border-cyan-500/20 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cyan-300">
+                <span className="inline-flex items-center gap-1 rounded-md border border-gd-info/30 bg-gd-info-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gd-info">
                   <Star className="h-2.5 w-2.5 fill-cyan-400" />
                   Default
                 </span>
               )}
               <NumberHealthBadge label={label} tier={tier} />
-              {copied && <span className="text-[10px] font-medium text-emerald-400">Copied</span>}
+              {copied && <span className="text-[10px] font-medium text-gd-success">Copied</span>}
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gd-fg-subtle">
               {editingLabel ? (
                 <span className="flex items-center gap-1.5">
                   <input
@@ -146,10 +144,10 @@ export function NumberInventoryRow({
                     className="dash-input h-8 w-40 px-2.5 text-xs!"
                     placeholder="e.g. Sales line"
                   />
-                  <button type="button" onClick={() => void onLabelSave(labelVal).then(() => setEditingLabel(false))} className="text-emerald-400">
+                  <button type="button" onClick={() => void onLabelSave(labelVal).then(() => setEditingLabel(false))} className="text-gd-success">
                     <Check className="h-3.5 w-3.5" />
                   </button>
-                  <button type="button" onClick={() => setEditingLabel(false)} className="text-slate-500">
+                  <button type="button" onClick={() => setEditingLabel(false)} className="text-gd-fg-subtle">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </span>
@@ -157,16 +155,16 @@ export function NumberInventoryRow({
                 <button
                   type="button"
                   onClick={() => setEditingLabel(true)}
-                  className="inline-flex items-center gap-1 text-slate-500 transition hover:text-slate-300"
+                  className="inline-flex items-center gap-1 text-gd-fg-subtle transition hover:text-gd-fg-muted"
                 >
-                  {num.label ? <span className="text-slate-400">{num.label}</span> : <span>Add label</span>}
+                  {num.label ? <span className="text-gd-fg-muted">{num.label}</span> : <span>Add label</span>}
                   <Edit2 className="h-3 w-3 opacity-60" />
                 </button>
               )}
-              <span className="hidden text-slate-700 sm:inline">·</span>
+              <span className="hidden text-gd-fg-subtle sm:inline">·</span>
               <span>${retailPrice.toFixed(2)}/mo</span>
-              <span className="text-slate-700">·</span>
-              <span className={num.billing_status === 'active' ? 'text-emerald-400/90' : 'text-amber-400/90'}>
+              <span className="text-gd-fg-subtle">·</span>
+              <span className={num.billing_status === 'active' ? 'text-gd-success' : 'text-gd-warn'}>
                 {num.billing_status === 'active' ? 'Active' : 'Billing pending'}
               </span>
             </div>
@@ -174,7 +172,7 @@ export function NumberInventoryRow({
             <NumberBillingBadge num={num} onExtend={onExtend} />
 
             {num.is_expired && (
-              <p className="text-xs text-red-300/90">
+              <p className="text-xs text-gd-danger">
                 This line has expired — extend it or outbound calls will be blocked.
               </p>
             )}
@@ -206,7 +204,7 @@ export function NumberInventoryRow({
                 <span className={cn(
                   'inline-flex items-center rounded-md border px-2 py-1 text-[10px] font-medium',
                   num.spam_status === 'clean' || num.spam_status === 'low_risk'
-                    ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-400/90'
+                    ? 'border-gd-success/30 bg-gd-success-soft text-gd-success'
                     : 'border-orange-500/25 bg-orange-500/10 text-orange-300',
                 )}>
                   {verifyLabel}
@@ -233,7 +231,7 @@ export function NumberInventoryRow({
               type="button"
               disabled={busy === 'spam'}
               onClick={() => void run('spam', onSpamCheck)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-medium text-slate-400 transition hover:border-white/20 hover:text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-gd-line-strong bg-gd-hover px-3 py-2.5 text-xs font-medium text-gd-fg-muted transition hover:border-gd-line-strong hover:text-white disabled:opacity-50"
             >
               {busy === 'spam' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Shield className="h-3.5 w-3.5" />}
               Recheck
@@ -242,7 +240,7 @@ export function NumberInventoryRow({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-slate-500 transition hover:border-white/20 hover:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-gd-line-strong text-gd-fg-subtle transition hover:border-gd-line-strong hover:text-white"
             aria-label="Toggle details"
           >
             <ChevronDown className={cn('h-4 w-4 transition-transform duration-200', expanded && 'rotate-180')} />
@@ -251,7 +249,7 @@ export function NumberInventoryRow({
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-slate-500 transition hover:border-white/20 hover:text-white"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-gd-line-strong text-gd-fg-subtle transition hover:border-gd-line-strong hover:text-white"
               aria-label="More actions"
             >
               <MoreHorizontal className="h-4 w-4" />
@@ -261,9 +259,7 @@ export function NumberInventoryRow({
                 <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} aria-hidden />
                 <div className={cn(
                   'absolute right-0 top-full z-50 mt-1.5 w-44 rounded-xl border p-1 shadow-2xl backdrop-blur-xl',
-                  isDark
-                    ? 'border-white/10 bg-zinc-950/95'
-                    : 'border-zinc-950/[0.08] bg-white shadow-[0_16px_50px_rgba(9,9,11,0.14)]',
+                  'border-gd-line-strong bg-gd-canvas',
                 )}>
                   <button
                     type="button"
@@ -271,7 +267,7 @@ export function NumberInventoryRow({
                       void navigator.clipboard.writeText(num.phone_number);
                       setMenuOpen(false);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-slate-300 hover:bg-white/5"
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-gd-fg-muted hover:bg-gd-line"
                   >
                     <Copy className="h-3.5 w-3.5" /> Copy number
                   </button>
@@ -279,7 +275,7 @@ export function NumberInventoryRow({
                     <button
                       type="button"
                       onClick={() => void run('default', onSetDefault)}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-slate-300 hover:bg-white/5"
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-gd-fg-muted hover:bg-gd-line"
                     >
                       <Star className="h-3.5 w-3.5" /> Set as default
                     </button>
@@ -291,7 +287,7 @@ export function NumberInventoryRow({
                       setMenuOpen(false);
                       setExpanded(true);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-red-400 hover:bg-red-500/10"
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-gd-danger hover:bg-gd-danger-soft"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Release number
                   </button>
@@ -311,11 +307,11 @@ export function NumberInventoryRow({
             transition={{ duration: 0.2 }}
             className={cn(
               'overflow-hidden border-t',
-              isDark ? 'border-white/[0.06] bg-black/20' : 'border-zinc-950/[0.06] bg-zinc-950/[0.02]',
+              'border-gd-line bg-gd-sunken',
             )}
           >
             <div className="space-y-4 px-5 py-4">
-              <p className="text-sm leading-relaxed text-slate-400">{num.health_insight}</p>
+              <p className="text-sm leading-relaxed text-gd-fg-muted">{num.health_insight}</p>
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <DetailStat label="Health score" value={formatHealthPercent(num.computed_health ?? null)} />
@@ -329,17 +325,17 @@ export function NumberInventoryRow({
               </div>
 
               <div className="dash-card space-y-3 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Line settings</p>
-                <label className="flex items-center justify-between gap-3 text-sm text-slate-300">
+                <p className="text-xs font-semibold uppercase tracking-wider text-gd-fg-subtle">Line settings</p>
+                <label className="flex items-center justify-between gap-3 text-sm text-gd-fg-muted">
                   <span>Enable recording</span>
                   <input
                     type="checkbox"
                     checked={num.settings?.recording_enabled !== false}
                     onChange={(e) => void onSettingsPatch({ recording_enabled: e.target.checked })}
-                    className="h-4 w-4 rounded border-white/20 bg-transparent accent-cyan-400"
+                    className="h-4 w-4 rounded border-gd-line-strong bg-transparent accent-cyan-400"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm text-slate-300">
+                <label className="flex flex-col gap-1.5 text-sm text-gd-fg-muted">
                   <span>Inbound routing override</span>
                   <select
                     value={num.settings?.inbound_mode ?? ''}
@@ -355,7 +351,7 @@ export function NumberInventoryRow({
                     <option value="off">Reject calls</option>
                   </select>
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm text-slate-300">
+                <label className="flex flex-col gap-1.5 text-sm text-gd-fg-muted">
                   <span>Caller ID name (CNAM)</span>
                   <input
                     type="text"
@@ -374,22 +370,22 @@ export function NumberInventoryRow({
               </div>
 
               {confirmRelease && (
-                <div className="flex flex-col gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 rounded-xl border border-gd-danger/30 bg-gd-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-sm font-semibold text-red-300">Release this number?</p>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="text-sm font-semibold text-gd-danger">Release this number?</p>
+                    <p className="mt-0.5 text-xs text-gd-fg-subtle">
                       {isOnlyNumber ? "You'll have no caller IDs left." : 'This cannot be undone.'}
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => setConfirmRelease(false)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 hover:text-white">
+                    <button type="button" onClick={() => setConfirmRelease(false)} className="rounded-lg border border-gd-line-strong px-3 py-2 text-xs text-gd-fg-muted hover:text-white">
                       Cancel
                     </button>
                     <button
                       type="button"
                       disabled={busy === 'release'}
                       onClick={() => void run('release', onRelease)}
-                      className="rounded-lg border border-red-500/30 bg-red-500/15 px-3 py-2 text-xs font-semibold text-red-300"
+                      className="rounded-lg border border-gd-danger/30 bg-gd-danger-soft px-3 py-2 text-xs font-semibold text-gd-danger"
                     >
                       {busy === 'release' ? 'Releasing…' : 'Release'}
                     </button>
@@ -417,16 +413,15 @@ function MetricPill({
   highlight?: boolean;
   warn?: boolean;
 }) {
-  const { isDark } = useSiteTheme();
   return (
     <div className={cn(
       'rounded-lg border px-2.5 py-1.5',
-      isDark ? 'border-white/[0.06] bg-black/20' : 'border-zinc-950/[0.07] bg-white shadow-sm',
+      'border-gd-line bg-gd-sunken',
     )}>
-      <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-600">{label}</p>
-      <p className={cn('mt-0.5 text-xs font-semibold tabular-nums', warn ? 'text-amber-400' : highlight ? 'text-emerald-400' : 'text-slate-300')}>
+      <p className="text-[9px] font-semibold uppercase tracking-wider text-gd-fg-subtle">{label}</p>
+      <p className={cn('mt-0.5 text-xs font-semibold tabular-nums', warn ? 'text-gd-warn' : highlight ? 'text-gd-success' : 'text-gd-fg-muted')}>
         {value}
-        {sub && <span className="text-[10px] font-normal text-slate-600">{sub}</span>}
+        {sub && <span className="text-[10px] font-normal text-gd-fg-subtle">{sub}</span>}
       </p>
     </div>
   );
@@ -442,8 +437,8 @@ function DetailStat({
   valueClass?: string;
 }) {
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
-      <p className="text-[9px] font-bold uppercase tracking-wider text-slate-600">{label}</p>
+    <div className="rounded-xl border border-gd-line bg-gd-hover px-3 py-2.5">
+      <p className="text-[9px] font-bold uppercase tracking-wider text-gd-fg-subtle">{label}</p>
       <p className={cn('mt-1 text-sm font-semibold text-white', valueClass)}>{value}</p>
     </div>
   );

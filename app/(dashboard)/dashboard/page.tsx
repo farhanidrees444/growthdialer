@@ -204,9 +204,7 @@ function KpiCard({
       className={cn(
         panel,
         "transition-all hover:-translate-y-0.5",
-        isDark
-          ? "hover:border-white/[0.13] hover:shadow-[0_26px_90px_rgba(0,0,0,0.42)]"
-          : "hover:border-zinc-950/[0.12] hover:shadow-[0_26px_60px_-20px_rgba(76,29,149,0.22),0_2px_6px_rgba(9,9,11,0.05)]",
+        "hover:border-gd-line-strong hover:shadow-gd-2",
       )}
     >
       <div
@@ -219,12 +217,10 @@ function KpiCard({
       <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-20 blur-3xl" style={{ backgroundColor: color }} aria-hidden />
       <div className="p-4 pb-1">
         <div className="flex items-center justify-between gap-3">
-          <p className={cn("text-[10px] uppercase tracking-widest", isDark ? "text-white/40" : "text-zinc-400")}>{title}</p>
+          <p className={cn("text-[10px] uppercase tracking-widest", "text-gd-fg-subtle")}>{title}</p>
           <span className={cn(
             "flex h-8 w-8 items-center justify-center rounded-xl border",
-            isDark
-              ? "border-white/[0.07] bg-white/[0.035]"
-              : "border-zinc-950/[0.08] bg-white shadow-[0_1px_2px_rgba(9,9,11,0.06)]",
+            "border-gd-line bg-gd-hover",
           )}>
             <Icon className={cn("h-4 w-4", tileIconColor)} />
           </span>
@@ -238,7 +234,7 @@ function KpiCard({
           <>
             <p className={cn(
               "mt-1.5 font-display text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl",
-              isDark ? "text-white" : "text-zinc-950",
+              "text-gd-fg",
             )}>
               {countUp ? (
                 <GsapCountUp
@@ -254,8 +250,8 @@ function KpiCard({
               <div className={cn(
                 "mt-1.5 flex items-center gap-1 text-xs font-medium",
                 trend.positive
-                  ? (isDark ? "text-emerald-400" : "text-emerald-600")
-                  : (isDark ? "text-rose-400" : "text-rose-600"),
+                  ? ("text-gd-success")
+                  : ("text-gd-danger"),
               )}>
                 {trend.positive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
                 <span>{Math.abs(trend.pct).toFixed(0)}% vs yesterday</span>
@@ -267,25 +263,21 @@ function KpiCard({
             <motion.div
               className={cn(
                 "flex h-9 w-9 items-center justify-center rounded-xl border",
-                isDark
-                  ? "border-white/[0.06] bg-white/[0.03]"
-                  : "border-zinc-950/[0.08] bg-white shadow-sm",
+                "border-gd-line bg-gd-hover",
               )}
               animate={reduce ? {} : { scale: [1, 1.06, 1] }}
               transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
             >
               <Icon className={cn("h-4 w-4", tileIconColor)} />
             </motion.div>
-            <p className={cn("max-w-[10rem] text-xs leading-relaxed", isDark ? "text-slate-500" : "text-zinc-500")}>
+            <p className={cn("max-w-[10rem] text-xs leading-relaxed", "text-gd-fg-subtle")}>
               Metrics unlock after your first completed call.
             </p>
             <Link
               href="/dialer"
               className={cn(
                 "inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition",
-                isDark
-                  ? "bg-white/[0.06] text-zinc-200 hover:bg-white/[0.1]"
-                  : "bg-zinc-950/[0.05] text-zinc-700 hover:bg-zinc-950/[0.08]",
+                "bg-gd-line text-gd-fg hover:bg-gd-line-strong",
               )}
             >
               Open dialer
@@ -334,14 +326,14 @@ function RecentCallsList({ calls, loading }: { calls: DashboardRecentCall[] | nu
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(6,182,212,0.12),transparent_34%)]" aria-hidden />
       <div className="relative flex items-center justify-between px-5 py-4">
         <div className="flex items-center gap-2">
-          <Activity className={cn("h-4 w-4", isDark ? "text-cyan-300" : "text-cyan-600")} />
-          <h3 className={cn("text-sm font-semibold", isDark ? "text-white" : "text-zinc-950")}>Recent Calls</h3>
+          <Activity className={cn("h-4 w-4", "text-gd-info")} />
+          <h3 className={cn("text-sm font-semibold", "text-gd-fg")}>Recent Calls</h3>
         </div>
         <Link
           href="/call-logs"
           className={cn(
             "flex items-center gap-1 text-xs transition-colors",
-            isDark ? "text-slate-600 hover:text-slate-400" : "text-zinc-400 hover:text-zinc-600",
+            "text-gd-fg-subtle hover:text-gd-fg-muted",
           )}
         >
           All <ChevronRight className="h-3 w-3" />
@@ -394,20 +386,20 @@ function RecentCallsList({ calls, loading }: { calls: DashboardRecentCall[] | nu
                 data-gsap-reveal
                 className={cn(
                   "group flex items-center gap-3 px-5 py-3 transition-colors",
-                  isDark ? "hover:bg-white/[0.04]" : "hover:bg-zinc-950/[0.03]",
+                  "hover:bg-gd-line",
                 )}
               >
                 <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-[11px] font-bold text-white shadow-[0_10px_25px_rgba(0,0,0,0.25)]", grad)}>
                   {getInitials(name)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className={cn("truncate text-sm font-medium", isDark ? "text-white" : "text-zinc-900")}>{name}</p>
-                  <p className={cn("text-xs", isDark ? "text-slate-500" : "text-zinc-500")}>
+                  <p className={cn("truncate text-sm font-medium", "text-gd-fg")}>{name}</p>
+                  <p className={cn("text-xs", "text-gd-fg-subtle")}>
                     {company && <span className="mr-1">{company} ·</span>}
                     {timeAgo(call.display_at)}
                     {call.duration_seconds ? ` · ${fmtDuration(call.duration_seconds)}` : ''}
                     {call.direction === 'inbound' && (
-                      <span className={cn("ml-1", isDark ? "text-cyan-500/80" : "text-cyan-700")}>· Inbound</span>
+                      <span className={cn("ml-1", "text-gd-info")}>· Inbound</span>
                     )}
                   </p>
                 </div>
@@ -641,7 +633,7 @@ export default function DashboardPage() {
           <p
             className={cn(
               "dash-enter dash-enter-1 mx-4 flex items-center gap-2 text-xs lg:mx-6",
-              isDark ? "text-slate-500" : "text-zinc-500",
+              "text-gd-fg-subtle",
             )}
           >
             <Activity className="h-3.5 w-3.5" aria-hidden />

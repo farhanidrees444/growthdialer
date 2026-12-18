@@ -10,7 +10,6 @@ import { useSupabaseSession } from '@/lib/supabase/hooks';
 import type { CallLogRow } from '@/lib/calls/display';
 import { fmtCallDuration, fmtCallTime, getCounterparty, isMissedCall } from '@/lib/calls/display';
 import { cn } from '@/lib/utils';
-import { useSiteTheme } from '@/components/theme/site-theme';
 
 interface Props {
   /** Subscribe to realtime inserts for live refresh */
@@ -18,7 +17,6 @@ interface Props {
 }
 
 export function InboundHistoryPanel({ live = false }: Props) {
-  const { isDark } = useSiteTheme();
   const session = useSupabaseSession();
   const userId = session?.user?.id;
   const { apiFetch } = useWorkspace();
@@ -63,15 +61,15 @@ export function InboundHistoryPanel({ live = false }: Props) {
     return (
       <div className={cn(
         'rounded-2xl border border-dashed p-8 text-center',
-        isDark ? 'border-white/[0.1] bg-white/[0.01]' : 'border-zinc-950/[0.12] bg-white',
+        'border-gd-line-strong bg-gd-hover',
       )}>
         <div className={cn(
           'mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl',
-          isDark ? 'bg-cyan-500/10' : 'bg-cyan-500/[0.08]',
+          'bg-gd-info-soft',
         )}>
-          <PhoneIncoming className={cn('h-7 w-7', isDark ? 'text-cyan-400/60' : 'text-cyan-600/70')} />
+          <PhoneIncoming className={cn('h-7 w-7', 'text-gd-info')} />
         </div>
-        <p className={cn('text-sm font-medium', isDark ? 'text-white/80' : 'text-zinc-900')}>
+        <p className={cn('text-sm font-medium', 'text-gd-fg')}>
           Waiting for your first inbound call
         </p>
         <p className="text-xs text-muted-foreground mt-1.5 max-w-sm mx-auto">
@@ -94,21 +92,17 @@ export function InboundHistoryPanel({ live = false }: Props) {
             className={cn(
               'flex items-center gap-3 rounded-xl border px-3.5 py-3 transition',
               missed
-                ? isDark
-                  ? 'border-red-500/20 bg-red-500/[0.05]'
-                  : 'border-red-500/25 bg-red-500/[0.06]'
-                : isDark
-                  ? 'border-white/[0.06] bg-white/[0.02] hover:border-white/[0.1]'
-                  : 'border-zinc-950/[0.06] bg-white shadow-[0_1px_2px_rgba(9,9,11,0.04)] hover:border-zinc-950/[0.12]',
+                ? 'border-gd-danger/30 bg-gd-danger-soft'
+                : 'border-gd-line bg-gd-hover hover:border-gd-line-strong',
             )}
           >
             {missed ? (
-              <PhoneMissed className={cn('h-4 w-4 shrink-0', isDark ? 'text-red-400' : 'text-red-600')} />
+              <PhoneMissed className={cn('h-4 w-4 shrink-0', 'text-gd-danger')} />
             ) : (
-              <PhoneIncoming className={cn('h-4 w-4 shrink-0', isDark ? 'text-cyan-400' : 'text-cyan-600')} />
+              <PhoneIncoming className={cn('h-4 w-4 shrink-0', 'text-gd-info')} />
             )}
             <div className="min-w-0 flex-1">
-              <p className={cn('truncate text-sm font-medium', isDark ? 'text-white' : 'text-zinc-900')}>
+              <p className={cn('truncate text-sm font-medium', 'text-gd-fg')}>
                 {getCounterparty(call)}
               </p>
               <p className="text-[11px] text-muted-foreground">
@@ -125,9 +119,7 @@ export function InboundHistoryPanel({ live = false }: Props) {
         href="/call-logs?filter=inbound"
         className={cn(
           'mt-2 flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-semibold transition',
-          isDark
-            ? 'border-white/[0.08] bg-white/[0.02] text-cyan-400 hover:bg-cyan-500/10'
-            : 'border-zinc-950/10 bg-white text-cyan-700 shadow-sm hover:bg-cyan-50',
+          'border-gd-line bg-gd-hover text-gd-info hover:bg-gd-info-soft',
         )}
       >
         View all inbound logs

@@ -32,9 +32,9 @@ const ACCENT_RING: Record<string, string> = {
 };
 
 const ACCENT_ICON: Record<string, string> = {
-  sky: 'text-sky-400',
-  cyan: 'text-cyan-400',
-  emerald: 'text-emerald-400',
+  sky: 'text-gd-info',
+  cyan: 'text-gd-info',
+  emerald: 'text-gd-success',
 };
 
 const ACCENT_ICON_LIGHT: Record<string, string> = {
@@ -70,16 +70,14 @@ export function CallLogsStatsStrip({ stats, className }: CallLogsStatsStripProps
           whileHover={reduce ? undefined : { y: -2 }}
           className={cn(
             'relative overflow-hidden px-3 py-3',
-            isDark
-              ? 'dash-card'
-              : 'rounded-xl border border-zinc-950/[0.07] bg-white shadow-[0_1px_2px_rgba(9,9,11,0.05)]',
+            'dash-card',
           )}
         >
           <div className={cn('pointer-events-none absolute inset-0 bg-gradient-to-b', ACCENT_RING[accent])} aria-hidden />
           <div className="relative flex items-center gap-2.5">
             <div className={cn(
                 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
-                isDark ? 'border-white/[0.06] bg-white/[0.03]' : 'border-zinc-950/[0.06] bg-zinc-950/[0.03]',
+                'border-gd-line bg-gd-hover',
               )}>
               <Icon className={cn('h-3.5 w-3.5', isDark ? ACCENT_ICON[accent] : ACCENT_ICON_LIGHT[accent])} />
             </div>
@@ -92,16 +90,16 @@ export function CallLogsStatsStrip({ stats, className }: CallLogsStatsStripProps
                   'text-lg font-bold tabular-nums leading-none',
                   isDark
                     ? key === 'connectRate' && stats.connectRate >= 20
-                      ? 'text-emerald-300'
+                      ? 'text-gd-success'
                       : 'text-white'
                     : key === 'connectRate' && stats.connectRate >= 20
                       ? 'text-emerald-600'
-                      : 'text-zinc-900',
+                      : 'text-gd-fg-subtle',
                 )}
               >
                 {values[key]}
               </motion.p>
-              <p className="mt-0.5 truncate text-[10px] uppercase tracking-wider text-zinc-500">
+              <p className="mt-0.5 truncate text-[10px] uppercase tracking-wider text-gd-fg-subtle">
                 {label}
                 {key === 'connectRate' && stats.missedToday > 0 ? ` · ${stats.missedToday} missed` : ''}
               </p>

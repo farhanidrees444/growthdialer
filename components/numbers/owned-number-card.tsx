@@ -6,7 +6,6 @@ import { Star, Trash2, Loader2, AlertTriangle } from 'lucide-react';
 import CountryFlag from './country-flag';
 import { NUMBER_TYPE_LABELS } from '@/lib/telnyx-countries';
 import { calculateRetailPrice } from '@/lib/pricing/calculate-price';
-import { useSiteTheme } from '@/components/theme/site-theme';
 import { cn } from '@/lib/utils';
 
 interface PurchasedNumber {
@@ -59,7 +58,6 @@ export default function OwnedNumberCard({ num, isOnlyNumber, onSetDefault, onRel
   const [settingDefault, setSettingDefault] = useState(false);
   const [releasing, setReleasing] = useState(false);
   const [confirmRelease, setConfirmRelease] = useState(false);
-  const { isDark } = useSiteTheme();
 
   const countryCode = num.country_code ?? num.country;
   const countryName = num.country_name ?? num.country;
@@ -91,17 +89,15 @@ export default function OwnedNumberCard({ num, isOnlyNumber, onSetDefault, onRel
       className={cn(
         'group relative rounded-2xl border p-4 shadow-lg transition-all',
         isExpiringSoon
-          ? 'border-amber-500/30 bg-amber-500/[0.04] hover:border-amber-500/50'
-          : isDark
-            ? 'border-white/[0.07] bg-[oklch(0.09_0.006_285)] shadow-black/20 hover:border-emerald-500/20'
-            : 'border-zinc-950/[0.07] bg-white shadow-[0_8px_30px_rgba(9,9,11,0.06)] hover:border-emerald-600/25',
+          ? 'border-gd-warn/30 bg-gd-warn-soft hover:border-gd-warn/30'
+          : 'border-gd-line bg-gd-overlay shadow-gd-2 hover:border-gd-success/30',
       )}
     >
       <div className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100 [background:radial-gradient(ellipse_at_top_left,oklch(0.5_0.2_145_/_0.06),transparent_60%)]" />
 
       <div className="relative flex items-start gap-3">
         {/* Flag avatar */}
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.04]">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gd-line bg-gd-hover">
           <CountryFlag code={countryCode} className="w-full h-full object-cover" />
         </div>
 
@@ -112,26 +108,26 @@ export default function OwnedNumberCard({ num, isOnlyNumber, onSetDefault, onRel
               {fmtPhone(num.phone_number)}
             </span>
             {num.is_default && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-400">
+              <span className="inline-flex items-center gap-1 rounded-full bg-gd-warn-soft px-2 py-0.5 text-[10px] font-bold text-gd-warn">
                 <Star className="h-2.5 w-2.5 fill-amber-400" />
                 Default
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-gd-fg-subtle">
             {countryName}
             {num.number_type ? ` · ${typeLabel(num.number_type)}` : ''}
             {num.region ? ` · ${num.region}` : ''}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
-            <span className="text-emerald-400 font-semibold">${retailPrice.toFixed(2)}/mo</span>
-            <span className="capitalize text-slate-500">{num.status}</span>
-            <span className="text-slate-600">Since {fmtDate(num.purchased_at)}</span>
+            <span className="text-gd-success font-semibold">${retailPrice.toFixed(2)}/mo</span>
+            <span className="capitalize text-gd-fg-subtle">{num.status}</span>
+            <span className="text-gd-fg-subtle">Since {fmtDate(num.purchased_at)}</span>
           </div>
           {/* Billing status */}
           <div className="mt-1.5 flex items-center gap-2 flex-wrap text-[11px]">
             {hasBilling ? (
-              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-400 font-semibold">
+              <span className="rounded-full bg-gd-success-soft px-2 py-0.5 text-gd-success font-semibold">
                 Subscription active
               </span>
             ) : isProviderActive ? (
@@ -139,17 +135,17 @@ export default function OwnedNumberCard({ num, isOnlyNumber, onSetDefault, onRel
                 Active
               </span>
             ) : isTrial ? (
-              <span className="rounded-full bg-violet-500/15 px-2 py-0.5 text-violet-400 font-semibold">
+              <span className="rounded-full bg-gd-accent-soft px-2 py-0.5 text-gd-accent-text font-semibold">
                 Trial
               </span>
             ) : (
-              <span className="flex items-center gap-1 rounded-full bg-amber-500/12 px-2 py-0.5 text-amber-400">
+              <span className="flex items-center gap-1 rounded-full bg-gd-warn-soft px-2 py-0.5 text-gd-warn">
                 <AlertTriangle className="h-2.5 w-2.5" />
                 No subscription
               </span>
             )}
             {num.next_billing_date && (
-              <span className={`text-[11px] ${isExpiringSoon ? 'text-amber-400 font-semibold' : 'text-slate-600'}`}>
+              <span className={`text-[11px] ${isExpiringSoon ? 'text-gd-warn font-semibold' : 'text-gd-fg-subtle'}`}>
                 {renewDays !== null && renewDays >= 0
                   ? `Renews in ${renewDays}d`
                   : `Expired ${Math.abs(renewDays ?? 0)}d ago`}
@@ -173,7 +169,7 @@ export default function OwnedNumberCard({ num, isOnlyNumber, onSetDefault, onRel
           )}
           <button
             type="button"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-slate-600 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400 active:scale-95 disabled:opacity-50"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-gd-line-strong bg-gd-hover text-gd-fg-subtle transition-all hover:border-gd-danger/30 hover:bg-gd-danger-soft hover:text-gd-danger active:scale-95 disabled:opacity-50"
             onClick={() => setConfirmRelease(true)}
             disabled={releasing}
             title="Release number"
@@ -185,7 +181,7 @@ export default function OwnedNumberCard({ num, isOnlyNumber, onSetDefault, onRel
 
       {/* Expiry warning inline */}
       {isExpiringSoon && !hasBilling && (
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2 text-[11px] text-amber-300">
+        <div className="mt-3 flex items-center gap-2 rounded-xl border border-gd-warn/30 bg-gd-warn-soft px-3 py-2 text-[11px] text-gd-warn">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           {isTrial
             ? `Trial ends in ${renewDays}d — add billing to keep this number`
@@ -203,10 +199,10 @@ export default function OwnedNumberCard({ num, isOnlyNumber, onSetDefault, onRel
             transition={{ duration: 0.18 }}
             className="overflow-hidden"
           >
-            <div className="mt-3 flex items-center justify-between rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-3">
+            <div className="mt-3 flex items-center justify-between rounded-xl border border-gd-danger/30 bg-gd-danger-soft px-4 py-3">
               <div>
-                <p className="text-xs font-semibold text-red-400">Release this number?</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs font-semibold text-gd-danger">Release this number?</p>
+                <p className="text-[11px] text-gd-fg-subtle mt-0.5">
                   {isOnlyNumber ? "You'll have no numbers to call from." : 'This cannot be undone.'}
                 </p>
               </div>
@@ -214,14 +210,14 @@ export default function OwnedNumberCard({ num, isOnlyNumber, onSetDefault, onRel
                 <button
                   type="button"
                   onClick={() => setConfirmRelease(false)}
-                  className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] text-slate-400 hover:text-white"
+                  className="rounded-lg border border-gd-line-strong bg-gd-hover px-3 py-1.5 text-[11px] text-gd-fg-muted hover:text-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleRelease}
-                  className="rounded-lg border border-red-500/30 bg-red-500/15 px-3 py-1.5 text-[11px] font-semibold text-red-400 transition-all hover:bg-red-500/25 active:scale-95"
+                  className="rounded-lg border border-gd-danger/30 bg-gd-danger-soft px-3 py-1.5 text-[11px] font-semibold text-gd-danger transition-all hover:bg-gd-danger-soft active:scale-95"
                 >
                   Release
                 </button>

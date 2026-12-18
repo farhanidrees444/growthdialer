@@ -8,7 +8,7 @@ const SecureCheckout = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="bill-payment-host animate-pulse rounded-xl bg-white/5" />
+      <div className="bill-payment-host animate-pulse rounded-xl bg-gd-hover" />
     ),
   },
 );
@@ -616,7 +616,7 @@ export function BillingWorkspace({
                       : "Your full potential"}
                 </span>
                 {key === "growth" && (
-                  <Sparkles size={14} className="text-violet-200" />
+                  <Sparkles size={14} className="text-gd-accent-text" />
                 )}
               </div>
               <h3>{option.name}</h3>
@@ -745,11 +745,11 @@ export function BillingWorkspace({
         )}
       </footer>
       <Dialog open={confirm} onOpenChange={setConfirm}>
-        <DialogContent className="max-w-lg sm:max-w-lg bg-[#12151c] text-white border border-white/10 p-7">
+        <DialogContent className="max-w-lg sm:max-w-lg bg-[#12151c] text-white border border-gd-line-strong p-7">
           <DialogTitle className="text-xl">
             Turn off automatic renewal?
           </DialogTitle>
-          <DialogDescription className="text-zinc-400 text-sm leading-relaxed">
+          <DialogDescription className="text-gd-fg-muted text-sm leading-relaxed">
             Your current plan stays available until{" "}
             {formatDate(data.currentPeriodEnd)}. You won’t be charged for
             another renewal. You can turn renewal back on before that date.
@@ -774,13 +774,13 @@ export function BillingWorkspace({
           if (!open) setCheckout(null);
         }}
       >
-        <DialogContent className="max-w-2xl sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-[#10131a] text-white p-7 border border-white/10">
+        <DialogContent className="max-w-2xl sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-[#10131a] text-white p-7 border border-gd-line-strong">
           <DialogTitle className="text-xl">
             {checkout
               ? `${BILLING_CATALOG[checkout.plan].name} · Complete your subscription`
               : ""}
           </DialogTitle>
-          <DialogDescription className="text-zinc-400">
+          <DialogDescription className="text-gd-fg-muted">
             {seats} {seats === 1 ? "seat" : "seats"} ·{" "}
             {checkout
               ? formatMoney(purchaseTotal(checkout.plan, cycle, seats))
@@ -789,12 +789,12 @@ export function BillingWorkspace({
             until canceled.
           </DialogDescription>
           {preview ? (
-            <div className="rounded-xl border border-white/10 bg-white/[.03] p-8 my-4 text-center">
-              <LockKeyhole size={30} className="text-violet-200 mx-auto mb-5" />
+            <div className="rounded-xl border border-gd-line-strong bg-gd-hover p-8 my-4 text-center">
+              <LockKeyhole size={30} className="text-gd-accent-text mx-auto mb-5" />
               <h3 className="text-lg font-semibold">
                 Your secure payment form lives here.
               </h3>
-              <p className="text-sm text-zinc-400 mt-3 leading-relaxed">
+              <p className="text-sm text-gd-fg-muted mt-3 leading-relaxed">
                 This preview shows the exact plan and billing total. The real
                 embedded payment form is enabled after sandbox credentials and
                 webhook setup are complete.
