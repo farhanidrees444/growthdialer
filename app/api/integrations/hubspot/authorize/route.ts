@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { buildHubspotAuthorizeUrl } from '@/lib/integrations/hubspot';
@@ -14,9 +15,14 @@ export async function GET(request: NextRequest) {
   const access = await requireWorkspaceFromRequest(request, supabase, user.id, { body });
   if (isWorkspaceError(access)) return access;
 
+  // CSRF protection: a random nonce is sent in the OAuth state and kept in an
+  // httpOnly cookie; the callback accepts the code only when both match and
+  // the signed-in user is the one who started the flow.
+  const nonce = randomBytes(24).toString('base64url');
   const state = Buffer.from(JSON.stringify({
     userId: user.id,
     workspaceId: user.id,
+    nonce,
   })).toString('base64url');
 
   const url = buildHubspotAuthorizeUrl(state);
@@ -27,5 +33,13 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  return NextResponse.redirect(url);
+  const response = NextResponse.redirect(url);
+  response.cookies.set('gd_hubspot_oauth', nonce, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/api/integrations/hubspot',
+    maxAge: 600,
+  });
+  return response;
 }
