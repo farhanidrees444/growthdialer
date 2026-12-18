@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isTelephonyConfigured } from '@/lib/telephony/telnyx/env';
-import { purchaseTelephonyNumber } from '@/lib/telephony/telnyx/numbers';
+import { purchaseTelephonyNumber, type PurchaseFailureReason } from '@/lib/telephony/telnyx/numbers';
 import { resolveUserWorkspaceId } from '@/lib/inbound/resolve-workspace';
 import { calculateRetailPrice } from '@/lib/pricing/calculate-price';
 import { normalizeE164 } from '@/lib/inbound/phone';
@@ -35,8 +35,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Phone number is required' }, { status: 400 });
     }
 
-    const purchased = await purchaseTelephonyNumber({ phoneNumber: e164 });
+    const failure: { reason: PurchaseFailureReason } = { reason: 'unknown' };
+    const purchased = await purchaseTelephonyNumber({
+      phoneNumber: e164,
+      onFailure: (reason) => { failure.reason = reason; },
+    });
     if (!purchased) {
+      if (failure.reason === 'account_funds') {
+        // Platform-side balance problem: alert ops, keep the user message generic.
+        console.error('[NUMBERS-PURCHASE] OPS ALERT: voice provider balance too low to buy numbers');
+        return NextResponse.json(
+          { error: 'Number purchasing is temporarily unavailable. Please try again later or contact support.', code: 'PURCHASE_UNAVAILABLE' },
+          { status: 503 },
+        );
+      }
+      if (failure.reason === 'number_unavailable') {
+        return NextResponse.json(
+          { error: 'That number was just taken. Please pick another one.', code: 'NUMBER_UNAVAILABLE' },
+          { status: 409 },
+        );
+      }
       return NextResponse.json({ error: 'Could not purchase number' }, { status: 500 });
     }
     if (!purchased.connectionAssigned) {

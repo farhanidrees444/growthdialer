@@ -99,8 +99,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * Connection has no inbound routing and no outbound permissions, so this
  * assertion is load-bearing, not cosmetic (Part 9).
  */
+/** Why the last purchase attempt failed, for a clearer message to the user. */
+export type PurchaseFailureReason = 'account_funds' | 'number_unavailable' | 'unknown';
+
 export async function purchaseTelephonyNumber(input: {
   phoneNumber: string;
+  onFailure?: (reason: PurchaseFailureReason) => void;
 }): Promise<TelephonyNumberPurchaseResult | null> {
   const apiKey = readVoiceApiKey();
   const connectionId = readConnectionId();
@@ -158,6 +162,12 @@ export async function purchaseTelephonyNumber(input: {
     return { phoneNumber: e164, providerId, connectionAssigned };
   } catch (err) {
     console.error('[telephony/numbers] purchase exception:', err);
+    const status = (err as { status?: number } | null)?.status;
+    // 402 = provider account balance too low; 4xx on the order usually means
+    // the number was taken between search and purchase.
+    input.onFailure?.(
+      status === 402 ? 'account_funds' : status && status >= 400 && status < 500 ? 'number_unavailable' : 'unknown',
+    );
     return null;
   }
 }

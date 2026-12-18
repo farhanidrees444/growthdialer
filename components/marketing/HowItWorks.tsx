@@ -23,7 +23,7 @@ const steps = [
     icon: Zap,
     title: "Parallel dial at scale",
     description:
-      "Our AI dials up to 10 lines simultaneously, drops your rep into live conversations instantly — zero wait time, no idle reps. Voicemail? We handle it automatically.",
+      "Our AI dials up to 5 lines simultaneously, drops your rep into live conversations instantly — zero wait time, no idle reps. Voicemail? We handle it automatically.",
     terminal: [
       { type: "comment", text: "// Parallel dialing active" },
       { type: "info", text: "Line 1 → Dialing... James Whitfield" },

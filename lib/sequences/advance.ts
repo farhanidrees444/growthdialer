@@ -4,16 +4,21 @@ import { isLeadDnc } from '@/lib/compliance/dial-rules';
 /** After a call disposition, advance active sequence enrollment to next step. */
 export async function advanceSequenceAfterCall(
   supabase: SupabaseClient,
-  workspaceId: string,
+  userId: string,
   leadId: string,
 ): Promise<void> {
-  const { data: enrollment } = await supabase
+  // Enrollments are owned by the user who enrolled the lead (workspaces were
+  // removed; enrollments never get a workspace_id), so match on enrolled_by.
+  // A lead can sit in more than one sequence: advance the oldest active one.
+  const { data: enrollments } = await supabase
     .from('sequence_enrollments')
     .select('id, sequence_id, current_step_index')
-    .eq('workspace_id', workspaceId)
+    .eq('enrolled_by', userId)
     .eq('lead_id', leadId)
     .eq('status', 'active')
-    .maybeSingle();
+    .order('next_action_at', { ascending: true })
+    .limit(1);
+  const enrollment = enrollments?.[0];
 
   if (!enrollment) return;
 

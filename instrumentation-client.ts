@@ -26,7 +26,7 @@ Sentry.init({
 
   // Enable sending user PII (Personally Identifiable Information)
   // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#sendDefaultPii
-  sendDefaultPii: true,
+  sendDefaultPii: false, // no IPs, cookies or user PII in error reports
 });
 
 // Product analytics (no-op without NEXT_PUBLIC_POSTHOG_KEY or with DNT/GPC set).

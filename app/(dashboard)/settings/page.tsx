@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Settings, Phone, Mic, Sparkles, Bell, CreditCard, Shield,
   CheckCircle2, Loader2, Save, Radio, MicOff, Trash2,
-  AlarmCheck, Brain, TrendingUp, Target,
+  Brain, TrendingUp, Target,
   Info, HardDrive, Clock, Voicemail, Upload, Play, X as XIcon,
   Mail,
   Monitor, Smartphone, PhoneOff, PhoneIncoming, AlertTriangle, KeyRound,
@@ -464,22 +464,8 @@ function RecordingTab({ settings, onChange, recordingStats, consentAvailable }: 
             </p>
           </div>
         </div>
-        <ToggleRow
-          label="Play recording disclaimer"
-          description="Auto-triggered at call start for regions requiring two-party consent (CA, MA, IL, EU, and more)"
-          checked={settings.recording_disclaimer}
-          onChange={(v) => onChange({ recording_disclaimer: v })}
-          icon={AlarmCheck}
-          iconColor="text-[#06B6D4]"
-        />
-        <ToggleRow
-          label="Pause recording on keypad input"
-          description="Protects credit card numbers and sensitive DTMF inputs from being recorded"
-          checked={settings.recording_pause_on_dtmf}
-          onChange={(v) => onChange({ recording_pause_on_dtmf: v })}
-          icon={Shield}
-          iconColor="text-[#8B5CF6]"
-        />
+        {/* Recording notice is controlled by the recording consent mode above. */}
+        {/* Keypad-pause toggle removed: it was never wired to the recorder. */}
       </SectionCard>
     </div>
   );

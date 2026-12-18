@@ -17,7 +17,7 @@ const features = [
     icon: Zap,
     title: "Parallel Dialing",
     description:
-      "Dial up to 10 prospects simultaneously. AI drops your rep into live calls instantly — no wait time, no wasted seconds.",
+      "Dial up to 5 prospects simultaneously. AI drops your rep into live calls instantly — no wait time, no wasted seconds.",
     span: "lg:col-span-2",
     highlight: true,
   },
