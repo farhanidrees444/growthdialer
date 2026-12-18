@@ -17,6 +17,7 @@ import { InboundHistoryPanel } from "@/components/calls/inbound-history-panel";
 import { useSearchParams } from "next/navigation";
 import { SubscriptionPanel } from "@/components/billing/subscription-panel";
 import { createClient } from "@/lib/supabase/client";
+import { resetAnalytics } from "@/lib/analytics/client";
 import { cn } from "@/lib/utils";
 import { useSiteTheme } from "@/components/theme/site-theme";
 import { SoundDesignToggle } from "@/components/premium/sound-design-toggle";
@@ -965,6 +966,7 @@ function DeleteAccountModal({ onClose, userEmail }: { onClose: () => void; userE
       // Sign out and redirect
       const supabase = createClient();
       await supabase.auth.signOut();
+      resetAnalytics();
       window.location.href = '/login';
     } catch {
       setError('Network error — try again');

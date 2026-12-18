@@ -16,6 +16,8 @@ import { useWorkspace } from '@/contexts/workspace-context';
 import { DispositionModal } from '@/components/dialer/disposition-modal';
 import type { DispositionType, LeadRecord } from '@/lib/dialer/dialer-types';
 import { isProviderCallId } from '@/lib/voice/extract-call-id';
+import { track } from '@/lib/analytics/client';
+import { safeSlug } from '@/lib/analytics/privacy';
 
 const MIN_WRAP_UP_CONNECTED_SECONDS = 5;
 const WRAP_UP_STATUS_POLL_MS = 350;
@@ -387,6 +389,8 @@ export function CallOrchestratorProvider({ children }: { children: ReactNode }) 
         return false;
       }
     }
+
+    track('call_dispositioned', { disposition: safeSlug(disposition), source: 'dialer' });
 
     if (bridge?.isActive()) {
       toast.success('Saved · Loading next lead…', { duration: 2000 });

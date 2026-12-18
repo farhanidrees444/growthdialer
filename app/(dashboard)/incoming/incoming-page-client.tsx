@@ -36,6 +36,8 @@ import { useSiteTheme } from '@/components/theme/site-theme';
 import { cn } from '@/lib/utils';
 import { createClient } from '@/lib/supabase/client';
 import type { CallLogRow } from '@/lib/calls/display';
+import { track } from '@/lib/analytics/client';
+import { safeSlug } from '@/lib/analytics/privacy';
 
 interface PurchasedNumber {
   id: string;
@@ -405,6 +407,7 @@ export function IncomingPageClient() {
     });
     const data = await res.json().catch(() => ({})) as { error?: string };
     if (!res.ok || data.error) throw new Error(data.error ?? 'Could not save disposition');
+    track('call_dispositioned', { disposition: safeSlug(disposition), source: 'incoming' });
     setLastWrapUpCall((prev) => prev ? { ...prev, disposition, notes } : prev);
     setHistoryKey((k) => k + 1);
     loadStats();

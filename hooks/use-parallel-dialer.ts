@@ -12,6 +12,7 @@ import type {
   ParallelDialSession,
   ParallelSessionSummary,
 } from '@/lib/parallel-dial/types';
+import { endDialSession, startDialSession } from '@/lib/analytics/client';
 
 export type ParallelDialerState =
   | 'idle'
@@ -148,6 +149,7 @@ export function useParallelDialer(options: UseParallelDialerOptions = {}) {
   const endSession = useCallback(async (sess: ParallelDialSession) => {
     setParallelAutoAnswer(false);
     clearLS();
+    endDialSession('parallel');
     setState('ending');
 
     try {
@@ -195,6 +197,7 @@ export function useParallelDialer(options: UseParallelDialerOptions = {}) {
 
       const data = await res.json() as { session: ParallelDialSession; legs: ParallelDialLeg[] };
       setSession(data.session);
+      startDialSession('parallel', Number(merged.lines_count) || data.legs.length || 1);
       setLegs(data.legs);
       setDialedLeadIds(data.legs.map((l) => l.lead_id).filter(Boolean) as string[]);
       saveLS(data.session.id);

@@ -1,9 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Suspense } from "react";
 import { Bricolage_Grotesque, DM_Sans, JetBrains_Mono } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PostHogProvider } from "@/components/PostHogProvider";
-import { PostHogPageView } from "@/components/PostHogPageView";
 import { Toaster } from "sonner";
 import "./globals.css";
 
@@ -230,9 +228,6 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <PostHogProvider>
           <TooltipProvider delay={200}>
-            <Suspense fallback={null}>
-              <PostHogPageView />
-            </Suspense>
             {children}
           </TooltipProvider>
         </PostHogProvider>

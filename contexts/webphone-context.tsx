@@ -34,6 +34,7 @@ import { useVoicePresence } from '@/hooks/use-voice-presence';
 import { playInboundRingtone, stopInboundRingtone } from '@/lib/inbound/ringtone';
 import { callOrchestrator } from '@/src/calls';
 import { eventBus } from '@/src/calls';
+import { track } from '@/lib/analytics/client';
 
 export type PhoneStatus = 'idle' | 'initializing' | 'ready' | 'error';
 export type WebRTCCallStatus = 'idle' | 'connecting' | 'ringing' | 'active' | 'held' | 'ended';
@@ -395,6 +396,8 @@ export function WebPhoneProvider({ children }: { children: ReactNode }) {
 
     bindRemoteMediaToTwilioCall(call);
     bindPeerMonitor(call);
+    // promoteCallToActive runs once per call (guarded above).
+    track('call_connected', { direction: isIncoming ? 'inbound' : 'outbound' });
     safeSet(setCallStatus, 'active');
     safeSet(setActiveCallId, resolvedId);
   }, [bindPeerMonitor, pushCallLegSync, safeSet]);
@@ -854,9 +857,11 @@ export function WebPhoneProvider({ children }: { children: ReactNode }) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((t) => t.stop());
       setMicPermission('granted');
+      track('mic_tested', { result: 'granted' });
       return true;
     } catch {
       setMicPermission('denied');
+      track('mic_tested', { result: 'denied' });
       return false;
     }
   }, []);

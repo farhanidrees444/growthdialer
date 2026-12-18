@@ -25,6 +25,7 @@ import { WorkflowIllustration } from "@/components/ui/workflow-illustration";
 import { useLeads } from "@/contexts/leads-context";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { cn } from "@/lib/utils";
+import { track } from "@/lib/analytics/client";
 
 const COUNTRIES = [
   { code: "US", label: "🇺🇸 United States" },
@@ -99,6 +100,7 @@ export function ImportLeadsDialog() {
           return;
         }
 
+        track("leads_imported", { count: inserted, skipped, invalid: invalidPhones });
         setSummary({ inserted, skipped, invalidPhones });
         refresh();
       } catch {

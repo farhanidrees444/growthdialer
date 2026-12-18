@@ -21,6 +21,7 @@ import {
   Users,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { trackSignup } from '@/lib/analytics/client';
 import { LiveWaveform } from '@/components/marketing/live-floor/LiveWaveform';
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { Grain } from '@/components/marketing/live-floor/Grain';
@@ -171,10 +172,11 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
         });
         if (error) {
           setError(error.message);
-        } else if (data.session) {
-          router.push(checkoutNext());
         } else {
-          setCheckEmail(true);
+          // An already-registered email comes back with no identities: not a new signup.
+          if (data.user && (data.user.identities?.length ?? 0) > 0) trackSignup(data.user.id, 'email');
+          if (data.session) router.push(checkoutNext());
+          else setCheckEmail(true);
         }
       }
     } catch {
