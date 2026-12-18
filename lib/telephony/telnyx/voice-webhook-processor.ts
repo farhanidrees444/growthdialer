@@ -16,8 +16,10 @@ import { resolveUserWorkspaceId } from '@/lib/inbound/resolve-workspace';
 import { shouldRecordInboundAnswer } from '@/lib/inbound/routing-matrix';
 import {
   finalizeInboundMissed,
+  findNativeAnsweredSibling,
   handleInboundCallInitiated,
 } from '@/lib/telephony/telnyx/inbound-router';
+import { sendMissedCallPush } from '@/lib/push/send';
 import { voiceLog } from '@/lib/voice/structured-log';
 import { voiceSessionLog } from '@/lib/voice/session-log';
 import type { FastAnswerResult } from '@/lib/telnyx/fast-answer';
@@ -107,6 +109,37 @@ interface CallRow {
 type SupabaseClient = ReturnType<typeof createServiceClient>;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Missed inbound call → in-app notification + device push for the row's user
+ * (the number owner for server-recorded inbound rows), honouring the
+ * missed_call_notify setting. Best-effort; never throws.
+ */
+async function notifyMissedInbound(
+  supabase: NonNullable<SupabaseClient>,
+  row: { id: string; user_id: string; from_number: string | null; lead_id: string | null },
+): Promise<void> {
+  try {
+    const { data: notifSettings } = await supabase
+      .from('user_settings')
+      .select('missed_call_notify')
+      .eq('user_id', row.user_id)
+      .maybeSingle();
+    if ((notifSettings?.missed_call_notify as boolean | null) === false) return;
+
+    await supabase.from('notifications').insert({
+      user_id: row.user_id,
+      type: 'call',
+      title: 'Missed Call',
+      body: `Missed inbound call from ${row.from_number ?? 'unknown number'}`,
+      metadata: { call_id: row.id, from_number: row.from_number, lead_id: row.lead_id },
+    }).maybeSingle();
+    // Device push too, so the owner learns of the miss with the app closed.
+    await sendMissedCallPush(supabase, row.user_id, row.from_number);
+  } catch (err) {
+    console.error('[INBOUND] missed-call notify failed:', err);
+  }
+}
 
 /**
  * WebRTC outbound often sends call.answered before /api/calls/dial registers the row.
@@ -695,13 +728,54 @@ async function processTelnyxWebhookBackground(
       if (callRow) {
         const isVoicemail =
           callRow.disposition === 'voicemail' || callRow.status === 'voicemail';
-        const inboundStillRinging =
+        // Only the caller's (PSTN) leg ending ends the inbound call. Hangups of
+        // other legs sharing the session must not finalize it.
+        const isCallerLeg =
+          !callRow.telnyx_call_id || !callControlId || callRow.telnyx_call_id === callControlId;
+        let inboundStillRinging =
           callRow.direction === 'inbound'
           && !callRow.answered_at
           && !isVoicemail
           && (callRow.status === 'ringing' || callRow.status === null);
 
-        if (inboundStillRinging) {
+        if (inboundStillRinging && !isCallerLeg) {
+          // e.g. one of several simultaneously-ringing browser legs stopped:
+          // the caller is still ringing, so this is not a missed call (yet).
+          console.log('[INBOUND] non-caller leg ended while ringing — call still live:', {
+            call_id: callRow.id,
+            leg: callControlId,
+          });
+          return;
+        }
+
+        // Native browser answers are logged by the browser under its own call
+        // id; if that answered row exists, this was not a missed call.
+        const browserReportedMiss =
+          callRow.direction === 'inbound' && !callRow.answered_at && callRow.status === 'no_answer';
+        const nativeAnswered = inboundStillRinging || (browserReportedMiss && isCallerLeg)
+          ? await findNativeAnsweredSibling(supabase, callRow.id)
+          : null;
+        if (nativeAnswered) {
+          inboundStillRinging = false;
+          console.log('[INBOUND] caller leg ended — answered natively in browser:', {
+            call_id: callRow.id,
+            browser_row: nativeAnswered.id,
+          });
+        }
+
+        if (nativeAnswered) {
+          await supabase
+            .from('calls')
+            .update({
+              status: 'completed',
+              answered_at: nativeAnswered.answered_at,
+              user_id: nativeAnswered.user_id,
+              ended_at: endedAt,
+              hangup_cause: hangupCause,
+              ...(durationSeconds !== null ? { duration_seconds: durationSeconds } : {}),
+            })
+            .eq('id', callRow.id);
+        } else if (inboundStillRinging) {
           await supabase
             .from('calls')
             .update({
@@ -723,6 +797,20 @@ async function processTelnyxWebhookBackground(
               ...(durationSeconds !== null ? { duration_seconds: durationSeconds } : {}),
             })
             .eq('id', callRow.id);
+        } else if (callRow.direction === 'inbound' && callRow.status === 'forwarded') {
+          // Forwarded to the owner's phone (forward mode or the no-agent
+          // fallback): the call left our hands — keep it 'forwarded' instead
+          // of mislabelling it 'missed'.
+          await supabase
+            .from('calls')
+            .update({
+              status: 'forwarded',
+              disposition: callRow.disposition ?? 'forwarded',
+              ended_at: endedAt,
+              hangup_cause: hangupCause,
+              ...(durationSeconds !== null ? { duration_seconds: durationSeconds } : {}),
+            })
+            .eq('id', callRow.id);
         } else if (callRow.direction === 'inbound' && !callRow.answered_at) {
           await supabase
             .from('calls')
@@ -738,6 +826,14 @@ async function processTelnyxWebhookBackground(
           const pstnControlId = callRow.telnyx_call_id as string | null;
           if (pstnControlId && callControlId === pstnControlId) {
             await finalizeInboundMissed(supabase, pstnControlId);
+          }
+
+          // The browser already reported this ring as unanswered
+          // (/api/calls/log → 'no_answer') before the caller hung up, so the
+          // ringing branch above never ran — notify the owner here instead.
+          if (browserReportedMiss && isCallerLeg) {
+            await notifyMissedInbound(supabase, callRow);
+            console.log('[INBOUND] Missed call logged (browser-reported):', callRow.from_number);
           }
         } else {
           await supabase
@@ -781,22 +877,7 @@ async function processTelnyxWebhookBackground(
             await logInboundCallStep(supabase, pstnControlId, 'missed');
           }
 
-          const { data: notifSettings } = await supabase
-            .from('user_settings')
-            .select('missed_call_notify')
-            .eq('user_id', callRow.user_id)
-            .maybeSingle();
-
-          if ((notifSettings?.missed_call_notify as boolean | null) !== false) {
-            const callerLabel = callRow.from_number ?? 'unknown number';
-            await supabase.from('notifications').insert({
-              user_id: callRow.user_id,
-              type: 'call',
-              title: 'Missed Call',
-              body: `Missed inbound call from ${callerLabel}`,
-              metadata: { call_id: callRow.id, from_number: callRow.from_number, lead_id: callRow.lead_id },
-            }).maybeSingle();
-          }
+          await notifyMissedInbound(supabase, callRow);
           console.log('[INBOUND] Missed call logged:', callRow.from_number);
         }
       } else {
@@ -832,21 +913,12 @@ async function processTelnyxWebhookBackground(
               .eq('id', inboundRow.id);
 
             if (missedInbound) {
-              const { data: notifSettings } = await supabase
-                .from('user_settings')
-                .select('missed_call_notify')
-                .eq('user_id', inboundRow.user_id)
-                .maybeSingle();
-
-              if ((notifSettings?.missed_call_notify as boolean | null) !== false) {
-                await supabase.from('notifications').insert({
-                  user_id: inboundRow.user_id,
-                  type: 'call',
-                  title: 'Missed Call',
-                  body: `Missed inbound call from ${inboundRow.from_number ?? 'unknown'}`,
-                  metadata: { call_id: inboundRow.id, from_number: inboundRow.from_number, lead_id: inboundRow.lead_id },
-                }).maybeSingle();
-              }
+              await notifyMissedInbound(supabase, {
+                id: inboundRow.id as string,
+                user_id: inboundRow.user_id as string,
+                from_number: (inboundRow.from_number as string | null) ?? null,
+                lead_id: (inboundRow.lead_id as string | null) ?? null,
+              });
               console.log('[INBOUND] Missed call (fallback path):', inboundRow.from_number);
             }
             console.log('[WEBHOOK] call.hangup — resolved via telnyx_call_id fallback:', inboundRow.id);

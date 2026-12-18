@@ -1,6 +1,27 @@
+/**
+ * Some SIP connections present ANI/DNIS as several formats in one field, e.g.
+ * "+15551234567 / 5551234567" (E.164 / National). Stripping non-digits from
+ * the whole string would concatenate both into a bogus 20+ digit number, so
+ * pick a single segment first: prefer the one in E.164 form (leading '+'),
+ * else the first segment that contains digits. Plain values pass through.
+ */
+export function primaryPhoneSegment(raw: string): string {
+  // "sip:+15551234567@sip.example.com;user=phone" -> "+15551234567" (the host
+  // may be an IP address, whose digits must never leak into the number).
+  const sipUser = raw.trim().match(/^sips?:([^@;]+)@/i);
+  if (sipUser) return sipUser[1];
+  if (!/[/,]/.test(raw)) return raw;
+  const segments = raw.split(/[/,]/).map((s) => s.trim()).filter(Boolean);
+  return (
+    segments.find((s) => /^\+\d/.test(s))
+    ?? segments.find((s) => /\d/.test(s))
+    ?? raw
+  );
+}
+
 /** Normalize a raw phone string to E.164 (+digits only). */
 export function normalizeE164(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
+  const digits = primaryPhoneSegment(raw).replace(/\D/g, '');
   return digits ? `+${digits}` : raw.trim();
 }
 
@@ -18,8 +39,16 @@ export function isValidCallerPhone(raw: string): boolean {
 
 /** Inbound PSTN caller ID — null when blocked, private, or non-numeric. */
 export function normalizeInboundCallerId(raw: string): string | null {
-  if (!isValidCallerPhone(raw)) return null;
-  return normalizeE164(raw);
+  // Withheld caller ID stays withheld even if a number rides along.
+  if (raw.toLowerCase().includes('anonymous')) return null;
+  const segment = primaryPhoneSegment(raw.trim());
+  if (!isValidCallerPhone(segment)) return null;
+  // A bare 10-digit national number (no '+') is NANP — prefix the country
+  // code so it matches E.164-stored leads and numbers. Values that already
+  // carry '+' or another length are left as-is.
+  const digits = phoneDigits(segment);
+  if (!segment.startsWith('+') && digits.length === 10) return `+1${digits}`;
+  return normalizeE164(segment);
 }
 
 /** Human label for inbound overlay when caller ID is missing or blocked. */

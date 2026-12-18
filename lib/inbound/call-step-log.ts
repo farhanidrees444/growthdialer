@@ -19,7 +19,8 @@ export type InboundCallStep =
   | 'call_bridged'
   | 'hold_audio'
   | 'hold_audio_restart'
-  | 'ring_timeout';
+  | 'ring_timeout'
+  | 'no_agent_fallback';
 
 export async function logInboundCallStep(
   supabase: SupabaseClient,

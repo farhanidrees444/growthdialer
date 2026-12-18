@@ -10,6 +10,7 @@ import {
 import { resolveAgentSipUri } from '@/lib/telephony/telnyx/agent-sip';
 import { listRingableAgents } from '@/lib/telephony/telnyx/inbound';
 import { answerCall, hangupProviderCall, rejectCall, transferCall } from '@/lib/telephony/telnyx/outbound';
+import { logInboundCallStep } from '@/lib/inbound/call-step-log';
 import {
   advanceCloudHunt,
   isAgentVoiceRegistered,
@@ -159,7 +160,16 @@ async function routeToForward(
 
   console.log('[INBOUND-ROUTE] forward', { to: forwardTo, session: ctx.callSessionId });
   await answerCall(ctx.providerCallId);
-  await transferCall(ctx.providerCallId, forwardTo);
+  const transferred = await transferCall(ctx.providerCallId, forwardTo);
+  if (!transferred) {
+    // The caller leg is already answered — never leave them in silence when
+    // the forward can't be placed; take a voicemail instead.
+    console.error('[INBOUND-ROUTE] forward transfer failed — voicemail instead', {
+      session: ctx.callSessionId,
+    });
+    await routeToVoicemail(supabase, ctx, routing, 'forward_failed', { alreadyAnswered: true });
+    return;
+  }
   await setCallStatus(supabase, ctx.callsRowId, { status: 'forwarded' });
   // Ring-timeout failover is handled by the /api/cron/inbound-health-sweep cron.
 }
@@ -536,6 +546,85 @@ export async function markInboundDeclined(
   console.log('[INBOUND-DECLINED]', telnyxSessionId);
 }
 
+/**
+ * True when at least one agent who could take this call has a live,
+ * registered browser voice node: the number owner plus (when the number has
+ * a workspace) every ringable workspace member. Uses the same strict presence
+ * gate as the ring group (isAgentVoiceRegistered: fresh heartbeat AND
+ * device_state registered/registering).
+ */
+async function anyAgentVoiceRegistered(
+  supabase: SupabaseClient,
+  ownerUserId: string,
+  workspaceId: string | null,
+): Promise<{ registered: boolean; checked: string[] }> {
+  const candidates = new Set<string>([ownerUserId]);
+  if (workspaceId) {
+    for (const id of await listRingableAgents(supabase, workspaceId)) candidates.add(id);
+  }
+  const checked = [...candidates];
+  for (const agentId of checked) {
+    if (await isAgentVoiceRegistered(supabase, agentId)) {
+      return { registered: true, checked };
+    }
+  }
+  return { registered: false, checked };
+}
+
+/**
+ * Browser mode, nobody online: the SIP connection has no registered browser
+ * to deliver the call to, so without this the caller is never answered and
+ * the call is silently lost. Fall back the way the ring group does after its
+ * last agent: forward to the configured number, else voicemail.
+ *
+ * Only ever called when NO agent browser is registered — answering the leg
+ * while a browser is ringing natively is what broke browser ringing before.
+ */
+async function routeBrowserModeNoAgentFallback(
+  supabase: SupabaseClient,
+  ctx: InboundRoutingContext,
+  routing: ResolvedNumberRouting,
+  checkedAgents: string[],
+): Promise<void> {
+  const target = routing.inbound_forward_number ? 'forward' : 'voicemail';
+  console.log('[INBOUND-NATIVE] no agent voice registered — fallback', {
+    telnyx_session_id: ctx.callSessionId,
+    calls_row: ctx.callsRowId,
+    to: ctx.toNumber,
+    checked_agents: checkedAgents.length,
+    target,
+  });
+  await logInboundCallStep(supabase, ctx.providerCallId, 'no_agent_fallback', {
+    telnyx_status: target,
+  });
+
+  try {
+    if (target === 'forward') {
+      // routeToForward itself drops to voicemail when the number is invalid
+      // or the transfer fails.
+      await routeToForward(supabase, ctx, routing);
+    } else {
+      // Record like a voicemail-mode number (single channel + beep), not like
+      // a live browser call.
+      await routeToVoicemail(
+        supabase,
+        ctx,
+        { ...routing, inbound_mode: 'voicemail' },
+        'no_agent_registered',
+      );
+    }
+  } catch (err) {
+    // Typically the caller hung up (or the leg was torn down) before we could
+    // answer. The calls row stays 'ringing' so the call.hangup webhook still
+    // finalizes it as missed and notifies the owner.
+    console.error('[INBOUND-NATIVE] fallback failed:', {
+      session: ctx.callSessionId,
+      target,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 export async function handleInboundCallInitiated(
   supabase: SupabaseClient,
   params: {
@@ -631,11 +720,21 @@ export async function handleInboundCallInitiated(
   // calls row inserted above). The old cloud-first hunt auto-answered in this
   // branch and broke browser ringing, so it stays permanently bypassed in
   // browser mode.
+  //
+  // Exception: when NO agent browser is voice-registered there is nothing to
+  // ring, so the caller would hear ringback until they give up. Only then do
+  // we answer server-side and forward / take a voicemail.
   if (routing.inbound_mode === 'browser') {
+    const presence = await anyAgentVoiceRegistered(supabase, ownerUserId, workspaceId ?? null);
+    if (!presence.registered) {
+      await routeBrowserModeNoAgentFallback(supabase, ctx, routing, presence.checked);
+      return;
+    }
     console.log('[INBOUND-NATIVE] browser mode — metadata only, no server answer', {
       telnyx_session_id: callSessionId,
       calls_row: callsRowId,
       to: toNumber,
+      checked_agents: presence.checked.length,
     });
     return;
   }
@@ -682,4 +781,55 @@ export async function finalizeInboundMissed(
       ended_at: new Date().toISOString(),
     })
     .eq('id', call.id);
+}
+
+/**
+ * Native browser answers are reported by the browser itself (/api/calls/log),
+ * keyed by the browser SDK's call id. When that id differs from the PSTN
+ * call_control_id, the server-recorded row never learns it was answered and
+ * would be finalized as "missed" on hangup. Before declaring a miss (and
+ * notifying), look for a client-logged inbound row for the same DID that was
+ * answered around the same time. Returns its answered_at, or null.
+ */
+export async function findNativeAnsweredSibling(
+  supabase: SupabaseClient,
+  callsRowId: string,
+): Promise<{ id: string; answered_at: string; user_id: string } | null> {
+  const { data: row } = await supabase
+    .from('calls')
+    .select('id, to_number, from_number, started_at')
+    .eq('id', callsRowId)
+    .maybeSingle();
+  if (!row?.to_number || !row.started_at) return null;
+
+  const startedMs = new Date(row.started_at as string).getTime();
+  if (!Number.isFinite(startedMs)) return null;
+  const windowMs = 60_000;
+
+  const { data: siblings } = await supabase
+    .from('calls')
+    .select('id, user_id, from_number, answered_at, started_at')
+    .eq('direction', 'inbound')
+    .eq('to_number', row.to_number as string)
+    .neq('id', row.id)
+    .not('answered_at', 'is', null)
+    .gte('started_at', new Date(startedMs - windowMs).toISOString())
+    .lte('started_at', new Date(startedMs + windowMs).toISOString())
+    .limit(5);
+
+  // Compare the last 10 digits of the caller so "+1..." vs national formats
+  // still match; when either side has no caller ID, the DID + time window
+  // alone decides.
+  const last10 = (v: unknown) => (typeof v === 'string' ? v.replace(/\D/g, '').slice(-10) : '');
+  const from = last10(row.from_number);
+  const match = (siblings ?? []).find((s) => {
+    const sFrom = last10(s.from_number);
+    return !from || !sFrom || sFrom === from;
+  });
+  if (!match) return null;
+  return {
+    id: match.id as string,
+    answered_at: match.answered_at as string,
+    user_id: match.user_id as string,
+  };
 }
