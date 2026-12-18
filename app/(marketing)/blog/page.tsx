@@ -33,6 +33,39 @@ type Post = {
 
 const POSTS: Post[] = [
   {
+    slug: 'cold-calling-connect-rates-2027',
+    no: '04',
+    title: 'Cold Calling Connect Rates in 2027: What Actually Moves Them',
+    excerpt:
+      'Number reputation, spam labels, local presence, call timing, list quality and parallel dialing. What changes connect rates, what only looks like it does, and a checklist to work through.',
+    date: 'December 18, 2026',
+    readTime: '9 min read',
+    topic: 'Outbound strategy',
+    topicBlurb: 'Running a floor that humans and AI share.',
+  },
+  {
+    slug: 'parallel-dialer-vs-power-dialer',
+    no: '05',
+    title: 'Parallel Dialer vs Power Dialer: Which to Use and When to Switch',
+    excerpt:
+      'Honest trade-offs by list size, team and market, the abandoned-call rules that come with parallel dialing, and an illustrative cost-per-meeting example you can redo with your own numbers.',
+    date: 'December 18, 2026',
+    readTime: '9 min read',
+    topic: 'Dialer mechanics',
+    topicBlurb: 'How the machine works, in plain language.',
+  },
+  {
+    slug: 'cold-call-compliance-check',
+    no: '06',
+    title: 'How to Run a Cold-Call Compliance Check Before You Scale',
+    excerpt:
+      'DNC lists, calling hours, recording consent and caller ID across the US, UK and Australia, plus a one-hour audit. General information, not legal advice.',
+    date: 'December 18, 2026',
+    readTime: '9 min read',
+    topic: 'Dialer mechanics',
+    topicBlurb: 'How the machine works, in plain language.',
+  },
+  {
     slug: 'best-ai-sales-dialer-2026',
     no: '01',
     title: '7 Best AI Sales Dialers in 2026: Honest Reviews',

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="t d">
+  <title id="t">A cold-call compliance check before you scale</title>
+  <desc id="d">Flat illustration of a shield with a phone handset at its centre, next to a clipboard checklist with four ticked items: do-not-call scrub, calling hours, recording disclosure and caller ID.</desc>
+  <rect width="1200" height="630" fill="#F5F3FF"/>
+  <circle cx="1080" cy="560" r="230" fill="#EDE9FE"/>
+  <circle cx="160" cy="80" r="160" fill="#EDE9FE"/>
+
+  <!-- Shield -->
+  <g transform="translate(220 110)">
+    <path d="M200 0 L380 60 V200 C380 320 300 390 200 420 C100 390 20 320 20 200 V60 Z" fill="#7C3AED"/>
+    <path d="M200 36 L346 84 V202 C346 300 282 358 200 384 C118 358 54 300 54 202 V84 Z" fill="#6D28D9"/>
+    <circle cx="200" cy="210" r="78" fill="#FFFFFF"/>
+    <path d="M168 180 c8 30 30 50 58 56 l12 -16 -18 -12 -9 9 c-13 -5 -22 -15 -27 -27 l9 -9 -12 -18 z" fill="#7C3AED"/>
+  </g>
+
+  <!-- Clipboard -->
+  <g transform="translate(660 110)" font-family="'DM Sans','Helvetica Neue',Arial,sans-serif">
+    <rect width="340" height="420" rx="24" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="3"/>
+    <rect x="110" y="-16" width="120" height="40" rx="12" fill="#18181B"/>
+    <g font-size="21" font-weight="600" fill="#27272A">
+      <circle cx="56" cy="92" r="18" fill="#10B981"/>
+      <path d="M47 92 l6 6 12 -13" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="90" y="99">DNC scrub</text>
+      <circle cx="56" cy="172" r="18" fill="#10B981"/>
+      <path d="M47 172 l6 6 12 -13" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="90" y="179">Calling hours</text>
+      <circle cx="56" cy="252" r="18" fill="#10B981"/>
+      <path d="M47 252 l6 6 12 -13" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="90" y="259">Recording notice</text>
+      <circle cx="56" cy="332" r="18" fill="#10B981"/>
+      <path d="M47 332 l6 6 12 -13" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="90" y="339">Caller ID</text>
+    </g>
+    <g stroke="#F4F4F5" stroke-width="2">
+      <line x1="40" y1="132" x2="300" y2="132"/>
+      <line x1="40" y1="212" x2="300" y2="212"/>
+      <line x1="40" y1="292" x2="300" y2="292"/>
+    </g>
+  </g>
+</svg>

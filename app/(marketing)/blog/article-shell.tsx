@@ -2,6 +2,7 @@
  * Shared article building blocks for the GrowthDialer blog.
  * Used by the blog index cards, the [slug] template, and the three static post pages.
  */
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, ChevronRight, Clock } from 'lucide-react';
 import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
@@ -150,6 +151,39 @@ export function Toc({ items }: { items: { id: string; title: string }[] }) {
         </ul>
       </nav>
     </Reveal>
+  );
+}
+
+/* ── Article figure (original SVG illustrations under /public/blog) ── */
+export function ArticleFigure({
+  src,
+  alt,
+  width,
+  height,
+  caption,
+  priority = false,
+}: {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  caption?: string;
+  priority?: boolean;
+}) {
+  return (
+    <figure className="mt-10">
+      <div className="overflow-hidden rounded-2xl border border-zinc-950/[0.08] bg-white">
+        <Image
+          src={src}
+          alt={alt}
+          width={width}
+          height={height}
+          priority={priority}
+          className="h-auto w-full"
+        />
+      </div>
+      {caption && <figcaption className="pm-small mt-3">{caption}</figcaption>}
+    </figure>
   );
 }
 
