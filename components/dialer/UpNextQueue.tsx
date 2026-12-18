@@ -110,7 +110,7 @@ function CompactLeadCard({
 
       {/* Info */}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-white leading-tight">{lead.name}</p>
+        <p className="truncate text-sm font-semibold text-gd-fg leading-tight">{lead.name}</p>
         <p className="truncate text-[11px] text-gd-fg-subtle leading-tight">
           {lead.company}
           {lead.phone ? ` · ${lead.phone.replace(/^\+1/, '')}` : ''}
@@ -166,7 +166,7 @@ export default function UpNextQueue({ leads, selectedLeadId, onSelectLead, onCal
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search leads…"
-          className="w-full rounded-xl border border-gd-line bg-gd-hover py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30"
+          className="w-full rounded-xl border border-gd-line bg-gd-hover py-2.5 pl-9 pr-3 text-sm text-gd-fg placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30"
         />
         {search && (
           <button

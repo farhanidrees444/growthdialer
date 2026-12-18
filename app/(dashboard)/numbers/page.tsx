@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Phone, Plus,
+  Plus,
   CheckCircle2, Loader2, AlertCircle, ChevronDown,
   X, Search, Signal, ArrowRight, MapPin,
 } from 'lucide-react';
@@ -203,8 +203,8 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
       <div className="dash-card p-5">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gd-accent-soft text-[11px] font-bold text-gd-accent-text">1</div>
-            <span className="text-sm font-semibold text-white">Select Country</span>
+            <span className="flex h-5 w-5 items-center justify-center rounded-full border border-gd-line-strong text-[11px] font-semibold tabular-nums text-gd-fg-muted">1</span>
+            <span className="text-sm font-semibold text-white">Country</span>
           </div>
           {detectedCountry && (
             <span className="flex items-center gap-1.5 text-[11px] text-gd-fg-subtle">
@@ -228,7 +228,7 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
           )}
         </div>
         {!countrySearch && !showAllCountries && (
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gd-fg-subtle">Popular</p>
+          <p className="mb-2 text-[12px] font-medium text-gd-fg-subtle">Popular</p>
         )}
         {(!showAllCountries || countrySearch) && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -242,7 +242,7 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
           <div className="space-y-4">
             {groupedCountries.map((group) => (
               <div key={group.region}>
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gd-fg-subtle">{group.region}</p>
+                <p className="mb-2 text-[12px] font-medium text-gd-fg-subtle">{group.region}</p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {group.countries.map((c) => (
                     <CountryCard key={c.code} country={c} selected={selectedCountry.code === c.code}
@@ -265,8 +265,8 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
       {/* Step 2: Number Type */}
       <div className="dash-card p-5">
         <div className="flex items-center gap-2 mb-4">
-          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gd-accent-soft text-[11px] font-bold text-gd-accent-text">2</div>
-          <span className="text-sm font-semibold text-white">Number Type</span>
+          <span className="flex h-5 w-5 items-center justify-center rounded-full border border-gd-line-strong text-[11px] font-semibold tabular-nums text-gd-fg-muted">2</span>
+          <span className="text-sm font-semibold text-white">Number type</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {(['local', 'toll_free', 'mobile', 'national'] as const).map((t) => {
@@ -293,8 +293,8 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
       {/* Step 3: Filters */}
       <div className="dash-card p-5">
         <div className="flex items-center gap-2 mb-4">
-          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gd-line text-[11px] font-bold text-gd-fg-subtle">3</div>
-          <span className="text-sm font-semibold text-white">Filters</span>
+          <span className="flex h-5 w-5 items-center justify-center rounded-full border border-gd-line-strong text-[11px] font-semibold tabular-nums text-gd-fg-muted">3</span>
+          <span className="text-sm font-semibold text-gd-fg">Filters</span>
           <span className="rounded-full bg-gd-hover px-2 py-0.5 text-[10px] text-gd-fg-subtle">Optional</span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -334,7 +334,7 @@ function BuyNew({ onPurchased, prefill }: { onPurchased: () => void; prefill?: B
         className="dash-btn-primary w-full">
         {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
         <span className="flex items-center gap-1.5">
-          Search Available Numbers in
+          Search numbers in
           <span className="inline-flex items-center gap-1">
             <span className="inline-block h-3.5 w-5 overflow-hidden rounded-[2px]">
               <CountryFlag code={selectedCountry.code} />
@@ -419,13 +419,11 @@ function NumbersPageContent() {
   }
 
   return (
-    <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-8">
+    <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <PageHeader
-          title="Caller IDs"
-          description="Buy lines, verify deliverability, and let GrowthDialer rotate automatically — calm monitoring, alerts only when it matters."
-          icon={Phone}
-          badge="Protected"
+          title="Phone numbers"
+          description="Your caller IDs, their health, and where to buy more. Lines are monitored and rotated automatically."
         >
           {tab === 'my' && (
             <button
@@ -438,19 +436,21 @@ function NumbersPageContent() {
           )}
         </PageHeader>
 
-        <div className="mb-8 inline-flex rounded-xl border border-gd-line bg-gd-hover p-1">
+        <div role="tablist" aria-label="Phone numbers" className="mb-6 flex gap-5 border-b border-gd-line">
           {([
             { key: 'my', label: 'Your lines' },
-            { key: 'buy', label: 'Add new' },
+            { key: 'buy', label: 'Buy a number' },
           ] as const).map(({ key, label }) => (
             <button
               key={key}
               type="button"
+              role="tab"
+              aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={`dash-press rounded-lg px-5 py-2 text-sm font-semibold transition-all ${
+              className={`relative -mb-px h-10 border-b-2 text-[13.5px] font-medium outline-none transition-colors focus-visible:shadow-[var(--gd-ring)] ${
                 tab === key
-                  ? 'bg-gd-accent-soft text-violet-100 shadow-sm'
-                  : 'text-gd-fg-subtle hover:text-gd-fg-muted'
+                  ? 'border-gd-accent text-gd-fg'
+                  : 'border-transparent text-gd-fg-subtle hover:text-gd-fg'
               }`}
             >
               {label}
@@ -466,7 +466,7 @@ function NumbersPageContent() {
             </span>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gd-success-soft px-3 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-gd-success-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gd-success-soft px-3 py-1.5 text-xs font-semibold text-gd-success transition hover:bg-gd-success-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
             >
               Continue setup <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>

@@ -186,7 +186,7 @@ export default function AiInsightsPanel({ lead, notes, refreshKey = 0 }: AiInsig
           </div>
           <span className="text-[10px] font-semibold uppercase tracking-wider text-gd-fg-subtle">Best Time to Call</span>
         </div>
-        <p className="text-sm font-bold text-white">{bestTime}</p>
+        <p className="text-sm font-bold text-gd-fg">{bestTime}</p>
         <p className="mt-0.5 text-[10px] text-gd-fg-subtle">Based on industry patterns</p>
       </motion.div>
 

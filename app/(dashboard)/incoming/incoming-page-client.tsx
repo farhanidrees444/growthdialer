@@ -498,7 +498,7 @@ export function IncomingPageClient() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-60" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-400" />
             </span>
-            <p className="text-sm font-medium text-cyan-100/90">
+            <p className="text-sm font-medium text-gd-info">
               Incoming call - accept in the persistent overlay
             </p>
           </motion.div>
@@ -509,7 +509,7 @@ export function IncomingPageClient() {
             <motion.div
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-3 rounded-2xl border border-emerald-500/20 bg-gradient-to-r from-emerald-500/[0.08] to-cyan-500/[0.05] p-4 text-sm text-emerald-100/80"
+              className="flex items-center gap-3 rounded-2xl border border-emerald-500/20 bg-gradient-to-r from-emerald-500/[0.08] to-cyan-500/[0.05] p-4 text-sm text-gd-success"
             >
               <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />
               Loading latest call wrap-up...

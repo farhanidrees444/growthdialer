@@ -76,7 +76,7 @@ export function NumberHealthCard() {
       <div className="relative flex items-center justify-between px-5 py-4">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-gd-success" />
-          <h3 className="text-sm font-semibold text-white">Caller IDs</h3>
+          <h3 className="text-sm font-semibold text-gd-fg">Caller IDs</h3>
         </div>
         <Link
           href="/numbers"
@@ -114,7 +114,7 @@ export function NumberHealthCard() {
               {
                 label: 'Lines',
                 value: String(active.length),
-                color: 'text-white',
+                color: 'text-gd-fg',
               },
               {
                 label: 'Status',

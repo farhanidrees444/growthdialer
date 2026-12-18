@@ -42,9 +42,9 @@ export function ParallelSessionBanner({
         </div>
 
         <div className="hidden sm:flex items-center gap-3 text-xs tabular-nums text-gd-fg-muted">
-          <span><span className="text-white font-medium">{session.total_batches}</span> batches</span>
+          <span><span className="text-gd-fg font-medium">{session.total_batches}</span> batches</span>
           <span className="text-gd-fg-subtle">·</span>
-          <span><span className="text-white font-medium">{session.total_connects}</span> connects</span>
+          <span><span className="text-gd-fg font-medium">{session.total_connects}</span> connects</span>
           <span className="text-gd-fg-subtle">·</span>
           <span><span className="text-gd-success font-medium">{connectRate}%</span> rate</span>
         </div>

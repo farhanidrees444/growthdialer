@@ -32,7 +32,7 @@ export default function BattleCards() {
         <motion.div key={card.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-gd-line-strong bg-gd-canvas p-5 shadow-gd-2">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-white">{card.title}</p>
+              <p className="text-sm font-semibold text-gd-fg">{card.title}</p>
               <p className="mt-1 text-xs uppercase tracking-[0.32em] text-gd-fg-subtle">Suggested response</p>
             </div>
             <div className="rounded-full bg-gd-panel px-2 py-1 text-xs text-gd-fg-muted">

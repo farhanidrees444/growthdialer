@@ -160,7 +160,7 @@ export default function CoachingSidebar({ lead, notes, onSaveNotes, refreshKey }
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-[11px] text-white">{formatDate(call.created_at)}</p>
+                    <p className="truncate text-[11px] text-gd-fg">{formatDate(call.created_at)}</p>
                     <StatusBadge status={call.status} />
                   </div>
                   <div className="mt-0.5 flex items-center gap-2 text-[10px] text-gd-fg-subtle">
@@ -219,7 +219,7 @@ export default function CoachingSidebar({ lead, notes, onSaveNotes, refreshKey }
               >
                 <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gd-success-soft" />
                 <div className="min-w-0">
-                  <p className="text-xs leading-relaxed text-white">{act.description}</p>
+                  <p className="text-xs leading-relaxed text-gd-fg">{act.description}</p>
                   <p className="mt-0.5 text-[10px] text-gd-fg-subtle">{formatDate(act.created_at)}</p>
                 </div>
               </div>

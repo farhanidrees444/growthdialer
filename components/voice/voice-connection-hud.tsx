@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils';
 
 const QUALITY_STYLES = {
   excellent: 'from-emerald-500/20 to-cyan-500/10 border-emerald-500/30 text-emerald-200',
-  good: 'from-cyan-500/15 to-blue-500/10 border-cyan-500/25 text-cyan-100',
-  degraded: 'from-amber-500/20 to-orange-500/10 border-amber-500/35 text-amber-100',
+  good: 'from-cyan-500/15 to-blue-500/10 border-cyan-500/25 text-gd-info',
+  degraded: 'from-amber-500/20 to-orange-500/10 border-amber-500/35 text-gd-warn',
   disconnected: 'from-red-500/20 to-rose-500/10 border-red-500/35 text-red-200',
   unknown: 'from-white/5 to-white/[0.02] border-white/10 text-white/50',
 } as const;

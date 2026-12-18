@@ -122,7 +122,7 @@ export function PowerBanner({
           <div className="ml-auto flex items-center gap-2 shrink-0">
             <button
               onClick={isPaused ? onResume : onPause}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-gd-fg-muted hover:text-white bg-gd-hover hover:bg-gd-line-strong border border-gd-line transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-gd-fg-muted hover:text-gd-fg bg-gd-hover hover:bg-gd-line-strong border border-gd-line transition-colors"
               aria-label={isPaused ? 'Resume session' : 'Pause session'}
             >
               {isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
@@ -159,7 +159,7 @@ export function PowerBanner({
             {/* Controls */}
             <button
               onClick={isPaused ? onResume : onPause}
-              className="p-1.5 rounded-lg text-gd-fg-muted hover:text-white bg-gd-hover border border-gd-line"
+              className="p-1.5 rounded-lg text-gd-fg-muted hover:text-gd-fg bg-gd-hover border border-gd-line"
               aria-label={isPaused ? 'Resume' : 'Pause'}
             >
               {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
@@ -203,7 +203,7 @@ function StatCell({
   color?: 'white' | 'cyan' | 'green';
 }) {
   const textColor =
-    color === 'cyan' ? 'text-gd-info' : color === 'green' ? 'text-gd-success' : 'text-white';
+    color === 'cyan' ? 'text-gd-info' : color === 'green' ? 'text-gd-success' : 'text-gd-fg';
 
   return (
     <div className="flex items-baseline gap-1">

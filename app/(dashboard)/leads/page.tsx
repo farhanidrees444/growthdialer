@@ -312,7 +312,7 @@ function LeadCard({
           )}
         </motion.div>
         <div className="min-w-0 flex-1 pt-0.5">
-          <motion.p layoutId={`lead-name-${lead.id}`} className="truncate text-base font-semibold leading-tight text-white">{lead.name}</motion.p>
+          <motion.p layoutId={`lead-name-${lead.id}`} className="truncate text-base font-semibold leading-tight text-gd-fg">{lead.name}</motion.p>
           {(lead.title || lead.company) && (
             <p className="mt-1 truncate text-xs leading-tight text-gd-fg-muted">
               {[lead.title, lead.company].filter(Boolean).join(" · ")}

@@ -28,7 +28,7 @@ export function LiveInsightsPanel({ lead, analyzing = false }: LiveInsightsPanel
     <div className="flex h-full flex-col">
       <div className="border-b border-gd-line px-4 py-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-white flex items-center gap-2">
+          <span className="text-sm font-semibold text-gd-fg flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
             Live Insights
           </span>

@@ -150,7 +150,7 @@ export default function DialerPanel({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] uppercase tracking-widest text-gd-success">Now Dialing</p>
-                <h2 className="mt-1 truncate text-2xl font-bold leading-tight text-white">
+                <h2 className="mt-1 truncate text-2xl font-bold leading-tight text-gd-fg">
                   {selectedLead.name}
                 </h2>
                 <p className="mt-0.5 truncate text-sm text-gd-fg-muted">
@@ -188,7 +188,7 @@ export default function DialerPanel({
                   <Clock className="h-3 w-3" />
                   <span>Last Call</span>
                 </div>
-                <p className="mt-1 font-semibold text-white">
+                <p className="mt-1 font-semibold text-gd-fg">
                   {timeAgo(selectedLead.last_called_at)}
                 </p>
               </div>
@@ -197,14 +197,14 @@ export default function DialerPanel({
                   <Hash className="h-3 w-3" />
                   <span>Attempts</span>
                 </div>
-                <p className="mt-1 font-semibold text-white">{selectedLead.call_attempts ?? 0}</p>
+                <p className="mt-1 font-semibold text-gd-fg">{selectedLead.call_attempts ?? 0}</p>
               </div>
               <div className="rounded-xl border border-gd-line bg-gd-hover px-3 py-2.5">
                 <div className="flex items-center gap-1.5 text-gd-fg-subtle">
                   <PhoneCall className="h-3 w-3" />
                   <span>Status</span>
                 </div>
-                <p className="mt-1 truncate font-semibold capitalize text-white">
+                <p className="mt-1 truncate font-semibold capitalize text-gd-fg">
                   {selectedLead.status.replace(/_/g, ' ')}
                 </p>
               </div>
@@ -443,19 +443,19 @@ export default function DialerPanel({
                 {selectedLead.industry && (
                   <div className="flex items-center justify-between">
                     <span className="text-gd-fg-subtle">Industry</span>
-                    <span className="font-medium text-white">{selectedLead.industry}</span>
+                    <span className="font-medium text-gd-fg">{selectedLead.industry}</span>
                   </div>
                 )}
                 {selectedLead.company_size && (
                   <div className="flex items-center justify-between">
                     <span className="text-gd-fg-subtle">Size</span>
-                    <span className="font-medium text-white">{selectedLead.company_size}</span>
+                    <span className="font-medium text-gd-fg">{selectedLead.company_size}</span>
                   </div>
                 )}
                 {selectedLead.revenue && (
                   <div className="flex items-center justify-between">
                     <span className="text-gd-fg-subtle">Revenue</span>
-                    <span className="font-medium text-white">{selectedLead.revenue}</span>
+                    <span className="font-medium text-gd-fg">{selectedLead.revenue}</span>
                   </div>
                 )}
                 {selectedLead.activity_summary && (

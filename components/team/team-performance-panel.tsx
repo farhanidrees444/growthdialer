@@ -64,7 +64,7 @@ export function TeamPerformancePanel() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <BarChart3 className="h-4 w-4 text-indigo-400" />
-          <h3 className="text-sm font-bold text-white">Team performance</h3>
+          <h3 className="text-sm font-bold text-gd-fg">Team performance</h3>
           <span className="text-[10px] uppercase tracking-widest text-gd-fg-subtle">Manager view</span>
         </div>
         <div className="flex items-center gap-1 rounded-lg border border-gd-line bg-gd-hover p-0.5">
@@ -75,7 +75,7 @@ export function TeamPerformancePanel() {
               onClick={() => setDays(d)}
               className={cn(
                 'rounded-md px-2.5 py-1 text-[11px] font-semibold transition',
-                days === d ? 'bg-gd-line-strong text-white' : 'text-gd-fg-subtle hover:text-gd-fg-muted',
+                days === d ? 'bg-gd-line-strong text-gd-fg' : 'text-gd-fg-subtle hover:text-gd-fg-muted',
               )}
             >
               {d}d
@@ -92,7 +92,7 @@ export function TeamPerformancePanel() {
         ].map(({ label, value, icon: Icon }) => (
           <div key={label} className="rounded-xl border border-gd-line bg-gd-hover px-3 py-3 text-center">
             <Icon className="mx-auto mb-1 h-3.5 w-3.5 text-gd-fg-subtle" />
-            <p className="text-lg font-bold text-white tabular-nums">{value}</p>
+            <p className="text-lg font-bold text-gd-fg tabular-nums">{value}</p>
             <p className="text-[10px] uppercase tracking-wider text-gd-fg-subtle">{label}</p>
           </div>
         ))}
@@ -121,7 +121,7 @@ export function TeamPerformancePanel() {
               {agents.map((a) => (
                 <tr key={a.user_id} className="text-gd-fg-muted">
                   <td className="py-2.5 pr-4">
-                    <p className="font-medium text-white">{a.full_name ?? a.email ?? 'Unknown'}</p>
+                    <p className="font-medium text-gd-fg">{a.full_name ?? a.email ?? 'Unknown'}</p>
                     <p className="text-[11px] capitalize text-gd-fg-subtle">{a.role}</p>
                   </td>
                   <td className="py-2.5 pr-4 tabular-nums">{a.calls}</td>

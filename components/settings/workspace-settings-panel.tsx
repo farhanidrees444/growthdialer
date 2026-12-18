@@ -101,7 +101,7 @@ export function WorkspaceSettingsPanel() {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+        <h2 className="text-lg font-semibold text-gd-fg flex items-center gap-2">
           <Building2 className="h-5 w-5 text-primary" />
           Workspace
         </h2>
@@ -121,7 +121,7 @@ export function WorkspaceSettingsPanel() {
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">Seats</span>
-          <span className="text-sm text-white tabular-nums">{workspace.max_seats}</span>
+          <span className="text-sm text-gd-fg tabular-nums">{workspace.max_seats}</span>
         </div>
 
         <div className="pt-2 space-y-2">
@@ -137,7 +137,7 @@ export function WorkspaceSettingsPanel() {
               type="button"
               onClick={() => void saveName()}
               disabled={!canEdit || saving || name.trim() === workspace.name}
-              className="shrink-0 gradient-brand text-white border-0"
+              className="shrink-0 gradient-brand text-gd-fg border-0"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             </Button>

@@ -30,7 +30,7 @@ export function NumbersPortfolioSummary({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gd-fg-subtle">Lines</p>
-            <p className="mt-2 font-display text-3xl font-bold tabular-nums text-white">{count}</p>
+            <p className="mt-2 font-display text-3xl font-bold tabular-nums text-gd-fg">{count}</p>
             <p className="mt-1.5 text-xs text-gd-fg-subtle">Caller IDs ready to dial</p>
           </div>
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gd-accent-soft text-gd-accent-text">
@@ -43,7 +43,7 @@ export function NumbersPortfolioSummary({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gd-fg-subtle">Monthly</p>
-            <p className="mt-2 font-display text-3xl font-bold tabular-nums text-white">${monthlyCost.toFixed(2)}</p>
+            <p className="mt-2 font-display text-3xl font-bold tabular-nums text-gd-fg">${monthlyCost.toFixed(2)}</p>
             <p className="mt-1.5 text-xs text-gd-fg-subtle">All active subscriptions</p>
           </div>
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gd-info-soft text-gd-info">
@@ -77,7 +77,7 @@ export function NumbersPortfolioSummary({
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gd-fg-subtle">Status</p>
             <p className={cn(
               'mt-2 font-display text-3xl font-bold',
-              allClear ? 'text-gd-success' : flagged > 0 ? 'text-gd-warn' : 'text-white',
+              allClear ? 'text-gd-success' : flagged > 0 ? 'text-gd-warn' : 'text-gd-fg',
             )}>
               {allClear ? 'Clear' : flagged}
             </p>

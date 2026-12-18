@@ -87,7 +87,7 @@ export function InboundHealthPanel({ phoneReady }: Props) {
               <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-emerald-100">Inbound line is live</p>
+              <p className="text-sm font-semibold text-gd-success">Inbound line is live</p>
               <p className="text-xs text-emerald-200/60 truncate">
                 {health.primary_number ? `Receiving on ${health.primary_number}` : 'Ready for calls in the browser'}
               </p>
@@ -158,7 +158,7 @@ export function InboundHealthPanel({ phoneReady }: Props) {
         )}>
           {health.blockers!.slice(0, 3).map((b) => (
             <li key={b.code} className="text-xs leading-relaxed">
-              <span className={cn('font-medium', isDark ? 'text-amber-100/90' : 'text-amber-700')}>{b.label}</span>
+              <span className={cn('font-medium', isDark ? 'text-gd-warn' : 'text-amber-700')}>{b.label}</span>
               <span className={isDark ? 'text-white/45' : 'text-zinc-500'}> — {b.fix}</span>
             </li>
           ))}

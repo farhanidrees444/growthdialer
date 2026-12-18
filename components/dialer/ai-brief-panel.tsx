@@ -94,7 +94,7 @@ export function AiBriefPanel({ lead }: AiBriefPanelProps) {
           >
             <Sparkles className="w-3.5 h-3.5" />
           </motion.span>
-          <span className="text-sm font-semibold tracking-[-0.01em] text-white">AI Brief</span>
+          <span className="text-sm font-semibold tracking-[-0.01em] text-gd-fg">AI Brief</span>
           {ago && (
             <motion.span
               key={brief?.generatedAt}
@@ -130,7 +130,7 @@ export function AiBriefPanel({ lead }: AiBriefPanelProps) {
             <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 25 }} className="space-y-2">
               <div className="flex items-center gap-2">
                 <Clock className="w-3.5 h-3.5 text-gd-info flex-shrink-0" />
-                <span className="text-sm text-white">{brief.bestTime.text}</span>
+                <span className="text-sm text-gd-fg">{brief.bestTime.text}</span>
               </div>
               <ConfidenceDots value={brief.bestTime.confidence} />
               <p className="text-xs text-gd-fg-subtle">{brief.bestTime.basis}</p>

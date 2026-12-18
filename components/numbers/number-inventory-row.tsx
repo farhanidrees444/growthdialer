@@ -116,7 +116,7 @@ export function NumberInventoryRow({
                   setCopied(true);
                   setTimeout(() => setCopied(false), 1500);
                 }}
-                className="font-mono text-lg font-semibold tracking-tight text-white transition hover:text-gd-info"
+                className="font-mono text-lg font-semibold tracking-tight text-gd-fg transition hover:text-gd-info"
               >
                 {fmtPhone(num.phone_number)}
               </button>
@@ -220,7 +220,7 @@ export function NumberInventoryRow({
               type="button"
               disabled={busy === 'spam'}
               onClick={() => void run('spam', onSpamCheck)}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600/90 to-violet-500/80 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-violet-900/20 transition hover:from-violet-600 hover:to-violet-500 disabled:opacity-50 lg:flex-none"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gd-accent px-4 py-2.5 text-xs font-semibold text-white shadow-gd-1 transition hover:bg-gd-accent-hover disabled:opacity-50 lg:flex-none"
             >
               {busy === 'spam' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Shield className="h-3.5 w-3.5" />}
               Verify line
@@ -231,7 +231,7 @@ export function NumberInventoryRow({
               type="button"
               disabled={busy === 'spam'}
               onClick={() => void run('spam', onSpamCheck)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-gd-line-strong bg-gd-hover px-3 py-2.5 text-xs font-medium text-gd-fg-muted transition hover:border-gd-line-strong hover:text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-gd-line-strong bg-gd-hover px-3 py-2.5 text-xs font-medium text-gd-fg-muted transition hover:border-gd-line-strong hover:text-gd-fg disabled:opacity-50"
             >
               {busy === 'spam' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Shield className="h-3.5 w-3.5" />}
               Recheck
@@ -240,7 +240,7 @@ export function NumberInventoryRow({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-gd-line-strong text-gd-fg-subtle transition hover:border-gd-line-strong hover:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-gd-line-strong text-gd-fg-subtle transition hover:border-gd-line-strong hover:text-gd-fg"
             aria-label="Toggle details"
           >
             <ChevronDown className={cn('h-4 w-4 transition-transform duration-200', expanded && 'rotate-180')} />
@@ -249,7 +249,7 @@ export function NumberInventoryRow({
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-gd-line-strong text-gd-fg-subtle transition hover:border-gd-line-strong hover:text-white"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-gd-line-strong text-gd-fg-subtle transition hover:border-gd-line-strong hover:text-gd-fg"
               aria-label="More actions"
             >
               <MoreHorizontal className="h-4 w-4" />
@@ -378,7 +378,7 @@ export function NumberInventoryRow({
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => setConfirmRelease(false)} className="rounded-lg border border-gd-line-strong px-3 py-2 text-xs text-gd-fg-muted hover:text-white">
+                    <button type="button" onClick={() => setConfirmRelease(false)} className="rounded-lg border border-gd-line-strong px-3 py-2 text-xs text-gd-fg-muted hover:text-gd-fg">
                       Cancel
                     </button>
                     <button
@@ -439,7 +439,7 @@ function DetailStat({
   return (
     <div className="rounded-xl border border-gd-line bg-gd-hover px-3 py-2.5">
       <p className="text-[9px] font-bold uppercase tracking-wider text-gd-fg-subtle">{label}</p>
-      <p className={cn('mt-1 text-sm font-semibold text-white', valueClass)}>{value}</p>
+      <p className={cn('mt-1 text-sm font-semibold text-gd-fg', valueClass)}>{value}</p>
     </div>
   );
 }

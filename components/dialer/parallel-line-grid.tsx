@@ -75,7 +75,7 @@ function LineCard({ leg, index }: { leg: ParallelDialLeg | null; index: number }
         )}
         <div className="relative flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-white">
+            <p className="truncate text-sm font-semibold text-gd-fg">
               {leg.lead_name ?? 'Unknown'}
             </p>
             <p className="truncate text-xs text-muted-foreground tabular-nums">{leg.phone}</p>

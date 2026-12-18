@@ -153,7 +153,7 @@ export default function DispositionModal({
                 <p className="text-[10px] font-semibold uppercase tracking-widest text-gd-success">
                   Call Outcome
                 </p>
-                <h2 className="mt-1 text-lg font-bold leading-tight text-white">
+                <h2 className="mt-1 text-lg font-bold leading-tight text-gd-fg">
                   {leadName ?? 'Unknown Lead'}
                 </h2>
                 <p className="mt-0.5 text-xs text-gd-fg-subtle">
@@ -196,7 +196,7 @@ export default function DispositionModal({
                   onChange={(e) => setLocalNotes(e.target.value)}
                   rows={2}
                   placeholder="Add call notes…"
-                  className="w-full resize-none rounded-xl border border-gd-line bg-gd-hover px-4 py-3 text-sm text-white placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30"
+                  className="w-full resize-none rounded-xl border border-gd-line bg-gd-hover px-4 py-3 text-sm text-gd-fg placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30"
                 />
 
                 <button
@@ -248,7 +248,7 @@ export default function DispositionModal({
                           type="datetime-local"
                           value={callbackAt}
                           onChange={(e) => setCallbackAt(e.target.value)}
-                          className="flex-1 bg-transparent text-sm text-white outline-none"
+                          className="flex-1 bg-transparent text-sm text-gd-fg outline-none"
                         />
                       </div>
                     </motion.div>
@@ -280,7 +280,7 @@ export default function DispositionModal({
                   onChange={(e) => setLocalNotes(e.target.value)}
                   rows={2}
                   placeholder="Add call notes, objections, next steps…"
-                  className="w-full resize-none rounded-xl border border-gd-line bg-gd-hover px-4 py-3 text-sm text-white placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30"
+                  className="w-full resize-none rounded-xl border border-gd-line bg-gd-hover px-4 py-3 text-sm text-gd-fg placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30"
                 />
 
                 {/* Action buttons */}

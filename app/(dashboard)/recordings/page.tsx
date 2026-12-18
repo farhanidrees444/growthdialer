@@ -604,7 +604,7 @@ function RecordingPipelinePanel({
           <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">Needs attention</p>
           <ul className="mt-2 space-y-1.5">
             {diagnostics.issues.slice(0, 4).map((issue) => (
-              <li key={issue} className="text-xs leading-relaxed text-amber-100/75">
+              <li key={issue} className="text-xs leading-relaxed text-gd-warn">
                 {sanitizePipelineIssue(issue)}
               </li>
             ))}

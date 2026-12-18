@@ -91,7 +91,7 @@ export function CallLogsStatsStrip({ stats, className }: CallLogsStatsStripProps
                   isDark
                     ? key === 'connectRate' && stats.connectRate >= 20
                       ? 'text-gd-success'
-                      : 'text-white'
+                      : 'text-gd-fg'
                     : key === 'connectRate' && stats.connectRate >= 20
                       ? 'text-emerald-600'
                       : 'text-gd-fg-subtle',

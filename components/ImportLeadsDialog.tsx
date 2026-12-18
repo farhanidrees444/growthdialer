@@ -22,7 +22,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { WorkflowIllustration } from "@/components/ui/workflow-illustration";
 import { useLeads } from "@/contexts/leads-context";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { cn } from "@/lib/utils";
@@ -146,27 +145,23 @@ export function ImportLeadsDialog() {
 
   return (
     <Dialog open={importOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="overflow-hidden border-gd-line-strong bg-[oklch(0.09_0.006_285)] sm:max-w-lg">
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_80%_100%_at_50%_0%,rgba(52,211,153,0.12),transparent)]"
-          aria-hidden
-        />
+      <DialogContent className="overflow-hidden sm:max-w-lg">
 
         <DialogHeader className="relative">
           <DialogTitle className="font-display flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5 text-gd-success" />
+            <FileSpreadsheet className="h-5 w-5 text-gd-fg-subtle" aria-hidden />
             {summary ? "Import complete" : "Import leads"}
           </DialogTitle>
-          <DialogDescription className="text-muted-foreground text-sm">
+          <DialogDescription className="text-[13px] leading-relaxed text-gd-fg-muted">
             {summary
               ? "Your leads are in the queue and ready to dial."
               : (
                 <>
                   Upload a CSV with a header row. Recognized columns include{" "}
-                  <span className="text-foreground/90">name</span>,{" "}
-                  <span className="text-foreground/90">company</span>,{" "}
-                  <span className="text-foreground/90">phone</span>,{" "}
-                  <span className="text-foreground/90">title</span> (or export from HubSpot / Salesforce).
+                  <span className="font-medium text-gd-fg">name</span>,{" "}
+                  <span className="font-medium text-gd-fg">company</span>,{" "}
+                  <span className="font-medium text-gd-fg">phone</span>,{" "}
+                  <span className="font-medium text-gd-fg">title</span> (or export from HubSpot / Salesforce).
                 </>
               )}
           </DialogDescription>
@@ -178,7 +173,7 @@ export function ImportLeadsDialog() {
             animate={{ opacity: 1, y: 0 }}
             className="relative space-y-4"
           >
-            <div className="flex items-center gap-3 rounded-xl border border-gd-success/30 bg-gd-success-soft px-4 py-3 shadow-gd-2">
+            <div className="flex items-center gap-3 rounded-gd-lg border border-gd-success/30 bg-gd-success-soft px-4 py-3">
               <CheckCircle2 className="h-5 w-5 shrink-0 text-gd-success" />
               <p className="text-sm font-medium text-gd-success">
                 {summary.inserted > 0
@@ -195,16 +190,15 @@ export function ImportLeadsDialog() {
               ].map(({ label, value, highlight }) => (
                 <div
                   key={label}
-                  className="relative overflow-hidden rounded-xl border border-gd-line bg-gd-hover px-3 py-3 text-center"
+                  className="rounded-gd-lg border border-gd-line bg-gd-raised px-3 py-3 text-center"
                 >
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-emerald-500/10 to-transparent opacity-50" aria-hidden />
                   <p className={cn(
                     'relative text-lg font-bold tabular-nums',
-                    highlight && label === 'Invalid' ? 'text-gd-warn' : highlight ? 'text-white' : 'text-gd-fg-muted',
+                    highlight && label === 'Invalid' ? 'text-gd-warn' : highlight ? 'text-gd-fg' : 'text-gd-fg-muted',
                   )}>
                     {value}
                   </p>
-                  <p className="relative text-[10px] uppercase tracking-wider text-gd-fg-subtle">{label}</p>
+                  <p className="relative text-[11.5px] text-gd-fg-subtle">{label}</p>
                 </div>
               ))}
             </div>
@@ -232,7 +226,7 @@ export function ImportLeadsDialog() {
                   type="button"
                   size="sm"
                   onClick={startDialing}
-                  className="gap-1.5 border border-gd-accent-line bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:opacity-90"
+                  className="gap-1.5 bg-gd-accent text-gd-accent-fg hover:bg-gd-accent-hover"
                 >
                   <Phone className="h-3.5 w-3.5" />
                   Start dialing
@@ -242,18 +236,12 @@ export function ImportLeadsDialog() {
           </motion.div>
         ) : (
           <div className="relative space-y-4">
-            {!loading && (
-              <div className="flex justify-center py-1">
-                <WorkflowIllustration scene="leads" accent="emerald" className="scale-90" />
-              </div>
-            )}
-
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                Leads country <span className="text-muted-foreground/50">(for phone formatting)</span>
+              <label className="text-xs font-medium text-gd-fg-muted">
+                Leads country <span className="font-normal text-gd-fg-subtle">(for phone formatting)</span>
               </label>
               <Select value={defaultCountry} onValueChange={(v) => { if (v) setDefaultCountry(v); }}>
-                <SelectTrigger className="h-9 border-gd-line-strong bg-gd-hover text-sm focus:border-gd-success/30">
+                <SelectTrigger className="h-9 w-full border-gd-line-strong bg-gd-sunken text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -266,10 +254,10 @@ export function ImportLeadsDialog() {
 
             <label
               className={cn(
-                'flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 py-10 cursor-pointer transition-all duration-200',
+                'flex cursor-pointer flex-col items-center justify-center gap-3 rounded-gd-lg border border-dashed px-6 py-10 transition-colors duration-150 focus-within:shadow-[var(--gd-ring)]',
                 dragOver
-                  ? 'border-gd-success/30 bg-gd-success-soft shadow-gd-2'
-                  : 'border-gd-line-strong bg-gd-hover hover:border-gd-success/30 hover:bg-gd-success-soft',
+                  ? 'border-gd-accent bg-gd-accent-soft'
+                  : 'border-gd-line-strong bg-gd-sunken hover:border-gd-accent-line hover:bg-gd-accent-soft',
               )}
               onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
               onDragLeave={() => setDragOver(false)}
@@ -287,31 +275,28 @@ export function ImportLeadsDialog() {
                 onChange={(e) => onFile(e.target.files?.[0] ?? null)}
               />
               {loading ? (
-                <Loader2 className="h-10 w-10 animate-spin text-gd-success" />
+                <Loader2 className="h-8 w-8 animate-spin text-gd-accent-text" />
               ) : (
-                <motion.div
-                  animate={reduce || dragOver ? undefined : { y: [0, -4, 0] }}
-                  transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
-                >
-                  <Upload className="h-10 w-10 text-gd-success" />
-                </motion.div>
+                <span className="flex h-10 w-10 items-center justify-center rounded-gd-md border border-gd-line bg-gd-panel text-gd-fg-muted shadow-gd-1">
+                  <Upload className="h-5 w-5" aria-hidden />
+                </span>
               )}
               <div className="text-center">
-                <p className="text-sm font-medium">Drop a CSV here or click to browse</p>
-                <p className="mt-1 text-xs text-muted-foreground">Saved permanently to your leads queue</p>
+                <p className="text-sm font-medium text-gd-fg">Drop a CSV here or click to browse</p>
+                <p className="mt-1 text-xs text-gd-fg-subtle">Saved permanently to your leads queue</p>
               </div>
             </label>
 
-            <div className="flex items-center gap-3 text-[11px] uppercase tracking-widest text-muted-foreground/60" aria-hidden>
-              <span className="h-px flex-1 bg-gd-line-strong" />
+            <div className="flex items-center gap-3 text-[12px] text-gd-fg-subtle" aria-hidden>
+              <span className="h-px flex-1 bg-gd-line" />
               or
-              <span className="h-px flex-1 bg-gd-line-strong" />
+              <span className="h-px flex-1 bg-gd-line" />
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl border border-gd-line-strong bg-gd-hover px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2 rounded-gd-lg border border-gd-line bg-gd-raised px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="text-sm font-medium">Just exploring?</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm font-medium text-gd-fg">Just exploring?</p>
+                <p className="text-xs text-gd-fg-muted">
                   Add 3 labelled sample leads with fictional numbers. They can&apos;t be dialed.
                 </p>
               </div>

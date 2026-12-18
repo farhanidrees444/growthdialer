@@ -326,7 +326,7 @@ export function MyNumbersPanel({
                 className={cn(
                   'rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all',
                   filter === f.key
-                    ? 'border-gd-accent-line bg-gd-accent-soft text-violet-100 shadow-sm shadow-violet-900/20'
+                    ? 'border-gd-accent-line bg-gd-accent-soft text-gd-accent-text'
                     : 'border-gd-line bg-gd-hover text-gd-fg-subtle hover:border-gd-line-strong hover:text-gd-fg-muted',
                 )}
               >
@@ -384,7 +384,7 @@ export function MyNumbersPanel({
           <button
             type="button"
             onClick={() => setSearch('')}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-gd-fg-subtle transition hover:text-white"
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-gd-fg-subtle transition hover:text-gd-fg"
           >
             <X className="h-4 w-4" />
           </button>

@@ -97,7 +97,7 @@ export function AgentCallCard({
         <button
           type="button"
           onClick={() => onWhisper(call)}
-          className="flex items-center justify-center gap-2 rounded-xl border border-[#8B5CF6]/25 bg-[#8B5CF6]/10 px-3 py-2 text-xs font-semibold text-violet-100 transition hover:bg-[#8B5CF6]/20"
+          className="flex items-center justify-center gap-2 rounded-xl border border-[#8B5CF6]/25 bg-[#8B5CF6]/10 px-3 py-2 text-xs font-semibold text-gd-accent-text transition hover:bg-[#8B5CF6]/20"
         >
           <MessageSquare className="h-3.5 w-3.5" />
           Whisper
@@ -105,7 +105,7 @@ export function AgentCallCard({
         <button
           type="button"
           onClick={() => onBarge(call)}
-          className="flex items-center justify-center gap-2 rounded-xl border border-[#06B6D4]/25 bg-[#06B6D4]/10 px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:bg-[#06B6D4]/20"
+          className="flex items-center justify-center gap-2 rounded-xl border border-[#06B6D4]/25 bg-[#06B6D4]/10 px-3 py-2 text-xs font-semibold text-gd-info transition hover:bg-[#06B6D4]/20"
         >
           <PhoneCall className="h-3.5 w-3.5" />
           Barge

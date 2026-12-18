@@ -60,7 +60,7 @@ export function AgentSelfView({
             {best ? (
               <div>
                 <p className="text-3xl font-bold text-white">{best.score}</p>
-                <p className="text-sm text-emerald-100">{best.prospect_name}</p>
+                <p className="text-sm text-gd-success">{best.prospect_name}</p>
               </div>
             ) : <p className="text-sm text-slate-400">No scored calls this week.</p>}
           </div>
@@ -72,7 +72,7 @@ export function AgentSelfView({
             {worst ? (
               <div>
                 <p className="text-3xl font-bold text-white">{worst.score}</p>
-                <p className="text-sm text-amber-100">{worst.prospect_name}</p>
+                <p className="text-sm text-gd-warn">{worst.prospect_name}</p>
               </div>
             ) : <p className="text-sm text-slate-400">No focus call yet.</p>}
           </div>

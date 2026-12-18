@@ -32,7 +32,7 @@ export function CoachableMomentsFeed({ moments }: { moments: CoachingMoment[] })
           </div>
           {moment.detail && <p className="text-sm leading-6 text-slate-300">{moment.detail}</p>}
           {moment.suggested_script && (
-            <div className="mt-3 rounded-xl border border-[#8B5CF6]/20 bg-[#8B5CF6]/10 p-3 text-xs text-violet-100">
+            <div className="mt-3 rounded-xl border border-[#8B5CF6]/20 bg-[#8B5CF6]/10 p-3 text-xs text-gd-accent-text">
               <Quote className="mb-1 h-3.5 w-3.5 text-[#8B5CF6]" />
               {moment.suggested_script}
             </div>

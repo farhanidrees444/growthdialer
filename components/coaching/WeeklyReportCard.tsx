@@ -55,7 +55,7 @@ export function WeeklyReportCard({ report }: { report: WeeklyReport | null }) {
           <p className="text-sm font-semibold text-white">{report.drill.title ?? 'Practice drill'}</p>
         </div>
         <p className="text-sm text-slate-300">{report.drill.instructions ?? 'Review your lowest rubric area and practice the suggested script.'}</p>
-        {report.drill.script && <p className="mt-2 text-xs text-cyan-100">{report.drill.script}</p>}
+        {report.drill.script && <p className="mt-2 text-xs text-gd-info">{report.drill.script}</p>}
       </div>
     </div>
   );

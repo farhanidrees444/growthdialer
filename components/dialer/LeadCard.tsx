@@ -130,7 +130,7 @@ export default function LeadCard({
 
         {/* Name + company */}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold leading-tight text-white">{lead.name}</p>
+          <p className="truncate text-[13px] font-semibold leading-tight text-gd-fg">{lead.name}</p>
           <p className="mt-0.5 truncate text-[10px] leading-tight text-gd-fg-subtle">
             {[lead.company, lead.title].filter(Boolean).join(' · ')}
           </p>

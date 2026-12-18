@@ -84,7 +84,7 @@ export function LeadsStatsStrip({ stats, className }: LeadsStatsStripProps) {
                 animate={{ scale: 1, opacity: 1 }}
                 className={cn(
                   'text-lg font-bold tabular-nums leading-none',
-                  key === 'rate' && stats.rate >= 20 ? 'text-gd-success' : 'text-white',
+                  key === 'rate' && stats.rate >= 20 ? 'text-gd-success' : 'text-gd-fg',
                 )}
               >
                 {values[key]}

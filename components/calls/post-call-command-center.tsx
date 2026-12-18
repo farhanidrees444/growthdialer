@@ -268,7 +268,7 @@ export function PostCallCommandCenter({
               <ClipboardCheck className="h-3.5 w-3.5" />
               Post-call command center
             </p>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight text-white sm:text-2xl">
+            <h2 className="mt-2 text-xl font-semibold tracking-tight text-gd-fg sm:text-2xl">
               Finish the call while context is fresh
             </h2>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-gd-fg-muted">
@@ -296,7 +296,7 @@ export function PostCallCommandCenter({
               <div className="mb-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-gd-success" />
-                  <p className="text-sm font-semibold text-white">Outcome and AI summary</p>
+                  <p className="text-sm font-semibold text-gd-fg">Outcome and AI summary</p>
                 </div>
                 <span className="rounded-full border border-gd-line bg-gd-hover px-2.5 py-1 text-[10px] font-semibold capitalize text-gd-fg-muted">
                   {formatDisposition(call.disposition)}
@@ -342,7 +342,7 @@ export function PostCallCommandCenter({
               )}>
               <div className="mb-3 flex items-center gap-2">
                 <BadgeCheck className="h-4 w-4 text-gd-info" />
-                <p className="text-sm font-semibold text-white">Evidence and review links</p>
+                <p className="text-sm font-semibold text-gd-fg">Evidence and review links</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
                 {recordingHref ? (
@@ -394,7 +394,7 @@ export function PostCallCommandCenter({
               )}>
               <div className="mb-3 flex items-center gap-2">
                 <MessageSquareText className="h-4 w-4 text-gd-success" />
-                <p className="text-sm font-semibold text-white">Rep wrap-up</p>
+                <p className="text-sm font-semibold text-gd-fg">Rep wrap-up</p>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {DISPOSITIONS.map((disp) => (
@@ -464,7 +464,7 @@ export function PostCallCommandCenter({
                 'rounded-2xl border p-4',
                 'border-gd-line bg-gd-hover',
               )}>
-              <p className="text-sm font-semibold text-white">Next best action</p>
+              <p className="text-sm font-semibold text-gd-fg">Next best action</p>
               {nextSteps.length > 0 ? (
                 <ul className="mt-3 space-y-2">
                   {nextSteps.map((step) => (

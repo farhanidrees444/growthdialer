@@ -51,7 +51,7 @@ const GROUPS = [
 export function ShortcutsHelpModal({ open, onClose }: ShortcutsHelpModalProps) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md bg-gd-panel border-gd-line-strong text-white">
+      <DialogContent className="max-w-md bg-gd-panel border-gd-line-strong text-gd-fg">
         <DialogHeader>
           <DialogTitle className="text-base font-medium">Keyboard Shortcuts</DialogTitle>
         </DialogHeader>

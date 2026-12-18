@@ -223,7 +223,7 @@ export default function CurrentLeadCard({
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h2 className="text-2xl font-bold leading-tight text-white">{selectedLead.name}</h2>
+                    <h2 className="text-2xl font-bold leading-tight text-gd-fg">{selectedLead.name}</h2>
                     <p className="mt-1 text-sm text-gd-fg-muted">
                       {[selectedLead.title, selectedLead.company].filter(Boolean).join(' at ')}
                     </p>

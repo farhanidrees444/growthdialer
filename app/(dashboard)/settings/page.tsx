@@ -296,7 +296,7 @@ function RecordingModeCard({ mode, selected, onSelect }: {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-sm font-semibold text-white">{c.label}</p>
+            <p className="text-sm font-semibold text-gd-fg">{c.label}</p>
             {c.badge && (
               <span className="rounded-full bg-[#06B6D4]/15 px-2 py-0.5 text-[10px] font-bold text-[#06B6D4]">
                 {c.badge}
@@ -565,7 +565,7 @@ function CallingTab({ settings, onChange }: { settings: UserSettings; onChange: 
               )}
             >
               <Icon className={cn("h-5 w-5", settings.inbound_mode === id ? "text-[#06B6D4]" : "text-white/30")} />
-              <p className={cn("text-sm font-semibold", settings.inbound_mode === id ? "text-white" : "text-white/60")}>
+              <p className={cn("text-sm font-semibold", settings.inbound_mode === id ? "text-gd-fg" : "text-white/60")}>
                 {title}
               </p>
               <p className="text-xs text-gd-fg-subtle">{desc}</p>
@@ -787,7 +787,7 @@ function VoicemailsTab() {
                     : <Play className="h-3.5 w-3.5 translate-x-px" />}
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-white">{vm.name}</p>
+                  <p className="truncate text-sm font-medium text-gd-fg">{vm.name}</p>
                   <p className="text-[11px] text-gd-fg-subtle">
                     {fmtVmDur(vm.duration_seconds)}
                     {vm.drop_count > 0 && ` · ${vm.drop_count} drop${vm.drop_count !== 1 ? 's' : ''}`}
@@ -976,7 +976,7 @@ function DeleteAccountModal({ onClose, userEmail }: { onClose: () => void; userE
             <AlertTriangle className="h-5 w-5 text-gd-danger" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white">Delete Account</h3>
+            <h3 className="text-base font-bold text-gd-fg">Delete Account</h3>
             <p className="mt-0.5 text-xs text-gd-fg-subtle">
               This permanently deletes {userEmail} and all associated data. There is no undo.
             </p>

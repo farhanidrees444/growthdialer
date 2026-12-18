@@ -104,7 +104,7 @@ export default function OwnedNumberCard({ num, isOnlyNumber, onSetDefault, onRel
         {/* Info */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono text-[15px] font-bold text-white tracking-wide">
+            <span className="font-mono text-[15px] font-bold text-gd-fg tracking-wide">
               {fmtPhone(num.phone_number)}
             </span>
             {num.is_default && (
@@ -210,7 +210,7 @@ export default function OwnedNumberCard({ num, isOnlyNumber, onSetDefault, onRel
                 <button
                   type="button"
                   onClick={() => setConfirmRelease(false)}
-                  className="rounded-lg border border-gd-line-strong bg-gd-hover px-3 py-1.5 text-[11px] text-gd-fg-muted hover:text-white"
+                  className="rounded-lg border border-gd-line-strong bg-gd-hover px-3 py-1.5 text-[11px] text-gd-fg-muted hover:text-gd-fg"
                 >
                   Cancel
                 </button>

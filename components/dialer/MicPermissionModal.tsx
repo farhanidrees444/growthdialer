@@ -24,7 +24,7 @@ export default function MicPermissionModal() {
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className="absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-full text-gd-fg-muted hover:bg-gd-line-strong hover:text-white transition-colors"
+          className="absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-full text-gd-fg-muted hover:bg-gd-line-strong hover:text-gd-fg transition-colors"
         >
           <X className="h-4 w-4" />
         </button>
@@ -36,7 +36,7 @@ export default function MicPermissionModal() {
                 <MicOff className="h-7 w-7 text-gd-danger" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-white">Microphone blocked</h2>
+                <h2 className="text-base font-bold text-gd-fg">Microphone blocked</h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-gd-fg-muted">
                   Your browser has blocked microphone access. To make calls, open your
                   browser settings, find the permissions for this site, and allow the
@@ -61,7 +61,7 @@ export default function MicPermissionModal() {
                 <Mic className="h-7 w-7 text-gd-success" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-white">Allow microphone access</h2>
+                <h2 className="text-base font-bold text-gd-fg">Allow microphone access</h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-gd-fg-muted">
                   To make calls directly from your browser you need to grant microphone
                   access. Your audio is never recorded without your explicit consent.

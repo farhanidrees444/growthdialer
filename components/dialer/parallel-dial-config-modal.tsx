@@ -72,7 +72,7 @@ export function ParallelDialConfigModal({
                   className={cn(
                     'min-h-10 min-w-12 rounded-xl border px-3 text-sm font-semibold transition-all',
                     lines === n
-                      ? 'border-gd-accent-line bg-gd-accent-soft text-violet-100 shadow-lg shadow-violet-500/10'
+                      ? 'border-gd-accent-line bg-gd-accent-soft text-gd-accent-text shadow-lg shadow-violet-500/10'
                       : 'border-gd-line text-muted-foreground hover:border-gd-line-strong hover:text-white',
                   )}
                 >
@@ -122,7 +122,7 @@ export function ParallelDialConfigModal({
               onStart({ lines_count: lines, amd_enabled: amd, vm_drop_enabled: vmDrop });
               onClose();
             }}
-            className="flex-[2] gradient-brand text-white border-0"
+            className="flex-[2] gradient-brand text-gd-fg border-0"
           >
             Launch parallel session
           </Button>
@@ -152,7 +152,7 @@ function ToggleRow({
       <div className="flex items-start gap-3 min-w-0">
         <Icon className={cn('h-4 w-4 mt-0.5 shrink-0', iconClass)} />
         <div>
-          <p className="text-sm font-medium text-white">{title}</p>
+          <p className="text-sm font-medium text-gd-fg">{title}</p>
           <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">{description}</p>
         </div>
       </div>

@@ -43,7 +43,7 @@ export default function AvailableNumberCard({ num, countryCode, buyingPhone, onB
             <div className="h-4 w-6 shrink-0 overflow-hidden rounded-[2px]">
               <CountryFlag code={countryCode} />
             </div>
-            <p className="font-mono text-sm font-bold text-white">{fmtPhone(num.phoneNumber)}</p>
+            <p className="font-mono text-sm font-bold text-gd-fg">{fmtPhone(num.phoneNumber)}</p>
           </div>
           <p className="mt-0.5 text-[11px] text-gd-fg-subtle">
             {[num.city, num.state].filter(Boolean).join(', ') || 'Available'}

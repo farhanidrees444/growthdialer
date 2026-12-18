@@ -646,7 +646,7 @@ export function RecordingQAScorecard({
                 <FileText className="h-4 w-4 text-emerald-300" />
                 <p className="text-sm font-semibold text-white">Next coaching tip</p>
               </div>
-              <p className="text-sm leading-relaxed text-emerald-100/80">
+              <p className="text-sm leading-relaxed text-gd-success">
                 {nextSteps[0]
                   ?? (objections[0] ? `Review how the rep handled: ${objections[0]}` : null)
                   ?? (analytics?.suggested_disposition ? `Confirm the saved disposition matches "${formatDisposition(analytics.suggested_disposition)}".` : null)

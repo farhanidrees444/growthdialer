@@ -111,7 +111,7 @@ export function CallLogRowCard({ call, index = 0 }: CallLogRowCardProps) {
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="truncate text-sm font-semibold text-white">{counterparty}</p>
+          <p className="truncate text-sm font-semibold text-gd-fg">{counterparty}</p>
           <span
             className={cn(
               'rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider',

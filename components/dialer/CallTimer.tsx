@@ -19,10 +19,10 @@ export default function CallTimer({ duration, status, quality }: CallTimerProps)
         <Clock3 className="h-4 w-4 text-gd-success" />
         <span className="text-xs uppercase tracking-[0.35em] text-gd-fg-subtle">{status}</span>
       </div>
-      <p className="mt-3 text-5xl font-semibold text-white">{formatDuration(duration)}</p>
+      <p className="mt-3 text-5xl font-semibold text-gd-fg">{formatDuration(duration)}</p>
       <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gd-fg-muted">
         <span className="rounded-full bg-gd-hover px-3 py-1 uppercase tracking-[0.24em]">Quality</span>
-        <span className="font-semibold text-white">{quality}%</span>
+        <span className="font-semibold text-gd-fg">{quality}%</span>
       </div>
     </div>
   );

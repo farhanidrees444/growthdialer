@@ -120,7 +120,7 @@ export default function LeaderboardPage() {
                 'rounded-xl border px-3 py-2 text-xs font-semibold transition',
                 metric === item.value
                   ? isDark
-                    ? 'border-violet-500/40 bg-violet-500/15 text-violet-100'
+                    ? 'border-violet-500/40 bg-violet-500/15 text-gd-accent-text'
                     : 'border-violet-500/30 bg-violet-500/[0.08] text-violet-700 shadow-sm'
                   : isDark
                     ? 'border-white/10 bg-black/30 text-slate-400 hover:bg-white/[0.04]'

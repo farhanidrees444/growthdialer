@@ -147,7 +147,7 @@ function InlineField({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') cancel(); }}
-            className="flex-1 rounded-lg border border-gd-success/30 bg-gd-hover px-2.5 py-1.5 text-sm text-white outline-none"
+            className="flex-1 rounded-lg border border-gd-success/30 bg-gd-hover px-2.5 py-1.5 text-sm text-gd-fg outline-none"
             placeholder={placeholder}
           />
           <button type="button" onClick={save} disabled={saving} className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50">
@@ -160,7 +160,7 @@ function InlineField({
       ) : (
         <div
           onClick={startEdit}
-          className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-white hover:bg-gd-line transition group/field"
+          className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-gd-fg hover:bg-gd-line transition group/field"
           title="Click to edit"
         >
           <span className={value ? '' : 'text-gd-fg-subtle italic'}>{value || `Add ${label.toLowerCase()}…`}</span>
@@ -213,7 +213,7 @@ function TimelineItem({ event }: { event: TimelineEvent }) {
       </div>
       <div className="pb-4 min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-sm font-medium text-white leading-tight">{event.label}</p>
+          <p className="text-sm font-medium text-gd-fg leading-tight">{event.label}</p>
           <span className="shrink-0 text-[10px] text-gd-fg-subtle tabular-nums">{formatRelative(event.created_at)}</span>
         </div>
         {event.detail && (
@@ -526,7 +526,7 @@ export default function LeadDetailPage() {
               <select
                 value={lead.status}
                 onChange={(e) => patchLead({ status: e.target.value })}
-                className="w-full rounded-xl border border-gd-line bg-gd-hover px-3 py-2 text-sm text-white outline-none focus:border-gd-success/30 appearance-none cursor-pointer"
+                className="w-full rounded-xl border border-gd-line bg-gd-hover px-3 py-2 text-sm text-gd-fg outline-none focus:border-gd-success/30 appearance-none cursor-pointer"
               >
                 {['new','queued','contacted','connected','callback','meeting_booked','not_interested','do_not_call','wrong_number'].map((s) => (
                   <option key={s} value={s} className="bg-[#111] capitalize">{s.replace(/_/g, ' ')}</option>
@@ -541,7 +541,7 @@ export default function LeadDetailPage() {
           <div className="flex-1 overflow-y-auto p-5">
             {/* Notes */}
             <div className="mb-6">
-              <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
+              <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-gd-fg">
                 <MessageSquare className="h-4 w-4 text-gd-fg-subtle" />
                 Notes
               </h2>
@@ -556,7 +556,7 @@ export default function LeadDetailPage() {
                   onChange={(e) => setNewNote(e.target.value)}
                   placeholder="Add a note…"
                   rows={2}
-                  className="flex-1 resize-none rounded-xl border border-gd-line bg-gd-hover px-3 py-2.5 text-sm text-white placeholder:text-gd-fg-subtle outline-none focus:border-gd-success/30 transition"
+                  className="flex-1 resize-none rounded-xl border border-gd-line bg-gd-hover px-3 py-2.5 text-sm text-gd-fg placeholder:text-gd-fg-subtle outline-none focus:border-gd-success/30 transition"
                 />
                 <button
                   type="button"
@@ -570,7 +570,7 @@ export default function LeadDetailPage() {
             </div>
 
             {/* Activity timeline */}
-            <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
+            <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-gd-fg">
               <Clock className="h-4 w-4 text-gd-fg-subtle" />
               Activity Timeline
             </h2>
@@ -592,7 +592,7 @@ export default function LeadDetailPage() {
                 <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-gd-line bg-gd-hover">
                   <Clock className="h-5 w-5 text-gd-fg-subtle" />
                 </div>
-                <p className="text-sm font-semibold text-white">No activity yet</p>
+                <p className="text-sm font-semibold text-gd-fg">No activity yet</p>
                 <p className="mt-1 text-xs text-gd-fg-subtle">Call history and events will appear here</p>
               </div>
             ) : (

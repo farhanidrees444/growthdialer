@@ -111,7 +111,7 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 focus-visible:ring-offset-2',
     isDark
       ? 'bg-white text-gd-fg-subtle shadow-gd-2 hover:bg-zinc-100 focus-visible:ring-offset-zinc-950'
-      : 'bg-gd-canvas text-white shadow-gd-2 hover:bg-gd-raised focus-visible:ring-offset-white',
+      : 'bg-gd-canvas text-gd-fg shadow-gd-2 hover:bg-gd-raised focus-visible:ring-offset-white',
   );
   const secondaryBtn = cn(
     'inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition disabled:opacity-60',

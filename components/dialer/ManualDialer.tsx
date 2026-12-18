@@ -114,7 +114,7 @@ export default function ManualDialer({
         <button
           type="button"
           onClick={onBackspace}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-gd-line bg-gd-hover py-3 text-xs font-semibold text-gd-fg-muted transition hover:border-gd-line-strong hover:text-white"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-gd-line bg-gd-hover py-3 text-xs font-semibold text-gd-fg-muted transition hover:border-gd-line-strong hover:text-gd-fg"
         >
           <Delete className="h-4 w-4" />
           Delete
@@ -122,7 +122,7 @@ export default function ManualDialer({
         <button
           type="button"
           onClick={handlePaste}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-gd-line bg-gd-hover py-3 text-xs font-semibold text-gd-fg-muted transition hover:border-gd-line-strong hover:text-white"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-gd-line bg-gd-hover py-3 text-xs font-semibold text-gd-fg-muted transition hover:border-gd-line-strong hover:text-gd-fg"
         >
           <Clipboard className="h-4 w-4" />
           Paste

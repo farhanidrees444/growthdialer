@@ -47,7 +47,7 @@ export default function DispositionPanel({ notes, onSaveNotes, onDisposition }: 
         onBlur={() => { if (localNotes !== notes) onSaveNotes(localNotes); }}
         rows={3}
         placeholder="Add call notes, objections, next steps…"
-        className="w-full resize-none rounded-xl border border-gd-line bg-gd-hover px-4 py-3 text-sm text-white placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30"
+        className="w-full resize-none rounded-xl border border-gd-line bg-gd-hover px-4 py-3 text-sm text-gd-fg placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30"
       />
 
       {/* Disposition buttons */}
@@ -126,7 +126,7 @@ export default function DispositionPanel({ notes, onSaveNotes, onDisposition }: 
             type="datetime-local"
             value={callbackAt}
             onChange={(e) => setCallbackAt(e.target.value)}
-            className="flex-1 bg-transparent text-sm text-white outline-none"
+            className="flex-1 bg-transparent text-sm text-gd-fg outline-none"
           />
           <button
             type="button"

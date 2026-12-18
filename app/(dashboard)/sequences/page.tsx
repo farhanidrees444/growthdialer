@@ -138,7 +138,7 @@ export default function SequencesPage() {
         </PageHeader>
 
         <SurfaceCard className="mb-8 p-5">
-          <h2 className="text-sm font-semibold text-white mb-1">New sequence</h2>
+          <h2 className="text-sm font-semibold text-gd-fg mb-1">New sequence</h2>
           <p className="text-xs text-muted-foreground mb-4">
             Starts as Call → Wait → Call. Give it a clear name your team will recognize.
           </p>
@@ -164,7 +164,7 @@ export default function SequencesPage() {
             <Button
               onClick={() => void createSequence()}
               disabled={creating || !!sequenceNameError(name)}
-              className="gap-2 shrink-0 gradient-brand text-white border-0"
+              className="gap-2 shrink-0 gradient-brand text-gd-fg border-0"
             >
               <Plus className="h-4 w-4" />
               Create
@@ -202,7 +202,7 @@ export default function SequencesPage() {
             <SurfaceCard key={seq.id} className="p-5">
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div>
-                  <h3 className="font-semibold text-white">{seq.name}</h3>
+                  <h3 className="font-semibold text-gd-fg">{seq.name}</h3>
                   {seq.description && (
                     <p className="text-xs text-muted-foreground mt-0.5">{seq.description}</p>
                   )}

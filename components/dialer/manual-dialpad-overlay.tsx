@@ -338,7 +338,7 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
                 <p className={cn('text-sm', 'text-gd-fg-muted')}>You need a phone number to make calls.</p>
                 <a
                   href="/numbers"
-                  className="px-4 py-2 rounded-xl text-sm font-semibold text-white"
+                  className="px-4 py-2 rounded-xl text-sm font-semibold text-gd-fg"
                   style={{ background: 'linear-gradient(135deg, #7C3AED, #06B6D4)' }}
                 >
                   Buy a Number

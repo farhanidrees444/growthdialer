@@ -16,7 +16,7 @@ export default function LeadIntel({ companyName, companySize, industry, revenue,
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-[0.32em] text-gd-fg-subtle">Lead intelligence</p>
-          <h3 className="mt-2 text-lg font-semibold text-white">Company profile</h3>
+          <h3 className="mt-2 text-lg font-semibold text-gd-fg">Company profile</h3>
         </div>
         {profileUrl && (
           <a href={profileUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-gd-line-strong bg-gd-panel px-3 py-2 text-xs text-gd-fg-muted transition hover:border-gd-success/30">
@@ -31,15 +31,15 @@ export default function LeadIntel({ companyName, companySize, industry, revenue,
           <div className="grid gap-2 sm:grid-cols-3">
             <div>
               <p className="text-xs uppercase text-gd-fg-subtle">Size</p>
-              <p className="mt-1 text-white">{companySize}</p>
+              <p className="mt-1 text-gd-fg">{companySize}</p>
             </div>
             <div>
               <p className="text-xs uppercase text-gd-fg-subtle">Industry</p>
-              <p className="mt-1 text-white">{industry}</p>
+              <p className="mt-1 text-gd-fg">{industry}</p>
             </div>
             <div>
               <p className="text-xs uppercase text-gd-fg-subtle">Revenue</p>
-              <p className="mt-1 text-white">{revenue}</p>
+              <p className="mt-1 text-gd-fg">{revenue}</p>
             </div>
           </div>
         </div>

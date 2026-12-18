@@ -55,7 +55,7 @@ export default function UpNextQueue() {
       <div className="relative flex items-center justify-between border-b border-gd-line px-4 py-3">
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-indigo-400" />
-          <span className="text-xs font-semibold text-white">Up Next</span>
+          <span className="text-xs font-semibold text-gd-fg">Up Next</span>
         </div>
         <span className="text-[10px] font-mono text-gd-fg-subtle uppercase tracking-widest">
           By priority

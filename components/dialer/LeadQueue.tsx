@@ -59,7 +59,7 @@ export default function LeadQueue({
           </div>
           <div>
             <p className="text-[10px] uppercase tracking-widest text-gd-success">Lead Queue</p>
-            <p className="text-xs font-semibold text-white">{leads.length} leads</p>
+            <p className="text-xs font-semibold text-gd-fg">{leads.length} leads</p>
           </div>
         </div>
         <button
@@ -80,7 +80,7 @@ export default function LeadQueue({
           value={searchValue}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search leads…"
-          className="w-full rounded-xl border border-gd-line bg-gd-hover py-2.5 pl-9 pr-4 text-xs text-white placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30 focus:bg-gd-hover"
+          className="w-full rounded-xl border border-gd-line bg-gd-hover py-2.5 pl-9 pr-4 text-xs text-gd-fg placeholder:text-gd-fg-subtle outline-none transition focus:border-gd-success/30 focus:bg-gd-hover"
         />
         {searchValue && (
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-gd-fg-subtle">

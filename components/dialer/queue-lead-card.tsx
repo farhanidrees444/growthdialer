@@ -57,7 +57,7 @@ export function QueueLeadCard({ lead, selected, lastDisposition, onClick, index 
       )}
 
       <motion.div
-        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-[1.5px] text-sm font-semibold text-white"
+        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-[1.5px] text-sm font-semibold text-gd-fg"
         style={{ background: 'linear-gradient(135deg, rgba(139,92,246,0.9), rgba(6,182,212,0.68))' }}
         whileHover={reduce ? undefined : { scale: 1.05 }}
       >

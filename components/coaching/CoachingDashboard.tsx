@@ -44,7 +44,7 @@ export function CoachingDashboard({
         )}>
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#8B5CF6]/25 bg-[#8B5CF6]/10 px-3 py-1 text-xs text-violet-100">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#8B5CF6]/25 bg-[#8B5CF6]/10 px-3 py-1 text-xs text-gd-accent-text">
                 <Brain className="h-3.5 w-3.5" />
                 Advanced Coaching
               </div>
@@ -91,7 +91,7 @@ export function CoachingDashboard({
                     <p className="font-semibold text-white">{agent.full_name}</p>
                     <p className="text-xs capitalize text-slate-500">{agent.role}</p>
                   </div>
-                  <span className="rounded-full border border-[#06B6D4]/20 bg-[#06B6D4]/10 px-2 py-1 text-xs font-semibold text-cyan-100">
+                  <span className="rounded-full border border-[#06B6D4]/20 bg-[#06B6D4]/10 px-2 py-1 text-xs font-semibold text-gd-info">
                     {agent.avg_score}
                   </span>
                 </div>

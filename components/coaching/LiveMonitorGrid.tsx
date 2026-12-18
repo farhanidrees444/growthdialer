@@ -85,7 +85,7 @@ export function LiveMonitorGrid({ workspaceId }: { workspaceId: string | null })
       </div>
 
       {actionError && (
-        <div className="mb-3 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+        <div className="mb-3 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-gd-warn">
           {actionError}
         </div>
       )}

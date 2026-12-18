@@ -50,7 +50,7 @@ export function AgentWhisperListener({ callId }: { callId: string | null }) {
     <div className={cn(
       'mx-5 mb-3 rounded-2xl border p-3 text-sm',
       isDark
-        ? 'border-[#8B5CF6]/30 bg-[#8B5CF6]/15 text-violet-50'
+        ? 'border-[#8B5CF6]/30 bg-[#8B5CF6]/15 text-gd-accent-text'
         : 'border-violet-500/25 bg-violet-500/[0.07] text-violet-800',
     )}>
       <div className={cn(

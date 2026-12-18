@@ -28,7 +28,7 @@ export default function ActiveDialerPreview({ leadsInQueue }: ActiveDialerPrevie
         </div>
 
         <div>
-          <h3 className="text-xl font-semibold text-white">Ready to Call</h3>
+          <h3 className="text-xl font-semibold text-gd-fg">Ready to Call</h3>
           <p className="mt-1 text-sm text-gd-fg-muted">
             {leadsInQueue > 0
               ? `${leadsInQueue} lead${leadsInQueue !== 1 ? 's' : ''} in queue · Start when ready`

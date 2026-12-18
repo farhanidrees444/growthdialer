@@ -50,7 +50,7 @@ export function DialerFloatingActions({
             className="flex h-14 w-14 items-center justify-center rounded-full border border-gd-line-strong bg-gd-line shadow-xl backdrop-blur-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             aria-label="Open manual dialer (D)"
           >
-            <Phone className="h-5 w-5 text-white" />
+            <Phone className="h-5 w-5 text-gd-fg" />
           </motion.button>
         </div>
       )}
@@ -67,7 +67,7 @@ export function DialerFloatingActions({
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={onOpenLiveInsights}
-            className="flex h-12 w-12 items-center justify-center rounded-full text-white shadow-xl gradient-brand"
+            className="flex h-12 w-12 items-center justify-center rounded-full text-gd-fg shadow-xl gradient-brand"
             aria-label="Open live insights"
           >
             <Sparkles className="h-5 w-5" />
@@ -77,7 +77,7 @@ export function DialerFloatingActions({
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={onOpenAiBrief}
-            className="flex h-12 w-12 items-center justify-center rounded-full text-white shadow-xl gradient-brand"
+            className="flex h-12 w-12 items-center justify-center rounded-full text-gd-fg shadow-xl gradient-brand"
             aria-label="Open AI Brief"
           >
             <Sparkles className="h-5 w-5" />
@@ -86,7 +86,7 @@ export function DialerFloatingActions({
         <motion.button
           whileTap={{ scale: 0.9 }}
           onClick={onOpenQueue}
-          className="relative flex h-12 w-12 items-center justify-center rounded-full border border-gd-line-strong bg-gd-line text-white shadow-xl backdrop-blur-xl"
+          className="relative flex h-12 w-12 items-center justify-center rounded-full border border-gd-line-strong bg-gd-line text-gd-fg shadow-xl backdrop-blur-xl"
           aria-label="Open Queue"
         >
           <Users className="h-5 w-5" />

@@ -30,7 +30,7 @@ export default function LiveStats({ calls, connects, meetings, connectRate }: Li
     <div className="flex flex-col gap-4 rounded-2xl border border-gd-line bg-gd-hover p-5 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p className="text-[10px] uppercase tracking-widest text-gd-success">Live Session</p>
-        <h1 className="mt-1 text-xl font-bold text-white">AI Dialer</h1>
+        <h1 className="mt-1 text-xl font-bold text-gd-fg">AI Dialer</h1>
         <p className="mt-0.5 text-[11px] text-gd-fg-subtle">Powered by smart routing &amp; call intelligence</p>
       </div>
 
@@ -45,7 +45,7 @@ export default function LiveStats({ calls, connects, meetings, connectRate }: Li
             </div>
             <div>
               <p className="text-[10px] uppercase tracking-wider text-gd-fg-subtle">{label}</p>
-              <p className="mt-0.5 text-lg font-bold text-white">
+              <p className="mt-0.5 text-lg font-bold text-gd-fg">
                 {isRate
                   ? `${connectRate.toFixed(1)}%`
                   : (values[key] as number)}
