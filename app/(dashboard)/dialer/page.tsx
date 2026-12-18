@@ -13,6 +13,7 @@ import { useDialerMode } from '@/hooks/use-dialer-mode';
 import { useCallRealtime } from '@/hooks/use-call-realtime';
 import { useDialerHotkeys } from '@/hooks/use-dialer-hotkeys';
 import { usePowerDialer } from '@/hooks/use-power-dialer';
+import { preflightDial } from '@/lib/dialer/dial-preflight';
 import { useParallelDialer } from '@/hooks/use-parallel-dialer';
 import { createClient } from '@/lib/supabase/client';
 import { useWorkspace } from '@/contexts/workspace-context';
@@ -388,6 +389,16 @@ export default function DialerPage() {
     if (!callerId) {
       toast.error('No active caller ID — extend or add a number in My Numbers');
       router.push('/numbers');
+      return;
+    }
+
+    // Server-side compliance guard (DNC + 8am–9pm local) before placing the call.
+    // Power dial: a blocked lead is skipped and the session continues.
+    const blocked = await preflightDial(apiFetch, e164, lead?.id);
+    if (blocked) {
+      toast.error(blocked);
+      const pd = powerDialerRef.current;
+      if (lead && pd.isActive && pd.currentLead?.id === lead.id) void pd.skipBlockedLead();
       return;
     }
 

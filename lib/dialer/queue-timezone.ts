@@ -1,10 +1,14 @@
-import { getLocalTime } from '@/lib/utils/timezone';
+import { getAreaInfo } from '@/lib/utils/timezone';
+import { isWithinCallingWindow } from '@/lib/compliance/dial-rules';
 import type { DialerQueueConfig } from './queue-query';
 
-/** Matches queue column: unknown/international numbers are not blocked. */
+/**
+ * Matches queue column: unknown/international numbers are not blocked.
+ * Delegates to the shared calling-window rule in lib/compliance/dial-rules.
+ */
 export function isLeadTimezoneSafeToCall(phone: string): boolean {
-  const info = getLocalTime(phone);
-  return !info.hasData || !info.isUnsafe;
+  const area = getAreaInfo(phone);
+  return !area || isWithinCallingWindow(area.tz);
 }
 
 export function filterTimezoneSafeLeads<T extends { phone: string }>(leads: T[]): T[] {

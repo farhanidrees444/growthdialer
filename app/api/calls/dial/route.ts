@@ -9,6 +9,7 @@ import { apiUnauthorized, parseJsonBody } from '@/lib/api/errors';
 import { dialRequestSchema } from '@/lib/validations';
 import { resolveCallerIdForLead } from '@/lib/dialer/resolve-caller-id';
 import { getTelephonyProvider } from '@/lib/telephony';
+import { checkDialAllowed } from '@/lib/compliance/dial-guard';
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,18 +28,11 @@ export async function POST(request: NextRequest) {
     const rawBody = await request.json();
     const parsed = parseJsonBody(rawBody, dialRequestSchema);
     if (!parsed.ok) return parsed.response;
-    const { to, lead_id, call_control_id } = parsed.data;
+    const { to, lead_id, call_control_id, preflight } = parsed.data;
 
     const e164 = normalizePhone(to) ?? normalizeE164(to);
     if (!e164) {
       return NextResponse.json({ error: 'Phone number format is invalid' }, { status: 400 });
-    }
-
-    if (!call_control_id) {
-      return NextResponse.json(
-        { error: 'Place calls from the browser dialer — voice session id is required.' },
-        { status: 422 },
-      );
     }
 
     const access = await requireWorkspaceFromRequest(request, supabase, userId, { body: rawBody });
@@ -50,6 +44,45 @@ export async function POST(request: NextRequest) {
 
     const billingBlock = await assertUserCanPlaceCalls(supabase, userId, authUser ?? undefined);
     if (billingBlock) return billingBlock;
+
+    // Compliance guard (DNC + 8am–9pm destination-local calling window).
+    // Runs before registration so it works both as a preflight
+    // (`preflight: true`, before the browser places the call) and as a
+    // backstop on registration: if a call leg already exists we hang it up.
+    const guard = await checkDialAllowed(supabase, {
+      userId,
+      phone: e164,
+      leadId: lead_id ?? null,
+    });
+    if (!guard.allowed) {
+      if (call_control_id) {
+        // Only tear down a leg that isn't someone else's call.
+        const { data: legRow } = await supabase
+          .from('calls')
+          .select('user_id')
+          .eq('telnyx_call_id', call_control_id)
+          .maybeSingle();
+        if (!legRow || legRow.user_id === userId) {
+          await provider.hangupCall(call_control_id).catch((err) => {
+            console.error('[dial] guard hangup failed:', call_control_id, err);
+          });
+        }
+      }
+      return NextResponse.json(
+        { error: guard.message, code: 'DIAL_BLOCKED', reason: guard.reason },
+        { status: 403 },
+      );
+    }
+    if (preflight) {
+      return NextResponse.json({ allowed: true, to: e164 });
+    }
+
+    if (!call_control_id) {
+      return NextResponse.json(
+        { error: 'Place calls from the browser dialer — voice session id is required.' },
+        { status: 422 },
+      );
+    }
 
     let leadPhone: string | null = null;
     if (lead_id) {

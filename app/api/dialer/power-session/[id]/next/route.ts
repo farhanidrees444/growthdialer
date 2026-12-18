@@ -3,10 +3,10 @@ import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import {
   countDialerQueueLeads,
-  fetchDialerQueueLeads,
   normalizeQueueConfig,
   type DialerQueueConfig,
 } from '@/lib/dialer/queue-query';
+import { fetchNextDialableLead } from '@/lib/dialer/next-dialable-lead';
 
 export async function POST(
   request: NextRequest,
@@ -55,15 +55,14 @@ export async function POST(
       offset: 0,
     };
 
-    const { data: leads, error: queueError } = await fetchDialerQueueLeads(
+    // Compliance guard: skip DNC / outside-calling-hours leads and continue.
+    const { lead: nextLead, skippedIds, error: queueError } = await fetchNextDialableLead(
       supabase,
       userId,
       queueConfig,
     );
 
     if (queueError) throw queueError;
-
-    const nextLead = leads?.[0] ?? null;
 
     if (!nextLead) {
       return NextResponse.json({
@@ -75,7 +74,7 @@ export async function POST(
       });
     }
 
-    const allExcluded = [...excluded, nextLead.id];
+    const allExcluded = [...excluded, ...skippedIds, nextLead.id];
     const countConfig = normalizeQueueConfig({
       tab: 'queue',
       sort: 'priority',

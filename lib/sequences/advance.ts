@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isLeadDnc } from '@/lib/compliance/dial-rules';
 
 /** After a call disposition, advance active sequence enrollment to next step. */
 export async function advanceSequenceAfterCall(
@@ -27,9 +28,25 @@ export async function advanceSequenceAfterCall(
   const current = steps[enrollment.current_step_index];
   if (!current || current.step_type !== 'call') return;
 
+  const now = new Date();
+
+  // Compliance: if the lead is now Do-Not-Call (e.g. this disposition), stop
+  // the sequence instead of queueing more call steps.
+  const { data: lead } = await supabase
+    .from('leads')
+    .select('dnc, status')
+    .eq('id', leadId)
+    .maybeSingle();
+  if (isLeadDnc(lead)) {
+    await supabase
+      .from('sequence_enrollments')
+      .update({ status: 'removed', updated_at: now.toISOString() })
+      .eq('id', enrollment.id);
+    return;
+  }
+
   const nextIndex = enrollment.current_step_index + 1;
   const nextStep = steps[nextIndex];
-  const now = new Date();
 
   if (!nextStep) {
     await supabase

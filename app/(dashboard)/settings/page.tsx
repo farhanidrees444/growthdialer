@@ -24,6 +24,7 @@ import {
   MIN_PLAYABLE_RECORDING_SECONDS,
   PLAYABLE_RECORDING_DURATION_FILTER,
 } from "@/lib/recordings/eligibility";
+import { parseRecordingConsentMode, type RecordingConsentMode } from "@/lib/compliance/dial-rules";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -43,9 +44,12 @@ interface UserSettings {
   inbound_forward_number:      string;
   inbound_ring_seconds:        number;
   missed_call_notify:          boolean;
+  /** Added by migration 20261218120000_recording_consent_mode — may be absent. */
+  recording_consent_mode:      RecordingConsentMode;
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
+  recording_consent_mode:      'off',
   recording_mode:              'always',
   recording_disclaimer:        true,
   recording_retention_days:    30,
@@ -313,10 +317,17 @@ function RecordingModeCard({ mode, selected, onSelect }: {
   );
 }
 
-function RecordingTab({ settings, onChange, recordingStats }: {
+const RECORDING_CONSENT_OPTIONS: { value: RecordingConsentMode; label: string; description: string }[] = [
+  { value: 'off', label: 'Off', description: 'Record per your recording mode, with no notice' },
+  { value: 'announce', label: 'Announce', description: 'Play "This call may be recorded for quality purposes" to the contact when they answer' },
+  { value: 'no_record_all_party_states', label: 'Skip all-party states', description: 'Do not record calls with contacts in all-party consent states (e.g. CA, FL, IL, PA, WA)' },
+];
+
+function RecordingTab({ settings, onChange, recordingStats, consentAvailable }: {
   settings: UserSettings;
   onChange: (patch: Partial<UserSettings>) => void;
   recordingStats: { count: number; hours: number; storageMb: number };
+  consentAvailable: boolean;
 }) {
   const retentionOptions = [7, 30, 90, 365];
   const storagePercent = Math.min(100, (recordingStats.storageMb / 1024) * 100);
@@ -412,6 +423,35 @@ function RecordingTab({ settings, onChange, recordingStats }: {
       </SectionCard>
 
       <SectionCard title="Privacy & Compliance">
+        {consentAvailable && (
+          <div className="py-3 border-b border-white/[0.04]">
+            <label className="text-[11px] font-semibold text-white/40 mb-2 block uppercase tracking-wider">
+              Recording consent
+            </label>
+            <div className="flex gap-2 flex-wrap">
+              {RECORDING_CONSENT_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => onChange({ recording_consent_mode: opt.value })}
+                  aria-pressed={settings.recording_consent_mode === opt.value}
+                  className={cn(
+                    "rounded-xl px-4 py-2 text-sm font-semibold transition",
+                    settings.recording_consent_mode === opt.value
+                      ? "bg-[#8B5CF6]/15 text-[#8B5CF6] border border-[#8B5CF6]/30"
+                      : "border border-white/[0.06] bg-white/[0.02] text-white/40 hover:text-white",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-white/25">
+              {RECORDING_CONSENT_OPTIONS.find((o) => o.value === settings.recording_consent_mode)?.description}.
+              {' '}Not legal advice — confirm requirements with your counsel.
+            </p>
+          </div>
+        )}
         <div className="flex items-start gap-3 py-3 border-b border-white/[0.04]">
           <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.04]">
             <Trash2 className="h-3.5 w-3.5 text-red-400/70" />
@@ -1003,6 +1043,7 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab]     = useState<TabKey>('recording');
   const [settings, setSettings]       = useState<UserSettings>(DEFAULT_SETTINGS);
   const [savedSettings, setSavedSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
+  const [consentAvailable, setConsentAvailable] = useState(false);
   const [loading, setLoading]         = useState(true);
   const [saving, setSaving]           = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -1065,7 +1106,10 @@ export default function SettingsPage() {
         .single();
 
       if (s) {
+        // Only expose/save the consent setting once its column exists.
+        setConsentAvailable('recording_consent_mode' in s);
         const loaded: UserSettings = {
+          recording_consent_mode:      parseRecordingConsentMode(s.recording_consent_mode),
           recording_mode:              (s.recording_mode as UserSettings['recording_mode']) ?? 'always',
           recording_disclaimer:        s.recording_disclaimer ?? true,
           recording_retention_days:    s.recording_retention_days ?? 30,
@@ -1140,6 +1184,7 @@ export default function SettingsPage() {
         inbound_forward_number:      settings.inbound_forward_number,
         inbound_ring_seconds:        settings.inbound_ring_seconds,
         missed_call_notify:          settings.missed_call_notify,
+        ...(consentAvailable ? { recording_consent_mode: settings.recording_consent_mode } : {}),
       };
 
       const { error } = await supabase
@@ -1229,7 +1274,7 @@ export default function SettingsPage() {
                   <ProfileTab userName={userName} userEmail={userEmail} />
                 )}
                 {activeTab === 'recording' && (
-                  <RecordingTab settings={settings} onChange={handleChange} recordingStats={recordingStats} />
+                  <RecordingTab settings={settings} onChange={handleChange} recordingStats={recordingStats} consentAvailable={consentAvailable} />
                 )}
                 {activeTab === 'ai' && (
                   <AiTab settings={settings} onChange={handleChange} />

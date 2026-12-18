@@ -307,6 +307,17 @@ export function usePowerDialer(options: UsePowerDialerOptions = {}) {
     await loadNextLead({ ...sess, ...nextStats }, lead.id);
   }, [loadNextLead]);
 
+  /**
+   * Skip the current lead without dialing (e.g. the compliance guard blocked
+   * it: DNC / outside calling hours) and continue the session.
+   */
+  const skipBlockedLead = useCallback(async () => {
+    const sess = sessionRef.current;
+    const lead = currentLeadRef.current;
+    if (!sess || !lead) return;
+    await loadNextLead(sess, lead.id);
+  }, [loadNextLead]);
+
   const pause = useCallback(async () => {
     const sess = sessionRef.current;
     if (!sess || stateRef.current === 'paused') return;
@@ -447,6 +458,7 @@ export function usePowerDialer(options: UsePowerDialerOptions = {}) {
     pause,
     resume,
     skipCountdown,
+    skipBlockedLead,
     stop,
     dismissSummary,
     startSession: start,
