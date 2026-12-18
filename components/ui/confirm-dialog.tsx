@@ -71,7 +71,7 @@ export function ConfirmDialog({
           <Button
             variant={isDestructive ? 'destructive' : 'default'}
             disabled={loading}
-            className={cn(!isDestructive && 'gradient-brand text-white border-0')}
+            className={cn(!isDestructive && 'bg-gd-accent text-gd-accent-fg hover:bg-gd-accent-hover border-0')}
             onClick={(e) => {
               e.preventDefault();
               void onConfirm();

@@ -67,7 +67,7 @@ export function DialerFloatingActions({
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={onOpenLiveInsights}
-            className="flex h-12 w-12 items-center justify-center rounded-full text-gd-fg shadow-xl gradient-brand"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-gd-accent text-gd-accent-fg shadow-gd-3"
             aria-label="Open live insights"
           >
             <Sparkles className="h-5 w-5" />
@@ -77,7 +77,7 @@ export function DialerFloatingActions({
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={onOpenAiBrief}
-            className="flex h-12 w-12 items-center justify-center rounded-full text-gd-fg shadow-xl gradient-brand"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-gd-accent text-gd-accent-fg shadow-gd-3"
             aria-label="Open AI Brief"
           >
             <Sparkles className="h-5 w-5" />

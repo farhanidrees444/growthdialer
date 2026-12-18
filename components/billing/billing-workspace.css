@@ -457,3 +457,10 @@
 
 /* Keep the original sculpture and tint its rim light to the app accent. */
 .bill-artwork { filter: hue-rotate(85deg) saturate(1.2); }
+
+/* The plan card stays dark in both themes; keep its chips legible. */
+.bill-plan-card .bill-status {
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.16);
+  color: #ededef;
+}

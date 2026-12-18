@@ -122,7 +122,7 @@ export function ParallelDialConfigModal({
               onStart({ lines_count: lines, amd_enabled: amd, vm_drop_enabled: vmDrop });
               onClose();
             }}
-            className="flex-[2] gradient-brand text-gd-fg border-0"
+            className="flex-[2] bg-gd-accent text-gd-accent-fg hover:bg-gd-accent-hover border-0"
           >
             Launch parallel session
           </Button>

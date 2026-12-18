@@ -137,7 +137,7 @@ export function WorkspaceSettingsPanel() {
               type="button"
               onClick={() => void saveName()}
               disabled={!canEdit || saving || name.trim() === workspace.name}
-              className="shrink-0 gradient-brand text-gd-fg border-0"
+              className="shrink-0 bg-gd-accent text-gd-accent-fg hover:bg-gd-accent-hover border-0"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             </Button>

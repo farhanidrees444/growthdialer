@@ -138,7 +138,7 @@ export default function CallsOverlay() {
                 />
               )}
               <div
-                className="relative flex h-28 w-28 items-center justify-center rounded-3xl text-3xl font-bold text-gd-fg shadow-xl shadow-cyan-500/25"
+                className="relative flex h-28 w-28 items-center justify-center rounded-3xl text-3xl font-bold text-white shadow-xl shadow-cyan-500/25"
                 style={{ background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)' }}
               >
                 <User className="h-12 w-12" />

@@ -334,14 +334,13 @@ export function ManualDialpadOverlay({ open, onClose, onDial }: ManualDialpadOve
 
             {noPurchasedNumbers ? (
               <div className="flex-1 flex flex-col items-center justify-center gap-4 px-6 text-center">
-                <div className="text-4xl">📞</div>
+                <span className="flex h-12 w-12 items-center justify-center rounded-gd-lg border border-gd-line bg-gd-raised text-gd-fg-subtle"><PhoneCall className="h-5 w-5" aria-hidden /></span>
                 <p className={cn('text-sm', 'text-gd-fg-muted')}>You need a phone number to make calls.</p>
                 <a
                   href="/numbers"
-                  className="px-4 py-2 rounded-xl text-sm font-semibold text-gd-fg"
-                  style={{ background: 'linear-gradient(135deg, #7C3AED, #06B6D4)' }}
+                  className="dash-btn-primary"
                 >
-                  Buy a Number
+                  Buy a number
                 </a>
               </div>
             ) : (

@@ -164,7 +164,7 @@ export default function SequencesPage() {
             <Button
               onClick={() => void createSequence()}
               disabled={creating || !!sequenceNameError(name)}
-              className="gap-2 shrink-0 gradient-brand text-gd-fg border-0"
+              className="gap-2 shrink-0 bg-gd-accent text-gd-accent-fg hover:bg-gd-accent-hover border-0"
             >
               <Plus className="h-4 w-4" />
               Create
