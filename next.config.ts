@@ -14,6 +14,27 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "img.logo.dev" },
     ],
   },
+  async headers() {
+    // Baseline hardening only. No script/connect CSP here: the browser voice
+    // client (WebRTC/WebSocket) and the embedded checkout load third-party
+    // origins, and a strict CSP would break them. frame-ancestors only limits
+    // who may frame *our* pages; it does not affect iframes we embed.
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          {
+            key: "Permissions-Policy",
+            value: "microphone=(self), camera=(), geolocation=(), browsing-topics=()",
+          },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       // Align legacy/alias auth path to the canonical /login route

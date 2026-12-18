@@ -21,10 +21,20 @@ export function verifyWebhookSignature(
   timestamp: string | null,
 ): VerifyWebhookResult {
   const publicKeyB64 = readTelephonyPublicKey();
+  const skipRequested = process.env.TELNYX_SKIP_WEBHOOK_VERIFY === 'true';
+  const isVercelProduction = process.env.VERCEL_ENV === 'production';
+
+  if (skipRequested && isVercelProduction) {
+    // The skip flag is a local/preview escape hatch only. It is ignored in
+    // production so a stray env var can never disable webhook verification.
+    console.error(
+      '[telephony/webhook] SECURITY: TELNYX_SKIP_WEBHOOK_VERIFY=true is set in production and is IGNORED. Remove it.',
+    );
+  }
 
   if (!publicKeyB64) {
-    const isProduction = process.env.NODE_ENV === 'production';
-    const allowSkip = process.env.TELNYX_SKIP_WEBHOOK_VERIFY === 'true';
+    const isProduction = isVercelProduction || process.env.NODE_ENV === 'production';
+    const allowSkip = skipRequested && !isVercelProduction;
     if (isProduction && !allowSkip) {
       console.error('[telephony/webhook] public key missing in production');
       return { ok: false, reason: 'verification_required_no_key' };
@@ -38,11 +48,12 @@ export function verifyWebhookSignature(
   }
 
   const tsSeconds = Number.parseInt(timestamp, 10);
-  if (Number.isFinite(tsSeconds)) {
-    const ageMs = Date.now() - tsSeconds * 1000;
-    if (Math.abs(ageMs) > FIVE_MIN_MS) {
-      return { ok: false, reason: `timestamp_too_old (${Math.round(ageMs / 1000)}s)` };
-    }
+  if (!Number.isFinite(tsSeconds)) {
+    return { ok: false, reason: 'invalid_timestamp' };
+  }
+  const ageMs = Date.now() - tsSeconds * 1000;
+  if (Math.abs(ageMs) > FIVE_MIN_MS) {
+    return { ok: false, reason: `timestamp_too_old (${Math.round(ageMs / 1000)}s)` };
   }
 
   try {

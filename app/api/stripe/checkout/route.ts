@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { stripe, isStripeConfigured, PLANS, type PlanKey } from "@/lib/stripe";
 import { createClient } from "@/lib/supabase/server";
 import { isBillingEnabled } from '@/lib/billing/billing-flag';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 function stripeReadyForPlan(planData: (typeof PLANS)[PlanKey]) {
   if (!isStripeConfigured()) return false;
@@ -11,7 +12,8 @@ function stripeReadyForPlan(planData: (typeof PLANS)[PlanKey]) {
 }
 
 export async function POST(req: NextRequest) {
-  if (isWhopSelected()) return Response.json({ error: 'Choose your subscription on the pricing page' }, { status: 409 });
+  // Legacy checkout: retired when the current billing provider is selected.
+  if (isWhopSelected()) return Response.json({ error: 'Choose your subscription on the pricing page' }, { status: 410 });
   // Billing bypass: checkout/portal disabled until BILLING_ENABLED=true.
   if (!isBillingEnabled()) {
     return Response.json({ error: 'Billing is temporarily unavailable', billingEnabled: false }, { status: 410 });
@@ -21,6 +23,8 @@ export async function POST(req: NextRequest) {
   if (!user) {
     return Response.json({ error: 'Sign in to upgrade your plan' }, { status: 401 });
   }
+  const rateLimited = await enforceRateLimit(req, 'billingCheckout', user.id);
+  if (rateLimited) return rateLimited;
   const { plan, annual } = (await req.json()) as { plan: PlanKey; annual: boolean };
 
   if (!PLANS[plan]) {

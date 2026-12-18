@@ -32,8 +32,12 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error('[voice/token] error:', error);
+    // Only pass through our own generic messages; never echo upstream error
+    // text (it may name the voice vendor or leak configuration).
+    const message = error instanceof Error ? error.message : '';
+    const safe = /^(Voice service is not configured|Could not issue browser voice token)/.test(message);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Could not issue credentials' },
+      { error: safe ? message : 'Could not issue voice credentials' },
       { status: 500 },
     );
   }

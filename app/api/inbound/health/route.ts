@@ -50,9 +50,9 @@ export async function GET(request: NextRequest) {
       blockers: [{
         code: 'voice_not_configured',
         label: 'Voice service is not configured',
-        fix: 'Add TELNYX_API_KEY, TELNYX_CONNECTION_ID, and TELNYX_CALL_CONTROL_APP_ID in Vercel, then redeploy.',
+        fix: 'Add the voice service API key and connection settings in deployment settings, then redeploy.',
       }],
-      voice_provider: 'telnyx',
+      voice_provider: 'voice_service',
     });
   }
 
@@ -180,6 +180,6 @@ export async function GET(request: NextRequest) {
       ?? null,
     last_inbound_at: recentInboundRes.data?.started_at ?? null,
     blockers,
-    voice_provider: 'telnyx',
+    voice_provider: 'voice_service',
   });
 }

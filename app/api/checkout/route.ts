@@ -9,6 +9,7 @@ import {
   polarHeaders,
 } from '@/lib/plan/polar';
 import { isBillingEnabled } from '@/lib/billing/billing-flag';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 interface PolarCustomer {
   id: string;
@@ -69,7 +70,8 @@ async function getOrCreateCustomer(token: string, user: { id: string; email?: st
 }
 
 export async function GET(request: NextRequest) {
-  if (isWhopSelected()) return Response.json({ error: 'Choose your subscription on the pricing page' }, { status: 409 });
+  // Legacy checkout: retired when the current billing provider is selected.
+  if (isWhopSelected()) return Response.json({ error: 'Choose your subscription on the pricing page' }, { status: 410 });
   // Billing bypass: checkout/portal disabled until BILLING_ENABLED=true.
   if (!isBillingEnabled()) {
     return NextResponse.json({ error: 'Billing is temporarily unavailable', billingEnabled: false }, { status: 410 });
@@ -93,6 +95,8 @@ export async function GET(request: NextRequest) {
     signup.searchParams.set('next', `/api/checkout?plan=${plan}&seats=${seatsRaw}&cycle=${cycle}`);
     return NextResponse.redirect(signup);
   }
+  const rateLimited = await enforceRateLimit(request, 'billingCheckout', user.id);
+  if (rateLimited) return rateLimited;
 
   const token = process.env.POLAR_ACCESS_TOKEN?.trim();
   const productId = getPolarProductId(plan, cycle);

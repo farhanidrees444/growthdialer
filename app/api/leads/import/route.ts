@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { normalizePhone } from '@/lib/phone';
 import { type CountryCode } from 'libphonenumber-js';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 function parseCsvLine(line: string) {
   const result: string[] = [];
@@ -39,6 +40,8 @@ export async function POST(request: NextRequest) {
     if (authError || !userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const rateLimited = await enforceRateLimit(request, 'leadsImport', userId);
+    if (rateLimited) return rateLimited;
 
     const body = await request.json();
     const access = await requireWorkspaceFromRequest(request, supabase, userId, {

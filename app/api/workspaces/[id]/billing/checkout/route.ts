@@ -9,12 +9,14 @@ import {
 } from '@/lib/billing/workspace-plans';
 import { stripe, isStripeConfigured } from '@/lib/stripe';
 import { isBillingEnabled } from '@/lib/billing/billing-flag';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (isWhopSelected()) return Response.json({ error: 'Choose your subscription on the pricing page' }, { status: 409 });
+  // Legacy checkout: retired when the current billing provider is selected.
+  if (isWhopSelected()) return Response.json({ error: 'Choose your subscription on the pricing page' }, { status: 410 });
   // Billing bypass: checkout/portal disabled until BILLING_ENABLED=true.
   if (!isBillingEnabled()) {
     return NextResponse.json({ error: 'Billing is temporarily unavailable', billingEnabled: false }, { status: 410 });
@@ -23,6 +25,8 @@ export async function POST(
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const rateLimited = await enforceRateLimit(request, 'billingCheckout', user.id);
+  if (rateLimited) return rateLimited;
 
   const { data: caller } = await supabase
     .from('workspace_members')

@@ -5,6 +5,7 @@ import { assertUserCanPlaceCalls } from '@/lib/billing/workspace-billing-gate';
 import { dialParallelBatch } from '@/lib/parallel-dial/dial-batch';
 import type { DialerQueueConfig } from '@/lib/dialer/queue-query';
 import type { ParallelDialSession } from '@/lib/parallel-dial/types';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 export async function POST(
   request: NextRequest,
@@ -15,6 +16,8 @@ export async function POST(
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return apiUnauthorized();
+    const rateLimited = await enforceRateLimit(request, 'dialerBatch', user.id);
+    if (rateLimited) return rateLimited;
 
     const body = await request.json().catch(() => ({})) as {
       exclude_lead_ids?: string[];

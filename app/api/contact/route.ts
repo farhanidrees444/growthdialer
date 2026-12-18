@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 const salesLeadSchema = z.object({
   name: z.string().min(2),
@@ -10,6 +11,9 @@ const salesLeadSchema = z.object({
 
 /** Demo endpoint — replace with CRM / email provider in production. */
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "publicForm");
+  if (limited) return limited;
+
   const json = await req.json().catch(() => null);
   const parsed = salesLeadSchema.safeParse(json);
   if (!parsed.success) {

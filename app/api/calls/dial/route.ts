@@ -9,6 +9,7 @@ import { apiUnauthorized, parseJsonBody } from '@/lib/api/errors';
 import { dialRequestSchema } from '@/lib/validations';
 import { resolveCallerIdForLead } from '@/lib/dialer/resolve-caller-id';
 import { getTelephonyProvider } from '@/lib/telephony';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,6 +24,8 @@ export async function POST(request: NextRequest) {
     if (!userId) {
       return apiUnauthorized();
     }
+    const rateLimited = await enforceRateLimit(request, 'callDial', userId);
+    if (rateLimited) return rateLimited;
 
     const rawBody = await request.json();
     const parsed = parseJsonBody(rawBody, dialRequestSchema);
