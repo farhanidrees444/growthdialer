@@ -31,7 +31,6 @@ import { SpotlightCard } from "@/components/premium/spotlight-card";
 import { LeadsStatsStrip } from "@/components/leads/leads-stats-strip";
 import { navigateWithTransition, setLeadTransitionId } from "@/lib/ui/lead-transition";
 import { LeadActionsMenu } from "@/components/leads/lead-actions-menu";
-import { useSiteTheme } from "@/components/theme/site-theme";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -200,7 +199,6 @@ function DeleteConfirmModal({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const { isDark } = useSiteTheme();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -255,7 +253,6 @@ function LeadCard({
   const grad = avatarGradient(lead.name);
   const scoreGrad = scoreGradient(lead.ai_score);
   const isHot = (lead.tags ?? []).includes("hot") || lead.status === "callback" || lead.status === "meeting_booked";
-  const { isDark } = useSiteTheme();
 
   return (
     <motion.div variants={cardVariants} transition={{ duration: 0.18, ease: "easeOut" }}>
@@ -263,16 +260,12 @@ function LeadCard({
       as="article"
       onClick={onView}
       className={cn(
-        "group relative flex h-full cursor-pointer flex-col gap-4 overflow-hidden rounded-2xl border p-4 transition-all",
-        "border-gd-line bg-gd-overlay hover:border-gd-success/30 hover:bg-gd-success-soft hover:-translate-y-0.5 hover:shadow-gd-2",
-        isHot && ("border-gd-warn/30 hover:border-gd-warn/30 hover:shadow-gd-2"),
-        selected && ("border-gd-success/30 bg-gd-success-soft shadow-gd-2"),
-        focused && (isDark
-          ? "ring-2 ring-gd-accent-line ring-offset-2 ring-offset-[oklch(0.09_0.006_285)]"
-          : "ring-2 ring-violet-600/40 ring-offset-2 ring-offset-white"),
+        "group relative flex h-full cursor-pointer flex-col gap-4 overflow-hidden rounded-gd-lg border p-4 transition-colors",
+        "border-gd-line bg-gd-panel shadow-gd-1 hover:border-gd-line-strong hover:shadow-gd-2",
+        selected && "border-gd-accent bg-gd-accent-soft",
+        focused && "ring-2 ring-gd-accent ring-offset-2 ring-offset-[var(--gd-canvas)]",
       )}
     >
-      <div className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/35 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
       {/* Checkbox top-left — larger tap area on mobile */}
       <div
         className="absolute left-2 top-2 z-10 flex h-7 w-7 items-center justify-center"
@@ -281,10 +274,10 @@ function LeadCard({
         <div className={cn(
           "flex h-4 w-4 items-center justify-center rounded border transition",
           selected
-            ? "border-emerald-500 bg-emerald-500"
+            ? "border-gd-accent bg-gd-accent"
             : "border-gd-line-strong bg-gd-hover sm:opacity-0 sm:group-hover:opacity-100",
         )}>
-          {selected && <Check className="h-2.5 w-2.5 text-black" />}
+          {selected && <Check className="h-2.5 w-2.5 text-gd-accent-fg" />}
         </div>
       </div>
 
@@ -302,7 +295,7 @@ function LeadCard({
       <div className="flex items-start gap-3 pr-20 pt-1">
         <motion.div
           layoutId={`lead-avatar-${lead.id}`}
-          className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${grad} text-sm font-bold text-white shadow-lg shadow-black/20`}
+          className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${grad} text-sm font-semibold text-white`}
         >
           {getInitials(lead.name)}
           {lead.ai_score != null && lead.ai_score > 0 && (
@@ -332,7 +325,7 @@ function LeadCard({
       </div>
 
       {/* Contact info */}
-      <div className="space-y-1.5 rounded-2xl border border-gd-line bg-gd-hover p-3">
+      <div className="space-y-1.5 rounded-gd-md border border-gd-line bg-gd-raised p-3">
         <p className="flex items-center gap-2 font-mono text-xs text-gd-fg-muted">
           <Phone className="h-3.5 w-3.5 shrink-0 text-gd-success" />{lead.phone}
         </p>
@@ -375,7 +368,7 @@ function LeadCard({
       {/* Action buttons */}
       <div className="grid grid-cols-2 gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={onCall}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-gd-success/30 bg-gradient-to-r from-emerald-600 to-teal-500 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-500/15 transition hover:shadow-emerald-500/25">
+          className="flex items-center justify-center gap-1.5 rounded-gd-md bg-gd-accent py-2 text-xs font-semibold text-gd-accent-fg shadow-gd-1 outline-none transition-colors hover:bg-gd-accent-hover focus-visible:shadow-[var(--gd-ring)]">
           <Phone className="h-3.5 w-3.5" /> Call
         </button>
         <button type="button" onClick={onView}
@@ -556,7 +549,6 @@ export default function LeadsPage() {
   const { leads: contextLeads, setImportOpen } = useLeads();
   const { currentWorkspace, apiFetch } = useWorkspace();
   const startOutboundCall = useOutboundCall();
-  const { isDark } = useSiteTheme();
 
   const [leads, setLeads] = useState<FullLead[]>([]);
   const [loading, setLoading] = useState(true);
@@ -917,13 +909,6 @@ export default function LeadsPage() {
       </AnimatePresence>
 
       <main className="flex-1 overflow-y-auto">
-        {/* Stats strip */}
-        {!loading && leads.filter((l) => !l.deleted_at).length > 0 && (
-          <div className="border-b border-gd-line px-4 py-4 sm:px-6 lg:px-8">
-            <LeadsStatsStrip stats={stats} />
-          </div>
-        )}
-
         {/* Toolbar */}
         <div className="space-y-3 border-b border-gd-line bg-gd-canvas px-4 py-4 sm:px-6 lg:px-8">
           {/* Title row */}
@@ -938,6 +923,10 @@ export default function LeadsPage() {
               </span>
             )}
           </div>
+
+          {!loading && leads.filter((l) => !l.deleted_at).length > 0 && (
+            <LeadsStatsStrip stats={stats} className="pt-1" />
+          )}
 
           {/* Top row: search + actions */}
           <div className="flex flex-wrap items-center gap-2">
@@ -975,7 +964,7 @@ export default function LeadsPage() {
                 <Filter className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Filters</span>
                 {filterBadgeCount > 0 && (
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[9px] font-bold text-black">
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-gd-accent text-[9px] font-bold text-gd-accent-fg">
                     {filterBadgeCount}
                   </span>
                 )}

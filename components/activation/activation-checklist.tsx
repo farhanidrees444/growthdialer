@@ -17,7 +17,6 @@ import {
 import { useActivationDismissed, useLikelyAreaCode } from '@/hooks/use-onboarding-client-state';
 import { useLeads } from '@/contexts/leads-context';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { useSiteTheme } from '@/components/theme/site-theme';
 import { MicCheckDialog } from '@/components/onboarding/mic-check';
 import { numbersPurchaseHref } from '@/lib/onboarding/area-code';
 import { insertSampleLeads } from '@/lib/onboarding/sample-leads';
@@ -56,7 +55,6 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
   const { loading, steps, completedCount, totalSteps, leadCount, sampleLeadCount, refresh } = progress;
   const { importOpen, setImportOpen, refresh: refreshLeads } = useLeads();
   const { apiFetch } = useWorkspace();
-  const { isDark } = useSiteTheme();
   const reduce = useReducedMotion();
   const dismissed = useActivationDismissed();
   const likely = useLikelyAreaCode();
@@ -107,16 +105,12 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
   }
 
   const primaryBtn = cn(
-    'inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 focus-visible:ring-offset-2',
-    isDark
-      ? 'bg-white text-gd-fg-subtle shadow-gd-2 hover:bg-zinc-100 focus-visible:ring-offset-zinc-950'
-      : 'bg-gd-canvas text-gd-fg shadow-gd-2 hover:bg-gd-raised focus-visible:ring-offset-white',
+    'inline-flex min-h-9 items-center gap-2 rounded-gd-md px-3.5 py-2 text-[13px] font-semibold transition-colors',
+    'bg-gd-accent text-gd-accent-fg shadow-gd-1 hover:bg-gd-accent-hover outline-none focus-visible:shadow-[var(--gd-ring)]',
   );
   const secondaryBtn = cn(
-    'inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition disabled:opacity-60',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70',
-    'border-gd-line-strong bg-gd-hover text-gd-fg hover:border-gd-accent-line hover:bg-gd-line',
+    'inline-flex min-h-9 items-center gap-2 rounded-gd-md border px-3.5 py-2 text-[13px] font-medium transition-colors disabled:opacity-60',
+    'border-gd-line-strong bg-gd-panel text-gd-fg shadow-gd-1 hover:bg-gd-raised outline-none focus-visible:shadow-[var(--gd-ring)]',
   );
   const muted = 'text-gd-fg-muted';
   const note = cn('text-xs leading-relaxed', 'text-gd-fg-subtle');
@@ -210,26 +204,13 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
       initial={reduce ? false : { opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="mx-4 mb-4 lg:mx-6"
+      className="mx-4 mb-4 sm:mx-6 lg:mx-8"
     >
       <div
         className={cn(
-          'relative overflow-hidden rounded-[1.75rem] border backdrop-blur-xl',
-          isDark
-            ? 'border-gd-line bg-[linear-gradient(135deg,rgba(39,39,42,0.7),rgba(9,9,11,0.72)_56%,rgba(6,182,212,0.08))] shadow-gd-2'
-            : 'border-zinc-950/[0.07] bg-[linear-gradient(135deg,#ffffff_0%,#fbfbff_55%,#f0fafb_100%)] shadow-gd-2',
+          'relative overflow-hidden rounded-gd-lg border border-gd-line bg-gd-panel shadow-gd-1',
         )}
       >
-        <div
-          className={cn(
-            'pointer-events-none absolute inset-0',
-            isDark
-              ? ''
-              : '',
-          )}
-          aria-hidden
-        />
-
         {/* Header */}
         <div className={cn('relative flex items-start gap-4 border-b px-5 py-5 sm:px-6', 'border-gd-line')}>
           <span
@@ -257,7 +238,7 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
               className={cn('mt-3 h-1.5 max-w-md overflow-hidden rounded-full', 'bg-gd-line')}
             >
               <motion.div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-violet-500 to-cyan-400"
+                className="h-full rounded-full bg-gd-accent"
                 initial={reduce ? false : { width: 0 }}
                 animate={{ width: `${pct}%` }}
                 transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
@@ -268,7 +249,7 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
             type="button"
             onClick={dismissActivationChecklist}
             className={cn(
-              'shrink-0 rounded-lg p-1.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60',
+              'shrink-0 rounded-lg p-1.5 transition outline-none focus-visible:shadow-[var(--gd-ring)]',
               'text-gd-fg-subtle hover:bg-gd-line hover:text-gd-fg-muted',
             )}
             aria-label="Hide setup checklist"
@@ -307,10 +288,7 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
                 <li
                   key={id}
                   className={cn(
-                    'rounded-2xl px-3 py-4 sm:px-4',
-                    isDark
-                      ? 'bg-gd-line shadow-gd-2 ring-1 ring-violet-500/20'
-                      : 'bg-gd-accent-soft shadow-gd-2 ring-1 ring-violet-500/20',
+                    'rounded-gd-md border border-gd-accent-line bg-gd-accent-soft px-3 py-4 sm:px-4',
                   )}
                   aria-current="step"
                 >
@@ -318,7 +296,7 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
                     {badge}
                     <div id={panelId} className="min-w-0 flex-1 space-y-3">
                       <div>
-                        <p className={cn('text-[11px] font-semibold uppercase tracking-[0.14em]', 'text-gd-accent-text')}>
+                        <p className="text-[12px] font-medium text-gd-accent-text">
                           Step {index + 1} · Up next
                         </p>
                         <h3 className={cn('mt-0.5 text-base font-semibold', 'text-gd-fg')}>
@@ -362,7 +340,7 @@ export function ActivationChecklist({ progress }: { progress: ActivationProgress
                   aria-expanded={false}
                   className={cn(
                     'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition sm:gap-4 sm:px-4',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60',
+                    'outline-none focus-visible:shadow-[var(--gd-ring)]',
                     'hover:bg-gd-line',
                   )}
                 >

@@ -23,6 +23,13 @@ interface LiveCallStageProps {
   callDbId?: string | null;
 }
 
+function formatPhone(phone: string): string {
+  const d = phone.replace(/\D/g, '');
+  if (d.length === 11 && d[0] === '1') return `+1 (${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+  return phone;
+}
+
 function useCallTimer(active: boolean) {
   const [seconds, setSeconds] = useState(0);
   const intervalRef = useRef<ReturnType<typeof setInterval>>(undefined);
@@ -143,7 +150,7 @@ export function LiveCallStage({
                 {lead.name}
               </h1>
               {subtitle && <p className="mt-0.5 truncate text-[14px] text-gd-fg-muted">{subtitle}</p>}
-              <p className="mt-1 font-mono text-[13px] tabular-nums text-gd-fg-subtle">{lead.phone}</p>
+              <p className="mt-1 font-mono text-[13px] tabular-nums text-gd-fg-subtle">{formatPhone(lead.phone)}</p>
             </div>
           </div>
 
