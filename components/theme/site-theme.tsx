@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from 'react';
@@ -49,9 +50,15 @@ function readStoredTheme(): SiteThemeMode {
 export function SiteTheme({
   children,
   className,
+  syncDocument = false,
 }: {
   children: ReactNode;
   className?: string;
+  /**
+   * Mirror the theme onto <html data-app-theme> so content portalled to
+   * <body> (dialogs, popovers, menus, toasts) uses the same design tokens.
+   */
+  syncDocument?: boolean;
 }) {
   // Lazily read the stored choice on first client render so returning
   // light-mode users never see a dark flash. Server renders 'dark';
@@ -71,6 +78,13 @@ export function SiteTheme({
   }, []);
 
   const isDark = theme === 'dark';
+
+  useEffect(() => {
+    if (!syncDocument) return;
+    const root = document.documentElement;
+    root.setAttribute('data-app-theme', theme);
+    return () => root.removeAttribute('data-app-theme');
+  }, [syncDocument, theme]);
 
   return (
     <SiteThemeContext.Provider value={{ theme, isDark, toggle }}>

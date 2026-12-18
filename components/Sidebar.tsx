@@ -2,12 +2,6 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import {
-  motion,
-  AnimatePresence,
-  useReducedMotion,
-  LayoutGroup,
-} from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import {
   Phone,
@@ -20,27 +14,29 @@ import {
   ListOrdered,
   X,
   Hash,
-  Sparkles,
   PhoneIncoming,
   ScrollText,
   LockKeyhole,
   Headset,
   CreditCard,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  ChevronsUpDown,
 } from "lucide-react";
 import { useEffect, useState, Suspense } from "react";
 import { useMobileNav } from "@/contexts/mobile-nav-context";
 import { useSidebarCounts, formatSidebarCount } from "@/hooks/use-sidebar-counts";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCalls } from "@/contexts/calls-context";
-import { EASE_OUT, SPRING } from "@/components/marketing/live-floor/motion";
 import { BrandLogo, type BrandLogoVariant } from "@/components/ui/brand-logo";
 import { useSiteTheme } from "@/components/theme/site-theme";
 import { SidebarSkeleton } from "@/components/layout/sidebar-skeleton";
-import { getNavItemAccent, resolveRouteAccent } from "@/lib/ui/route-accents";
 import { usePlan } from "@/lib/plan/use-plan";
 import type { FeatureKey } from "@/lib/plan/plan-gates";
+import { useSupabaseSession } from "@/lib/supabase/hooks";
+import { useWorkspace } from "@/contexts/workspace-context";
 
 type CountKey = "leads" | "recordings" | "numbers" | "calls";
 
@@ -49,59 +45,63 @@ type NavItem = {
   icon: LucideIcon;
   label: string;
   href: string;
-  badge?: "Live";
+  live?: boolean;
   countKey?: CountKey;
-  sparkle?: boolean;
   managerOnly?: boolean;
   gateFeature?: FeatureKey;
 };
 
-const DASHBOARD_ITEM: NavItem = {
-  id: "dashboard",
-  icon: LayoutDashboard,
-  label: "Dashboard",
-  href: "/dashboard",
-};
+type NavGroup = { title?: string; items: NavItem[] };
 
-const ENGAGE_ITEMS: NavItem[] = [
-  { id: "dialer", icon: Phone, label: "AI Dialer", href: "/dialer", badge: "Live", sparkle: true },
-  { id: "sequences", icon: ListOrdered, label: "Sequences", href: "/sequences" },
-  { id: "leads", icon: Users, label: "Leads", href: "/leads", countKey: "leads" },
-  { id: "incoming", icon: PhoneIncoming, label: "Incoming", href: "/incoming", badge: "Live" },
-];
-
-const INTELLIGENCE_ITEMS: NavItem[] = [
-  { id: "call-logs", icon: ScrollText, label: "Call Logs", href: "/call-logs", countKey: "calls" },
-  { id: "recordings", icon: Headphones, label: "Recordings", href: "/recordings", countKey: "recordings" },
-  { id: "analytics", icon: BarChart2, label: "Analytics", href: "/analytics" },
-];
-
-const TEAM_ITEMS: NavItem[] = [
-  { id: "leaderboard", icon: Trophy, label: "Leaderboard", href: "/leaderboard", gateFeature: "leaderboard" },
-  { id: "coaching", icon: Headset, label: "Coaching", href: "/coaching", gateFeature: "coaching_dashboard" },
+const NAV_GROUPS: NavGroup[] = [
+  {
+    items: [
+      { id: "dashboard", icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
+      { id: "dialer", icon: Phone, label: "Dialer", href: "/dialer" },
+      { id: "incoming", icon: PhoneIncoming, label: "Incoming", href: "/incoming", live: true },
+    ],
+  },
+  {
+    title: "Pipeline",
+    items: [
+      { id: "leads", icon: Users, label: "Leads", href: "/leads", countKey: "leads" },
+      { id: "sequences", icon: ListOrdered, label: "Sequences", href: "/sequences" },
+    ],
+  },
+  {
+    title: "Insights",
+    items: [
+      { id: "call-logs", icon: ScrollText, label: "Call logs", href: "/call-logs", countKey: "calls" },
+      { id: "recordings", icon: Headphones, label: "Recordings", href: "/recordings", countKey: "recordings" },
+      { id: "analytics", icon: BarChart2, label: "Analytics", href: "/analytics" },
+    ],
+  },
+  {
+    title: "Team",
+    items: [
+      { id: "leaderboard", icon: Trophy, label: "Leaderboard", href: "/leaderboard", gateFeature: "leaderboard" },
+      { id: "coaching", icon: Headset, label: "Coaching", href: "/coaching", gateFeature: "coaching_dashboard" },
+    ],
+  },
+  {
+    title: "Workspace",
+    items: [
+      { id: "numbers", icon: Hash, label: "Phone numbers", href: "/numbers", countKey: "numbers" },
+      { id: "integrations", icon: Zap, label: "Integrations", href: "/dashboard/integrations" },
+      { id: "billing", icon: CreditCard, label: "Billing", href: "/billing" },
+      { id: "settings", icon: Settings, label: "Settings", href: "/settings" },
+    ],
+  },
 ];
 
 const PREFETCH_HREFS = new Set(["/dialer", "/leads", "/analytics"]);
 
-const SETUP_ITEMS: NavItem[] = [
-  { id: "billing", icon: CreditCard, label: "Billing", href: "/billing" },
-  { id: "numbers", icon: Hash, label: "My Numbers", href: "/numbers", countKey: "numbers" },
-  { id: "integrations", icon: Zap, label: "Integrations", href: "/dashboard/integrations" },
-];
-
-const PLAN_BADGES: Record<string, { label: string; className: string }> = {
-  free: { label: "Free", className: "bg-slate-700/80 text-slate-300" },
-  pro: { label: "Pro", className: "bg-violet-500/20 text-violet-300 border border-violet-500/30" },
-  team: { label: "Team", className: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" },
-  enterprise: { label: "Enterprise", className: "bg-amber-500/20 text-amber-300 border border-amber-500/30" },
+const PLAN_LABELS: Record<string, string> = {
+  trial: "Trial",
+  starter: "Starter",
+  growth: "Growth",
+  pro: "Pro",
 };
-
-const STAGGER = {
-  hidden: {},
-  show: {
-    transition: { staggerChildren: 0.04, delayChildren: 0.02 },
-  },
-} as const;
 
 function isNavActive(pathname: string, searchParams: URLSearchParams, item: NavItem): boolean {
   if (item.href.includes("?")) {
@@ -120,27 +120,20 @@ function isNavActive(pathname: string, searchParams: URLSearchParams, item: NavI
   }
 
   if (item.href === "/dashboard") return pathname === "/dashboard";
+  if (item.href === "/numbers") return pathname.startsWith("/numbers") || pathname.startsWith("/my-numbers");
 
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
-function NavCountBadge({
-  countKey,
-  counts,
-}: {
-  countKey: CountKey;
-  counts: ReturnType<typeof useSidebarCounts>;
-}) {
+function NavCount({ countKey, counts }: { countKey: CountKey; counts: ReturnType<typeof useSidebarCounts> }) {
   const raw = counts[countKey];
   const formatted = formatSidebarCount(raw);
-
   if (raw === null) {
-    return <span className="h-4 w-6 shrink-0 animate-pulse rounded bg-white/[0.05]" aria-hidden />;
+    return <span className="h-3.5 w-5 shrink-0 animate-pulse rounded bg-gd-hover motion-reduce:animate-none" aria-hidden />;
   }
   if (!formatted || raw === 0) return null;
-
   return (
-    <span className="shrink-0 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-zinc-400">
+    <span className="shrink-0 text-[11px] font-medium tabular-nums text-gd-fg-subtle group-aria-[current=page]/nav:text-gd-fg-muted">
       {formatted}
     </span>
   );
@@ -152,398 +145,284 @@ function SidebarNavItem({
   collapsed,
   counts,
   onNavigate,
-  reduceMotion,
 }: {
   item: NavItem;
   active: boolean;
   collapsed: boolean;
   counts: ReturnType<typeof useSidebarCounts>;
   onNavigate: () => void;
-  reduceMotion: boolean;
 }) {
   const Icon = item.icon;
-  const accent = getNavItemAccent(item.id);
-  const { isRinging: callsRinging } = useCalls();
+  const { isRinging } = useCalls();
   const { can } = usePlan();
-  const showRingPulse = item.id === "incoming" && callsRinging;
+  const ringing = item.live && isRinging;
   const locked = item.gateFeature ? !can(item.gateFeature) : false;
 
-  const linkInner = (
+  const link = (
     <Link
       href={locked ? "/pricing?highlight=growth" : item.href}
       prefetch={PREFETCH_HREFS.has(item.href)}
       onClick={onNavigate}
-      className={cn(
-        "relative flex items-center rounded-lg text-sm font-medium transition-all duration-200",
-        "dash-press focus:outline-none",
-        collapsed ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2.5",
-        active ? "text-white" : "text-zinc-400 hover:text-zinc-100",
-        locked && "text-white/30 hover:text-white/50",
-      )}
       aria-current={active ? "page" : undefined}
-    >
-      {active && (
-        <>
-          <motion.span
-            layoutId="sidebar-active-pill"
-            className={cn("absolute inset-0 rounded-lg backdrop-blur-sm", accent.activePill)}
-            transition={reduceMotion ? { duration: 0 } : SPRING}
-          />
-          <span
-            className={cn(
-              "absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-gradient-to-b",
-              accent.bar,
-            )}
-            aria-hidden
-          />
-        </>
+      aria-label={collapsed ? item.label : undefined}
+      className={cn(
+        "group/nav relative flex h-8 items-center rounded-gd-md text-[13px] font-medium outline-none",
+        "transition-colors duration-150 focus-visible:shadow-[var(--gd-ring)]",
+        collapsed ? "w-9 justify-center" : "gap-2.5 px-2.5",
+        active
+          ? "bg-gd-raised text-gd-fg shadow-gd-1"
+          : "text-gd-fg-muted hover:bg-gd-hover hover:text-gd-fg",
+        locked && !active && "text-gd-fg-subtle",
       )}
-
-      <motion.span
-        className={cn(
-          "relative z-[1] flex shrink-0 items-center justify-center",
-          active ? accent.icon : "text-zinc-500",
+    >
+      {active && !collapsed && (
+        <span className="absolute -left-2 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-gd-accent" aria-hidden />
+      )}
+      <span className="relative flex shrink-0 items-center justify-center">
+        <Icon
+          className={cn("h-4 w-4", active ? "text-gd-accent-text" : "text-gd-fg-subtle group-hover/nav:text-gd-fg-muted")}
+          strokeWidth={active ? 2.1 : 1.8}
+          aria-hidden
+        />
+        {ringing && (
+          <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-gd-success ring-2 ring-[var(--gd-sunken)]" aria-hidden />
         )}
-        whileHover={reduceMotion ? undefined : { scale: 1.06 }}
-        transition={SPRING}
-      >
-        <Icon className="h-4 w-4" aria-hidden />
-      </motion.span>
+      </span>
 
       {!collapsed && (
-        <motion.span
-          className="relative z-[1] flex min-w-0 flex-1 items-center gap-1.5"
-          initial={false}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -4 }}
-          transition={{ duration: 0.2, ease: EASE_OUT }}
-        >
-          <span className="truncate">{item.label}</span>
-          {item.sparkle && <Sparkles className="h-3 w-3 shrink-0 text-violet-400/70" aria-hidden />}
-          {locked && <LockKeyhole className="h-3 w-3 shrink-0 text-white/30" aria-hidden />}
-        </motion.span>
-      )}
-
-      {!collapsed && item.badge === "Live" && (
-        <Badge className={cn(
-          "relative z-[1] h-4 shrink-0 rounded-md border-0 px-1.5 py-0 text-[10px] font-normal",
-          showRingPulse
-            ? "bg-cyan-500/20 text-cyan-200"
-            : "bg-zinc-800 text-zinc-300",
-        )}>
-          {showRingPulse ? "Ringing" : "Live"}
-        </Badge>
-      )}
-
-      {!collapsed && item.countKey && (
-        <span className="relative z-[1]">
-          <NavCountBadge countKey={item.countKey} counts={counts} />
-        </span>
+        <>
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          {locked && <LockKeyhole className="h-3 w-3 shrink-0 text-gd-fg-subtle" aria-label="Upgrade required" />}
+          {ringing && (
+            <span className="shrink-0 rounded-full bg-gd-success-soft px-1.5 py-px text-[10px] font-semibold text-gd-success">
+              Ringing
+            </span>
+          )}
+          {item.countKey && <NavCount countKey={item.countKey} counts={counts} />}
+        </>
       )}
     </Link>
   );
 
-  const hoverWrap = (
-    <motion.div
-      whileHover={reduceMotion || active ? undefined : { x: 2 }}
-      transition={{ duration: 0.15, ease: EASE_OUT }}
-      className={cn("relative rounded-lg transition-shadow duration-200", !active && accent.hoverGlow)}
-    >
-      {showRingPulse && !reduceMotion && (
-        <motion.span
-          className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-cyan-400/40"
-          animate={{ opacity: [0.35, 0.85, 0.35], boxShadow: [
-            "0 0 0 0 rgba(6,182,212,0)",
-            "0 0 18px 2px rgba(139,92,246,0.35)",
-            "0 0 0 0 rgba(6,182,212,0)",
-          ] }}
-          transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-          aria-hidden
-        />
-      )}
-      {linkInner}
-    </motion.div>
-  );
-
-  if (collapsed) {
-    return (
-      <Tooltip>
-        <TooltipTrigger render={hoverWrap} />
-        <TooltipContent side="right" sideOffset={8} className="flex items-center gap-2">
-          {item.label}
-          {locked && <LockKeyhole className="h-3 w-3 text-white/30" />}
-          {item.badge === "Live" && (
-            <span className="text-[10px] font-semibold text-[#06B6D4]">Live</span>
-          )}
-        </TooltipContent>
-      </Tooltip>
-    );
-  }
-
-  return hoverWrap;
-}
-
-function NavSection({
-  title,
-  items,
-  collapsed,
-  canCoach,
-  pathname,
-  searchParams,
-  counts,
-  onNavigate,
-  reduceMotion,
-  showDivider,
-}: {
-  title?: string;
-  items: NavItem[];
-  collapsed: boolean;
-  canCoach: boolean;
-  pathname: string;
-  searchParams: URLSearchParams;
-  counts: ReturnType<typeof useSidebarCounts>;
-  onNavigate: () => void;
-  reduceMotion: boolean;
-  showDivider?: boolean;
-}) {
-  const visible = items.filter((item) => !item.managerOnly || canCoach);
-  if (visible.length === 0) return null;
+  if (!collapsed) return link;
 
   return (
-    <motion.div
-      variants={
-        reduceMotion
-          ? undefined
-          : {
-              hidden: { opacity: 0, y: 6 },
-              show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE_OUT } },
-            }
-      }
-      className={cn(showDivider && "mt-1 border-t border-zinc-800/50 pt-3")}
-    >
-      {title && !collapsed && (
-        <p className="dash-eyebrow mb-1.5 px-3">
-          {title}
-        </p>
+    <Tooltip>
+      <TooltipTrigger render={link} />
+      <TooltipContent side="right" sideOffset={10} className="flex items-center gap-2">
+        {item.label}
+        {locked && <LockKeyhole className="h-3 w-3 opacity-60" aria-hidden />}
+        {ringing && <span className="text-[10px] font-semibold text-gd-success">Ringing</span>}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function WorkspaceBlock({ collapsed, onNavigate }: { collapsed: boolean; onNavigate: () => void }) {
+  const session = useSupabaseSession();
+  const { currentWorkspace } = useWorkspace();
+  const { plan } = usePlan();
+  const fullName: string | undefined = session?.user?.user_metadata?.full_name;
+  const firstName = fullName?.trim().split(/\s+/)[0];
+  const name = currentWorkspace?.name ?? (firstName ? `${firstName}'s workspace` : "My workspace");
+  const initial = (currentWorkspace?.name ?? firstName ?? "G").charAt(0).toUpperCase();
+
+  return (
+    <Link
+      href="/settings"
+      onClick={onNavigate}
+      aria-label={`${name} — workspace settings`}
+      className={cn(
+        "group flex items-center rounded-gd-md outline-none transition-colors hover:bg-gd-hover focus-visible:shadow-[var(--gd-ring)]",
+        collapsed ? "h-9 w-9 justify-center" : "h-10 gap-2.5 px-2",
       )}
-      <ul className="space-y-0.5">
-        {visible.map((item) => (
-          <motion.li
-            key={item.id}
-            variants={
-              reduceMotion
-                ? undefined
-                : {
-                    hidden: { opacity: 0, x: -6 },
-                    show: { opacity: 1, x: 0, transition: { duration: 0.3, ease: EASE_OUT } },
-                  }
-            }
-          >
-            <SidebarNavItem
-              item={item}
-              active={isNavActive(pathname, searchParams, item)}
-              collapsed={collapsed}
-              counts={counts}
-              onNavigate={onNavigate}
-              reduceMotion={reduceMotion}
-            />
-          </motion.li>
-        ))}
-      </ul>
-    </motion.div>
+    >
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-gd-sm bg-gd-accent text-[11px] font-semibold text-gd-accent-fg">
+        {initial}
+      </span>
+      {!collapsed && (
+        <>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px] font-semibold text-gd-fg">{name}</span>
+            <span className="block truncate text-[11px] text-gd-fg-subtle">{PLAN_LABELS[plan] ?? "Trial"} plan</span>
+          </span>
+          <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-gd-fg-subtle group-hover:text-gd-fg-muted" aria-hidden />
+        </>
+      )}
+    </Link>
+  );
+}
+
+function PlanFooter({ collapsed }: { collapsed: boolean }) {
+  const { isTrialing, trialEndsAt } = usePlan();
+  const [now] = useState(() => Date.now());
+  if (!isTrialing || !trialEndsAt || collapsed) return null;
+  const ms = new Date(trialEndsAt).getTime() - now;
+  if (!Number.isFinite(ms)) return null;
+  const daysLeft = Math.max(0, Math.ceil(ms / 86_400_000));
+  const pct = Math.min(100, Math.max(4, ((7 - Math.min(daysLeft, 7)) / 7) * 100));
+
+  return (
+    <div className="mx-2 mb-2 rounded-gd-lg border border-gd-line bg-gd-panel p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-[12px] font-semibold text-gd-fg">Free trial</p>
+        <p className="text-[11px] tabular-nums text-gd-fg-subtle">
+          {daysLeft} day{daysLeft === 1 ? "" : "s"} left
+        </p>
+      </div>
+      <div
+        className="mt-2 h-1 overflow-hidden rounded-full bg-gd-hover"
+        role="progressbar"
+        aria-label="Trial used"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(pct)}
+      >
+        <div className="h-full rounded-full bg-gd-accent" style={{ width: `${pct}%` }} />
+      </div>
+      <Link
+        href="/pricing"
+        className="mt-2.5 inline-flex text-[12px] font-medium text-gd-accent-text outline-none hover:underline focus-visible:underline"
+      >
+        Choose a plan
+      </Link>
+    </div>
   );
 }
 
 export default function Sidebar({
   isDesktopCollapsed = false,
+  onCollapseToggle,
 }: {
   isDesktopCollapsed?: boolean;
+  onCollapseToggle?: () => void;
 }) {
   return (
     <Suspense fallback={<SidebarSkeleton collapsed={isDesktopCollapsed} />}>
-      <SidebarInner isDesktopCollapsed={isDesktopCollapsed} />
+      <SidebarInner isDesktopCollapsed={isDesktopCollapsed} onCollapseToggle={onCollapseToggle} />
     </Suspense>
   );
 }
 
 function SidebarInner({
   isDesktopCollapsed,
+  onCollapseToggle,
 }: {
   isDesktopCollapsed: boolean;
+  onCollapseToggle?: () => void;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isOpen, close } = useMobileNav();
   const { isDark } = useSiteTheme();
-  const logoVariant: BrandLogoVariant = isDark ? 'icon-dark' : 'icon-light';
-  const logoTone: 'onDark' | 'onLight' = isDark ? 'onDark' : 'onLight';
-  const sidebarCounts = useSidebarCounts();
-  const reduceMotion = useReducedMotion();
+  const logoVariant: BrandLogoVariant = isDark ? "icon-dark" : "icon-light";
+  const counts = useSidebarCounts();
   const [isDesktopViewport, setIsDesktopViewport] = useState(false);
-
-  const canCoach = true;
-  const isCollapsed = isDesktopCollapsed && isDesktopViewport;
-  const routeAccent = resolveRouteAccent(pathname);
+  const collapsed = isDesktopCollapsed && isDesktopViewport;
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(min-width: 1024px)");
-    const updateViewport = () => setIsDesktopViewport(mediaQuery.matches);
-
-    updateViewport();
-    mediaQuery.addEventListener("change", updateViewport);
-
-    return () => mediaQuery.removeEventListener("change", updateViewport);
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktopViewport(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
   }, []);
 
   return (
     <>
       {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+        <div
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
           onClick={close}
           aria-hidden
         />
       )}
 
       <aside
+        aria-label="Primary"
         className={cn(
-          "relative flex flex-col border-r border-zinc-800/50 bg-zinc-950 text-sidebar-foreground",
-          "fixed inset-y-0 left-0 z-50 transition-[width,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          "flex flex-col border-r border-gd-line bg-gd-sunken text-gd-fg",
+          "fixed inset-y-0 left-0 z-50 transition-[width,transform] duration-200 ease-[var(--gd-ease)] motion-reduce:transition-none",
           isOpen ? "translate-x-0" : "-translate-x-full",
           "lg:static lg:z-auto lg:h-full lg:shrink-0 lg:translate-x-0",
-          isCollapsed ? "w-[72px]" : "w-[280px] lg:w-[240px]",
+          collapsed ? "w-[60px]" : "w-[264px] lg:w-[232px]",
         )}
       >
-        <div
-          className={cn(
-            "pointer-events-none absolute inset-y-0 left-0 w-px bg-gradient-to-b opacity-60",
-            routeAccent.bar,
-          )}
-          aria-hidden
-        />
-        {/* Mobile drawer header. Desktop brand and account controls live in the top bar. */}
-        <div
-          className={cn(
-            "flex shrink-0 items-center border-b border-zinc-800/50 lg:hidden",
-            isCollapsed
-              ? "flex-col gap-3 px-2 py-4"
-              : "justify-between gap-3 px-4 py-5 min-h-[72px]",
-          )}
-        >
+        {/* Brand row */}
+        <div className={cn("flex h-14 shrink-0 items-center", collapsed ? "justify-center px-2" : "justify-between pl-4 pr-2")}>
           <BrandLogo
             href="/dashboard"
             onClick={close}
-            showText={!isCollapsed}
-            size="sidebar"
+            showText={!collapsed}
+            size="xs"
             variant={logoVariant}
-            wordmarkTone={logoTone}
-            framed={isCollapsed}
+            wordmarkTone={isDark ? "onDark" : "onLight"}
             priority
-            className={cn(
-              "min-w-0",
-              isCollapsed
-                ? "mx-auto justify-center"
-                : "flex-1 min-w-0 pr-1",
-            )}
+            className="min-w-0"
           />
-
-          <div className={cn("flex items-center gap-1", isCollapsed && "w-full justify-center")}>
+          {!collapsed && onCollapseToggle && (
             <button
               type="button"
-              onClick={close}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white lg:hidden"
-              aria-label="Close menu"
+              onClick={onCollapseToggle}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar  ["
+              className="hidden h-8 w-8 items-center justify-center rounded-gd-md text-gd-fg-subtle outline-none transition-colors hover:bg-gd-hover hover:text-gd-fg focus-visible:shadow-[var(--gd-ring)] lg:flex"
             >
-              <X className="h-4 w-4" />
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={close}
+            className="flex h-10 w-10 items-center justify-center rounded-gd-md text-gd-fg-subtle outline-none hover:bg-gd-hover hover:text-gd-fg focus-visible:shadow-[var(--gd-ring)] lg:hidden"
+            aria-label="Close menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className={cn("shrink-0 pb-2", collapsed ? "flex justify-center px-2" : "px-2")}>
+          <WorkspaceBlock collapsed={collapsed} onNavigate={close} />
+        </div>
+
+        <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-2 pb-3 scrollbar-thin">
+          {NAV_GROUPS.map((group, gi) => (
+            <div key={group.title ?? gi} className={cn(gi > 0 && "mt-4")}>
+              {group.title && !collapsed && (
+                <p className="mb-1 px-2.5 text-[11px] font-medium text-gd-fg-subtle">{group.title}</p>
+              )}
+              {group.title && collapsed && <div className="mx-auto mb-2 h-px w-5 bg-gd-line" aria-hidden />}
+              <ul className={cn("space-y-px", collapsed && "flex flex-col items-center")}>
+                {group.items.map((item) => (
+                  <li key={item.id}>
+                    <SidebarNavItem
+                      item={item}
+                      active={isNavActive(pathname, searchParams, item)}
+                      collapsed={collapsed}
+                      counts={counts}
+                      onNavigate={close}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <PlanFooter collapsed={collapsed} />
+
+        {collapsed && onCollapseToggle && (
+          <div className="hidden shrink-0 justify-center border-t border-gd-line py-2 lg:flex">
+            <button
+              type="button"
+              onClick={onCollapseToggle}
+              aria-label="Expand sidebar"
+              className="flex h-9 w-9 items-center justify-center rounded-gd-md text-gd-fg-subtle outline-none transition-colors hover:bg-gd-hover hover:text-gd-fg focus-visible:shadow-[var(--gd-ring)]"
+            >
+              <PanelLeftOpen className="h-4 w-4" />
             </button>
           </div>
-        </div>
-
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <LayoutGroup>
-            <motion.nav
-              initial={false}
-              animate="show"
-              variants={reduceMotion ? undefined : STAGGER}
-              className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-2 py-2 scrollbar-thin"
-            >
-            {/* Dashboard — standalone */}
-            <motion.div
-              variants={
-                reduceMotion
-                  ? undefined
-                  : {
-                      hidden: { opacity: 0, x: -6 },
-                      show: { opacity: 1, x: 0, transition: { duration: 0.3, ease: EASE_OUT } },
-                    }
-              }
-              className="mb-2"
-            >
-              <SidebarNavItem
-                item={DASHBOARD_ITEM}
-                active={isNavActive(pathname, searchParams, DASHBOARD_ITEM)}
-                collapsed={isCollapsed}
-                counts={sidebarCounts}
-                onNavigate={close}
-                reduceMotion={!!reduceMotion}
-              />
-            </motion.div>
-
-            <NavSection
-              title="Engage"
-              items={ENGAGE_ITEMS}
-              collapsed={isCollapsed}
-              canCoach={canCoach}
-              pathname={pathname}
-              searchParams={searchParams}
-              counts={sidebarCounts}
-              onNavigate={close}
-              reduceMotion={!!reduceMotion}
-            />
-
-            <NavSection
-              title="Intelligence"
-              items={INTELLIGENCE_ITEMS}
-              collapsed={isCollapsed}
-              canCoach={canCoach}
-              pathname={pathname}
-              searchParams={searchParams}
-              counts={sidebarCounts}
-              onNavigate={close}
-              reduceMotion={!!reduceMotion}
-              showDivider
-            />
-
-            <NavSection
-              title="Team"
-              items={TEAM_ITEMS}
-              collapsed={isCollapsed}
-              canCoach={canCoach}
-              pathname={pathname}
-              searchParams={searchParams}
-              counts={sidebarCounts}
-              onNavigate={close}
-              reduceMotion={!!reduceMotion}
-              showDivider
-            />
-            <NavSection
-              title="Setup"
-              items={SETUP_ITEMS}
-              collapsed={isCollapsed}
-              canCoach={canCoach}
-              pathname={pathname}
-              searchParams={searchParams}
-              counts={sidebarCounts}
-              onNavigate={close}
-              reduceMotion={!!reduceMotion}
-              showDivider
-            />
-          </motion.nav>
-          </LayoutGroup>
-        </div>
+        )}
       </aside>
     </>
   );

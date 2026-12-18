@@ -23,8 +23,13 @@ export function PremiumOverlays() {
 
   useEffect(() => {
     const onShortcuts = () => setShortcutsOpen(true);
+    const onCommand = () => setCmdOpen(true);
     window.addEventListener('gd:open-shortcuts', onShortcuts);
-    return () => window.removeEventListener('gd:open-shortcuts', onShortcuts);
+    window.addEventListener('gd:open-command', onCommand);
+    return () => {
+      window.removeEventListener('gd:open-shortcuts', onShortcuts);
+      window.removeEventListener('gd:open-command', onCommand);
+    };
   }, []);
 
   useAppHotkeys(

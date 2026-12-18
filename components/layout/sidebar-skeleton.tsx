@@ -5,9 +5,9 @@ export function SidebarSkeleton({ collapsed = false }: { collapsed?: boolean }) 
   return (
     <aside
       className={cn(
-        'relative flex flex-col border-r border-zinc-800/50 bg-zinc-950',
+        'relative flex flex-col border-r border-gd-line bg-gd-sunken',
         'hidden shrink-0 lg:flex lg:static lg:h-full',
-        collapsed ? 'w-[72px]' : 'w-[240px]',
+        collapsed ? 'w-[60px]' : 'w-[232px]',
       )}
       aria-busy
       aria-label="Loading navigation"

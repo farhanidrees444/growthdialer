@@ -103,32 +103,32 @@ export function UserMenu({ placement = 'header', collapsed = false, className }:
           'transition-colors',
           isSidebar
             ? cn(
-                'flex w-full items-center gap-2.5 rounded-lg border border-zinc-800/50 px-2.5 py-2 text-left hover:bg-zinc-800/30',
+                'flex w-full items-center gap-2.5 rounded-gd-md border border-gd-line px-2.5 py-2 text-left hover:bg-gd-hover',
                 collapsed && 'justify-center px-2',
               )
-            : 'flex items-center gap-1.5 rounded-lg p-1 sm:pr-2 hover:bg-zinc-800/40',
+            : 'flex items-center gap-1 rounded-gd-md p-1 outline-none hover:bg-gd-hover focus-visible:shadow-[var(--gd-ring)]',
         )}
       >
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-xs font-medium text-zinc-100">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gd-accent-soft text-[11px] font-semibold text-gd-accent-text ring-1 ring-gd-accent-line">
           {avatarInitials}
         </div>
         {isSidebar && !collapsed && (
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-zinc-100">{displayName}</p>
-            <p className="truncate text-[11px] text-zinc-500">{roleLabel}</p>
+            <p className="truncate text-sm font-medium text-gd-fg">{displayName}</p>
+            <p className="truncate text-[11px] text-gd-fg-subtle">{roleLabel}</p>
           </div>
         )}
         {!isSidebar && (
           <ChevronDown
             className={cn(
-              'hidden h-3.5 w-3.5 text-zinc-500 transition-transform duration-150 sm:block',
+              'hidden h-3.5 w-3.5 text-gd-fg-subtle transition-transform duration-150 sm:block',
               open && 'rotate-180',
             )}
           />
         )}
         {isSidebar && !collapsed && (
           <ChevronDown
-            className={cn('h-3.5 w-3.5 shrink-0 text-zinc-600 transition-transform', open && 'rotate-180')}
+            className={cn('h-3.5 w-3.5 shrink-0 text-gd-fg-subtle transition-transform', open && 'rotate-180')}
           />
         )}
       </button>
@@ -146,27 +146,27 @@ export function UserMenu({ placement = 'header', collapsed = false, className }:
                   transition={{ duration: 0.14 }}
                   style={dropdownStyle}
                   className={cn(
-                    'z-[100] overflow-hidden rounded-lg border border-zinc-800/50 bg-zinc-900 shadow-xl shadow-black/40 backdrop-blur-md',
+                    'z-[100] overflow-hidden rounded-gd-lg border border-gd-line-strong bg-gd-overlay shadow-gd-3',
                     isSidebar ? 'w-56' : 'w-64',
                   )}
                 >
-                  <div className="flex items-center gap-3 border-b border-zinc-800/50 p-4">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-sm font-medium text-zinc-100">
+                  <div className="flex items-center gap-3 border-b border-gd-line p-3.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gd-accent-soft text-sm font-semibold text-gd-accent-text ring-1 ring-gd-accent-line">
                       {avatarInitials}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-zinc-100">{displayName}</p>
-                      <p className="truncate text-xs text-zinc-500">
+                      <p className="truncate text-sm font-medium text-gd-fg">{displayName}</p>
+                      <p className="truncate text-xs text-gd-fg-subtle">
                         {email && email !== displayName ? email : roleLabel}
                       </p>
                     </div>
                   </div>
 
-                  <div className="p-1.5">
+                  <div className="p-1">
                     <Link
                       href="/settings"
                       onClick={() => setOpen(false)}
-                      className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-zinc-800/50 hover:text-zinc-100"
+                      className="flex items-center gap-3 rounded-gd-md px-2.5 py-2 text-sm text-gd-fg-muted outline-none transition-colors hover:bg-gd-hover hover:text-gd-fg focus-visible:bg-gd-hover"
                     >
                       <Settings className="h-4 w-4 shrink-0" />
                       Settings
@@ -174,7 +174,7 @@ export function UserMenu({ placement = 'header', collapsed = false, className }:
                     <button
                       type="button"
                       onClick={() => void handleSignOut()}
-                      className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-red-400/90 transition-colors hover:bg-red-500/10"
+                      className="flex w-full items-center gap-3 rounded-gd-md px-2.5 py-2 text-sm text-gd-danger outline-none transition-colors hover:bg-gd-danger-soft focus-visible:bg-gd-danger-soft"
                     >
                       <LogOut className="h-4 w-4 shrink-0" />
                       Sign out

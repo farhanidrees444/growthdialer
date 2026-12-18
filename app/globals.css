@@ -47,6 +47,41 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* ─── GrowthDialer app tokens (values live in :root + app-theme.css) ─── */
+  --color-gd-canvas: var(--gd-canvas);
+  --color-gd-sunken: var(--gd-sunken);
+  --color-gd-panel: var(--gd-panel);
+  --color-gd-raised: var(--gd-raised);
+  --color-gd-overlay: var(--gd-overlay);
+  --color-gd-hover: var(--gd-hover);
+  --color-gd-line: var(--gd-line);
+  --color-gd-line-strong: var(--gd-line-strong);
+  --color-gd-fg: var(--gd-fg);
+  --color-gd-fg-muted: var(--gd-fg-muted);
+  --color-gd-fg-subtle: var(--gd-fg-subtle);
+  --color-gd-accent: var(--gd-accent);
+  --color-gd-accent-hover: var(--gd-accent-hover);
+  --color-gd-accent-fg: var(--gd-accent-fg);
+  --color-gd-accent-text: var(--gd-accent-text);
+  --color-gd-accent-soft: var(--gd-accent-soft);
+  --color-gd-accent-line: var(--gd-accent-line);
+  --color-gd-success: var(--gd-success);
+  --color-gd-success-soft: var(--gd-success-soft);
+  --color-gd-warn: var(--gd-warn);
+  --color-gd-warn-soft: var(--gd-warn-soft);
+  --color-gd-danger: var(--gd-danger);
+  --color-gd-danger-fill: var(--gd-danger-fill);
+  --color-gd-danger-soft: var(--gd-danger-soft);
+  --color-gd-info: var(--gd-info);
+  --color-gd-info-soft: var(--gd-info-soft);
+  --radius-gd-sm: var(--gd-radius-sm);
+  --radius-gd-md: var(--gd-radius-md);
+  --radius-gd-lg: var(--gd-radius-lg);
+  --radius-gd-xl: var(--gd-radius-xl);
+  --shadow-gd-1: var(--gd-shadow-1);
+  --shadow-gd-2: var(--gd-shadow-2);
+  --shadow-gd-3: var(--gd-shadow-3);
 }
 
 /* ─── Marketing / dark mode (default) ─── */
@@ -62,6 +97,43 @@
   --z-milestone: 70;
   --gd-dock-call-height: 0px;
   --gd-dock-call-active: 0;
+  /* ─── GrowthDialer app tokens — dark (default). Light values: app-theme.css ───
+     Graphite neutrals, one signal-violet accent, semantic colours only for state. */
+  --gd-canvas: #0a0a0c;
+  --gd-sunken: #0d0d10;
+  --gd-panel: #111114;
+  --gd-raised: #18181b;
+  --gd-overlay: #1b1b1f;
+  --gd-hover: rgb(255 255 255 / 0.045);
+  --gd-line: rgb(255 255 255 / 0.07);
+  --gd-line-strong: rgb(255 255 255 / 0.12);
+  --gd-fg: #ededef;
+  --gd-fg-muted: #a1a1aa;
+  --gd-fg-subtle: #85858f;
+  --gd-accent: #6a5af0;
+  --gd-accent-hover: #7a6bf5;
+  --gd-accent-fg: #ffffff;
+  --gd-accent-text: #a89bff;
+  --gd-accent-soft: rgb(106 90 240 / 0.14);
+  --gd-accent-line: rgb(122 107 245 / 0.42);
+  --gd-success: #3dd68c;
+  --gd-success-soft: rgb(61 214 140 / 0.12);
+  --gd-warn: #f5b83d;
+  --gd-warn-soft: rgb(245 184 61 / 0.12);
+  --gd-danger: #ff6b70;
+  --gd-danger-fill: #d93036;
+  --gd-danger-soft: rgb(255 107 112 / 0.12);
+  --gd-info: #5eb8f5;
+  --gd-info-soft: rgb(94 184 245 / 0.12);
+  --gd-radius-sm: 6px;
+  --gd-radius-md: 8px;
+  --gd-radius-lg: 12px;
+  --gd-radius-xl: 16px;
+  --gd-shadow-1: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.4);
+  --gd-shadow-2: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px -8px rgb(0 0 0 / 0.6);
+  --gd-shadow-3: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 64px -16px rgb(0 0 0 / 0.75);
+  --gd-ring: 0 0 0 2px var(--gd-canvas), 0 0 0 4px rgb(122 107 245 / 0.7);
+  --gd-ease: cubic-bezier(0.16, 1, 0.3, 1);
   /* Homepage motion/design tokens */
   --marketing-canvas: #08080a;
   --marketing-surface: #0f0f12;
@@ -334,18 +406,16 @@
 }
 
 .skeleton-glass-panel {
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--gd-panel);
+  border: 1px solid var(--gd-line);
 }
 
 .premium-skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.03) 25%,
-    rgba(139, 92, 246, 0.08) 50%,
-    rgba(255, 255, 255, 0.03) 75%
+    color-mix(in srgb, var(--gd-fg) 5%, transparent) 25%,
+    color-mix(in srgb, var(--gd-fg) 9%, transparent) 50%,
+    color-mix(in srgb, var(--gd-fg) 5%, transparent) 75%
   );
   background-size: 200% 100%;
   animation: shimmer 2s infinite linear;
@@ -355,9 +425,9 @@
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.03) 25%,
-    rgba(139, 92, 246, 0.08) 50%,
-    rgba(255, 255, 255, 0.03) 75%
+    color-mix(in srgb, var(--gd-fg) 5%, transparent) 25%,
+    color-mix(in srgb, var(--gd-fg) 9%, transparent) 50%,
+    color-mix(in srgb, var(--gd-fg) 5%, transparent) 75%
   );
   background-size: 200% 100%;
   animation: shimmer 2s infinite linear;
@@ -650,43 +720,55 @@ html {
    DASHBOARD ELEVATION (matte-black command center, refined)
    ═══════════════════════════════════════════════════════════════════ */
 @layer utilities {
+  /* Token-driven: identical markup renders correctly in dark and light. */
   .dash-card {
-    @apply rounded-xl border bg-zinc-900/60 backdrop-blur-sm transition-all duration-200;
-    border-color: rgb(39 39 42 / 0.6);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    @apply rounded-xl border transition-[border-color,box-shadow,background-color] duration-200;
+    background-color: var(--gd-panel);
+    border-color: var(--gd-line);
+    box-shadow: var(--gd-shadow-1);
   }
   .dash-card-hover:hover {
-    transform: translateY(-2px);
-    border-color: rgb(63 63 70 / 0.8);
-    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(139, 92, 246, 0.08);
+    border-color: var(--gd-line-strong);
+    box-shadow: var(--gd-shadow-2);
   }
   .dash-input {
-    @apply rounded-lg border bg-zinc-900/80 text-[14px] text-zinc-100 placeholder:text-zinc-500 transition-all duration-150;
-    border-color: rgb(39 39 42 / 0.7);
+    @apply rounded-lg border text-[14px] transition-[border-color,box-shadow] duration-150;
+    background-color: var(--gd-sunken);
+    border-color: var(--gd-line-strong);
+    color: var(--gd-fg);
   }
-  .dash-input:hover { border-color: rgb(63 63 70 / 0.9); }
-  .dash-input:focus-visible { outline: none; border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18); }
+  .dash-input::placeholder { color: var(--gd-fg-subtle); }
+  .dash-input:hover { border-color: color-mix(in srgb, var(--gd-fg) 22%, transparent); }
+  .dash-input:focus-visible { outline: none; border-color: var(--gd-accent); box-shadow: 0 0 0 3px var(--gd-accent-soft); }
   .dash-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#8b5cf6] px-4 py-2 text-[14px] font-medium text-white transition-all duration-150 select-none;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.12);
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-[14px] font-medium transition-[background-color,box-shadow,transform] duration-150 select-none;
+    background-color: var(--gd-accent);
+    color: var(--gd-accent-fg);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.14);
   }
-  .dash-btn-primary:hover { @apply bg-[#7c3aed] -translate-y-px; box-shadow: 0 8px 20px -6px rgba(139,92,246,0.5); }
-  .dash-btn-primary:active { @apply translate-y-0 scale-[0.98]; }
-  .dash-btn-primary:disabled { @apply opacity-50 cursor-not-allowed translate-y-0; box-shadow: none; }
+  .dash-btn-primary:hover { background-color: var(--gd-accent-hover); }
+  .dash-btn-primary:active { transform: scale(0.98); }
+  .dash-btn-primary:focus-visible { outline: none; box-shadow: var(--gd-ring); }
+  .dash-btn-primary:disabled { @apply opacity-50 cursor-not-allowed; transform: none; box-shadow: none; }
   .dash-btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-[14px] font-medium text-zinc-300 transition-all duration-150 select-none;
-    border-color: rgb(39 39 42 / 0.7); background: rgb(24 24 27 / 0.5);
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-[14px] font-medium transition-[background-color,border-color,color,transform] duration-150 select-none;
+    border-color: var(--gd-line-strong);
+    background-color: var(--gd-panel);
+    color: var(--gd-fg-muted);
+    box-shadow: var(--gd-shadow-1);
   }
-  .dash-btn-ghost:hover { @apply text-zinc-100 -translate-y-px; border-color: rgb(63 63 70 / 0.9); background: rgb(39 39 42 / 0.6); }
-  .dash-btn-ghost:active { @apply translate-y-0 scale-[0.98]; }
+  .dash-btn-ghost:hover { color: var(--gd-fg); background-color: var(--gd-raised); }
+  .dash-btn-ghost:active { transform: scale(0.98); }
+  .dash-btn-ghost:focus-visible { outline: none; box-shadow: var(--gd-ring); }
   .dash-table-row { @apply transition-colors duration-150; }
-  .dash-table-row:hover { background: rgba(39, 39, 42, 0.45); }
-  .dash-page-title { font-family: var(--font-bricolage), sans-serif; @apply text-[22px] font-semibold tracking-[-0.01em] text-zinc-100; }
-  .dash-section-title { @apply text-[15px] font-semibold text-zinc-100; }
-  .dash-muted { @apply text-[13px] text-zinc-400; }
+  .dash-table-row:hover { background: var(--gd-hover); }
+  .dash-page-title { font-family: var(--font-bricolage), sans-serif; @apply text-[22px] font-semibold tracking-[-0.015em]; color: var(--gd-fg); }
+  .dash-section-title { @apply text-[15px] font-semibold; color: var(--gd-fg); }
+  .dash-muted { @apply text-[13px]; color: var(--gd-fg-muted); }
   .dash-skeleton {
-    @apply rounded-md bg-zinc-800/60;
-    background-image: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.06) 50%, transparent 80%);
+    @apply rounded-md;
+    background-color: color-mix(in srgb, var(--gd-fg) 6%, transparent);
+    background-image: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--gd-fg) 5%, transparent) 50%, transparent 80%);
     background-size: 200% 100%;
     animation: shimmer 1.8s linear infinite;
   }

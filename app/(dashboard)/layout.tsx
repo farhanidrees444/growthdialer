@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { LeadsProvider } from "@/contexts/leads-context";
 import { ImportLeadsDialog } from "@/components/ImportLeadsDialog";
@@ -22,16 +22,16 @@ import { PremiumOverlays } from "@/components/premium/premium-overlays";
 import { FloatingEdgeProvider } from "@/components/layout/floating-edge-provider";
 import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
-import { AmbientShell } from "@/components/dashboard/ambient-shell";
 import "@/components/dashboard/dashboard-premium.css";
 import { PageEnter } from "@/components/layout/page-enter";
-import { resolveRouteAccent } from "@/lib/ui/route-accents";
 import { PostHogIdentify } from "@/components/PostHogIdentify";
 import { VoiceAccountBootstrap } from "@/components/voice/voice-account-bootstrap";
 import { VoiceAudioUnlock } from "@/components/voice/voice-audio-unlock";
 import { TrialBanner } from "@/components/layout/trial-banner";
 import { SiteTheme } from "@/components/theme/site-theme";
 import "@/app/(dashboard)/app-theme.css";
+
+const SIDEBAR_KEY = "gd-sidebar-collapsed";
 
 function DashboardOverlays({ userId }: { userId: string | undefined }) {
   const { showSaveAsLead, activePhone, dismissSaveAsLead } = useCallContext();
@@ -54,13 +54,46 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const isOnboarding = pathname.startsWith("/workspace/setup");
-  const routeAccent = resolveRouteAccent(pathname);
   const session = useSupabaseSession();
   const userId = session?.user?.id;
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
+  useEffect(() => {
+    queueMicrotask(() => {
+      try {
+        setIsSidebarCollapsed(window.localStorage.getItem(SIDEBAR_KEY) === "1");
+      } catch {
+        /* storage unavailable */
+      }
+    });
+  }, []);
+
+  const toggleSidebar = useCallback(() => {
+    setIsSidebarCollapsed((collapsed) => {
+      const next = !collapsed;
+      try {
+        window.localStorage.setItem(SIDEBAR_KEY, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  // "[" toggles the sidebar (Linear-style), ignored while typing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      toggleSidebar();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleSidebar]);
+
   return (
-    <SiteTheme className="app-root">
+    <SiteTheme className="app-root" syncDocument>
     <WorkspaceProvider>
       <PostHogIdentify />
       <VoiceAccountBootstrap />
@@ -73,22 +106,22 @@ export default function DashboardLayout({
           <LeadsProvider>
             <MobileNavProvider>
             <ImportLeadsDialog />
-            <div className="dashboard-shell relative flex h-[100dvh] flex-col overflow-hidden bg-zinc-950 text-zinc-100">
-              <AmbientShell accent={routeAccent.ambient} />
-              <div className="pointer-events-none absolute inset-0 grid-bg opacity-[0.12]" aria-hidden />
-
-              {!isOnboarding && (
-                <TrialBanner />
-              )}
-              {!isOnboarding && (
-                <TopHeader
-                  isSidebarCollapsed={isSidebarCollapsed}
-                  onSidebarCollapseToggle={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
-                />
-              )}
-              <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden">
-                {!isOnboarding && <Sidebar isDesktopCollapsed={isSidebarCollapsed} />}
+            <div className="dashboard-shell relative flex h-[100dvh] flex-col overflow-hidden bg-gd-canvas text-gd-fg">
+              {!isOnboarding && <TrialBanner />}
+              <div className="relative flex min-h-0 flex-1 overflow-hidden">
+                {!isOnboarding && (
+                  <Sidebar
+                    isDesktopCollapsed={isSidebarCollapsed}
+                    onCollapseToggle={toggleSidebar}
+                  />
+                )}
                 <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                  {!isOnboarding && (
+                    <TopHeader
+                      isSidebarCollapsed={isSidebarCollapsed}
+                      onSidebarCollapseToggle={toggleSidebar}
+                    />
+                  )}
                   <div
                     className={cn(
                       "flex min-h-0 flex-1 flex-col overflow-hidden",

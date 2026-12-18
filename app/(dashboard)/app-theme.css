@@ -6,48 +6,90 @@
    Dark needs no overrides — every rule below is light-only.
 ------------------------------------------------------------------- */
 
-.app-root {
-  color-scheme: dark;
-  transition: background-color 0.35s ease, color 0.35s ease;
+/* ─── Design tokens ───────────────────────────────────────────────
+   Dark values are the :root defaults in app/globals.css (--gd-*).
+   Light values below. The theme is mirrored onto <html data-app-theme>
+   by SiteTheme so portalled dialogs, popovers and toasts (rendered
+   outside .app-root) pick up the same tokens.
+------------------------------------------------------------------- */
+
+.app-root,
+html[data-app-theme] {
+  /* shadcn/ui semantic tokens → GrowthDialer tokens, both themes */
+  --background: var(--gd-canvas);
+  --foreground: var(--gd-fg);
+  --card: var(--gd-panel);
+  --card-foreground: var(--gd-fg);
+  --popover: var(--gd-overlay);
+  --popover-foreground: var(--gd-fg);
+  --primary: var(--gd-accent);
+  --primary-foreground: var(--gd-accent-fg);
+  --secondary: var(--gd-raised);
+  --secondary-foreground: var(--gd-fg);
+  --muted: var(--gd-raised);
+  --muted-foreground: var(--gd-fg-muted);
+  --accent: var(--gd-hover);
+  --accent-foreground: var(--gd-fg);
+  --destructive: var(--gd-danger);
+  --border: var(--gd-line);
+  --input: var(--gd-line-strong);
+  --ring: var(--gd-accent);
+  --chart-1: var(--gd-accent);
+  --sidebar: var(--gd-sunken);
+  --sidebar-foreground: var(--gd-fg);
+  --sidebar-primary: var(--gd-accent);
+  --sidebar-primary-foreground: var(--gd-accent-fg);
+  --sidebar-accent: var(--gd-hover);
+  --sidebar-accent-foreground: var(--gd-fg);
+  --sidebar-border: var(--gd-line);
+  --sidebar-ring: var(--gd-accent);
 }
 
-.app-root[data-theme='light'] {
-  color-scheme: light;
-  background: #ffffff;
-  color: #09090b;
+.app-root {
+  color-scheme: dark;
+  background: var(--gd-canvas);
+  color: var(--gd-fg);
+}
 
-  /* ── shadcn/ui tokens: light values (mirrors .dashboard-light) ── */
-  --background: oklch(0.98 0.004 250);
-  --foreground: oklch(0.12 0.02 255);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.12 0.02 255);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.12 0.02 255);
-  --primary: oklch(0.5 0.22 264);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.94 0.01 255);
-  --secondary-foreground: oklch(0.3 0.05 255);
-  --muted: oklch(0.95 0.008 255);
-  --muted-foreground: oklch(0.52 0.02 255);
-  --accent: oklch(0.94 0.03 264);
-  --accent-foreground: oklch(0.3 0.1 264);
-  --border: oklch(0.9 0.01 255);
-  --input: oklch(0.9 0.01 255);
-  --ring: oklch(0.5 0.22 264);
-  /* ── sidebar tokens ── */
-  --sidebar: #ffffff;
-  --sidebar-foreground: #18181b;
-  --sidebar-accent: #f4f4f5;
-  --sidebar-accent-foreground: #18181b;
-  --sidebar-border: rgb(9 9 11 / 0.08);
-  /* ── theme switch chrome ── */
+:is(:is(.app-root[data-theme='light'], html[data-app-theme='light']), html[data-app-theme='light']) {
+  color-scheme: light;
+  --gd-canvas: #f6f6f7;
+  --gd-sunken: #f0f0f2;
+  --gd-panel: #ffffff;
+  --gd-raised: #f7f7f8;
+  --gd-overlay: #ffffff;
+  --gd-hover: rgb(10 10 15 / 0.04);
+  --gd-line: rgb(10 10 15 / 0.08);
+  --gd-line-strong: rgb(10 10 15 / 0.14);
+  --gd-fg: #0e0e12;
+  --gd-fg-muted: #52525b;
+  --gd-fg-subtle: #6b6b76;
+  --gd-accent: #5a49e6;
+  --gd-accent-hover: #4b3bd4;
+  --gd-accent-fg: #ffffff;
+  --gd-accent-text: #4b3bd4;
+  --gd-accent-soft: rgb(90 73 230 / 0.09);
+  --gd-accent-line: rgb(90 73 230 / 0.32);
+  --gd-success: #0b7f4b;
+  --gd-success-soft: rgb(11 127 75 / 0.09);
+  --gd-warn: #a1620a;
+  --gd-warn-soft: rgb(217 140 20 / 0.12);
+  --gd-danger: #c8282e;
+  --gd-danger-fill: #d93036;
+  --gd-danger-soft: rgb(200 40 46 / 0.08);
+  --gd-info: #0b72b5;
+  --gd-info-soft: rgb(11 114 181 / 0.09);
+  --gd-shadow-1: 0 1px 2px rgb(10 10 15 / 0.05);
+  --gd-shadow-2: 0 1px 2px rgb(10 10 15 / 0.05), 0 8px 24px -10px rgb(10 10 15 / 0.16);
+  --gd-shadow-3: 0 0 0 1px rgb(10 10 15 / 0.06), 0 24px 64px -20px rgb(10 10 15 / 0.28);
+  /* theme switch chrome */
   --sw-track: #f4f4f5;
   --sw-border: rgb(9 9 11 / 0.14);
   --sw-knob: #18181b;
-  --sw-icon: #a1a1aa;
+  --sw-icon: #6b6b76;
 }
 
-.app-root[data-theme='dark'] {
+:is(.app-root[data-theme='dark'], html[data-app-theme='dark']) {
   --sw-track: rgb(255 255 255 / 0.06);
   --sw-border: rgb(255 255 255 / 0.12);
   --sw-knob: #f5f5f7;
@@ -74,7 +116,7 @@
   box-shadow: 0 2px 12px rgb(0 0 0 / 0.12);
 }
 .gd-theme-switch:focus-visible {
-  outline: 2px solid #8b5cf6;
+  outline: 2px solid var(--gd-accent);
   outline-offset: 2px;
 }
 .gd-sw-icon {
@@ -103,790 +145,666 @@
 /* ─── Light-mode semantic layer (unlayered: wins over utilities) ─── */
 
 /* Brand wordmark "Growth" — near-white in dark, ink in light */
-.app-root[data-theme='light'] .text-\[\#F5F5F7\] {
-  color: #18181b;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .text-\[\#F5F5F7\] {
+  color: var(--gd-fg);
 }
 
 /* Trial banner copy */
-.app-root[data-theme='light'] .text-violet-100 {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .text-violet-100 {
   color: #5b21b6;
 }
 
 /* Mobile bottom nav */
-.app-root[data-theme='light'] .bg-\[oklch\(0\.05_0\.005_285\)\]\/95 {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .bg-\[oklch\(0\.05_0\.005_285\)\]\/95 {
   background-color: rgb(255 255 255 / 0.95);
   box-shadow: 0 -8px 30px rgb(9 9 11 / 0.08);
 }
 
 /* Grid backdrop: dark hairlines on light */
-.app-root[data-theme='light'] .grid-bg {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .grid-bg {
   background-image:
     linear-gradient(rgb(9 9 11 / 0.05) 1px, transparent 1px),
     linear-gradient(90deg, rgb(9 9 11 / 0.05) 1px, transparent 1px);
 }
 
-/* Design-system tokens consumed by dashboard-premium.css */
-.app-root[data-theme='light'] .dashboard-shell {
-  --dash-line: rgb(9 9 11 / 0.1);
-  --dash-line-soft: rgb(9 9 11 / 0.06);
-  --dash-shadow-panel: 0 1px 2px rgb(9 9 11 / 0.05), 0 16px 48px -20px rgb(9 9 11 / 0.18);
-  --dash-shadow-card: 0 1px 2px rgb(9 9 11 / 0.06);
-  --dash-shadow-lift: 0 12px 32px -8px rgb(9 9 11 / 0.16), 0 0 0 1px rgb(139 92 246 / 0.08);
-  --dash-focus-ring: 0 0 0 3px rgb(139 92 246 / 0.18);
-}
-
-.app-root[data-theme='light'] .dashboard-shell .dash-panel {
-  border-color: rgb(9 9 11 / 0.08);
-  background: linear-gradient(180deg, #ffffff, #fafafa);
-}
-
-.app-root[data-theme='light'] .dashboard-shell .dash-panel-top-line {
-  background: linear-gradient(to right, transparent, rgb(9 9 11 / 0.12), transparent);
-}
-
-.app-root[data-theme='light'] .dashboard-shell .dash-chip {
-  border-color: rgb(9 9 11 / 0.08);
-  background: #ffffff;
-  color: #52525b;
-}
-
-.app-root[data-theme='light'] .dashboard-shell .dash-divider {
-  background: linear-gradient(to right, transparent, rgb(9 9 11 / 0.14), transparent);
-}
-
-.app-root[data-theme='light'] .dashboard-shell .dash-kbd {
-  color: #3f3f46;
-  border-color: rgb(9 9 11 / 0.12);
-  background: #f4f4f5;
-  box-shadow: 0 1px 0 rgb(9 9 11 / 0.05), inset 0 -1px 0 rgb(9 9 11 / 0.06);
-}
-
-.app-root[data-theme='light'] .dashboard-shell .dash-table-scroll {
-  scrollbar-color: rgb(9 9 11 / 0.28) transparent;
-}
-.app-root[data-theme='light'] .dashboard-shell .dash-table-scroll::-webkit-scrollbar-thumb {
-  background: rgb(9 9 11 / 0.18);
-}
-.app-root[data-theme='light'] .dashboard-shell .dash-table-scroll thead th {
-  background: rgb(255 255 255 / 0.94);
-  border-bottom: 1px solid rgb(9 9 11 / 0.08);
-  box-shadow: 0 1px 0 rgb(9 9 11 / 0.04);
-}
-.app-root[data-theme='light'] .dashboard-shell .dash-table-scroll tbody tr:hover {
-  background: rgb(9 9 11 / 0.035);
-}
-
-.app-root[data-theme='light'] .dashboard-shell .dash-page-btn {
-  border-color: rgb(9 9 11 / 0.1);
-  background: #ffffff;
-  color: #52525b;
-}
-.app-root[data-theme='light'] .dashboard-shell .dash-page-btn:hover:not(:disabled) {
-  color: #09090b;
-  border-color: rgb(9 9 11 / 0.2);
-  background: #f4f4f5;
-}
-.app-root[data-theme='light'] .dashboard-shell .dash-page-btn[aria-current='page'] {
-  color: #6d28d9;
-  border-color: rgb(139 92 246 / 0.4);
-  background: rgb(139 92 246 / 0.08);
-}
-
-.app-root[data-theme='light'] .dashboard-shell .dash-sk-line,
-.app-root[data-theme='light'] .dashboard-shell .dash-sk-title,
-.app-root[data-theme='light'] .dashboard-shell .dash-sk-avatar,
-.app-root[data-theme='light'] .dashboard-shell .dash-sk-card {
-  background-color: rgb(9 9 11 / 0.06);
-  background-image: linear-gradient(100deg, transparent 20%, rgb(9 9 11 / 0.05) 50%, transparent 80%);
-}
-
 /* Recharts: grid + axis ticks are hardcoded white in JS — retint for light */
-.app-root[data-theme='light'] .recharts-cartesian-grid line {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .recharts-cartesian-grid line {
   stroke: rgb(9 9 11 / 0.07);
 }
-.app-root[data-theme='light'] .recharts-cartesian-axis-tick text {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .recharts-cartesian-axis-tick text {
   fill: #71717a;
 }
-.app-root[data-theme='light'] .recharts-cartesian-axis line {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .recharts-cartesian-axis line {
   stroke: rgb(9 9 11 / 0.12);
 }
 
 /* Heavy dark drop-shadows become soft on light */
-.app-root[data-theme='light'] .dashboard-shell [class*='shadow-[0_20px_70px_rgba(0,0,0,0.34)]'] {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .dashboard-shell [class*='shadow-[0_20px_70px_rgba(0,0,0,0.34)]'] {
   box-shadow: 0 1px 2px rgb(9 9 11 / 0.05), 0 20px 50px -20px rgb(9 9 11 / 0.22);
 }
-.app-root[data-theme='light'] .dashboard-shell [class*='shadow-[0_26px_90px_rgba(0,0,0,0.42)]'] {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .dashboard-shell [class*='shadow-[0_26px_90px_rgba(0,0,0,0.42)]'] {
   box-shadow: 0 2px 4px rgb(9 9 11 / 0.06), 0 26px 60px -24px rgb(9 9 11 / 0.28);
 }
-.app-root[data-theme='light'] .dashboard-shell [class*='shadow-[0_24px_90px_rgba(0,0,0,0.36)]'],
-.app-root[data-theme='light'] .dashboard-shell [class*='shadow-[0_24px_90px_rgba(0,0,0,0.42)]'] {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .dashboard-shell [class*='shadow-[0_24px_90px_rgba(0,0,0,0.36)]'],
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .dashboard-shell [class*='shadow-[0_24px_90px_rgba(0,0,0,0.42)]'] {
   box-shadow: 0 2px 4px rgb(9 9 11 / 0.06), 0 24px 55px -22px rgb(9 9 11 / 0.25);
 }
-.app-root[data-theme='light'] .dashboard-shell [class*='shadow-[0_30px_120px_rgba(0,0,0,0.78)]'],
-.app-root[data-theme='light'] .dashboard-shell [class*='shadow-[0_24px_80px_-12px_rgba(0,0,0,0.75)'] {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .dashboard-shell [class*='shadow-[0_30px_120px_rgba(0,0,0,0.78)]'],
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) .dashboard-shell [class*='shadow-[0_24px_80px_-12px_rgba(0,0,0,0.75)'] {
   box-shadow: 0 4px 12px rgb(9 9 11 / 0.08), 0 32px 80px -24px rgb(9 9 11 / 0.35);
 }
 
-/* Sonner toasts */
-.app-root[data-theme='light'] .dashboard-shell [data-sonner-toast] {
-  border: 1px solid rgb(9 9 11 / 0.08) !important;
-  background: rgb(255 255 255 / 0.97) !important;
-  color: #18181b !important;
-  box-shadow: 0 18px 50px rgb(9 9 11 / 0.14) !important;
-}
-.app-root[data-theme='light'] .dashboard-shell [data-sonner-toast] [data-description] {
-  color: #71717a !important;
-}
-
 /* ─── Light-mode utility remaps (generated) ─── */
-.app-root[data-theme='light'] :where(.bg-slate-700) {
-  background-color: #ffffff;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-slate-700) {
+  background-color: var(--gd-panel);
 }
-.app-root[data-theme='light'] :where(.bg-slate-700\/60) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-slate-700\/60) {
   background-color: rgb(9 9 11 / 0.090);
 }
-.app-root[data-theme='light'] :where(.bg-slate-900) {
-  background-color: #ffffff;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-slate-900) {
+  background-color: var(--gd-panel);
 }
-.app-root[data-theme='light'] :where(.bg-slate-900\/80) {
-  background-color: color-mix(in srgb, #ffffff 80%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-slate-900\/80) {
+  background-color: color-mix(in srgb, var(--gd-panel) 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-slate-900\/90) {
-  background-color: color-mix(in srgb, #ffffff 90%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-slate-900\/90) {
+  background-color: color-mix(in srgb, var(--gd-panel) 90%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-slate-950\/80) {
-  background-color: color-mix(in srgb, #ffffff 80%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-slate-950\/80) {
+  background-color: color-mix(in srgb, var(--gd-panel) 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-slate-950\/90) {
-  background-color: color-mix(in srgb, #ffffff 90%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-slate-950\/90) {
+  background-color: color-mix(in srgb, var(--gd-panel) 90%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-white\/10) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/10) {
   background-color: rgb(9 9 11 / 0.100);
 }
-.app-root[data-theme='light'] :where(.bg-white\/15) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/15) {
   background-color: rgb(9 9 11 / 0.150);
 }
-.app-root[data-theme='light'] :where(.bg-white\/20) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/20) {
   background-color: rgb(9 9 11 / 0.200);
 }
-.app-root[data-theme='light'] :where(.bg-white\/3) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/3) {
   background-color: rgb(9 9 11 / 0.030);
 }
-.app-root[data-theme='light'] :where(.bg-white\/4) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/4) {
   background-color: rgb(9 9 11 / 0.040);
 }
-.app-root[data-theme='light'] :where(.bg-white\/5) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/5) {
   background-color: rgb(9 9 11 / 0.050);
 }
-.app-root[data-theme='light'] :where(.bg-white\/6) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/6) {
   background-color: rgb(9 9 11 / 0.060);
 }
-.app-root[data-theme='light'] :where(.bg-white\/70) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/70) {
   background-color: rgb(255 255 255 / 0.700);
 }
-.app-root[data-theme='light'] :where(.bg-white\/85) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/85) {
   background-color: rgb(255 255 255 / 0.850);
 }
-.app-root[data-theme='light'] :where(.bg-white\/95) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/95) {
   background-color: rgb(255 255 255 / 0.950);
 }
-.app-root[data-theme='light'] :where(.bg-white\/\[0\.018\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/\[0\.018\]) {
   background-color: rgb(9 9 11 / 0.018);
 }
-.app-root[data-theme='light'] :where(.bg-white\/\[0\.01\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/\[0\.01\]) {
   background-color: rgb(9 9 11 / 0.010);
 }
-.app-root[data-theme='light'] :where(.bg-white\/\[0\.025\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/\[0\.025\]) {
   background-color: rgb(9 9 11 / 0.025);
 }
-.app-root[data-theme='light'] :where(.bg-white\/\[0\.02\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/\[0\.02\]) {
   background-color: rgb(9 9 11 / 0.020);
 }
-.app-root[data-theme='light'] :where(.bg-white\/\[0\.035\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/\[0\.035\]) {
   background-color: rgb(9 9 11 / 0.035);
 }
-.app-root[data-theme='light'] :where(.bg-white\/\[0\.03\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/\[0\.03\]) {
   background-color: rgb(9 9 11 / 0.030);
 }
-.app-root[data-theme='light'] :where(.bg-white\/\[0\.045\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/\[0\.045\]) {
   background-color: rgb(9 9 11 / 0.045);
 }
-.app-root[data-theme='light'] :where(.bg-white\/\[0\.04\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/\[0\.04\]) {
   background-color: rgb(9 9 11 / 0.040);
 }
-.app-root[data-theme='light'] :where(.bg-white\/\[0\.05\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/\[0\.05\]) {
   background-color: rgb(9 9 11 / 0.050);
 }
-.app-root[data-theme='light'] :where(.bg-white\/\[0\.06\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/\[0\.06\]) {
   background-color: rgb(9 9 11 / 0.060);
 }
-.app-root[data-theme='light'] :where(.bg-white\/\[0\.07\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/\[0\.07\]) {
   background-color: rgb(9 9 11 / 0.070);
 }
-.app-root[data-theme='light'] :where(.bg-white\/\[0\.08\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-white\/\[0\.08\]) {
   background-color: rgb(9 9 11 / 0.080);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-800) {
-  background-color: #ffffff;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-800) {
+  background-color: var(--gd-panel);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-800\/60) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-800\/60) {
   background-color: rgb(9 9 11 / 0.090);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-800\/80) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-800\/80) {
   background-color: rgb(9 9 11 / 0.120);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-900) {
-  background-color: #ffffff;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-900) {
+  background-color: var(--gd-panel);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-900\/20) {
-  background-color: color-mix(in srgb, #ffffff 20%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-900\/20) {
+  background-color: color-mix(in srgb, var(--gd-panel) 20%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-900\/30) {
-  background-color: color-mix(in srgb, #ffffff 30%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-900\/30) {
+  background-color: color-mix(in srgb, var(--gd-panel) 30%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-900\/40) {
-  background-color: color-mix(in srgb, #ffffff 40%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-900\/40) {
+  background-color: color-mix(in srgb, var(--gd-panel) 40%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-900\/60) {
-  background-color: color-mix(in srgb, #ffffff 60%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-900\/60) {
+  background-color: color-mix(in srgb, var(--gd-panel) 60%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-900\/80) {
-  background-color: color-mix(in srgb, #ffffff 80%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-900\/80) {
+  background-color: color-mix(in srgb, var(--gd-panel) 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-900\/95) {
-  background-color: color-mix(in srgb, #ffffff 95%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-900\/95) {
+  background-color: color-mix(in srgb, var(--gd-panel) 95%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950) {
-  background-color: #ffffff;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950) {
+  background-color: var(--gd-panel);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/30) {
-  background-color: color-mix(in srgb, #ffffff 30%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/30) {
+  background-color: color-mix(in srgb, var(--gd-panel) 30%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/35) {
-  background-color: color-mix(in srgb, #ffffff 35%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/35) {
+  background-color: color-mix(in srgb, var(--gd-panel) 35%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/40) {
-  background-color: color-mix(in srgb, #ffffff 40%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/40) {
+  background-color: color-mix(in srgb, var(--gd-panel) 40%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/50) {
-  background-color: color-mix(in srgb, #ffffff 50%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/50) {
+  background-color: color-mix(in srgb, var(--gd-panel) 50%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/60) {
-  background-color: color-mix(in srgb, #ffffff 60%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/60) {
+  background-color: color-mix(in srgb, var(--gd-panel) 60%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/70) {
-  background-color: color-mix(in srgb, #ffffff 70%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/70) {
+  background-color: color-mix(in srgb, var(--gd-panel) 70%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/80) {
-  background-color: color-mix(in srgb, #ffffff 80%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/80) {
+  background-color: color-mix(in srgb, var(--gd-panel) 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/90) {
-  background-color: color-mix(in srgb, #ffffff 90%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/90) {
+  background-color: color-mix(in srgb, var(--gd-panel) 90%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/95) {
-  background-color: color-mix(in srgb, #ffffff 95%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/95) {
+  background-color: color-mix(in srgb, var(--gd-panel) 95%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/\[0\.03\]) {
-  background-color: color-mix(in srgb, #ffffff 3%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/\[0\.03\]) {
+  background-color: color-mix(in srgb, var(--gd-panel) 3%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/\[0\.04\]) {
-  background-color: color-mix(in srgb, #ffffff 4%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/\[0\.04\]) {
+  background-color: color-mix(in srgb, var(--gd-panel) 4%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/\[0\.05\]) {
-  background-color: color-mix(in srgb, #ffffff 5%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/\[0\.05\]) {
+  background-color: color-mix(in srgb, var(--gd-panel) 5%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/\[0\.06\]) {
-  background-color: color-mix(in srgb, #ffffff 6%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/\[0\.06\]) {
+  background-color: color-mix(in srgb, var(--gd-panel) 6%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/\[0\.07\]) {
-  background-color: color-mix(in srgb, #ffffff 7%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/\[0\.07\]) {
+  background-color: color-mix(in srgb, var(--gd-panel) 7%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/\[0\.1\]) {
-  background-color: color-mix(in srgb, #ffffff 10%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/\[0\.1\]) {
+  background-color: color-mix(in srgb, var(--gd-panel) 10%, transparent);
 }
-.app-root[data-theme='light'] :where(.bg-zinc-950\/\[0\.92\]) {
-  background-color: color-mix(in srgb, #ffffff 92%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-zinc-950\/\[0\.92\]) {
+  background-color: color-mix(in srgb, var(--gd-panel) 92%, transparent);
 }
-.app-root[data-theme='light'] :where(.border-white\/10) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/10) {
   border-color: rgb(9 9 11 / 0.100);
 }
-.app-root[data-theme='light'] :where(.border-white\/12) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/12) {
   border-color: rgb(9 9 11 / 0.120);
 }
-.app-root[data-theme='light'] :where(.border-white\/15) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/15) {
   border-color: rgb(9 9 11 / 0.150);
 }
-.app-root[data-theme='light'] :where(.border-white\/20) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/20) {
   border-color: rgb(9 9 11 / 0.200);
 }
-.app-root[data-theme='light'] :where(.border-white\/8) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/8) {
   border-color: rgb(9 9 11 / 0.080);
 }
-.app-root[data-theme='light'] :where(.border-white\/\[0\.03\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/\[0\.03\]) {
   border-color: rgb(9 9 11 / 0.030);
 }
-.app-root[data-theme='light'] :where(.border-white\/\[0\.04\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/\[0\.04\]) {
   border-color: rgb(9 9 11 / 0.040);
 }
-.app-root[data-theme='light'] :where(.border-white\/\[0\.05\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/\[0\.05\]) {
   border-color: rgb(9 9 11 / 0.050);
 }
-.app-root[data-theme='light'] :where(.border-white\/\[0\.06\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/\[0\.06\]) {
   border-color: rgb(9 9 11 / 0.060);
 }
-.app-root[data-theme='light'] :where(.border-white\/\[0\.07\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/\[0\.07\]) {
   border-color: rgb(9 9 11 / 0.070);
 }
-.app-root[data-theme='light'] :where(.border-white\/\[0\.08\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/\[0\.08\]) {
   border-color: rgb(9 9 11 / 0.080);
 }
-.app-root[data-theme='light'] :where(.border-white\/\[0\.09\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/\[0\.09\]) {
   border-color: rgb(9 9 11 / 0.090);
 }
-.app-root[data-theme='light'] :where(.border-white\/\[0\.10\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/\[0\.10\]) {
   border-color: rgb(9 9 11 / 0.100);
 }
-.app-root[data-theme='light'] :where(.border-white\/\[0\.12\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/\[0\.12\]) {
   border-color: rgb(9 9 11 / 0.120);
 }
-.app-root[data-theme='light'] :where(.border-white\/\[0\.1\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/\[0\.1\]) {
   border-color: rgb(9 9 11 / 0.100);
 }
-.app-root[data-theme='light'] :where(.border-white\/\[0\.20\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-white\/\[0\.20\]) {
   border-color: rgb(9 9 11 / 0.200);
 }
-.app-root[data-theme='light'] :where(.border-zinc-700) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-700) {
   border-color: rgb(9 9 11 / 0.100);
 }
-.app-root[data-theme='light'] :where(.border-zinc-700\/80) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-700\/80) {
   border-color: rgb(9 9 11 / 0.800);
 }
-.app-root[data-theme='light'] :where(.border-zinc-800) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-800) {
   border-color: rgb(9 9 11 / 0.100);
 }
-.app-root[data-theme='light'] :where(.border-zinc-800\/40) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-800\/40) {
   border-color: rgb(9 9 11 / 0.400);
 }
-.app-root[data-theme='light'] :where(.border-zinc-800\/50) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-800\/50) {
   border-color: rgb(9 9 11 / 0.500);
 }
-.app-root[data-theme='light'] :where(.border-zinc-800\/60) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-800\/60) {
   border-color: rgb(9 9 11 / 0.600);
 }
-.app-root[data-theme='light'] :where(.border-zinc-800\/80) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-800\/80) {
   border-color: rgb(9 9 11 / 0.800);
 }
-.app-root[data-theme='light'] :where(.border-zinc-950) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-950) {
   border-color: rgb(9 9 11 / 0.100);
 }
-.app-root[data-theme='light'] :where(.border-zinc-950\/20) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-950\/20) {
   border-color: rgb(9 9 11 / 0.200);
 }
-.app-root[data-theme='light'] :where(.border-zinc-950\/\[0\.06\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-950\/\[0\.06\]) {
   border-color: rgb(9 9 11 / 0.060);
 }
-.app-root[data-theme='light'] :where(.border-zinc-950\/\[0\.07\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-950\/\[0\.07\]) {
   border-color: rgb(9 9 11 / 0.070);
 }
-.app-root[data-theme='light'] :where(.border-zinc-950\/\[0\.08\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-950\/\[0\.08\]) {
   border-color: rgb(9 9 11 / 0.080);
 }
-.app-root[data-theme='light'] :where(.border-zinc-950\/\[0\.09\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-950\/\[0\.09\]) {
   border-color: rgb(9 9 11 / 0.090);
 }
-.app-root[data-theme='light'] :where(.border-zinc-950\/\[0\.10\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-950\/\[0\.10\]) {
   border-color: rgb(9 9 11 / 0.100);
 }
-.app-root[data-theme='light'] :where(.border-zinc-950\/\[0\.15\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-950\/\[0\.15\]) {
   border-color: rgb(9 9 11 / 0.150);
 }
-.app-root[data-theme='light'] :where(.border-zinc-950\/\[0\.1\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.border-zinc-950\/\[0\.1\]) {
   border-color: rgb(9 9 11 / 0.100);
 }
-.app-root[data-theme='light'] :where(.divide-zinc-950\/\[0\.06\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.divide-zinc-950\/\[0\.06\]) {
   border-color: rgb(9 9 11 / 0.060);
 }
-.app-root[data-theme='light'] :where(.from-white\/\[0\.03\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.from-white\/\[0\.03\]) {
   --tw-gradient-from: rgb(9 9 11 / 0.030);
 }
-.app-root[data-theme='light'] :where(.from-white\/\[0\.04\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.from-white\/\[0\.04\]) {
   --tw-gradient-from: rgb(9 9 11 / 0.040);
 }
-.app-root[data-theme='light'] :where(.from-white\/\[0\.05\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.from-white\/\[0\.05\]) {
   --tw-gradient-from: rgb(9 9 11 / 0.050);
 }
-.app-root[data-theme='light'] :where(.from-white\/\[0\.12\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.from-white\/\[0\.12\]) {
   --tw-gradient-from: rgb(9 9 11 / 0.120);
 }
-.app-root[data-theme='light'] :where(.text-slate-200) {
-  color: #27272a;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-slate-200) {
+  color: var(--gd-fg);
 }
-.app-root[data-theme='light'] :where(.text-slate-300) {
-  color: #3f3f46;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-slate-300) {
+  color: var(--gd-fg-muted);
 }
-.app-root[data-theme='light'] :where(.text-slate-300\/65) {
-  color: color-mix(in srgb, #3f3f46 65%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-slate-300\/65) {
+  color: color-mix(in srgb, var(--gd-fg-muted) 65%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-slate-300\/80) {
-  color: color-mix(in srgb, #3f3f46 80%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-slate-300\/80) {
+  color: color-mix(in srgb, var(--gd-fg-muted) 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-slate-400) {
-  color: #52525b;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-slate-400) {
+  color: var(--gd-fg-muted);
 }
-.app-root[data-theme='light'] :where(.text-slate-500) {
-  color: #71717a;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-slate-500) {
+  color: var(--gd-fg-subtle);
 }
-.app-root[data-theme='light'] :where(.text-white) {
-  color: #18181b;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white) {
+  color: var(--gd-fg);
 }
-.app-root[data-theme='light'] :where(.text-white\/10) {
-  color: color-mix(in srgb, #18181b 10%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/10) {
+  color: color-mix(in srgb, var(--gd-fg) 10%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/15) {
-  color: color-mix(in srgb, #18181b 15%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/15) {
+  color: color-mix(in srgb, var(--gd-fg) 15%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/16) {
-  color: color-mix(in srgb, #18181b 16%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/16) {
+  color: color-mix(in srgb, var(--gd-fg) 16%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/20) {
-  color: color-mix(in srgb, #18181b 20%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/20) {
+  color: color-mix(in srgb, var(--gd-fg) 20%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/25) {
-  color: color-mix(in srgb, #18181b 25%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/25) {
+  color: color-mix(in srgb, var(--gd-fg) 25%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/30) {
-  color: color-mix(in srgb, #18181b 30%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/30) {
+  color: color-mix(in srgb, var(--gd-fg) 30%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/32) {
-  color: color-mix(in srgb, #18181b 32%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/32) {
+  color: color-mix(in srgb, var(--gd-fg) 32%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/35) {
-  color: color-mix(in srgb, #18181b 35%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/35) {
+  color: color-mix(in srgb, var(--gd-fg) 35%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/38) {
-  color: color-mix(in srgb, #18181b 38%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/38) {
+  color: color-mix(in srgb, var(--gd-fg) 38%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/40) {
-  color: color-mix(in srgb, #18181b 40%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/40) {
+  color: color-mix(in srgb, var(--gd-fg) 40%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/45) {
-  color: color-mix(in srgb, #18181b 45%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/45) {
+  color: color-mix(in srgb, var(--gd-fg) 45%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/50) {
-  color: color-mix(in srgb, #18181b 50%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/50) {
+  color: color-mix(in srgb, var(--gd-fg) 50%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/55) {
-  color: color-mix(in srgb, #18181b 55%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/55) {
+  color: color-mix(in srgb, var(--gd-fg) 55%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/60) {
-  color: color-mix(in srgb, #18181b 60%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/60) {
+  color: color-mix(in srgb, var(--gd-fg) 60%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/65) {
-  color: color-mix(in srgb, #18181b 65%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/65) {
+  color: color-mix(in srgb, var(--gd-fg) 65%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/70) {
-  color: color-mix(in srgb, #18181b 70%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/70) {
+  color: color-mix(in srgb, var(--gd-fg) 70%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/72) {
-  color: color-mix(in srgb, #18181b 72%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/72) {
+  color: color-mix(in srgb, var(--gd-fg) 72%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/75) {
-  color: color-mix(in srgb, #18181b 75%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/75) {
+  color: color-mix(in srgb, var(--gd-fg) 75%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/80) {
-  color: color-mix(in srgb, #18181b 80%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/80) {
+  color: color-mix(in srgb, var(--gd-fg) 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/85) {
-  color: color-mix(in srgb, #18181b 85%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/85) {
+  color: color-mix(in srgb, var(--gd-fg) 85%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-white\/90) {
-  color: color-mix(in srgb, #18181b 90%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-white\/90) {
+  color: color-mix(in srgb, var(--gd-fg) 90%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-zinc-100) {
-  color: #18181b;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-zinc-100) {
+  color: var(--gd-fg);
 }
-.app-root[data-theme='light'] :where(.text-zinc-200) {
-  color: #27272a;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-zinc-200) {
+  color: var(--gd-fg);
 }
-.app-root[data-theme='light'] :where(.text-zinc-300) {
-  color: #3f3f46;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-zinc-300) {
+  color: var(--gd-fg-muted);
 }
-.app-root[data-theme='light'] :where(.text-zinc-400) {
-  color: #52525b;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-zinc-400) {
+  color: var(--gd-fg-muted);
 }
-.app-root[data-theme='light'] :where(.text-zinc-50) {
-  color: #18181b;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-zinc-50) {
+  color: var(--gd-fg);
 }
-.app-root[data-theme='light'] :where(.text-zinc-500) {
-  color: #71717a;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-zinc-500) {
+  color: var(--gd-fg-subtle);
 }
-.app-root[data-theme='light'] :where(.to-white\/\[0\.04\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.to-white\/\[0\.04\]) {
   --tw-gradient-to: rgb(9 9 11 / 0.040);
 }
-.app-root[data-theme='light'] :where(.via-white\/10) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.via-white\/10) {
   --tw-gradient-via: rgb(9 9 11 / 0.100);
 }
-.app-root[data-theme='light'] :where(.via-white\/15) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.via-white\/15) {
   --tw-gradient-via: rgb(9 9 11 / 0.150);
 }
-.app-root[data-theme='light'] :where(.via-white\/20) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.via-white\/20) {
   --tw-gradient-via: rgb(9 9 11 / 0.200);
 }
-.app-root[data-theme='light'] :where(.via-white\/25) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.via-white\/25) {
   --tw-gradient-via: rgb(9 9 11 / 0.250);
 }
-.app-root[data-theme='light'] :where(.via-white\/\[0\.055\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.via-white\/\[0\.055\]) {
   --tw-gradient-via: rgb(9 9 11 / 0.055);
 }
-.app-root[data-theme='light'] :where(.via-white\/\[0\.16\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.via-white\/\[0\.16\]) {
   --tw-gradient-via: rgb(9 9 11 / 0.160);
 }
-.app-root[data-theme='light'] :where(.via-white\/\[0\.1\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.via-white\/\[0\.1\]) {
   --tw-gradient-via: rgb(9 9 11 / 0.100);
 }
-.app-root[data-theme='light'] :where(.via-zinc-950\/60) {
-  --tw-gradient-via: color-mix(in srgb, #ffffff 60%, transparent);
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.via-zinc-950\/60) {
+  --tw-gradient-via: color-mix(in srgb, var(--gd-panel) 60%, transparent);
 }
 
 /* ─── Accent-background exception: keep white text on solid accent fills
    and strong accent gradients (exact class tokens only) ─── */
-.app-root[data-theme='light'] :is(.bg-violet-600, .bg-violet-500, .bg-purple-600, .bg-emerald-600, .bg-emerald-500, .bg-red-600, .bg-red-500, .bg-rose-600, .bg-rose-500, .bg-amber-500, .bg-blue-600, .bg-cyan-600, .bg-fuchsia-600, .bg-indigo-600, .bg-green-600)[class*='text-white'],
-.app-root[data-theme='light'] :is(.bg-violet-600, .bg-violet-500, .bg-purple-600, .bg-emerald-600, .bg-emerald-500, .bg-red-600, .bg-red-500, .bg-rose-600, .bg-rose-500, .bg-amber-500, .bg-blue-600, .bg-cyan-600, .bg-fuchsia-600, .bg-indigo-600, .bg-green-600) [class*='text-white'],
-.app-root[data-theme='light'] :is(.from-emerald-500, .from-emerald-600, .from-red-500, .from-red-600, .from-violet-600, .from-amber-500, .from-slate-500, .from-slate-600)[class*='text-white'],
-.app-root[data-theme='light'] :where(.bg-\[\#09090b\])[class*='text-white'],
-.app-root[data-theme='light'] :is(.from-emerald-500, .from-emerald-600, .from-red-500, .from-red-600, .from-violet-600, .from-amber-500, .from-slate-500, .from-slate-600) [class*='text-white'] {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :is(.bg-violet-600, .bg-violet-500, .bg-purple-600, .bg-emerald-600, .bg-emerald-500, .bg-red-600, .bg-red-500, .bg-rose-600, .bg-rose-500, .bg-amber-500, .bg-blue-600, .bg-cyan-600, .bg-fuchsia-600, .bg-indigo-600, .bg-green-600)[class*='text-white'],
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :is(.bg-violet-600, .bg-violet-500, .bg-purple-600, .bg-emerald-600, .bg-emerald-500, .bg-red-600, .bg-red-500, .bg-rose-600, .bg-rose-500, .bg-amber-500, .bg-blue-600, .bg-cyan-600, .bg-fuchsia-600, .bg-indigo-600, .bg-green-600) [class*='text-white'],
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :is(.from-emerald-500, .from-emerald-600, .from-red-500, .from-red-600, .from-violet-600, .from-amber-500, .from-slate-500, .from-slate-600)[class*='text-white'],
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-\[\#09090b\])[class*='text-white'],
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :is(.from-emerald-500, .from-emerald-600, .from-red-500, .from-red-600, .from-violet-600, .from-amber-500, .from-slate-500, .from-slate-600) [class*='text-white'] {
   color: #ffffff;
 }
-.app-root[data-theme='light'] :where(.text-amber-100) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-amber-100) {
   color: #b45309;
 }
-.app-root[data-theme='light'] :where(.text-amber-100\/75) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-amber-100\/75) {
   color: color-mix(in srgb, #b45309 75%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-amber-100\/90) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-amber-100\/90) {
   color: color-mix(in srgb, #b45309 90%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-amber-200) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-amber-200) {
   color: #b45309;
 }
-.app-root[data-theme='light'] :where(.text-amber-200\/85) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-amber-200\/85) {
   color: color-mix(in srgb, #b45309 85%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-amber-300) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-amber-300) {
   color: #d97706;
 }
-.app-root[data-theme='light'] :where(.text-amber-300\/60) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-amber-300\/60) {
   color: color-mix(in srgb, #d97706 60%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-amber-300\/80) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-amber-300\/80) {
   color: color-mix(in srgb, #d97706 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-blue-300) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-blue-300) {
   color: #2563eb;
 }
-.app-root[data-theme='light'] :where(.text-cyan-100) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-cyan-100) {
   color: #0e7490;
 }
-.app-root[data-theme='light'] :where(.text-cyan-100\/90) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-cyan-100\/90) {
   color: color-mix(in srgb, #0e7490 90%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-cyan-200) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-cyan-200) {
   color: #0e7490;
 }
-.app-root[data-theme='light'] :where(.text-cyan-200\/70) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-cyan-200\/70) {
   color: color-mix(in srgb, #0e7490 70%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-cyan-200\/75) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-cyan-200\/75) {
   color: color-mix(in srgb, #0e7490 75%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-cyan-200\/80) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-cyan-200\/80) {
   color: color-mix(in srgb, #0e7490 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-cyan-300) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-cyan-300) {
   color: #0891b2;
 }
-.app-root[data-theme='light'] :where(.text-cyan-300\/55) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-cyan-300\/55) {
   color: color-mix(in srgb, #0891b2 55%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-cyan-300\/80) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-cyan-300\/80) {
   color: color-mix(in srgb, #0891b2 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-emerald-100) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-emerald-100) {
   color: #047857;
 }
-.app-root[data-theme='light'] :where(.text-emerald-100\/80) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-emerald-100\/80) {
   color: color-mix(in srgb, #047857 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-emerald-200) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-emerald-200) {
   color: #047857;
 }
-.app-root[data-theme='light'] :where(.text-emerald-200\/60) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-emerald-200\/60) {
   color: color-mix(in srgb, #047857 60%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-emerald-300) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-emerald-300) {
   color: #059669;
 }
-.app-root[data-theme='light'] :where(.text-emerald-300\/80) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-emerald-300\/80) {
   color: color-mix(in srgb, #059669 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-indigo-300) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-indigo-300) {
   color: #4f46e5;
 }
-.app-root[data-theme='light'] :where(.text-red-200\/50) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-red-200\/50) {
   color: color-mix(in srgb, #b91c1c 50%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-red-200\/60) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-red-200\/60) {
   color: color-mix(in srgb, #b91c1c 60%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-red-200\/70) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-red-200\/70) {
   color: color-mix(in srgb, #b91c1c 70%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-red-300) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-red-300) {
   color: #dc2626;
 }
-.app-root[data-theme='light'] :where(.text-red-300\/60) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-red-300\/60) {
   color: color-mix(in srgb, #dc2626 60%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-red-300\/80) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-red-300\/80) {
   color: color-mix(in srgb, #dc2626 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-red-300\/90) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-red-300\/90) {
   color: color-mix(in srgb, #dc2626 90%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-rose-300) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-rose-300) {
   color: #e11d48;
 }
-.app-root[data-theme='light'] :where(.text-rose-300\/70) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-rose-300\/70) {
   color: color-mix(in srgb, #e11d48 70%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-violet-100\/70) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-violet-100\/70) {
   color: color-mix(in srgb, #6d28d9 70%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-violet-100\/80) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-violet-100\/80) {
   color: color-mix(in srgb, #6d28d9 80%, transparent);
 }
-.app-root[data-theme='light'] :where(.text-violet-200) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-violet-200) {
   color: #6d28d9;
 }
-.app-root[data-theme='light'] :where(.text-violet-300) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-violet-300) {
   color: #7c3aed;
 }
-.app-root[data-theme='light'] :where(.text-violet-300\/80) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.text-violet-300\/80) {
   color: color-mix(in srgb, #7c3aed 80%, transparent);
 }
 
 /* Disposition modal: selected option gradient deepened so white text stays readable */
-.app-root[data-theme='light'] :where(.from-violet-500\/24) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.from-violet-500\/24) {
   --tw-gradient-from: rgb(124 58 237 / 0.55);
 }
-.app-root[data-theme='light'] :where(.via-cyan-400\/16) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.via-cyan-400\/16) {
   --tw-gradient-via: rgb(34 211 238 / 0.38);
 }
-.app-root[data-theme='light'] :where(.to-emerald-400\/14) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.to-emerald-400\/14) {
   --tw-gradient-to: rgb(52 211 153 / 0.32);
 }
 
 /* Power countdown ring track (SVG presentation attribute) */
-.app-root[data-theme='light'] circle[stroke='rgba(255,255,255,0.06)'] {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) circle[stroke='rgba(255,255,255,0.06)'] {
   stroke: rgb(9 9 11 / 0.08);
 }
 
 /* Loading skeletons + native select options */
-.app-root[data-theme='light'] :where(.bg-\[\#08080A\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) :where(.bg-\[\#08080A\]) {
   background-color: #fafafa;
 }
-.app-root[data-theme='light'] option:where(.bg-\[\#111\]) {
-  background-color: #ffffff;
-  color: #18181b;
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) option:where(.bg-\[\#111\]) {
+  background-color: var(--gd-panel);
+  color: var(--gd-fg);
 }
 
 /* ─── Sidebar: premium active states in light mode ─── */
-.app-root[data-theme='light'] aside :where(.bg-violet-500\/\[0.07\], .bg-violet-500\/\[0.08\], .bg-violet-500\/\[0.1\], .bg-violet-500\/\[0.12\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.bg-violet-500\/\[0.07\], .bg-violet-500\/\[0.08\], .bg-violet-500\/\[0.1\], .bg-violet-500\/\[0.12\]) {
   background-color: rgb(139 92 246 / 0.14);
   border-color: rgb(139 92 246 / 0.30);
 }
-.app-root[data-theme='light'] aside :where(.bg-cyan-500\/\[0.07\], .bg-cyan-500\/\[0.08\], .bg-cyan-500\/\[0.1\], .bg-cyan-500\/\[0.12\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.bg-cyan-500\/\[0.07\], .bg-cyan-500\/\[0.08\], .bg-cyan-500\/\[0.1\], .bg-cyan-500\/\[0.12\]) {
   background-color: rgb(34 211 238 / 0.14);
   border-color: rgb(34 211 238 / 0.30);
 }
-.app-root[data-theme='light'] aside :where(.bg-emerald-500\/\[0.07\], .bg-emerald-500\/\[0.08\], .bg-emerald-500\/\[0.1\], .bg-emerald-500\/\[0.12\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.bg-emerald-500\/\[0.07\], .bg-emerald-500\/\[0.08\], .bg-emerald-500\/\[0.1\], .bg-emerald-500\/\[0.12\]) {
   background-color: rgb(52 211 153 / 0.14);
   border-color: rgb(52 211 153 / 0.30);
 }
-.app-root[data-theme='light'] aside :where(.bg-amber-500\/\[0.07\], .bg-amber-500\/\[0.08\], .bg-amber-500\/\[0.1\], .bg-amber-500\/\[0.12\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.bg-amber-500\/\[0.07\], .bg-amber-500\/\[0.08\], .bg-amber-500\/\[0.1\], .bg-amber-500\/\[0.12\]) {
   background-color: rgb(245 158 11 / 0.14);
   border-color: rgb(245 158 11 / 0.30);
 }
-.app-root[data-theme='light'] aside :where(.bg-rose-500\/\[0.07\], .bg-rose-500\/\[0.08\], .bg-rose-500\/\[0.1\], .bg-rose-500\/\[0.12\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.bg-rose-500\/\[0.07\], .bg-rose-500\/\[0.08\], .bg-rose-500\/\[0.1\], .bg-rose-500\/\[0.12\]) {
   background-color: rgb(244 63 94 / 0.14);
   border-color: rgb(244 63 94 / 0.30);
 }
-.app-root[data-theme='light'] aside :where(.bg-sky-500\/\[0.07\], .bg-sky-500\/\[0.08\], .bg-sky-500\/\[0.1\], .bg-sky-500\/\[0.12\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.bg-sky-500\/\[0.07\], .bg-sky-500\/\[0.08\], .bg-sky-500\/\[0.1\], .bg-sky-500\/\[0.12\]) {
   background-color: rgb(56 189 248 / 0.14);
   border-color: rgb(56 189 248 / 0.30);
 }
-.app-root[data-theme='light'] aside :where(.bg-indigo-500\/\[0.07\], .bg-indigo-500\/\[0.08\], .bg-indigo-500\/\[0.1\], .bg-indigo-500\/\[0.12\]) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.bg-indigo-500\/\[0.07\], .bg-indigo-500\/\[0.08\], .bg-indigo-500\/\[0.1\], .bg-indigo-500\/\[0.12\]) {
   background-color: rgb(99 102 241 / 0.14);
   border-color: rgb(99 102 241 / 0.30);
 }
-.app-root[data-theme='light'] aside :where(.text-violet-400) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.text-violet-400) {
   color: #7c3aed;
 }
-.app-root[data-theme='light'] aside :where(.text-cyan-400) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.text-cyan-400) {
   color: #0891b2;
 }
-.app-root[data-theme='light'] aside :where(.text-emerald-400) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.text-emerald-400) {
   color: #059669;
 }
-.app-root[data-theme='light'] aside :where(.text-amber-400) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.text-amber-400) {
   color: #d97706;
 }
-.app-root[data-theme='light'] aside :where(.text-rose-400) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.text-rose-400) {
   color: #e11d48;
 }
-.app-root[data-theme='light'] aside :where(.text-sky-400) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.text-sky-400) {
   color: #0284c7;
 }
-.app-root[data-theme='light'] aside :where(.text-indigo-400) {
+:is(.app-root[data-theme='light'], html[data-app-theme='light']) aside :where(.text-indigo-400) {
   color: #4f46e5;
-}
-
-/* ─── dash-* elevation utilities: @apply inlines dark values, so the generic
-   class remaps can't see them. Give them premium light treatments. ─── */
-.app-root[data-theme='light'] :where(.dash-card) {
-  background-color: #ffffff;
-  border-color: rgb(9 9 11 / 0.07);
-  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.04), 0 10px 28px -16px rgba(9, 9, 11, 0.10);
-}
-.app-root[data-theme='light'] :where(.dash-card-hover):hover {
-  border-color: rgb(9 9 11 / 0.12);
-  box-shadow: 0 12px 32px -8px rgba(9, 9, 11, 0.12), 0 0 0 1px rgba(139, 92, 246, 0.08);
-}
-.app-root[data-theme='light'] :where(.dash-input) {
-  background-color: #ffffff;
-  border-color: rgb(9 9 11 / 0.10);
-  color: #18181b;
-}
-.app-root[data-theme='light'] :where(.dash-input)::placeholder { color: #a1a1aa; }
-.app-root[data-theme='light'] :where(.dash-input):hover { border-color: rgb(9 9 11 / 0.18); }
-.app-root[data-theme='light'] :where(.dash-btn-ghost) {
-  border-color: rgb(9 9 11 / 0.10);
-  background: #ffffff;
-  color: #3f3f46;
-  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
-}
-.app-root[data-theme='light'] :where(.dash-btn-ghost):hover {
-  border-color: rgb(9 9 11 / 0.16);
-  background: #fafafa;
-  color: #18181b;
-}
-.app-root[data-theme='light'] :where(.dash-table-row):hover { background: rgb(9 9 11 / 0.03); }
-.app-root[data-theme='light'] :where(.dash-page-title) { color: #09090b; }
-.app-root[data-theme='light'] :where(.dash-section-title) { color: #09090b; }
-.app-root[data-theme='light'] :where(.dash-muted) { color: #71717a; }
-.app-root[data-theme='light'] :where(.dash-skeleton) {
-  background-color: rgb(9 9 11 / 0.05);
-  background-image: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.65) 50%, transparent 80%);
 }
 
 /* ─── Dashboard hero ambient motion (desktop + mobile, theme-agnostic) ─── */
