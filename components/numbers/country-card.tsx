@@ -3,6 +3,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import CountryFlag from './country-flag';
 import type { TelnyxCountry } from '@/lib/telnyx-countries';
+import { calculateRetailPrice } from '@/lib/pricing/calculate-price';
 
 interface CountryCardProps {
   country: TelnyxCountry;
@@ -48,7 +49,7 @@ export default function CountryCard({ country, selected, onClick }: CountryCardP
           <span className="inline-block rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-500">
             Available
           </span>
-          <span className="text-[10px] text-slate-600">from ${country.price.toFixed(2)}/mo</span>
+          <span className="text-[10px] text-slate-600">from ${calculateRetailPrice(country.price).toFixed(2)}/mo</span>
         </div>
       </div>
       {selected && (

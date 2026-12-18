@@ -59,7 +59,9 @@ export async function POST(request: NextRequest) {
     const isDefault = !existingCount || existingCount === 0;
     const purchasedAt = new Date().toISOString();
     const nextBillingDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-    const retailCost = monthlyCost ?? calculateRetailPrice(numberType === 'toll_free' ? 2.0 : 1.15);
+    // Price is always decided on the server; a client-sent monthlyCost is ignored.
+    void monthlyCost;
+    const retailCost = calculateRetailPrice(numberType === 'toll_free' ? 2.0 : 1.0);
 
     const { error: insertError } = await supabase.from('purchased_numbers').insert({
       user_id: userId,

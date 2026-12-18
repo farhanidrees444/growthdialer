@@ -60,7 +60,7 @@ export async function searchAvailableTelephonyNumbers(input: {
       }>;
     };
 
-    const wholesale = isTollFree ? 2.0 : 1.15;
+    const wholesale = isTollFree ? 2.0 : 1.0;
 
     return (json.data ?? [])
       .filter((n): n is typeof n & { phone_number: string } => Boolean(n.phone_number))
@@ -296,7 +296,7 @@ export async function syncTelephonyNumbersForUser(
       .eq('user_id', userId)
       .neq('status', 'released');
 
-    const wholesale = phoneNumber.startsWith('+1800') || phoneNumber.startsWith('+1888') ? 2.0 : 1.15;
+    const wholesale = phoneNumber.startsWith('+1800') || phoneNumber.startsWith('+1888') ? 2.0 : 1.0;
     const { error } = await supabase.from('purchased_numbers').insert({
       user_id: userId,
       workspace_id: workspaceId,

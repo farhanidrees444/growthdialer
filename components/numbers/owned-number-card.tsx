@@ -63,7 +63,8 @@ export default function OwnedNumberCard({ num, isOnlyNumber, onSetDefault, onRel
 
   const countryCode = num.country_code ?? num.country;
   const countryName = num.country_name ?? num.country;
-  const retailPrice = calculateRetailPrice(Number(num.monthly_cost));
+  // monthly_cost is stored as the retail price already.
+  const retailPrice = Number(num.monthly_cost) || calculateRetailPrice(0);
   const renewDays = daysUntil(num.next_billing_date);
   const isExpiringSoon = renewDays !== null && renewDays <= 7 && renewDays >= 0;
   const hasBilling = !!num.stripe_subscription_id;

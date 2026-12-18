@@ -119,7 +119,7 @@ export function MyNumbersPanel({
 
   const stats = useMemo(() => portfolioStats(active), [active]);
   const monthlyCost = useMemo(
-    () => active.reduce((s, n) => s + calculateRetailPrice(Number(n.monthly_cost)), 0),
+    () => active.reduce((s, n) => s + (Number(n.monthly_cost) || 0), 0),
     [active],
   );
 
@@ -411,7 +411,7 @@ export function MyNumbersPanel({
             >
               <NumberInventoryRow
                 num={num}
-                retailPrice={calculateRetailPrice(Number(num.monthly_cost))}
+                retailPrice={Number(num.monthly_cost) || calculateRetailPrice(0)}
                 isOnlyNumber={active.length === 1}
                 onSetDefault={() => handleSetDefault(num.id)}
                 onRelease={() => handleRelease(num.id)}

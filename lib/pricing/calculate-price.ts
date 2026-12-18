@@ -1,19 +1,18 @@
 /**
- * Retail pricing: add $3 flat markup OR 100% markup, whichever is higher.
- * Cap at 3x wholesale. NEVER show wholesale/Telnyx price in UI.
+ * Retail price for a phone number shown to and charged to customers.
  *
- * Examples:
- *   $1.00 wholesale → max($4, $2) = $4 → min($4, $3) = $3.00 ✗
- *   Actually: max(1+3, 1*2) = max(4,2) = $4 → min($4, $3) = $3.00
- *   $2.00 → max($5, $4) = $5 → min($5, $6) = $5.00
- *   $5.00 → max($8, $10) = $10 → min($10, $15) = $10.00
- *   $10.00 → max($13, $20) = $20 → min($20, $30) = $20.00
+ * Policy (set by the owner, Dec 2026): 20% over the voice provider's monthly
+ * price, rounded to the cent. A US local number at $1.00/mo therefore lists
+ * at $1.20/mo. NEVER show the provider/wholesale price in the UI.
+ *
+ * Examples: $1.00 → $1.20 · $2.00 → $2.40 · $5.00 → $6.00
  */
+export const NUMBER_MARKUP = 1.2;
+
+/** Provider price used when the provider does not return one (US local). */
+export const DEFAULT_WHOLESALE_MONTHLY = 1.0;
+
 export function calculateRetailPrice(wholesale: number): number {
-  if (!wholesale || wholesale <= 0) return 3.00;
-  const withMinMarkup = wholesale + 3;
-  const withPercentMarkup = wholesale * 2;
-  const retail = Math.max(withMinMarkup, withPercentMarkup);
-  const capped = Math.min(retail, wholesale * 3);
-  return Math.round(capped * 100) / 100;
+  const base = Number.isFinite(wholesale) && wholesale > 0 ? wholesale : DEFAULT_WHOLESALE_MONTHLY;
+  return Math.round(base * NUMBER_MARKUP * 100) / 100;
 }
