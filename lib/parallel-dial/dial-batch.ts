@@ -3,13 +3,27 @@ import { toE164 } from '@/lib/phone';
 import { fetchDialerQueueLeads } from '@/lib/dialer/queue-query';
 import type { DialerQueueConfig } from '@/lib/dialer/queue-query';
 import type { LeadRecord } from '@/lib/dialer/dialer-types';
-import { prefetchUserCallerNumbers, resolveCallerIdFromCache } from '@/lib/dialer/resolve-caller-id';
+import {
+  noteCallerIdUsed,
+  prefetchUserCallerNumbers,
+  resolveCallerIdFromCache,
+} from '@/lib/dialer/resolve-caller-id';
+import { CALLER_ID_CAP_MESSAGE, CALLER_ID_CAP_REASON } from '@/lib/dialer/caller-id-caps';
 import type { ParallelDialLeg, ParallelDialSession } from './types';
 import { resolveWorkspaceOutboundTrust } from '@/lib/compliance/workspace-trust';
 import { resolveVoiceWebhookUrl } from '@/lib/voice/webhook-url';
 import { getTelephonyProvider } from '@/lib/telephony';
 import { triggerParallelLegTrackingAsync } from './leg-tracking';
 import { checkDialAllowed } from '@/lib/compliance/dial-guard';
+
+/** Every caller ID is at/over today's safe calling limit. */
+export class CallerIdCapError extends Error {
+  readonly code = CALLER_ID_CAP_REASON;
+  constructor() {
+    super(CALLER_ID_CAP_MESSAGE);
+    this.name = 'CallerIdCapError';
+  }
+}
 
 export async function dialParallelBatch(
   supabase: SupabaseClient,
@@ -61,10 +75,28 @@ export async function dialParallelBatch(
       }),
     ),
   );
-  const leads = (candidates as LeadRecord[])
+  const allowedLeads = (candidates as LeadRecord[])
     .filter((_, i) => decisions[i].allowed)
     .slice(0, session.lines_count);
-  if (!leads.length) return { legs: [], leads: [] };
+  if (!allowedLeads.length) return { legs: [], leads: [] };
+
+  const numberCache = await prefetchUserCallerNumbers(supabase, userId);
+  if (!numberCache.numbers.length) {
+    throw new Error('No active caller ID — extend or add a number in My Numbers');
+  }
+
+  // Assign caller IDs up front (cap-aware local presence + rotation), counting
+  // each pick so lines in the same batch spread across numbers. Leads beyond
+  // today's remaining capacity are left in the queue.
+  const assignments: { lead: LeadRecord; fromNumber: string }[] = [];
+  for (const lead of allowedLeads) {
+    const pick = resolveCallerIdFromCache(numberCache, lead.phone);
+    if (pick.allCapped || !pick.fromNumber) break;
+    noteCallerIdUsed(numberCache, pick.fromNumber);
+    assignments.push({ lead, fromNumber: pick.fromNumber });
+  }
+  if (!assignments.length) throw new CallerIdCapError();
+  const leads = assignments.map((a) => a.lead);
 
   const batchNumber = session.total_batches + 1;
   const webhookUrl = resolveVoiceWebhookUrl();
@@ -73,10 +105,6 @@ export async function dialParallelBatch(
   }
 
   const amd = session.amd_enabled ? 'detect' : 'disabled';
-  const numberCache = await prefetchUserCallerNumbers(supabase, userId);
-  if (!numberCache.numbers.length) {
-    throw new Error('No active caller ID — extend or add a number in My Numbers');
-  }
   const workspaceId = session.workspace_id ?? '';
   const trust = workspaceId
     ? await resolveWorkspaceOutboundTrust(supabase, workspaceId, numberCache.numbers[0]?.phone_number ?? '')
@@ -89,11 +117,9 @@ export async function dialParallelBatch(
       trust_tier: 'unverified' as const,
     };
 
-  const dialLead = async (lead: LeadRecord): Promise<ParallelDialLeg | null> => {
+  const dialLead = async (lead: LeadRecord, fromNumber: string): Promise<ParallelDialLeg | null> => {
     const e164 = toE164(lead.phone);
     if (!e164) return null;
-
-    const { fromNumber } = resolveCallerIdFromCache(numberCache, lead.phone);
 
     const { data: legRow, error: legErr } = await supabase
       .from('parallel_dial_legs')
@@ -165,7 +191,7 @@ export async function dialParallelBatch(
 
   // Genuine race — originate every line concurrently, not sequentially.
   const settled = await Promise.allSettled(
-    leads.map((lead) => dialLead(lead)),
+    assignments.map(({ lead, fromNumber }) => dialLead(lead, fromNumber)),
   );
 
   const legs = settled

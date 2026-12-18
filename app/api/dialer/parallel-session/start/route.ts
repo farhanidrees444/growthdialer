@@ -5,7 +5,7 @@ import { hasPermission } from '@/lib/auth/permissions';
 import { assertUserCanPlaceCalls } from '@/lib/billing/workspace-billing-gate';
 import { apiUnauthorized } from '@/lib/api/errors';
 import type { DialerQueueConfig } from '@/lib/dialer/queue-query';
-import { dialParallelBatch } from '@/lib/parallel-dial/dial-batch';
+import { CallerIdCapError, dialParallelBatch } from '@/lib/parallel-dial/dial-batch';
 import { clampParallelLines } from '@/lib/parallel-dial/architecture';
 import type { ParallelDialSession } from '@/lib/parallel-dial/types';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
@@ -64,12 +64,21 @@ export async function POST(request: NextRequest) {
 
     let legs: unknown[] = [];
     if (body.auto_dial !== false) {
-      const batch = await dialParallelBatch(
-        supabase,
-        session as ParallelDialSession,
-        user.id,
-      );
-      legs = batch.legs;
+      try {
+        const batch = await dialParallelBatch(
+          supabase,
+          session as ParallelDialSession,
+          user.id,
+        );
+        legs = batch.legs;
+      } catch (err) {
+        if (!(err instanceof CallerIdCapError)) throw err;
+        await supabase
+          .from('parallel_dial_sessions')
+          .update({ status: 'ended', ended_at: new Date().toISOString() })
+          .eq('id', session.id);
+        return NextResponse.json({ error: err.message, code: err.code }, { status: 429 });
+      }
     }
 
     const { data: refreshed } = await supabase
