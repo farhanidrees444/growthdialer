@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="t d">
+  <title id="t">Five gates every record passes before it is dialled</title>
+  <desc id="d">A left-to-right flow of five gates. Gate 1, scrub against national and internal do-not-call lists. Gate 2, check the calling window in the prospect's local time. Gate 3, confirm consent rules for the number type and region. Gate 4, play or say a recording disclosure. Gate 5, present a registered, dialable caller ID. Records that fail any gate are suppressed instead of dialled. A note says this is a process illustration, not legal advice.</desc>
+  <rect width="1200" height="640" fill="#FFFFFF"/>
+  <g font-family="'DM Sans','Helvetica Neue',Arial,sans-serif">
+    <text x="60" y="70" font-size="30" font-weight="700" fill="#09090B">Five gates every record passes before it is dialled</text>
+    <text x="60" y="104" font-size="18" fill="#71717A">Process illustration, not legal advice. Fail any gate and the record is held back.</text>
+
+    <!-- connecting line -->
+    <line x1="150" y1="300" x2="1060" y2="300" stroke="#DDD6FE" stroke-width="6"/>
+
+    <!-- gates -->
+    <g>
+      <circle cx="150" cy="300" r="56" fill="#6D28D9"/>
+      <text x="150" y="314" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">1</text>
+      <text x="150" y="400" text-anchor="middle" font-size="20" font-weight="700" fill="#09090B">DNC scrub</text>
+      <text x="150" y="428" text-anchor="middle" font-size="16" fill="#52525B">National registry</text>
+      <text x="150" y="450" text-anchor="middle" font-size="16" fill="#52525B">+ your own list</text>
+    </g>
+    <g>
+      <circle cx="377" cy="300" r="56" fill="#7C3AED"/>
+      <text x="377" y="314" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">2</text>
+      <text x="377" y="400" text-anchor="middle" font-size="20" font-weight="700" fill="#09090B">Calling window</text>
+      <text x="377" y="428" text-anchor="middle" font-size="16" fill="#52525B">Prospect's local time,</text>
+      <text x="377" y="450" text-anchor="middle" font-size="16" fill="#52525B">strictest rule wins</text>
+    </g>
+    <g>
+      <circle cx="604" cy="300" r="56" fill="#8B5CF6"/>
+      <text x="604" y="314" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">3</text>
+      <text x="604" y="400" text-anchor="middle" font-size="20" font-weight="700" fill="#09090B">Consent check</text>
+      <text x="604" y="428" text-anchor="middle" font-size="16" fill="#52525B">Number type, region,</text>
+      <text x="604" y="450" text-anchor="middle" font-size="16" fill="#52525B">dial mode</text>
+    </g>
+    <g>
+      <circle cx="831" cy="300" r="56" fill="#A78BFA"/>
+      <text x="831" y="314" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">4</text>
+      <text x="831" y="400" text-anchor="middle" font-size="20" font-weight="700" fill="#09090B">Recording notice</text>
+      <text x="831" y="428" text-anchor="middle" font-size="16" fill="#52525B">Disclose on every call,</text>
+      <text x="831" y="450" text-anchor="middle" font-size="16" fill="#52525B">every region</text>
+    </g>
+    <g>
+      <circle cx="1058" cy="300" r="56" fill="#10B981"/>
+      <text x="1058" y="314" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">5</text>
+      <text x="1058" y="400" text-anchor="middle" font-size="20" font-weight="700" fill="#09090B">Caller ID</text>
+      <text x="1058" y="428" text-anchor="middle" font-size="16" fill="#52525B">Registered, owned,</text>
+      <text x="1058" y="450" text-anchor="middle" font-size="16" fill="#52525B">calls back to you</text>
+    </g>
+
+    <!-- suppression bar -->
+    <rect x="60" y="510" width="1080" height="80" rx="16" fill="#FEF3C7"/>
+    <text x="90" y="558" font-size="19" font-weight="700" fill="#92400E">Fails a gate?</text>
+    <text x="240" y="558" font-size="19" fill="#78350F">Suppress the record, log why, and never let a rep override it from the dialer.</text>
+  </g>
+</svg>
