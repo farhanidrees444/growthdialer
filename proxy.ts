@@ -1,7 +1,20 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { isNoindexHost, NOINDEX_HEADER_VALUE } from '@/lib/marketing/crawl'
+
+/** Only growthdialer.com is indexable; app, admin and preview hosts are not. */
+function withCrawlHeaders(request: NextRequest, response: NextResponse) {
+  if (isNoindexHost(request.headers.get('host'))) {
+    response.headers.set('X-Robots-Tag', NOINDEX_HEADER_VALUE)
+  }
+  return response
+}
 
 export async function proxy(request: NextRequest) {
+  return withCrawlHeaders(request, await handle(request))
+}
+
+async function handle(request: NextRequest): Promise<NextResponse> {
   let supabaseResponse = NextResponse.next({ request })
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

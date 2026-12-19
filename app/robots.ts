@@ -1,39 +1,18 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
+import { MARKETING_ORIGIN, ROBOTS_DISALLOW } from '@/lib/marketing/crawl';
 
-const BASE = process.env.NEXT_PUBLIC_APP_URL ?? 'https://growthdialer.com';
-
-/** App routes that must not be indexed */
-const DISALLOW = [
-  '/dashboard',
-  '/dialer',
-  '/leads',
-  '/sequences',
-  '/analytics',
-  '/recordings',
-  '/call-logs',
-  '/numbers',
-  '/integrations',
-  '/settings',
-  '/team',
-  '/coaching',
-  '/leaderboard',
-  '/login',
-  '/signup',
-  '/workspace',
-  '/accept-invite',
-  '/admin',
-  '/api/',
-  '/auth/',
-];
-
+/**
+ * Always points at the marketing host, even when served from the app host
+ * (which is kept out of the index by the X-Robots-Tag header in proxy.ts).
+ */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: DISALLOW,
+      disallow: [...ROBOTS_DISALLOW],
     },
-    sitemap: `${BASE}/sitemap.xml`,
-    host: BASE,
+    sitemap: `${MARKETING_ORIGIN}/sitemap.xml`,
+    host: MARKETING_ORIGIN,
   };
 }

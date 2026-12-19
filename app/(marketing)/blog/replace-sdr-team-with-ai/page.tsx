@@ -30,7 +30,9 @@ export const metadata: Metadata = {
   description: "Where AI removes dial-and-log busywork vs where humans still own discovery and closing. Honest cost math using GrowthDialer Pro — no autonomous agent hype.",
   keywords: "AI SDR, sales dialer AI, conversation intelligence, outbound automation, AI call summaries",
   authors: [{ name: "GrowthDialer Sales Team" }],
+  alternates: { canonical: "https://growthdialer.com/blog/replace-sdr-team-with-ai" },
   openGraph: {
+    url: "https://growthdialer.com/blog/replace-sdr-team-with-ai",
     title: "SDR Teams and AI: What Actually Ships Today",
     description: "Post-call AI, parallel dial, and coaching — what GrowthDialer ships vs what's still roadmap.",
     type: "article",
