@@ -32,7 +32,7 @@ function isConnected(c: CallRow): boolean {
   return c.direction === 'outbound' && c.status !== 'voicemail' && (Boolean(c.answered_at) || Number(c.duration_seconds ?? 0) > 0);
 }
 
-export const loadDailySeries = cache((days = 30): Promise<DailySeries> => memo(`series:${days}`, 60_000, () => readDailySeries(days)));
+export const loadDailySeries = cache((days = 30): Promise<DailySeries> => memo(`series:${days}`, 60_000, () => readDailySeries(days), (s) => s.calls != null && s.signups != null));
 
 async function readDailySeries(days: number): Promise<DailySeries> {
   const now = Date.now();

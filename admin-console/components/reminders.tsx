@@ -73,7 +73,7 @@ export function SnoozeMenu({ id }: { id: string }) {
         </>
       }
     >
-      <div className="w-64">
+      <div className="w-72">
         <p className="px-1 pb-1.5 font-mono text-[10.5px] uppercase tracking-[0.12em] text-subtle">Snooze for</p>
         <div className="grid grid-cols-4 gap-1">
           {SNOOZE_OPTIONS.map((o) => (

@@ -85,7 +85,7 @@ async function readDeployments(limit: number): Promise<DeploymentsResult> {
 }
 
 export const getDeployments = cache(
-  (limit = 30): Promise<DeploymentsResult> => memo(`deploys:${limit}`, 30_000, () => readDeployments(limit)),
+  (limit = 30): Promise<DeploymentsResult> => memo(`deploys:${limit}`, 30_000, () => readDeployments(limit), (r) => r.ok || r.reason === 'not_configured'),
 );
 
 /**

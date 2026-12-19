@@ -79,7 +79,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           <Empty title="Subscriptions unavailable">Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, or check the server log.</Empty>
         ) : (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="MRR" value={usd(money.mrr)} hint={`${usd(money.arr)} ARR · ${num(money.seats)} seats`} href="/kpis" spark={series.newPaid} />
+            <Stat label="MRR" value={usd(money.mrr)} hint={`${usd(money.arr)} ARR · ${num(money.seats)} seats`} href="/kpis" />
             <Stat label="Paying accounts" value={num(money.paying)} hint={money.cancelling ? `${money.cancelling} cancelling at period end` : 'none cancelling'} href="/customers" />
             <Stat label="Trials" value={num(money.trials)} hint="trialing now" href="/customers" />
             <Stat label="New paid this month" value={num(money.newPaidThisMonth)} hint={`${num(money.cancelledThisMonth)} cancelled this month`} />

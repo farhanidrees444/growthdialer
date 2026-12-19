@@ -137,8 +137,8 @@ export async function ShellStrips() {
         )}
         <span aria-hidden className="hidden h-3 w-px bg-line-strong sm:block" />
         <span className="inline-flex items-center gap-1.5">
-          <Dot tone={ops.dbConfigured ? 'ok' : 'bad'} />
-          Database {ops.dbConfigured ? 'ok' : 'not connected'}
+          <Dot tone={!ops.dbConfigured ? 'bad' : subs ? 'ok' : 'warn'} />
+          Database {!ops.dbConfigured ? 'not connected' : subs ? 'ok' : 'read failed'}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Dot tone={ops.billingSandbox ? 'warn' : 'ok'} />
@@ -205,7 +205,7 @@ export async function ShellStrips() {
       </section>
 
       {/* Agenda: today + quick actions, and the reminders bar */}
-      <div className="grid gap-2 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="grid gap-2 xl:grid-cols-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2">
           <CalendarClock className="h-4 w-4 shrink-0 text-subtle" aria-hidden />
           <p className="mr-auto text-[12.5px] text-muted">

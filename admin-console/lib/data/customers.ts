@@ -43,7 +43,7 @@ export function planSummary(
 ): { label: string; tone: AccountRow['planTone']; paying: boolean; trial: boolean; failed: boolean; cancelling: boolean } {
   if (!sub) return { label: 'No plan', tone: 'neutral', paying: false, trial: false, failed: false, cancelling: false };
   const prices = PRICES;
-  const name = (sub.plan && prices[sub.plan]?.name) || sub.plan || 'Plan';
+  const name = sub.plan === 'trial' ? 'Trial' : (sub.plan && prices[sub.plan]?.name) || sub.plan || 'Plan';
   const paying = isPaying(sub, prices, now);
   const trial = !paying && isTrial(sub, now);
   const failed = isFailedPayment(sub);
@@ -58,12 +58,12 @@ export function planSummary(
       cancelling,
     };
   }
-  if (trial) return { label: `${name} · trial`, tone: 'info', paying, trial, failed, cancelling };
+  if (trial) return { label: name === 'Trial' ? 'Trial' : `${name} · trial`, tone: 'info', paying, trial, failed, cancelling };
   if (failed) return { label: `${name} · ${String(sub.status).replace('_', ' ')}`, tone: 'danger', paying, trial, failed, cancelling };
   return { label: `${name} · ${sub.status ?? 'unknown'}`, tone: 'neutral', paying, trial, failed, cancelling };
 }
 
-export const loadAccounts = cache((): Promise<AccountsData> => memo('accounts', 60_000, readAccounts));
+export const loadAccounts = cache((): Promise<AccountsData> => memo('accounts', 60_000, readAccounts, (a) => a.rows != null && a.notes.length === 0));
 
 async function readAccounts(): Promise<AccountsData> {
   const now = Date.now();

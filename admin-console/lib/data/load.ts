@@ -256,14 +256,14 @@ async function buildFunnelUsers(
 
 function planState(sub: SubscriptionRow | undefined, now: number): Pick<SignupRow, 'planState' | 'planTone'> {
   if (!sub) return { planState: 'No plan', planTone: 'neutral' };
-  const name = (sub.plan && PRICES[sub.plan]?.name) || sub.plan || 'Plan';
+  const name = sub.plan === 'trial' ? 'Trial' : (sub.plan && PRICES[sub.plan]?.name) || sub.plan || 'Plan';
   if (isPaying(sub, PRICES, now)) {
     return {
       planState: `${name} · ${sub.billing_cycle === 'annual' ? 'annual' : 'monthly'}${sub.cancel_at_period_end ? ' · cancelling' : ''}`,
       planTone: sub.cancel_at_period_end ? 'warn' : 'success',
     };
   }
-  if (isTrial(sub, now)) return { planState: `${name} · trial`, planTone: 'info' };
+  if (isTrial(sub, now)) return { planState: name === 'Trial' ? 'Trial' : `${name} · trial`, planTone: 'info' };
   if (isFailedPayment(sub)) return { planState: `${name} · ${sub.status?.replace('_', ' ')}`, planTone: 'danger' };
   return { planState: `${name} · ${sub.status ?? 'unknown'}`, planTone: 'neutral' };
 }
@@ -292,7 +292,8 @@ export const getBalance = cache((): Promise<BalanceInfo | null> => memo('balance
 
 /** loadFounderDashboard, memoised per request and warm per window. */
 export const getFounderDashboard = cache(
-  (windowDays: FunnelWindow): Promise<FounderData> => memo(`dashboard:${windowDays}`, WARM_MS, () => loadFounderDashboard(windowDays)),
+  (windowDays: FunnelWindow): Promise<FounderData> =>
+    memo(`dashboard:${windowDays}`, WARM_MS, () => loadFounderDashboard(windowDays), (d) => d.money != null && d.signups != null),
 );
 
 export async function loadFounderDashboard(windowDays: FunnelWindow): Promise<FounderData> {
