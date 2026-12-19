@@ -197,12 +197,12 @@ export function AddReminderButton({ className, label = 'Add reminder', compact }
   );
 }
 
-export function EditReminderButton({ draft }: { draft: ReminderDraft }) {
+export function EditReminderButton({ draft, label = 'Edit', className }: { draft: ReminderDraft; label?: string; className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={chip} onClick={() => setOpen(true)}>
-        Edit
+      <button type="button" className={className ?? chip} onClick={() => setOpen(true)}>
+        {label}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title="Edit reminder">
         <ReminderForm draft={draft} onDone={() => setOpen(false)} />

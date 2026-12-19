@@ -1,69 +1,60 @@
 import { Suspense } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
+import { LogOut, ShieldCheck } from 'lucide-react';
 import { requireSession } from '@/lib/auth/session';
-import { readEnv } from '@/lib/env';
-import { MobileNav, SideNav } from '@/components/shell/nav';
+import { signOut } from '@/lib/auth/actions';
+import { countWaiting } from '@/lib/data/agents';
+import { SectionNav } from '@/components/shell/nav';
 import { GlobalSearch } from '@/components/shell/search';
-import { UserMenu } from '@/components/shell/user-menu';
 import { ShellStrips, ShellStripsSkeleton } from '@/components/shell/strips';
+import { AddReminderButton } from '@/components/reminders';
 import { Toaster } from '@/components/kit';
 
 /**
- * The Founder Console shell: sidebar, top bar (search + account), and the
- * founder strips. The session is checked here and again in every page,
- * server action and route handler.
+ * The Founder Console shell, top to bottom (no sidebar):
+ * status strip, alert pills, blue money band, red next-up bar (ShellStrips,
+ * streamed), then the black header row and the black section nav (sticky).
+ * The session is checked here and again in every page, server action and
+ * route handler.
  */
 export default async function ConsoleLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();
-  const productUrl = readEnv('PRODUCT_URL') ?? 'https://growthdialer.com';
+  const waiting = await countWaiting();
 
   return (
-    <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-line bg-sunken lg:flex">
-        <Link href="/overview" className="flex h-14 items-center gap-2.5 border-b border-line px-4">
-          <Image src="/mark.svg" alt="" width={26} height={26} priority />
-          <div className="leading-tight">
-            <p className="font-display text-[14px] font-semibold tracking-[-0.01em]">GrowthDialer</p>
-            <p className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-subtle">Founder console</p>
-          </div>
-        </Link>
-        <div className="flex-1 overflow-y-auto px-2.5 py-4">
-          <SideNav />
-        </div>
-        <div className="border-t border-line p-3">
-          <a
-            href={productUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="flex h-8 items-center justify-between rounded-md px-2.5 text-[12.5px] text-muted hover:bg-hover hover:text-fg"
-          >
-            Open product <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-          </a>
-        </div>
-      </aside>
+    <div className="flex min-h-dvh flex-col">
+      <Suspense fallback={<ShellStripsSkeleton />}>
+        <ShellStrips />
+      </Suspense>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur-md">
-          <div className="flex h-14 items-center gap-3 px-4 lg:px-6">
-            <Link href="/overview" className="lg:hidden" aria-label="Overview">
-              <Image src="/mark.svg" alt="" width={24} height={24} />
-            </Link>
-            <div className="min-w-0 flex-1">
-              <GlobalSearch />
-            </div>
-            <UserMenu email={session.email} expiresAt={session.expiresAt} />
+      <header className="sticky top-0 z-40 bg-bar text-bar-fg shadow-[0_1px_0_rgb(0_0_0/0.4)]">
+        <div className="flex h-11 items-center gap-3 border-b border-bar-line px-4 lg:px-6">
+          <Link href="/overview" className="shrink-0 text-[14px] font-semibold tracking-[-0.01em] text-white">
+            GrowthDialer Admin
+          </Link>
+          <AddReminderButton compact label="Add reminder" className="!h-7 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <GlobalSearch />
           </div>
-          <div className="px-4 pb-2 lg:hidden">
-            <MobileNav />
-          </div>
-        </header>
-        <Suspense fallback={<ShellStripsSkeleton />}>
-          <ShellStrips />
-        </Suspense>
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 lg:px-6">{children}</main>
-      </div>
+          <span className="hidden max-w-[14rem] truncate text-[11.5px] text-bar-muted xl:inline" title={`Session ends ${new Date(session.expiresAt).toUTCString()}`}>
+            {session.email}
+          </span>
+          <Link href="/security" aria-label="Security" title="Security" className="grid h-7 w-7 place-items-center rounded-md text-bar-muted hover:bg-white/10 hover:text-white">
+            <ShieldCheck className="h-4 w-4" aria-hidden />
+          </Link>
+          <form action={signOut}>
+            <button type="submit" className="inline-flex h-7 items-center gap-1.5 rounded-md border border-bar-line px-2.5 text-[12px] font-medium text-bar-fg hover:bg-white/10">
+              <LogOut className="h-3.5 w-3.5" aria-hidden />
+              Logout
+            </button>
+          </form>
+        </div>
+        <div className="bg-bar-2 px-2 lg:px-4">
+          <SectionNav badges={waiting ? { 'AI Team': waiting } : {}} />
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-[1480px] flex-1 px-4 py-5 lg:px-6">{children}</main>
       <Toaster />
     </div>
   );

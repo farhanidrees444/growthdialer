@@ -21,6 +21,7 @@ import { Badge, Dot, Empty, PageHeader, Panel, Stat, Table, td, th, toneOf, tr }
 import { AlertsList } from '@/components/alerts';
 import { FunnelPanel } from '@/components/funnel';
 import { DEPLOY_LABEL, DEPLOY_TONE } from '@/components/shell/strips';
+import { UsersStrip } from '@/components/users-strip';
 
 export const metadata: Metadata = { title: 'Overview' };
 
@@ -70,6 +71,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         description={`Everything across every account, live from the product database. Updated ${dateTime(data.generatedAt)}.`}
         actions={ops.billingSandbox ? <Badge tone="warn">Sandbox billing data</Badge> : <Badge tone="ok">Live billing</Badge>}
       />
+
+      <UsersStrip now={now} />
 
       <AlertsList alerts={alerts} />
 

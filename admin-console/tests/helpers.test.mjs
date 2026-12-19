@@ -126,3 +126,15 @@ test("optional product-health pills appear only when given", () => {
   assert.equal(by.agents.href, "/decide");
   assert.equal(sortPills(p)[0].key, "sms-fail");
 });
+
+test("top nav: active menu by path prefix", async () => {
+  const { activeMenu, NAV_MENUS } = await import("../lib/logic/sections.ts");
+  assert.equal(activeMenu("/customers/abc"), "Delivery");
+  assert.equal(activeMenu("/team/paul"), "AI Team");
+  assert.equal(activeMenu("/decide"), "AI Team");
+  assert.equal(activeMenu("/updates"), "Stats");
+  assert.equal(activeMenu("/security"), "Management");
+  assert.equal(activeMenu("/nope"), null);
+  assert.equal(NAV_MENUS.length, 12);
+  for (const m of NAV_MENUS) for (const i of m.items ?? []) assert.ok(i.href.startsWith("/"));
+});

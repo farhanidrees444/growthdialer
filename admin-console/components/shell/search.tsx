@@ -117,12 +117,12 @@ export function GlobalSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-8 w-full max-w-sm items-center gap-2 rounded-md border border-line bg-sunken px-2.5 text-[13px] text-subtle transition-colors hover:border-line-strong hover:text-muted"
+        className="inline-flex h-7 w-full max-w-sm items-center gap-2 rounded-md border border-bar-line bg-bar-2 px-2.5 text-[12.5px] text-bar-muted transition-colors hover:border-white/25 hover:text-bar-fg"
         aria-label="Search (Command K)"
       >
         <Search className="h-3.5 w-3.5" aria-hidden />
         <span className="truncate">Search customers, leads, docs…</span>
-        <kbd className="ml-auto rounded border border-line bg-panel px-1.5 font-mono text-[10.5px] text-subtle">⌘K</kbd>
+        <kbd className="ml-auto rounded border border-bar-line bg-bar px-1.5 font-mono text-[10.5px] text-bar-muted">⌘K</kbd>
       </button>
       <dialog
         ref={dialog}

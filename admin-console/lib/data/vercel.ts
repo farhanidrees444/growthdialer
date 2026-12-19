@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { env } from '@/lib/env';
+import { env, readEnv } from '@/lib/env';
 import { memo, soft } from '@/lib/data/soft';
 
 /**
@@ -60,9 +60,9 @@ export function normalizeDeployment(d: RawDeployment): Deployment | null {
   };
 }
 
-async function readDeployments(limit: number): Promise<DeploymentsResult> {
+async function readDeployments(limit: number, project?: string | null): Promise<DeploymentsResult> {
   const token = env.vercelToken();
-  const projectId = env.vercelProjectId();
+  const projectId = project === undefined ? env.vercelProjectId() : project;
   if (!token || !projectId) return { ok: false, reason: 'not_configured' };
   const qs = new URLSearchParams({ projectId, limit: String(limit) });
   const team = env.vercelTeamId();
@@ -86,6 +86,22 @@ async function readDeployments(limit: number): Promise<DeploymentsResult> {
 
 export const getDeployments = cache(
   (limit = 30): Promise<DeploymentsResult> => memo(`deploys:${limit}`, 30_000, () => readDeployments(limit), (r) => r.ok || r.reason === 'not_configured'),
+);
+
+/**
+ * Latest deploys of the product's other projects for the status strip
+ * (VERCEL_API_PROJECT_ID, VERCEL_DOCS_PROJECT_ID; same token and team).
+ * Projects that are not configured are left out.
+ */
+export const getSideProjectDeploys = cache(
+  (): Promise<{ label: string; result: DeploymentsResult }[]> =>
+    memo('deploys:side', 30_000, async () => {
+      const side = [
+        { label: 'API', id: readEnv('VERCEL_API_PROJECT_ID') },
+        { label: 'Docs', id: readEnv('VERCEL_DOCS_PROJECT_ID') },
+      ].filter((p): p is { label: string; id: string } => Boolean(p.id));
+      return Promise.all(side.map(async (p) => ({ label: p.label, result: await readDeployments(5, p.id) })));
+    }),
 );
 
 /**
