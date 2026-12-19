@@ -113,6 +113,9 @@ test("session sign/verify", async () => {
   const s = await signSetupState("me@example.com", { ph: "h", ts: "t" }, SECRET, NOW);
   assert.deepEqual(await verifySetupState(s, SECRET, NOW), { email: "me@example.com", ph: "h", ts: "t" });
   assert.equal(await verifySetupState(r, SECRET, NOW), null);
+  const tr = await signSetupState("me@example.com", { ph: "fp", ts: "t" }, SECRET, NOW, "totp");
+  assert.equal(await verifySetupState(tr, SECRET, NOW), null, "authenticator-reset state is not first-run state");
+  assert.equal((await verifySetupState(tr, SECRET, NOW, "totp")).ph, "fp");
 });
 
 test("lockout after 5 failures for 15 minutes", () => {

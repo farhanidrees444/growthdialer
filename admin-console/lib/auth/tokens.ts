@@ -13,7 +13,8 @@ export const MIN_SESSION_SECRET_BYTES = 32;
 const ISSUER = 'growthdialer-console';
 const AUDIENCE = 'growthdialer-console';
 
-export type TokenPurpose = 'session' | 'reset' | 'setup';
+/** setup = first-run state; totp = authenticator reset in progress. */
+export type TokenPurpose = 'session' | 'reset' | 'setup' | 'totp';
 
 export function secretKey(secret: string | undefined | null): Uint8Array {
   const bytes = new TextEncoder().encode(secret ?? '');
@@ -97,22 +98,29 @@ export async function verifyResetToken(
 }
 
 export interface SetupState {
-  /** bcrypt hash of the chosen password. */
+  /** setup: bcrypt hash of the chosen password; totp: fingerprint of the current password hash. */
   ph: string;
   /** TOTP secret, AES-GCM encrypted. */
   ts: string;
 }
 
-export function signSetupState(email: string, state: SetupState, secret: string, nowMs = Date.now()): Promise<string> {
-  return sign('setup', { ph: state.ph, ts: state.ts }, email.toLowerCase(), SETUP_TTL_S, secret, nowMs);
+export function signSetupState(
+  email: string,
+  state: SetupState,
+  secret: string,
+  nowMs = Date.now(),
+  kind: 'setup' | 'totp' = 'setup',
+): Promise<string> {
+  return sign(kind, { ph: state.ph, ts: state.ts }, email.toLowerCase(), SETUP_TTL_S, secret, nowMs);
 }
 
 export async function verifySetupState(
   token: string | null | undefined,
   secret: string,
   nowMs = Date.now(),
+  kind: 'setup' | 'totp' = 'setup',
 ): Promise<(SetupState & { email: string }) | null> {
-  const p = await verify(token, 'setup', secret, nowMs);
+  const p = await verify(token, kind, secret, nowMs);
   if (!p || typeof p.ph !== 'string' || typeof p.ts !== 'string') return null;
   return { email: String(p.sub), ph: p.ph, ts: p.ts };
 }

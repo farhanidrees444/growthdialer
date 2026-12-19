@@ -24,7 +24,7 @@ test("env checklist reports names only and honours alternatives", () => {
   assert.equal(res.find((r) => r.name === "RESEND_API_KEY").set, false);
   assert.equal(res.find((r) => r.name === "GROQ_API_KEY").setAs, "GEMINI_API_KEY");
   assert.ok(!JSON.stringify(res).includes("secret"), "values must never be copied into the result");
-  for (const name of ["RESEND_API_KEY", "NEXT_PUBLIC_POSTHOG_KEY", "LEADS_NOTIFY_EMAIL", "PLATFORM_ADMIN_EMAILS"]) {
+  for (const name of ["RESEND_API_KEY", "NEXT_PUBLIC_POSTHOG_KEY", "LEADS_NOTIFY_EMAIL"]) {
     assert.ok(ENV_CHECKS.some((c) => c.name === name), `${name} is on the checklist`);
   }
 });
@@ -69,6 +69,16 @@ test("input parsing: links, money, months", () => {
   assert.equal(parseMonth("2026-12-19"), "2026-12-01");
   assert.equal(parseMonth("2026-13"), null);
   assert.equal(parseMonth("12/2026"), null);
+});
+
+test("console env checklist reports names only", async () => {
+  const { CONSOLE_ENV_CHECKS, checkEnv: check } = await import("../lib/logic/helpers.ts");
+  const res = check({ ADMIN_SESSION_SECRET: "x".repeat(40), NEXT_PUBLIC_SUPABASE_URL: "https://db", SUPABASE_SERVICE_ROLE_KEY: " " }, CONSOLE_ENV_CHECKS);
+  const by = Object.fromEntries(res.map((r) => [r.name, r]));
+  assert.equal(by.ADMIN_SESSION_SECRET.set, true);
+  assert.equal(by.SUPABASE_URL.setAs, "NEXT_PUBLIC_SUPABASE_URL");
+  assert.equal(by.SUPABASE_SERVICE_ROLE_KEY.set, false, "blank counts as unset");
+  assert.ok(!JSON.stringify(res).includes("xxxx"), "values never returned");
 });
 
 test("active nav section", () => {

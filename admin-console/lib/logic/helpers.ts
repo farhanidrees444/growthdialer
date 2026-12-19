@@ -27,7 +27,6 @@ export const ENV_CHECKS: EnvCheck[] = [
     purpose: 'Server-side reads for webhooks and this panel',
   },
   { name: 'NEXT_PUBLIC_APP_URL', alternatives: ['APP_URL'], group: 'Core', required: true, purpose: 'Absolute links in emails and redirects' },
-  { name: 'PLATFORM_ADMIN_EMAILS', group: 'Ops', required: false, purpose: 'Extra admins beyond the owner accounts' },
   { name: 'CRON_SECRET', group: 'Ops', required: true, purpose: 'Protects scheduled jobs' },
   { name: 'INTERNAL_API_SECRET', group: 'Ops', required: false, purpose: 'Server-to-server calls' },
   { name: 'BILLING_ENABLED', group: 'Billing', required: true, purpose: 'Turns paywall + checkout on' },
@@ -182,3 +181,25 @@ export function parseMonth(v: unknown): string | null {
   if (y < 2020 || y > 2100 || mo < 1 || mo > 12) return null;
   return `${m[1]}-${m[2]}-01`;
 }
+
+// ─── Console env checklist ─────────────────────────────────────────────
+
+/** Env the Founder Console deployment itself reads. Names only; values never leave the server. */
+export const CONSOLE_ENV_CHECKS: EnvCheck[] = [
+  { name: 'ADMIN_EMAIL', group: 'Core', required: false, purpose: 'The one allowed email (defaults to the founder address)' },
+  { name: 'ADMIN_SESSION_SECRET', group: 'Core', required: true, purpose: 'Signs sessions and reset links (≥ 32 bytes)' },
+  { name: 'ADMIN_ENCRYPTION_KEY', group: 'Core', required: true, purpose: 'Encrypts the authenticator secret, hashes recovery codes (≥ 32 chars)' },
+  { name: 'ADMIN_SETUP_TOKEN', group: 'Core', required: false, purpose: 'One-time first-run setup; remove after setup' },
+  { name: 'SUPABASE_URL', alternatives: ['NEXT_PUBLIC_SUPABASE_URL'], group: 'Core', required: true, purpose: 'Product database URL' },
+  { name: 'SUPABASE_SERVICE_ROLE_KEY', alternatives: ['SUPABASE_SECRET_KEY'], group: 'Core', required: true, purpose: 'Server-side reads across tenants' },
+  { name: 'WHOP_SANDBOX', group: 'Billing', required: true, purpose: 'Must match the product ("false" for live revenue)' },
+  { name: 'BILLING_ACCESS_GRANDFATHERED_BEFORE', group: 'Billing', required: false, purpose: 'Same cutoff as the product, for numbers-releasing counts' },
+  { name: 'VERCEL_API_TOKEN', group: 'Ops', required: false, purpose: 'Product deploys feed + product env checklist' },
+  { name: 'VERCEL_PROJECT_ID', group: 'Ops', required: false, purpose: 'The product project on Vercel' },
+  { name: 'VERCEL_TEAM_ID', group: 'Ops', required: false, purpose: 'Only if the product project is in a team' },
+  { name: 'TELNYX_API_KEY', group: 'Voice', required: false, purpose: 'Voice balance in the status strip' },
+  { name: 'RESEND_API_KEY', group: 'Email', required: false, purpose: 'Emailed password-reset links' },
+  { name: 'ADMIN_EMAIL_FROM', alternatives: ['EMAIL_FROM'], group: 'Email', required: false, purpose: 'Sender for reset emails (verified domain)' },
+  { name: 'ADMIN_CONSOLE_URL', group: 'Ops', required: false, purpose: 'Base URL in reset links (default https://admin.growthdialer.com)' },
+  { name: 'PRODUCT_URL', group: 'Ops', required: false, purpose: '“Open product” link' },
+];

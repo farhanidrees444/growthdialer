@@ -8,6 +8,8 @@
  *   - compare page count     ← ../app/(marketing)/compare/*
  *   - sitemap paths          ← ../lib/marketing/sitemap-routes.ts
  *   - pSEO competitor slugs  ← ../lib/marketing/pseo-competitors.ts
+ *   - plan prices            ← ../lib/billing/catalog.ts (BILLING_CATALOG)
+ *   - trial length           ← ../lib/marketing/plan-pricing.ts (TRIAL_DAYS)
  *
  * Runs on postinstall, predev and prebuild. On Vercel the repo is cloned in
  * full, so the parent folder is readable from the admin-console root
@@ -71,6 +73,15 @@ function parseAll(src, key) {
   return out;
 }
 
+function parsePrices(src) {
+  if (!src) return null;
+  const re = /(\w+)\s*:\s*\{\s*name\s*:\s*["'`]([^"'`]+)["'`]\s*,\s*monthly\s*:\s*([\d.]+)\s*,\s*annual\s*:\s*([\d.]+)\s*,\s*annualBilled\s*:\s*([\d.]+)/g;
+  const out = {};
+  let m;
+  while ((m = re.exec(src))) out[m[1]] = { name: m[2], monthly: Number(m[3]), annualBilled: Number(m[5]) };
+  return Object.keys(out).length ? out : null;
+}
+
 const blogRel = path.join('app', '(marketing)', 'blog');
 const blogSlugs = dirs(blogRel);
 const posts = blogSlugs
@@ -92,6 +103,11 @@ const comparePages = dirs(path.join('app', '(marketing)', 'compare'));
 const sitemapPaths = parseAll(read(path.join('lib', 'marketing', 'sitemap-routes.ts')), 'path');
 const competitorSlugs = parseAll(read(path.join('lib', 'marketing', 'pseo-competitors.ts')), 'slug');
 
+const prices = parsePrices(read(path.join('lib', 'billing', 'catalog.ts')));
+
+const trialMatch = (read(path.join('lib', 'marketing', 'plan-pricing.ts')) ?? '').match(/TRIAL_DAYS\s*=\s*(\d+)/);
+const trialDays = trialMatch ? Number(trialMatch[1]) : null;
+
 const data = {
   generatedAt: new Date().toISOString(),
   available: Boolean(features || posts),
@@ -100,10 +116,12 @@ const data = {
   comparePages,
   sitemapPaths,
   competitorSlugs,
+  prices,
+  trialDays,
 };
 
 mkdirSync(outDir, { recursive: true });
 writeFileSync(outFile, JSON.stringify(data));
 console.log(
-  `[sync-repo-data] features=${features?.length ?? 'n/a'} posts=${posts?.length ?? 'n/a'} compare=${comparePages?.length ?? 'n/a'} sitemap=${sitemapPaths?.length ?? 'n/a'}`,
+  `[sync-repo-data] features=${features?.length ?? 'n/a'} posts=${posts?.length ?? 'n/a'} compare=${comparePages?.length ?? 'n/a'} sitemap=${sitemapPaths?.length ?? 'n/a'} plans=${prices ? Object.keys(prices).join(',') : 'n/a'}`,
 );

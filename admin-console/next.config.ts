@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 /**
@@ -6,8 +7,14 @@ import type { NextConfig } from "next";
  * the static security headers live here so they apply to every response,
  * including static assets.
  */
+// This app lives inside the product repo; pin the workspace root to this
+// folder so the product's files (instrumentation, lockfile) are never picked up.
+const root = path.resolve(__dirname);
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  turbopack: { root },
+  outputFileTracingRoot: root,
   async headers() {
     return [
       {
