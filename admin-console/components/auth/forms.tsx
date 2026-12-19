@@ -98,9 +98,13 @@ export function SetupFlow({
     return (
       <form action={mailAction} className="space-y-4">
         <p className="text-[13px] text-muted">
-          <span className="font-medium text-fg">First, prove it is you.</span> We email a one-time link to the console email.
-          Open it on this device; it brings you back here to choose your password.
+          <span className="font-medium text-fg">First, prove it is you.</span> Sign in with the Google account of the console email,
+          or get a one-time link by email. Either brings you back here to choose your password.
         </p>
+        <a href="/setup/google" className={cn(btn.base, btn.primary, 'h-10 w-full')}>
+          Continue with Google
+        </a>
+        <p className="text-center text-[12px] text-muted">or</p>
         <FormMessage error={mail.error} notice={mail.notice} />
         <Submit>Email me the setup link</Submit>
       </form>

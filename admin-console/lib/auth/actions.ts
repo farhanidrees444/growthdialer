@@ -184,7 +184,7 @@ export async function sendSetupEmail(): Promise<AuthFormState> {
       body: JSON.stringify({ email: env.adminEmail(), create_user: false }),
       cache: 'no-store',
     });
-    if (res.status === 429) return { error: 'A link was sent a moment ago. Wait a minute, then try again.' };
+    if (res.status === 429) return { error: 'Email limit reached for now. Use Continue with Google instead, or try the email again in an hour.' };
     if (!res.ok) {
       console.error('[CONSOLE] setup email failed', res.status);
       return { error: 'Could not send the link. The console email needs an account on app.growthdialer.com.' };
