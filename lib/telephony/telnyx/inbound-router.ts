@@ -338,7 +338,11 @@ export async function advanceInboundRingGroup(
   ];
 
   const currentIndex = currentAgentId ? ordered.indexOf(currentAgentId) : -1;
-  const remaining = currentIndex >= 0 ? ordered.slice(currentIndex + 1) : ordered;
+  // Never ring the agent who just declined / missed this call again: when the
+  // current agent was not in the ringable list (presence lag), slicing from -1
+  // re-rang the same browser a few seconds after Decline.
+  const remaining = (currentIndex >= 0 ? ordered.slice(currentIndex + 1) : ordered)
+    .filter((id) => id !== currentAgentId);
 
   const ctx: InboundRoutingContext = {
     providerCallId,
