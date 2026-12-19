@@ -620,19 +620,19 @@ const PILLARS = [
   {
     stage: 'Before the call',
     title: 'Walk in prepared',
-    body: 'Lead context, history, and preparation — the brief is ready before you dial.',
+    body: 'Know who you’re calling and what happened last time — the lead’s history and an AI brief are on screen before you dial.',
     chip: 'Context loaded',
   },
   {
     stage: 'During the call',
     title: 'Stay in the conversation',
-    body: 'Fast dialing, recording, and live intelligence while you talk.',
-    chip: 'Live transcript',
+    body: 'Keep your eyes on the prospect, not the software — the next number is queued and the call is recorded while you talk.',
+    chip: 'Recording on'
   },
   {
     stage: 'After the call',
-    title: 'Never write notes again',
-    body: 'Transcripts, summaries, outcomes, and next steps — filed automatically.',
+    title: 'Skip the after-call admin',
+    body: 'The transcript and outcome land on the lead on every plan; Growth and Pro add an AI summary with next steps.',
     chip: 'AI brief ready',
   },
 ];

@@ -116,9 +116,9 @@ export function StatusDot({ status, dark = false }: { status: 'live' | 'built-in
 /* ── Hero: the floor plan ── */
 export function FloorplanHero() {
   const pillars = [
-    { n: 'Dialing', d: 'Power, parallel, click-to-call', status: 'live' as const },
-    { n: 'Intelligence', d: 'Briefs, transcripts, analytics', status: 'live' as const },
-    { n: 'Coaching', d: 'Listen, whisper, barge, takeover', status: FEATURES.liveCoaching.status },
+    { n: 'Dialing', d: 'Get through your list faster — power, parallel, click-to-call', status: 'live' as const },
+    { n: 'Intelligence', d: 'Skip the note-taking — transcripts, AI summaries, analytics', status: 'live' as const },
+    { n: 'Coaching', d: 'Help reps mid-call — listen, whisper, barge, take over', status: FEATURES.liveCoaching.status },
     { n: 'Voice agents', d: 'Inbound AI receptionist', status: FEATURES.aiReceptionist.status },
   ];
   return (
@@ -139,8 +139,9 @@ export function FloorplanHero() {
           </Reveal>
           <Reveal delay={160}>
             <p className="pm-lead mx-auto mt-6 max-w-2xl">
-              Dialing, intelligence, coaching, and number health — one calling layer for your team.
-              Every capability below is labeled exactly as it ships.
+              Make more calls, write fewer notes, and coach on real conversations — dialing,
+              intelligence, coaching, and number health in one place. Every capability below is
+              labeled exactly as it ships, including which plan it’s on.
             </p>
           </Reveal>
         </div>
@@ -232,7 +233,7 @@ export function DialingBento() {
           align="left"
           eyebrow="Chapter 01 · Dialing"
           title="Three ways to call. One rhythm."
-          lede="Pick the mode that fits the moment — the workflow underneath never changes. Dispositions, notes, and logging happen between rings, not after hours."
+          lede="Match the dialer to the list: one call at a time, back-to-back, or up to five at once on every plan. Dispositions, notes, and logging happen between calls, not after hours."
         />
         <div className="grid gap-4 sm:gap-5 lg:grid-cols-6">
           {/* Power dialer — hero cell */}
@@ -245,9 +246,9 @@ export function DialingBento() {
                 <StatusDot status="live" />
               </div>
               <h3 className="pm-h-card mt-5">Power dialer</h3>
-              <p className="pm-body mt-3 max-w-md">Back-to-back calls with zero dead air. The next number loads the second you disposition — your rep never touches a phone keypad.</p>
+              <p className="pm-body mt-3 max-w-md">Spend the hour talking, not dialing. The next number loads the moment you pick an outcome — your rep never touches a keypad.</p>
               <ul className="mt-5 space-y-2.5">
-                {['One-click dispositions keep the rhythm unbroken', 'Every call logged automatically — no manual entry', 'Local presence dialing lifts pickup rates'].map((b) => (
+                {['Keep your rhythm — one click saves the outcome and moves on', 'Skip the data entry — each call is logged to the lead automatically', 'Look local — calls go out from your number closest to the lead’s area code'].map((b) => (
                   <li key={b} className="pm-tick !text-[14px]">
                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-700">
                       <Check className="h-3 w-3" strokeWidth={3} />
@@ -277,7 +278,7 @@ export function DialingBento() {
               <p className="pm-h-display mt-2 !text-[3.2rem] text-[#6d28d9]">
                 <Counter to={5} />
               </p>
-              <p className="pm-body mt-1">lines, one conversation. On Pro, five prospects ring at once — AI answering-machine detection drops your voicemail and moves on. You only ever talk to humans.</p>
+              <p className="pm-body mt-1">lines, one conversation. Get through a cold list without waiting on every ring: on every plan, up to five prospects ring at once, answering machines are detected, and you’re put through to the person who picks up.</p>
               <div className="mt-6 flex-1 rounded-2xl border border-zinc-950/[0.07] bg-zinc-50/70 p-5">
                 <BrowserFrame url="app.growthdialer.com/dialer/parallel" badge={<LiveBadge label="Multi-line · live" />} caption={null}>
                   <ParallelDial />
@@ -296,7 +297,7 @@ export function DialingBento() {
                 <StatusDot status="live" />
               </div>
               <h3 className="pm-h-card mt-5">Click-to-call</h3>
-              <p className="pm-body mt-3">Your browser is the phone. No desk phone, no softphone app — click any number in your lead list and you’re talking in seconds over WebRTC, with recording on every call.</p>
+              <p className="pm-body mt-3">Start calling without a desk phone or a softphone to install — click a number in your lead list and the call runs in your browser, and recording starts on its own based on your settings.</p>
               <div className="mt-6 flex-1">
                 <BrowserFrame url="app.growthdialer.com/leads" caption={null}>
                   <ClickToCall />
@@ -314,7 +315,7 @@ export function DialingBento() {
                 <p className="pm-stat-num mt-4">
                   <Counter to={8} prefix="0" />
                 </p>
-                <p className="pm-body mt-3 max-w-sm">One-click outcomes end every call — connected, voicemail, callback, DNC, and more. The next number is already ringing before the note is finished.</p>
+                <p className="pm-body mt-3 max-w-sm">Wrap up a call in one click — connected, voicemail, callback, DNC, and more. The outcome is saved and the next lead is up.</p>
                 <p className="pm-caption mt-6 !text-left">Every disposition is written to the lead timeline automatically.</p>
               </div>
             </article>
@@ -330,18 +331,18 @@ export function IntelligenceBand() {
   const points = [
     {
       icon: Disc3,
-      title: 'Transcribed as it happens',
-      body: 'Every recorded call becomes searchable text, linked to the lead and the recording.',
+      title: 'Find what was said',
+      body: 'Recorded calls are transcribed after hang-up into text you can search, linked to the lead and the recording.',
     },
     {
       icon: Radio,
-      title: 'Buying signals, flagged',
-      body: 'Budget talk, timelines, competitor mentions — surfaced the moment they occur.',
+      title: 'See how the call went',
+      body: 'Sentiment, objections, and keywords pulled from each recorded call, so you can skim instead of replaying.',
     },
     {
       icon: FileText,
-      title: 'Scorecards that write themselves',
-      body: 'Talk time, sentiment, and topic trends per rep — the patterns your top performers already know.',
+      title: 'Coach from the numbers',
+      body: 'Talk time, sentiment, and topic trends per rep, with AI call scoring on Growth and Pro.',
     },
   ];
   return (
@@ -354,9 +355,9 @@ export function IntelligenceBand() {
             <p className="pm-eyebrow !text-violet-300">Chapter 02 · Intelligence</p>
             <h2 className="pm-h-section-dark mt-4">Hang up. Your notes are already written.</h2>
             <p className="pm-lead-dark mt-5 max-w-lg">
-              Every recorded call is distilled into a 30-second brief — summary, objections, next steps —
-              ready before your rep reaches for the keyboard. Briefs live on the lead timeline, with the
-              recording attached, so nothing depends on memory.
+              Stop typing up calls. On Growth and Pro, each recorded call gets a short AI summary —
+              key points, objections, next steps — on the lead timeline next to the recording and
+              transcript, so nothing depends on memory.
             </p>
             <div className="mt-10 space-y-6">
               {points.map((p, i) => (
@@ -387,7 +388,7 @@ export function IntelligenceBand() {
                 </BrowserFrame>
               </div>
             </Tilt3D>
-            <p className="mt-5 text-center text-[12.5px] text-zinc-500">Live transcription, as the manager sees it:</p>
+            <p className="mt-5 text-center text-[12.5px] text-zinc-500">A call transcript, as the manager sees it (illustrative):</p>
             <div className="mt-3 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04]">
               <TranscriptStream />
             </div>
@@ -407,7 +408,7 @@ export function DeliverabilityRail() {
           align="left"
           eyebrow="Chapter 03 · Deliverability"
           title="Protect every number you dial from."
-          lede="Spam-risk scoring, reputation monitoring, and compliance records run continuously in the background. Scroll the rail — this is what always-on looks like."
+          lede="Keep your calls from being labeled spam and keep a record of every call. Check any number’s spam risk, watch its connect rate, and keep DNC flags and recordings on the lead."
         />
       </div>
       <Reveal>
@@ -418,7 +419,7 @@ export function DeliverabilityRail() {
                 <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-500">Number health</p>
                 <StatusDot status="live" />
               </div>
-              <h3 className="pm-h-card mt-3">Know a number is dying before it costs you connects.</h3>
+              <h3 className="pm-h-card mt-3">Catch a flagged number before it costs you pickups.</h3>
               <div className="mt-5">
                 <NumberHealth />
               </div>
@@ -429,7 +430,7 @@ export function DeliverabilityRail() {
                 <StatusDot status="live" />
               </div>
               <h3 className="pm-h-card mt-3">Every call, on the record.</h3>
-              <p className="pm-body mt-3">DNC flags remove leads from every queue instantly. Recordings, dispositions, and consent records live on the lead timeline.</p>
+              <p className="pm-body mt-3">Never call a DNC lead by mistake — the flag removes them from every queue. Recordings, dispositions, and consent records live on the lead timeline.</p>
               <div className="mt-5">
                 <BrowserFrame url="app.growthdialer.com/leads/lead-4821" caption={null}>
                   <ComplianceCard />
@@ -441,11 +442,11 @@ export function DeliverabilityRail() {
                 <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-500">Recording vault</p>
                 <StatusDot status="live" />
               </div>
-              <h3 className="pm-h-card mt-3">Automatic on every browser call.</h3>
+              <h3 className="pm-h-card mt-3">Recorded without anyone remembering to press a button.</h3>
               <ul className="mt-5 space-y-3">
                 {[
                   { icon: Disc3, t: 'Recording starts with the dial', d: 'Consent controls built in — no toggle-hunting.' },
-                  { icon: Voicemail, t: 'Voicemail drops, logged', d: 'AI answering-machine detection leaves your message and moves on.' },
+                  { icon: Voicemail, t: 'Voicemail drops, logged', d: 'Answering machines are detected and your pre-recorded message is dropped in one click.' },
                   { icon: ShieldCheck, t: 'Searchable by lead', d: 'Find any call by lead, rep, date, or disposition.' },
                 ].map((r) => (
                   <li key={r.t} className="flex gap-3.5 rounded-2xl border border-zinc-950/[0.06] bg-zinc-50/70 p-4">
@@ -466,8 +467,8 @@ export function DeliverabilityRail() {
                   <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-500">Spam-risk watch</p>
                   <span className="pm-pulse-dot h-2 w-2 rounded-full bg-emerald-400" />
                 </div>
-                <h3 className="mt-3 font-display text-[1.55rem] font-semibold leading-tight tracking-[-0.02em]">Always on. Always watching.</h3>
-                <p className="mt-3 text-[14.5px] leading-relaxed text-zinc-400">Carrier reputation monitoring scores every number you own — continuously. Rotate a number before deliverability drops, not after.</p>
+                <h3 className="mt-3 font-display text-[1.55rem] font-semibold leading-tight tracking-[-0.02em]">Know which number to retire.</h3>
+                <p className="mt-3 text-[14.5px] leading-relaxed text-zinc-400">Run a spam-risk check on any number you own and watch its connect rate as you dial. Swap a number before pickups drop, not after.</p>
               </div>
               <div className="mt-8">
                 <Waveform bars={36} color="#8b5cf6" />
@@ -506,11 +507,11 @@ export function CoachingStrip() {
             </div>
             <h2 className="pm-h-section mt-4">Coach the call, not the recording.</h2>
             <p className="pm-body mt-4 max-w-lg">
-              Managers listen live, whisper to the rep without the prospect hearing, barge in or take
-              over when it counts, and leave structured feedback tied to the exact minute it matters.
+              Help a rep while the prospect is still on the line. On Pro, managers listen live, whisper
+              without the prospect hearing, and barge in or take over when it counts.
             </p>
             <ul className="mt-6 space-y-3">
-              {['Listen to any live call from the salesfloor', 'Post-call feedback tied to the transcript', 'Take over a call mid-conversation when it counts'].map((b, i) => (
+              {['Hear calls as they happen — listen in from the salesfloor (Pro)', 'Save a call that’s slipping — barge in or take over (Pro)', 'Make feedback specific — tie it to the transcript'].map((b, i) => (
                 <Reveal as="li" key={b} delay={i * 70} className="pm-tick">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-700">
                     <Check className="h-3 w-3" strokeWidth={3} />

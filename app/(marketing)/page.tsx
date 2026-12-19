@@ -61,12 +61,12 @@ const FAQ_JSON_LD = {
 const DIALING_ROWS: FeatureRow[] = [
   {
     eyebrow: 'Power dialer',
-    title: 'Back-to-back calls. Zero dead air.',
-    body: 'The next number loads the second you disposition. Notes, follow-ups, and logging happen between rings — not after hours.',
+    title: 'Back-to-back calls. No dead air.',
+    body: 'Spend the hour talking, not dialing. The next number loads the moment you pick an outcome, so notes and follow-ups happen between calls instead of after hours.',
     bullets: [
-      'One-click dispositions keep the rhythm unbroken',
-      'Every call logged automatically — no manual entry',
-      'Local presence dialing lifts pickup rates',
+      'Keep your rhythm — one click saves the outcome and moves on',
+      'Skip the data entry — each call is logged to the lead automatically',
+      'Look local — calls go out from your number closest to the lead’s area code',
     ],
     visual: (
       <BrowserFrame url="app.growthdialer.com/dialer" badge={<LiveBadge label="Power session · live" />}>
@@ -77,11 +77,11 @@ const DIALING_ROWS: FeatureRow[] = [
   {
     eyebrow: 'Parallel dialer',
     title: 'Five lines. One conversation.',
-    body: 'Dial up to five prospects at once. Answering-machine detection drops your voicemail and moves on — you only ever talk to humans.',
+    body: 'Get through a cold list without waiting on every ring. Parallel dialing calls up to five prospects at once on every plan and puts you through to the one who answers.',
     bullets: [
-      'AI answering-machine detection on every line',
-      'Automatic voicemail drop, zero effort',
-      'Connects you the instant a real person picks up',
+      'Spend less time on voicemail greetings — answering machines are detected on each line',
+      'Leave a message without saying it again — drop a pre-recorded voicemail in one click',
+      'Talk to the person who picked up — the answered call is routed straight to you',
     ],
     visual: (
       <BrowserFrame url="app.growthdialer.com/dialer/parallel" badge={<LiveBadge label="5 lines · live" />}>
@@ -93,11 +93,11 @@ const DIALING_ROWS: FeatureRow[] = [
   {
     eyebrow: 'Click-to-call',
     title: 'Your browser is the phone.',
-    body: 'No desk phone. No softphone app. Click any number — in your lead list, your CRM, anywhere — and you’re talking in seconds.',
+    body: 'Start calling without a desk phone or a softphone to install. Click a number in your lead list and the call runs in the browser tab you already have open.',
     bullets: [
-      'WebRTC calling built into the browser',
-      'Recording on every call, automatically',
-      'Buy local numbers in-app in a few clicks',
+      'Nothing to install — calls run in your browser with a headset',
+      'Go back to what was said — calls can be recorded automatically',
+      'Get a local number the same day — buy it inside the app',
     ],
     visual: (
       <BrowserFrame url="app.growthdialer.com/leads" caption={null}>
@@ -110,12 +110,12 @@ const DIALING_ROWS: FeatureRow[] = [
 const INTEL_ROWS: FeatureRow[] = [
   {
     eyebrow: 'AI call briefs',
-    title: 'A 30-second brief after every call.',
-    body: 'Every recorded call is transcribed and distilled into a 30-second brief — summary, objections, next steps — ready before your rep reaches for the keyboard.',
+    title: 'The notes are written when you hang up.',
+    body: 'Stop typing up calls. Recorded calls are transcribed on every plan, and on Growth and Pro the AI writes a short summary — key points, objections, next steps — onto the lead.',
     bullets: [
-      'Key points, objections, and follow-ups extracted automatically',
-      'Buying signals flagged the moment they happen',
-      'Briefs sync to your CRM with the recording attached',
+      'Remember what was promised — follow-ups and objections pulled from the transcript',
+      'See how a call went at a glance — sentiment and keywords on recorded calls',
+      'Keep HubSpot current — the call and its outcome are logged when you disposition',
     ],
     visual: (
       <BrowserFrame url="app.growthdialer.com/calls/rec_8f3k2" badge={<LiveBadge label="Brief ready · 8s after hang-up" />}>
@@ -126,11 +126,11 @@ const INTEL_ROWS: FeatureRow[] = [
   {
     eyebrow: 'Conversation analytics',
     title: 'See what “great” sounds like.',
-    body: 'Connect rate, talk time, sentiment, and topics — tracked across every rep and every call. Find the patterns your top performers already know.',
+    body: 'Find out what your best reps do differently. Connect rate, talk time, sentiment, and topics are tracked per rep, so coaching starts from the numbers instead of a hunch.',
     bullets: [
-      'Talk-time, sentiment, and keyword trends per rep',
-      'Call scorecards that write themselves',
-      'Leaderboards that update in real time',
+      'See where each rep stands — talk time, sentiment, and keyword trends per rep',
+      'Review more calls in less time — AI call scoring on Growth and Pro',
+      'Give the team a scoreboard — leaderboard on Growth and Pro',
     ],
     visual: (
       <BrowserFrame url="app.growthdialer.com/analytics" caption={null}>
@@ -142,11 +142,11 @@ const INTEL_ROWS: FeatureRow[] = [
   {
     eyebrow: 'Live coaching',
     title: 'Coach the call, not the recording.',
-    body: 'Managers listen live, read the AI brief as it forms, and take over a call mid-conversation when a deal needs saving.',
+    body: 'Help a rep while the prospect is still on the line. On Pro, managers listen to live calls, whisper advice only the rep hears, or join the call when it needs saving.',
     bullets: [
-      'Listen to any live call from the salesfloor',
-      'Take over a call without dropping the prospect',
-      'Post-call feedback tied to the transcript',
+      'Hear calls as they happen — listen in from the salesfloor',
+      'Save a call that’s slipping — barge in or take over without dropping the prospect',
+      'Make feedback specific — tie it to what was said in the transcript',
     ],
     visual: (
       <BrowserFrame url="app.growthdialer.com/salesfloor" badge={<LiveBadge label="Manager listening · live" />}>
@@ -159,12 +159,12 @@ const INTEL_ROWS: FeatureRow[] = [
 const NUMBER_ROWS: FeatureRow[] = [
   {
     eyebrow: 'Number health',
-    title: 'Know before the carriers decide.',
-    body: 'Every number you own is scored for spam risk and reputation — continuously. Rotate a number before it starts hurting your connect rate, not after.',
+    title: 'Find out before your number gets flagged.',
+    body: 'Keep your calls from showing up as spam. Run a deliverability check on any number you own, watch its connect rate as you dial, and swap it out before it costs you pickups.',
     bullets: [
-      'Spam-risk score on every number you own',
-      'Carrier reputation monitoring, always on',
-      'Rotation guidance before deliverability drops',
+      'See how carriers label you — spam-risk check on each number',
+      'Catch problems early — connect rate tracked per number as volume grows',
+      'Know when to act — a clear status and next step for every number',
     ],
     visual: (
       <BrowserFrame url="app.growthdialer.com/numbers" caption={null}>
@@ -175,11 +175,11 @@ const NUMBER_ROWS: FeatureRow[] = [
   {
     eyebrow: 'Records & audit',
     title: 'Every call, on the record.',
-    body: 'Calls, recordings, dispositions, and DNC flags are logged automatically — the audit trail your compliance review wants, without the spreadsheet.',
+    body: 'Answer a compliance question without digging through spreadsheets. Calls, recordings, outcomes, and Do Not Call flags are logged to the lead as you work.',
     bullets: [
-      'DNC flags remove leads from every queue instantly',
-      'Recordings stored with transcripts, searchable by lead',
-      'Full disposition history on each lead’s timeline',
+      'Never call a DNC lead by mistake — the flag removes them from every queue',
+      'Find any conversation — recordings and transcripts kept on the lead',
+      'See the whole history — every outcome on the lead’s timeline',
     ],
     visual: (
       <BrowserFrame url="app.growthdialer.com/leads/rec_8f3k2" caption={null}>
@@ -205,13 +205,13 @@ export default function LandingPage() {
         <ModesBento
           eyebrow="Dialing"
           title="Dial at the speed of your list."
-          lede="Three ways to call, one rhythm. Pick the mode that fits the moment — the workflow never changes."
+          lede="Pick the speed that fits the list: one number at a time, back-to-back, or up to five at once. The workflow stays the same."
           rows={DIALING_ROWS}
         />
         <DarkIntelligence
           eyebrow="Intelligence"
           title="The call writes its own notes."
-          lede="Transcription, summaries, and analytics run on every conversation — automatically. Your CRM has never been this honest."
+          lede="Stop writing call notes. Recorded calls are transcribed on every plan; AI summaries and call scoring come with Growth and Pro."
           rows={INTEL_ROWS}
         />
         <IntentRoadmap />
@@ -222,7 +222,7 @@ export default function LandingPage() {
         <DeliverabilityBand
           eyebrow="Deliverability"
           title="Numbers that stay out of spam."
-          lede="Connect rate is a deliverability game. We watch every number like it's our own."
+          lede="Prospects only answer calls that don't look like spam. Check each number's health and act before your connect rate drops."
           rows={NUMBER_ROWS}
         />
         <HowItWorks />
@@ -234,7 +234,7 @@ export default function LandingPage() {
         </div>
         <FinalCta
           title="Put your list on five lines."
-          lede="Start your 7-day trial — every call transcribed, briefed, and logged. No credit card, no sales call required."
+          lede="Start your 7-day trial: dial up to five lines at once, and get a recording and transcript of each recorded call. No credit card, no sales call required."
         />
       </main>
       <Footer />

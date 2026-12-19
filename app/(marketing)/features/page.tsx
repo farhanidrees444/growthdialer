@@ -38,19 +38,19 @@ const SUBPAGES = [
   {
     icon: BrainCircuit,
     title: 'AI platform',
-    body: 'Call briefs and conversation intelligence live today, live coaching for managers — and the AI voice agent on the roadmap.',
+    body: 'Stop writing call notes: transcripts, summaries, and sentiment on recorded calls, plus live coaching for managers. The AI voice agent is on the roadmap.',
     href: '/features/ai',
   },
   {
     icon: Users,
     title: 'Salesfloor',
-    body: 'Live call monitoring, manager coaching modes, leaderboards, and team performance visibility.',
+    body: 'Coach while the call is happening: live monitoring, whisper and barge on Pro, and leaderboards and coaching dashboards on Growth.',
     href: '/features/salesfloor',
   },
   {
     icon: Plug2,
     title: 'Integrations',
-    body: 'HubSpot call logging is live. More CRM connectors are in development — join the waitlist and we’ll tell you when yours ships.',
+    body: 'Keep your CRM current without typing: HubSpot call logging is live. More CRM connectors are in development — join the waitlist and we’ll tell you when yours ships.',
     href: '/integrations',
   },
 ];
@@ -58,7 +58,7 @@ const SUBPAGES = [
 const FEATURES_FAQS = [
   {
     q: 'Is everything on this page live today?',
-    a: 'Almost. Dialing, recordings, transcripts, AI briefs, analytics, live coaching (listen, whisper, barge), and HubSpot call logging are live. Other CRM connectors are in development and waitlist-only, and we label each one on the site.',
+    a: 'Almost. Dialing, recordings, transcripts, AI briefs, analytics, live coaching (listen, whisper, barge), and HubSpot call logging are live. Some are plan-specific: AI post-call summaries and call scoring are on Growth and Pro, live coaching is on Pro. Other CRM connectors are in development and waitlist-only, and we label each one on the site.',
   },
   {
     q: 'How does the AI work — is it a black box?',
@@ -66,7 +66,7 @@ const FEATURES_FAQS = [
   },
   {
     q: 'Do I need a phone system to use GrowthDialer?',
-    a: 'No. Calls run in your browser, so a computer and a headset are enough. You buy local numbers in-app, and every number gets spam-risk and reputation scoring.',
+    a: 'No. Calls run in your browser, so a computer and a headset are enough. You buy local numbers in-app and can run a spam-risk check on each one.',
   },
   {
     q: 'What about compliance?',
@@ -118,7 +118,7 @@ export default function FeaturesPage() {
         <FeaturePageCta
           eyebrow="Get started"
           title="Walk the whole floor. Free for 7 days."
-          lede="Dialing, briefs, coaching, and number health — live today, in your browser. No credit card, no phone system."
+          lede="Try dialing, transcripts, coaching, and number health on your own calls — in your browser. No credit card, no phone system."
           secondary={{ label: 'See pricing', href: '/pricing' }}
         />
       </main>

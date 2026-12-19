@@ -25,7 +25,7 @@ export const HERO = {
       Not to type.
     </>
   ),
-  lede: 'GrowthDialer puts five lines on every rep, transcribes every call, and writes the notes and follow-ups — while your CRM stays exactly where it is.',
+  lede: 'Spend your day in conversations, not dial tones. GrowthDialer rings up to five numbers at once on every plan, transcribes your recorded calls, and on Growth and Pro writes the call summary for you — while your CRM stays where it is.',
   primaryCta: { label: 'Start free trial', href: APP_SIGNUP },
   secondaryCta: { label: 'Take the product tour', href: '/demo' },
 } as const;
@@ -43,19 +43,19 @@ export const PROOF = {
       name: 'Dialing',
       status: FEATURES.powerDialer.status,
       fact: '3 modes · 5 parallel lines',
-      body: 'Power, parallel, and click-to-call — in your browser, on every plan, from the first call.',
+      body: 'Get through your list faster with power, parallel (up to 5 lines), and click-to-call — in your browser, on every plan.',
     },
     {
       name: 'Call intelligence',
       status: FEATURES.conversationIntelligence.status,
       fact: '8 dispositions · AI briefs',
-      body: 'Transcription, summaries, sentiment, and live coaching (listen, whisper, barge) on recorded calls.',
+      body: 'Know what was said without replaying the call: transcripts and sentiment on recorded calls, AI summaries on Growth and Pro, live coaching (listen, whisper, barge) on Pro.',
     },
     {
       name: 'Number health',
       status: FEATURES.numberHealth.status,
-      fact: 'Spam-risk scoring',
-      body: 'Every number you own, scored for spam risk and watched continuously.',
+      fact: 'Spam-risk checks',
+      body: 'Find out if a number looks like spam before it costs you pickups — run a check on any number you own.',
     },
     {
       name: 'AI receptionist',
@@ -92,27 +92,27 @@ export const PERSONAS = {
     {
       role: 'SDRs',
       headline: 'Book more meetings per hour.',
-      body: 'Parallel dialing and one-click dispositions turn a list of 200 names into a day of real conversations.',
+      body: 'Spend the day talking instead of waiting on rings: parallel dialing calls up to five numbers at once, and one click logs the outcome.',
     },
     {
       role: 'Account executives',
       headline: 'Walk into every call prepared.',
-      body: 'AI briefs from previous calls mean you never open with “so, where were we?” again.',
+      body: 'Pick up where you left off — the lead’s call history and notes are on screen before you dial.',
     },
     {
       role: 'Sales managers',
       headline: 'Coach from evidence, not anecdotes.',
-      body: 'Listen live, read the AI summary, and know exactly which rep needs help with what.',
+      body: 'See which rep needs help with what: call scoring and summaries on Growth, live listen-in and whisper on Pro.',
     },
     {
       role: 'Founders',
-      headline: 'Sell like a team of ten.',
-      body: 'One founder, one list, one dialer — with the follow-up discipline of an entire ops team.',
+      headline: 'Do outbound without an ops team.',
+      body: 'Make your own sales calls without the admin — dial from the browser, and each call and outcome is logged to the lead.',
     },
     {
       role: 'Lead generation agencies',
       headline: 'Run outbound for more clients without multiplying admin work.',
-      body: 'Keep calling workflows, recordings, and conversation intelligence organized as your client roster grows.',
+      body: 'Keep each client’s calls, recordings, and outcomes organized as your roster grows.',
     },
   ],
 } as const;
@@ -143,15 +143,15 @@ export const HOW_IT_WORKS = {
   steps: [
     {
       title: 'Import your list',
-      body: 'Upload a CSV or sync HubSpot. Leads, owners, and call history come with it — done in minutes.',
+      body: 'Start calling the list you already have — upload a CSV of your leads.',
     },
     {
       title: 'Connect a number',
-      body: 'Buy local numbers in-app in a few clicks. Health scoring starts immediately.',
+      body: 'Show up as a local call — buy a local number inside the app and check its spam status.',
     },
     {
       title: 'Dial',
-      body: 'Pick power, parallel, or click-to-call. Transcripts and AI briefs start on the very first call.',
+      body: 'Pick power, parallel, or click-to-call. Recorded calls are transcribed from the first one.',
     },
   ],
 } as const;
@@ -222,7 +222,7 @@ export const FAQS = [
 
 export const FINAL_CTA = {
   title: 'Start your 7-day trial.',
-  lede: 'Every call transcribed, briefed, and logged. No credit card, no sales call required.',
+  lede: 'Dial up to five lines at once and get a transcript of every recorded call. No credit card, no sales call required.',
   primaryCta: { label: 'Start free trial', href: APP_SIGNUP },
   secondaryCta: { label: 'Talk to sales', href: '/contact-sales' },
 } as const;
