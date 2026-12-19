@@ -8,6 +8,12 @@ function readPlatformAdminEmails(): Set<string> {
   return new Set(list);
 }
 
+/** First configured platform admin — used as the default owner inbox for site leads. */
+export function primaryPlatformAdminEmail(): string {
+  const first = process.env.PLATFORM_ADMIN_EMAILS?.split(',').map((e) => e.trim()).find(Boolean);
+  return first || DEFAULT_PLATFORM_ADMIN_EMAIL;
+}
+
 /** Platform operators who can assign voice lines and run cross-tenant admin APIs. */
 export function isPlatformAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;
