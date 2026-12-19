@@ -1,21 +1,52 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { getPlatformAdmin } from '@/lib/admin/access';
-import DashboardShell from '@/app/(dashboard)/layout';
+import { SiteTheme } from '@/components/theme/site-theme';
+import { AdminHeader } from '@/components/admin/admin-header';
+import { ShellStrips, ShellStripsSkeleton } from '@/components/admin/shell-strips';
+import { requireAdminPage } from '@/lib/admin/guard';
+import '@/app/(dashboard)/app-theme.css';
 
 export const metadata: Metadata = {
-  title: 'Founder',
+  title: { default: 'Admin', template: '%s · Admin' },
   robots: { index: false, follow: false, nocache: true },
 };
 
+function appUrl(): string {
+  const base = (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  // On admin.growthdialer.com a relative /dashboard would be rewritten into the panel.
+  return base ? `${base}/dashboard` : '/dashboard';
+}
+
 /**
- * Platform-admin area. Its own route group (not (dashboard)) so the admin
- * check runs here, before anything streams: non-admins and signed-out
- * visitors get a real 404 with no app chrome, the same as any unknown URL.
- * Admins get the normal signed-in shell.
+ * GrowthDialer Admin — the founder control panel.
+ *
+ * Its own route group (not (dashboard)) so the admin check runs here before
+ * anything streams: non-admins and signed-out visitors get a real 404 with
+ * no chrome. Served at /admin on the app host and at the root of
+ * admin.growthdialer.com (proxy.ts rewrites admin.* paths to /admin/*).
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const admin = await getPlatformAdmin();
-  if (!admin) notFound();
-  return <DashboardShell>{children}</DashboardShell>;
+  const admin = await requireAdminPage();
+  const sha = process.env.VERCEL_GIT_COMMIT_SHA ?? null;
+
+  return (
+    <SiteTheme className="app-root" syncDocument>
+      <div className="min-h-[100dvh] bg-gd-canvas text-gd-fg">
+        <AdminHeader
+          deploy={{
+            env: process.env.VERCEL_ENV ?? null,
+            sha,
+            ref: process.env.VERCEL_GIT_COMMIT_REF ?? null,
+            builtAt: process.env.GD_BUILD_TIME ?? null,
+          }}
+          adminEmail={admin.email ?? ''}
+          appUrl={appUrl()}
+        />
+        <Suspense fallback={<ShellStripsSkeleton />}>
+          <ShellStrips />
+        </Suspense>
+        {children}
+      </div>
+    </SiteTheme>
+  );
 }
