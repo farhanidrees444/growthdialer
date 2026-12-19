@@ -100,7 +100,7 @@ export function TotpEnroll({ qr, secret }: { qr: string; secret: string }) {
   const grouped = secret.replace(/(.{4})/g, '$1 ').trim();
   return (
     <div className="space-y-3">
-      <div className="mx-auto w-fit rounded-lg bg-white p-2">
+      <div className="mx-auto w-fit rounded-lg border border-line bg-white p-2">
         {/* eslint-disable-next-line @next/next/no-img-element -- data: URL QR code */}
         <img src={qr} alt="QR code for your authenticator app" width={200} height={200} />
       </div>

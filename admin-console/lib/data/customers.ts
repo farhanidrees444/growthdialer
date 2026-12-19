@@ -8,6 +8,7 @@ import { PRICES } from '@/lib/data/repo';
 import { getAllUsers, getSubscriptions } from '@/lib/data/load';
 import { isFailedPayment, isPaying, isTrial, monthlyRevenue, type SubscriptionRow } from '@/lib/logic/metrics';
 import { accountHealth, type HealthResult } from '@/lib/logic/kpis';
+import type { UserFacts } from '@/lib/logic/users';
 
 const DAY_MS = 86_400_000;
 const CALL_LOOKBACK_DAYS = 90;
@@ -61,6 +62,21 @@ export function planSummary(
   if (trial) return { label: name === 'Trial' ? 'Trial' : `${name} · trial`, tone: 'info', paying, trial, failed, cancelling };
   if (failed) return { label: `${name} · ${String(sub.status).replace('_', ' ')}`, tone: 'danger', paying, trial, failed, cancelling };
   return { label: `${name} · ${sub.status ?? 'unknown'}`, tone: 'neutral', paying, trial, failed, cancelling };
+}
+
+/** Facts for the Users strip and the Customers segment filter (lib/logic/users.ts). */
+export function accountFacts(a: AccountRow, now: number): UserFacts {
+  const plan = planSummary(a.sub, now);
+  return {
+    createdAt: a.createdAt,
+    lastCallAt: a.lastCallAt,
+    paying: plan.paying,
+    trial: plan.trial,
+    failed: plan.failed,
+    seats: a.seats,
+    status: a.sub?.status ?? null,
+    statusUpdatedAt: a.sub?.updated_at ?? null,
+  };
 }
 
 export const loadAccounts = cache((): Promise<AccountsData> => memo('accounts', 60_000, readAccounts, (a) => a.rows != null && a.notes.length === 0));

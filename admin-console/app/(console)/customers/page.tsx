@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { requireSession } from '@/lib/auth/session';
 import { requestNow } from '@/lib/now';
-import { loadAccounts } from '@/lib/data/customers';
+import { accountFacts, loadAccounts } from '@/lib/data/customers';
+import { inUserSegment, isUserSegment, USER_SEGMENT_LABEL } from '@/lib/logic/users';
 import { AT_RISK_NO_CALL_DAYS, HEALTH_LABEL, HEALTH_TONE, type HealthLevel } from '@/lib/logic/kpis';
 import { relativeTime } from '@/lib/logic/snooze';
 import { num, shortDate, usd } from '@/lib/logic/format';
@@ -24,7 +25,10 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const healthRaw = first(sp.health);
   const health = LEVELS.includes(healthRaw as HealthLevel) ? (healthRaw as HealthLevel) : undefined;
-  const scope = first(sp.scope) === 'all' ? 'all' : 'customers';
+  const segRaw = first(sp.segment);
+  const segment = isUserSegment(segRaw) ? segRaw : undefined;
+  // A segment (from the Overview Users strip) always looks at every account.
+  const scope = segment || first(sp.scope) === 'all' ? ('all' as const) : ('customers' as const);
   const q = (first(sp.q) ?? '').trim().toLowerCase().slice(0, 100);
   const now = await requestNow();
   const data = await loadAccounts();
@@ -33,12 +37,17 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const base = scope === 'all' ? all : all.filter((a) => a.sub);
   const counts = new Map<HealthLevel, number>();
   for (const a of base) counts.set(a.health.level, (counts.get(a.health.level) ?? 0) + 1);
-  const filtered = base.filter((a) => (!health || a.health.level === health) && (!q || a.email.toLowerCase().includes(q)));
+  const filtered = base.filter(
+    (a) =>
+      (!health || a.health.level === health) &&
+      (!segment || inUserSegment(accountFacts(a, now), segment, now)) &&
+      (!q || a.email.toLowerCase().includes(q)),
+  );
   const shown = filtered.slice(0, PAGE);
 
   const qs = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    const merged = { health, scope: scope === 'all' ? 'all' : undefined, q: q || undefined, ...patch };
+    const merged = { health, scope: scope === 'all' ? 'all' : undefined, segment, q: q || undefined, ...patch };
     for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
     const s = p.toString();
     return s ? `/customers?${s}` : '/customers';
@@ -73,21 +82,31 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       </div>
 
       <Panel
-        title={`${num(filtered.length)} ${scope === 'all' ? 'accounts' : 'customers'}${health ? ` · ${HEALTH_LABEL[health]}` : ''}`}
+        title={`${num(filtered.length)} ${scope === 'all' ? 'accounts' : 'customers'}${segment ? ` · ${USER_SEGMENT_LABEL[segment]}` : ''}${health ? ` · ${HEALTH_LABEL[health]}` : ''}`}
         description={filtered.length > PAGE ? `Showing the first ${PAGE}, highest MRR first.` : 'Highest MRR first.'}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <form action="/customers" className="relative">
               {health && <input type="hidden" name="health" value={health} />}
               {scope === 'all' && <input type="hidden" name="scope" value="all" />}
+              {segment && <input type="hidden" name="segment" value={segment} />}
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle" aria-hidden />
               <input name="q" defaultValue={q} placeholder="Filter by email" aria-label="Filter by email" className={cn(inputCls, 'h-8 w-48 pl-8 text-[12.5px]')} />
             </form>
-            <div className="flex rounded-md border border-line bg-sunken p-0.5 text-[12px]">
-              <Link href={qs({ scope: undefined })} className={cn('rounded-[5px] px-2 py-0.5', scope === 'customers' ? 'bg-raised text-fg' : 'text-subtle')}>
+            {segment && (
+              <Link
+                href={qs({ segment: undefined })}
+                className="inline-flex h-7 items-center gap-1.5 rounded-full border border-accent-line bg-accent-soft px-2.5 text-[12px] font-medium text-accent-text hover:border-accent"
+                title="Clear this filter"
+              >
+                {USER_SEGMENT_LABEL[segment]} <span aria-hidden>×</span>
+              </Link>
+            )}
+            <div className="flex rounded-md border border-line bg-raised p-0.5 text-[12px]">
+              <Link href={qs({ scope: undefined, segment: undefined })} className={cn('rounded-[5px] px-2 py-0.5', scope === 'customers' ? 'bg-panel text-fg shadow-sm' : 'text-subtle')}>
                 With plan
               </Link>
-              <Link href={qs({ scope: 'all' })} className={cn('rounded-[5px] px-2 py-0.5', scope === 'all' ? 'bg-raised text-fg' : 'text-subtle')}>
+              <Link href={qs({ scope: 'all' })} className={cn('rounded-[5px] px-2 py-0.5', scope === 'all' ? 'bg-panel text-fg shadow-sm' : 'text-subtle')}>
                 All signups
               </Link>
             </div>

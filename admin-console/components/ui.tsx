@@ -84,11 +84,11 @@ export function PageHeader({
   eyebrow?: string;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 pb-5">
+    <header className="flex flex-wrap items-end justify-between gap-3 pb-3">
       <div className="min-w-0">
-        {eyebrow && <p className="mb-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-subtle">{eyebrow}</p>}
-        <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.02em] text-fg">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-[13.5px] text-muted">{description}</p>}
+        {eyebrow && <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-subtle">{eyebrow}</p>}
+        <h1 className="text-[20px] font-semibold leading-tight tracking-[-0.015em] text-fg">{title}</h1>
+        {description && <p className="mt-0.5 max-w-3xl text-[12.5px] text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -115,10 +115,10 @@ export function Panel({
   return (
     <section id={id} className={cn('scroll-mt-24 rounded-lg border border-line bg-panel shadow-panel', className)}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-2.5">
           <div className="min-w-0">
-            {title && <h2 className="text-[13.5px] font-semibold tracking-[-0.005em] text-fg">{title}</h2>}
-            {description && <p className="mt-0.5 text-[12px] text-subtle">{description}</p>}
+            {title && <h2 className="text-[13px] font-semibold text-fg">{title}</h2>}
+            {description && <p className="mt-0.5 text-[11.5px] text-subtle">{description}</p>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </div>
@@ -149,18 +149,18 @@ export function Stat({
     <>
       <div className="flex items-center gap-1.5">
         {tone && <Dot tone={tone} />}
-        <p className="truncate text-[11.5px] font-medium text-muted">{label}</p>
+        <p className="truncate text-[11px] font-medium uppercase tracking-[0.04em] text-subtle">{label}</p>
       </div>
       <div className="mt-1.5 flex items-end justify-between gap-3">
-        <p className="font-display text-[22px] font-semibold leading-none tracking-[-0.02em] text-fg tnum">{value}</p>
+        <p className="text-[20px] font-semibold leading-none tracking-[-0.015em] text-fg tnum">{value}</p>
         {spark && spark.some((v) => v != null && v > 0) && <Sparkline values={spark} className="h-7 w-20 shrink-0" />}
       </div>
       {hint && <p className="mt-1.5 truncate text-[11.5px] text-subtle">{hint}</p>}
     </>
   );
-  const cls = cn('block min-w-0 rounded-lg border border-line bg-panel px-4 py-3.5 shadow-panel', className);
+  const cls = cn('block min-w-0 rounded-lg border border-line bg-panel px-3.5 py-3 shadow-panel', className);
   return href ? (
-    <Link href={href} className={cn(cls, 'transition-colors hover:border-line-strong hover:bg-raised')}>
+    <Link href={href} className={cn(cls, 'transition-colors hover:border-accent-line')}>
       {body}
     </Link>
   ) : (
@@ -296,22 +296,24 @@ export function Notice({ tone = 'warn', children }: { tone?: Tone; children: Rea
   );
 }
 
-export const th = 'px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.06em] text-subtle whitespace-nowrap';
-export const td = 'px-3 py-2.5 text-[13px] text-fg align-top';
-export const tr = 'border-t border-line hover:bg-hover transition-colors';
+/** Dense data tables: sticky header, zebra rows, tabular numbers. */
+export const th =
+  'sticky top-0 z-[1] border-b border-line bg-thead px-3 py-1.5 text-left text-[11px] font-semibold uppercase tracking-[0.05em] text-subtle whitespace-nowrap';
+export const td = 'border-b border-line px-3 py-1.5 text-[12.5px] leading-5 text-fg align-top tnum';
+export const tr = 'even:bg-zebra hover:bg-accent-soft transition-colors';
 
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn('-mx-4 -my-4 overflow-x-auto', className)}>
-      <table className="w-full min-w-[560px] border-collapse">{children}</table>
+    <div className={cn('-mx-4 -my-4 max-h-[72vh] overflow-auto rounded-b-lg', className)}>
+      <table className="w-full min-w-[560px] border-separate border-spacing-0">{children}</table>
     </div>
   );
 }
 
 export const btn = {
-  base: 'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium outline-none transition-colors disabled:pointer-events-none disabled:opacity-50',
-  primary: 'bg-accent text-white hover:bg-accent-hover shadow-[0_1px_0_rgb(255_255_255/0.12)_inset]',
-  secondary: 'border border-line bg-raised text-fg hover:border-line-strong hover:bg-overlay',
+  base: 'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[12.5px] font-medium outline-none transition-colors disabled:pointer-events-none disabled:opacity-50',
+  primary: 'bg-accent text-white hover:bg-accent-hover shadow-sm',
+  secondary: 'border border-line-strong bg-panel text-fg shadow-sm hover:bg-raised',
   ghost: 'text-muted hover:bg-hover hover:text-fg',
   danger: 'border border-bad/30 bg-bad-soft text-bad hover:border-bad/50',
   sm: 'h-7 px-2.5 text-[12px]',
@@ -346,7 +348,7 @@ export function ButtonLink({
 }
 
 export const inputCls =
-  'h-9 w-full rounded-md border border-line-strong bg-sunken px-3 text-[13.5px] text-fg placeholder:text-subtle outline-none transition-colors focus:border-accent-line focus:shadow-[0_0_0_3px_rgb(106_90_240/0.18)]';
+  'h-9 w-full rounded-md border border-line-strong bg-sunken px-3 text-[13px] text-fg placeholder:text-subtle outline-none transition-colors focus:border-accent-line focus:shadow-[0_0_0_3px_rgb(37_99_235/0.15)]';
 export const labelCls = 'block text-[12px] font-medium text-muted';
 
 /** Labelled share bars (count + % of total). */
