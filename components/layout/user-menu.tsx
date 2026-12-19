@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Settings, LogOut, ChevronDown, Gauge } from 'lucide-react';
+import { Settings, LogOut, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { resetAnalytics } from '@/lib/analytics/client';
@@ -11,54 +11,6 @@ import { useSupabaseSession } from '@/lib/supabase/hooks';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { ROLE_LABELS } from '@/lib/auth/permissions';
 import { cn } from '@/lib/utils';
-
-const ADMIN_CACHE_KEY = 'gd-admin-check';
-
-/**
- * Whether the signed-in user is a platform admin. Asks the server once per
- * user per tab session (the admin list is server-only); non-admins get a 404
- * and never see the link.
- */
-function usePlatformAdmin(userId: string | undefined): boolean {
-  const [isAdmin, setIsAdmin] = useState(false);
-  useEffect(() => {
-    if (!userId) {
-      queueMicrotask(() => setIsAdmin(false));
-      return;
-    }
-    let cancelled = false;
-    try {
-      const cached = window.sessionStorage.getItem(ADMIN_CACHE_KEY);
-      if (cached === `${userId}:1` || cached === `${userId}:0`) {
-        queueMicrotask(() => {
-          if (!cancelled) setIsAdmin(cached.endsWith(':1'));
-        });
-        return () => {
-          cancelled = true;
-        };
-      }
-    } catch {
-      /* storage unavailable */
-    }
-    fetch('/api/admin/whoami', { cache: 'no-store' })
-      .then((res) => {
-        if (cancelled) return;
-        setIsAdmin(res.ok);
-        try {
-          window.sessionStorage.setItem(ADMIN_CACHE_KEY, `${userId}:${res.ok ? 1 : 0}`);
-        } catch {
-          /* ignore */
-        }
-      })
-      .catch(() => {
-        /* network error: leave the link hidden */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
-  return isAdmin;
-}
 
 function getInitials(name: string | null | undefined): string {
   if (!name?.trim()) return '?';
@@ -93,7 +45,6 @@ export function UserMenu({ placement = 'header', collapsed = false, className }:
   const roleLabel = currentRole ? ROLE_LABELS[currentRole] : 'Agent';
   const avatarInitials = getInitials(displayName);
   const isSidebar = placement === 'sidebar';
-  const isAdmin = usePlatformAdmin(session?.user?.id);
 
   useEffect(() => setMounted(true), []);
 
@@ -220,16 +171,6 @@ export function UserMenu({ placement = 'header', collapsed = false, className }:
                       <Settings className="h-4 w-4 shrink-0" />
                       Settings
                     </Link>
-                    {isAdmin && (
-                      <Link
-                        href="/admin"
-                        onClick={() => setOpen(false)}
-                        className="flex items-center gap-3 rounded-gd-md px-2.5 py-2 text-sm text-gd-fg-muted outline-none transition-colors hover:bg-gd-hover hover:text-gd-fg focus-visible:bg-gd-hover"
-                      >
-                        <Gauge className="h-4 w-4 shrink-0" />
-                        Admin
-                      </Link>
-                    )}
                     <button
                       type="button"
                       onClick={() => void handleSignOut()}

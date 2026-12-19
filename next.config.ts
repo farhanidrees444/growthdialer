@@ -4,14 +4,6 @@ import type { NextConfig } from "next";
 const verificationBuild = process.env.GROWTHDIALER_VERIFY_ONLY === "true";
 
 const nextConfig: NextConfig = {
-  // Shown in the admin panel's status strip.
-  env: {
-    GD_BUILD_TIME: new Date().toISOString(),
-  },
-  // The admin Content section reads marketing page sources at runtime.
-  outputFileTracingIncludes: {
-    "/admin/content": ["./app/*/blog/**/*.tsx", "./app/*/compare/**/page.tsx"],
-  },
   typescript: {
     tsconfigPath: "tsconfig.build.json",
   },

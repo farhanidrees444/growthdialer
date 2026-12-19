@@ -33,7 +33,6 @@ type Mode = 'login' | 'signup';
 function checkoutNext() {
   if (typeof window === 'undefined') return '/dashboard';
   const next = new URLSearchParams(window.location.search).get('next');
-  if (!next && window.location.hostname.startsWith('admin.')) return '/admin';
   return safeReturnPath(next);
 }
 
@@ -41,7 +40,7 @@ const APP_ORIGIN = 'https://app.growthdialer.com';
 function authCallbackUrl(): string {
   if (typeof window !== 'undefined') {
     const h = window.location.hostname;
-    if (h.startsWith('admin.') || h === 'localhost' || h === '127.0.0.1' || /^growthdialer-[a-z0-9-]+-growthdialers-projects-1864ecf9\.vercel\.app$/.test(h)) return `${window.location.origin}/auth/callback?next=${encodeURIComponent(checkoutNext())}`;
+    if (h === 'localhost' || h === '127.0.0.1' || /^growthdialer-[a-z0-9-]+-growthdialers-projects-1864ecf9\.vercel\.app$/.test(h)) return `${window.location.origin}/auth/callback?next=${encodeURIComponent(checkoutNext())}`;
   }
   return `${APP_ORIGIN}/auth/callback?next=${encodeURIComponent(checkoutNext())}`;
 }

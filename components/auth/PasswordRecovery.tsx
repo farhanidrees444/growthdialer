@@ -145,8 +145,7 @@ export function ResetPasswordForm() {
         return;
       }
       setDone(true);
-      const home = window.location.hostname.startsWith('admin.') ? '/' : '/dashboard';
-      setTimeout(() => router.replace(home), 1500);
+      setTimeout(() => router.replace('/dashboard'), 1500);
     } catch {
       setError('We could not update your password. Please try again.');
     } finally {
