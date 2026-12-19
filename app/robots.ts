@@ -21,6 +21,7 @@ const DISALLOW = [
   '/signup',
   '/workspace',
   '/accept-invite',
+  '/admin',
   '/api/',
   '/auth/',
 ];
