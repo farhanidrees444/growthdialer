@@ -9,6 +9,7 @@ import { GlobalSearch } from '@/components/shell/search';
 import { ShellStrips, ShellStripsSkeleton } from '@/components/shell/strips';
 import { AddReminderButton } from '@/components/reminders';
 import { Toaster } from '@/components/kit';
+import { LiveRefresh } from '@/components/shell/live';
 
 /**
  * The Founder Console shell, top to bottom (no sidebar):
@@ -36,6 +37,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
           <div className="min-w-0 flex-1">
             <GlobalSearch />
           </div>
+          <LiveRefresh />
           <span className="hidden max-w-[14rem] truncate text-[11.5px] text-bar-muted xl:inline" title={`Session ends ${new Date(session.expiresAt).toUTCString()}`}>
             {session.email}
           </span>

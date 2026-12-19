@@ -25,7 +25,7 @@ export default async function TeamPage() {
       <PageHeader
         eyebrow="AI Team"
         title="Your agents"
-        description="Five agents read the product every day and leave suggestions. Nothing is sent or changed until you approve, and approving only records your decision: messages are drafts you send yourself."
+        description="The agents read the product every 5 minutes (the site check every hour) and leave suggestions. Nothing is sent or changed until you approve, and approving only records your decision: messages are drafts you send yourself."
         actions={
           <>
             <ButtonLink href="/team/org" className="!h-7 !px-2.5 !text-[12px]">
@@ -43,7 +43,7 @@ export default async function TeamPage() {
         <Badge tone={data.runs.length === 0 ? 'neutral' : online ? 'ok' : 'bad'}>
           Scheduler {data.runs.length === 0 ? 'no runs yet' : online ? 'online' : 'offline (no good run in 26 h)'}
         </Badge>
-        <Badge tone="neutral">Daily cron 01:17 UTC</Badge>
+        <Badge tone="neutral">Every 5 minutes · site check hourly</Badge>
         <Badge tone={llm.enabled ? 'accent' : 'neutral'}>{llm.enabled ? `AI drafts on (${llm.provider})` : 'Rules only (no AI model)'}</Badge>
       </div>
 

@@ -296,7 +296,7 @@ test("jake: connected trial ending in 2 days is ready to convert", () => {
 
 // ─── Ava ───────────────────────────────────────────────────────────────
 
-test("ava: leads waiting over 24h, blog gap, SEO and stale posts", () => {
+test("ava: leads waiting over 15 minutes, blog gap, SEO and stale posts", () => {
   const f = avaRules(
     snap({
       leads: [
@@ -311,7 +311,7 @@ test("ava: leads waiting over 24h, blog gap, SEO and stale posts", () => {
     }),
   );
   const leads = f.filter((x) => x.kind === "lead_waiting");
-  assert.deepEqual(leads.map((x) => x.subjectRef), ["L1"]);
+  assert.deepEqual(leads.map((x) => x.subjectRef), ["L1", "L2"]);
   assert.match(leads[0].draftMd, /^Hi Sam,/);
   const gap = f.find((x) => x.kind === "blog_gap");
   assert.equal(gap.evidence.daysSinceLastPost, 30);

@@ -20,7 +20,7 @@ export function cookieOptions(maxAgeS: number) {
 }
 
 /** Paths reachable without a session. Everything else needs one. */
-export const PUBLIC_PATHS = ['/', '/setup', '/setup/verify', '/setup/google', '/recover', '/reset', '/signed-out'];
+export const PUBLIC_PATHS = ['/', '/setup', '/setup/verify', '/setup/google', '/api/agents/tick', '/recover', '/reset', '/signed-out'];
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.includes(pathname);

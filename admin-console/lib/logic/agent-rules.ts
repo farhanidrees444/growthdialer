@@ -7,6 +7,7 @@
  * infrastructure vendors (voice service, billing portal, …).
  */
 import type { AgentId, FindingDraft } from './agents.ts';
+import { siteDoctorRules, type PageCheck } from './site-doctor.ts';
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -88,6 +89,8 @@ export interface AgentSnapshot {
   expenses: { thisMonth: number; entered: boolean } | null;
   balanceUsd: number | null;
   reminders: ReminderSnap[] | null;
+  /** Site doctor crawl; null when this run did not crawl. */
+  pages?: PageCheck[] | null;
 }
 
 // ─── Thresholds ────────────────────────────────────────────────────────
@@ -104,7 +107,8 @@ export const RULES = {
   pipelineLookbackDays: 30,
   trialEndingDays: 2,
   /** Ava */
-  leadReplyHours: 24,
+  /** Real time: a website lead with no reply after 15 minutes. */
+  leadReplyHours: 0.25,
   blogGapDays: 21,
   postStaleDays: 180,
   maxSeoFindings: 10,
@@ -446,7 +450,7 @@ export function avaRules(s: AgentSnapshot): FindingDraft[] {
       agent: 'ava',
       kind: 'lead_waiting',
       category: 'marketing',
-      title: `Website lead ${l.name || l.email}${l.company ? ` (${l.company})` : ''} waiting ${days >= 1 ? `${days} d` : `${Math.floor(waitedH)} h`}`,
+      title: `Website lead ${l.name || l.email}${l.company ? ` (${l.company})` : ''} waiting ${days >= 1 ? `${days} d` : waitedH >= 1 ? `${Math.floor(waitedH)} h` : `${Math.max(1, Math.floor(waitedH * 60))} min`}`,
       detailsMd: [`- Intent: ${l.intent || 'contact'}`, `- Email: ${l.email}`, l.message ? `\n> ${l.message.slice(0, 600).replace(/\n/g, '\n> ')}` : ''].join('\n'),
       evidence: { leadId: l.id, createdAt: l.createdAt, intent: l.intent, company: l.company },
       confidence: clamp(75 + Math.min(20, days * 5)),
@@ -701,7 +705,7 @@ export function markRules(s: AgentSnapshot, others: readonly FindingDraft[] = []
 
 /** All agents in run order; Mark sees the others' drafts. */
 export function runAllRules(s: AgentSnapshot): Record<AgentId, FindingDraft[]> {
-  const paul = paulRules(s);
+  const paul = [...paulRules(s), ...siteDoctorRules(s.pages ?? null, s.now)];
   const jake = jakeRules(s);
   const ava = avaRules(s);
   const finn = finnRules(s);

@@ -9,7 +9,7 @@
 import type { AgentId } from './agents.ts';
 
 export type SubAgentStage = 'live' | 'next' | 'planned';
-export type Trigger = 'daily' | 'hourly' | 'event';
+export type Trigger = 'daily' | 'hourly' | 'five' | 'event';
 /** draft: writes suggestions only. safe-auto: may do the listed safe actions alone once switched on. */
 export type Autonomy = 'draft' | 'safe-auto';
 
@@ -92,7 +92,7 @@ export const SUB_AGENTS: SubAgent[] = [
     name: 'Call quality',
     head: 'paul',
     job: 'Watches failed calls, stuck set-ups and phone numbers about to be released.',
-    trigger: 'daily',
+    trigger: 'five',
     autonomy: 'draft',
     mayDoAlone: [],
     needsYou: ['Buying or releasing numbers'],
@@ -104,11 +104,23 @@ export const SUB_AGENTS: SubAgent[] = [
     name: 'Deploy watcher',
     head: 'paul',
     job: 'Alerts on failed deploys and webhook errors.',
-    trigger: 'daily',
+    trigger: 'five',
     autonomy: 'draft',
     mayDoAlone: [],
     needsYou: ['Rollbacks and config changes'],
     kinds: ['deploy_failed', 'webhook_errors'],
+    stage: 'live',
+  },
+  {
+    id: 'site-doctor',
+    name: 'Site doctor',
+    head: 'paul',
+    job: 'Opens every website page and the app’s key pages: errors, slow pages, missing titles, descriptions, canonicals, share images and noindex.',
+    trigger: 'hourly',
+    autonomy: 'draft',
+    mayDoAlone: [],
+    needsYou: ['Code changes and redeploys'],
+    kinds: ['page_broken', 'page_slow', 'page_seo'],
     stage: 'live',
   },
   // Ava: marketing
@@ -116,14 +128,13 @@ export const SUB_AGENTS: SubAgent[] = [
     id: 'leads',
     name: 'Website leads',
     head: 'ava',
-    job: 'Answers every website lead fast with a tailored reply draft.',
-    trigger: 'event',
-    events: ['new website lead'],
-    autonomy: 'safe-auto',
-    mayDoAlone: ['Instant thank-you reply with the booking link'],
-    needsYou: ['Anything beyond the thank-you reply', 'Pricing or custom offers'],
+    job: 'Flags every website lead not answered within 15 minutes, with a tailored reply draft. (The website already sends the instant thank-you.)',
+    trigger: 'five',
+    autonomy: 'draft',
+    mayDoAlone: [],
+    needsYou: ['The personal reply', 'Pricing or custom offers'],
     kinds: ['lead_waiting'],
-    stage: 'next',
+    stage: 'live',
   },
   {
     id: 'seo',
@@ -154,21 +165,20 @@ export const SUB_AGENTS: SubAgent[] = [
     id: 'payments',
     name: 'Payments',
     head: 'finn',
-    job: 'Catches failed payments and drafts the reminder sequence.',
-    trigger: 'event',
-    events: ['payment failed'],
-    autonomy: 'safe-auto',
-    mayDoAlone: ['Standard payment-failed reminder from the approved template'],
-    needsYou: ['Refunds, credits, discounts', 'Cancelling or pausing an account'],
+    job: 'Catches failed payments within minutes and drafts the reminder.',
+    trigger: 'five',
+    autonomy: 'draft',
+    mayDoAlone: [],
+    needsYou: ['Sending the reminder', 'Refunds, credits, discounts', 'Cancelling or pausing an account'],
     kinds: ['failed_payment'],
-    stage: 'next',
+    stage: 'live',
   },
   {
     id: 'metrics',
     name: 'Metrics',
     head: 'finn',
     job: 'MRR, churn against the 3% goal, profit, expenses and the voice balance.',
-    trigger: 'daily',
+    trigger: 'five',
     autonomy: 'draft',
     mayDoAlone: [],
     needsYou: [],
@@ -197,5 +207,6 @@ export const STAGE_LABEL: Record<SubAgentStage, string> = {
 export const TRIGGER_LABEL: Record<Trigger, string> = {
   daily: 'Daily',
   hourly: 'Hourly',
+  five: 'Every 5 minutes',
   event: 'On live events',
 };

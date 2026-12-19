@@ -12,6 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { adminDb, isMissingRelation, readTable, type TableResult } from '@/lib/data/db';
 import { forget, memo } from '@/lib/data/soft';
 import { buildAgentSnapshot } from '@/lib/data/agent-snapshot';
+import { SITE_DOCTOR_KINDS } from '@/lib/logic/site-doctor';
 import { LLM_MAX_PER_RUN, polishDraft } from '@/lib/data/agent-llm';
 import {
   AGENT_IDS,
@@ -179,9 +180,9 @@ async function storeAgent(
 
   try {
     const keys = drafts.map((d) => cut(d.dedupeKey, 300));
-    const existingRes = await db.from('admin_agent_findings').select('id, agent, dedupe_key, status, snoozed_until, draft_by').eq('agent', agent).limit(5000);
+    const existingRes = await db.from('admin_agent_findings').select('id, agent, kind, dedupe_key, status, snoozed_until, draft_by').eq('agent', agent).limit(5000);
     if (existingRes.error) throw existingRes.error;
-    const existing = (existingRes.data ?? []) as Pick<FindingRow, 'id' | 'agent' | 'dedupe_key' | 'status' | 'snoozed_until' | 'draft_by'>[];
+    const existing = (existingRes.data ?? []) as Pick<FindingRow, 'id' | 'agent' | 'kind' | 'dedupe_key' | 'status' | 'snoozed_until' | 'draft_by'>[];
     const byKey = new Map(existing.map((r) => [r.dedupe_key, r]));
     const at = new Date(snap.now).toISOString();
 
@@ -243,7 +244,10 @@ async function storeAgent(
 
     // Close what went away, but only when every source was read.
     if (agentSourcesOk(agent, snap)) {
-      const stale = staleFindingIds(existing, agent, new Set(keys));
+      // Site-doctor findings stay open between crawls; only a crawl can close them.
+      const keep = new Set(keys);
+      if (!snap.pages) for (const r of existing) if (SITE_DOCTOR_KINDS.includes(r.kind)) keep.add(r.dedupe_key);
+      const stale = staleFindingIds(existing, agent, keep);
       if (stale.length) {
         const { error } = await db
           .from('admin_agent_findings')
@@ -272,7 +276,7 @@ async function storeAgent(
 }
 
 /** Run the given agents (default: all, Mark last) and store their findings. */
-export async function runAgents(opts: { agents?: AgentId[]; trigger: 'manual' | 'cron' }): Promise<RunAllResult> {
+export async function runAgents(opts: { agents?: AgentId[]; trigger: 'manual' | 'cron'; crawl?: boolean }): Promise<RunAllResult> {
   const db = adminDb();
   if (!db) return { ok: false, reason: 'no_db', message: 'SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set.', results: [] };
 
@@ -288,7 +292,7 @@ export async function runAgents(opts: { agents?: AgentId[]; trigger: 'manual' | 
   }
 
   forget('agents:');
-  const snap = await buildAgentSnapshot();
+  const snap = await buildAgentSnapshot(Date.now(), { crawl: opts.crawl ?? opts.trigger === 'manual' });
   const all = runAllRules(snap);
   const wanted = new Set(opts.agents?.length ? opts.agents : AGENT_IDS);
   const budget = { left: LLM_MAX_PER_RUN, used: 0 };

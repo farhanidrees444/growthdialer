@@ -14,6 +14,7 @@ import { getOpsHealth } from '@/lib/data/ops';
 import { getDeployments } from '@/lib/data/vercel';
 import { listExpenses, listMarketingLeads, listReminders } from '@/lib/data/store';
 import { env } from '@/lib/env';
+import { crawlSite } from '@/lib/data/site-check';
 import { hasSubscriptionAccess, isGrandfatheredBillingAccess } from '@/lib/logic/billing';
 import { computeMoney, expectedMonthRevenue, NUMBER_RELEASE_ALERT_DAYS, previousMonthUtc, revenueForMonth } from '@/lib/logic/metrics';
 import { expensesForMonth, monthKeyUtc } from '@/lib/logic/kpis';
@@ -24,7 +25,7 @@ const DAY_MS = 86_400_000;
 /** Activation is checked one account at a time: cap the newest ones. */
 const MAX_ACTIVATION_CHECKS = 250;
 
-export async function buildAgentSnapshot(now = Date.now()): Promise<AgentSnapshot> {
+export async function buildAgentSnapshot(now = Date.now(), opts: { crawl?: boolean } = {}): Promise<AgentSnapshot> {
   const db = serviceDb();
   const [accountsRes, usersRes, subs, ops, deploys, leadsRes, expensesRes, remindersRes, balance] = await Promise.all([
     loadAccounts(),
@@ -114,8 +115,11 @@ export async function buildAgentSnapshot(now = Date.now()): Promise<AgentSnapsho
   const prev = previousMonthUtc(now);
   const thisMonth = monthKeyUtc(now);
 
+  const pages = opts.crawl ? await crawlSite().catch(() => null) : null;
+
   return {
     now,
+    pages,
     accounts,
     calls: {
       failed24h: ops.failedCalls24h,
