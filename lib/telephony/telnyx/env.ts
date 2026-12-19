@@ -27,6 +27,18 @@ export function readConnectionId(): string | null {
   return readEnv('TELNYX_CONNECTION_ID');
 }
 
+/**
+ * Where phone numbers are assigned for inbound routing: the Voice API (call
+ * control) app, so every inbound call reaches our webhook and is transferred
+ * to the number owner's own browser credential (sip:<user>@sip.telnyx.com).
+ * Native routing to the SIP connection cannot reach per-user browser logins
+ * (the provider answers 480 subscriber absent) and would ring every tenant.
+ * Falls back to the SIP connection only when no app ID is configured.
+ */
+export function readNumberRoutingTargetId(): string | null {
+  return readEnv('TELNYX_CALL_CONTROL_APP_ID') ?? readEnv('TELNYX_CONNECTION_ID');
+}
+
 export function readMessagingProfileId(): string | null {
   return readEnv('TELNYX_MESSAGING_PROFILE_ID');
 }

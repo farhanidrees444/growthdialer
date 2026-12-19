@@ -5,7 +5,7 @@ import { prepareInboundAccount, type PrepareInboundResult } from '@/lib/inbound/
 import { invalidateNumberOwnerCache } from '@/lib/inbound/number-owner-cache';
 import { normalizeE164 } from '@/lib/inbound/phone';
 import { ensureVoiceConnectionConfigured } from '@/lib/voice/configure-connection';
-import { readConnectionId } from '@/lib/telephony/telnyx/env';
+import { readNumberRoutingTargetId } from '@/lib/telephony/telnyx/env';
 import {
   activateRoutingForNumbers,
   auditNumberRouting,
@@ -69,11 +69,10 @@ export async function prepareVoiceAccount(
     const credentialId = await resolveActiveCredentialId(supabase, userId);
     credentialReady = Boolean(credentialId);
 
-    // Native inbound routing: numbers must live on the SIP (credential)
-    // connection so calls ring the browser's TelnyxRTC client directly.
-    // Never route them to the Call Control app — that was the old cloud-hunt
-    // architecture and breaks browser ringing.
-    const sipConnectionId = readConnectionId();
+    // Numbers live on the Voice API app: each inbound call reaches our webhook
+    // and is transferred (unanswered) to the owner's own browser credential.
+    // Per-user browser logins cannot receive native SIP-connection routing.
+    const sipConnectionId = readNumberRoutingTargetId();
     if (sipConnectionId && rows.length > 0) {
       const providerIndex = await fetchProviderPhoneIndex();
       await backfillProviderIds(supabase, rows, providerIndex);

@@ -714,28 +714,25 @@ export async function handleInboundCallInitiated(
     callsRowId,
   };
 
-  // Native inbound: the SIP connection routes the call straight to the
-  // browser's TelnyxRTC client, which rings and answers natively. The server
-  // NEVER answers, transfers, or hunts here — it records metadata only (the
-  // calls row inserted above). The old cloud-first hunt auto-answered in this
-  // branch and broke browser ringing, so it stays permanently bypassed in
-  // browser mode.
-  //
-  // Exception: when NO agent browser is voice-registered there is nothing to
-  // ring, so the caller would hear ringback until they give up. Only then do
-  // we answer server-side and forward / take a voicemail.
+  // Browser mode: the number lives on the Voice API app, so the provider
+  // waits for us. Transfer the still-unanswered call to the owner's own
+  // browser credential (ringCurrentAgent: presence-gated, per user, never
+  // another workspace). The caller hears ringback; the browser rings and
+  // answers natively. When no agent browser is voice-registered there is
+  // nothing to ring: answer server-side and forward / take a voicemail.
   if (routing.inbound_mode === 'browser') {
     const presence = await anyAgentVoiceRegistered(supabase, ownerUserId, workspaceId ?? null);
     if (!presence.registered) {
       await routeBrowserModeNoAgentFallback(supabase, ctx, routing, presence.checked);
       return;
     }
-    console.log('[INBOUND-NATIVE] browser mode — metadata only, no server answer', {
+    console.log('[INBOUND-BROWSER] transfer to registered agent browser', {
       telnyx_session_id: callSessionId,
       calls_row: callsRowId,
       to: toNumber,
       checked_agents: presence.checked.length,
     });
+    await routeInboundToBrowserAgents(supabase, ctx);
     return;
   }
 
