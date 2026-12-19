@@ -175,7 +175,7 @@ function ProfileTab({ userName, userEmail }: { userName: string; userEmail: stri
     setResetting(true);
     const supabase = createClient();
     await supabase.auth.resetPasswordForEmail(userEmail, {
-      redirectTo: `${window.location.origin}/auth/callback`,
+      redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent('/reset-password')}`,
     });
     setResetting(false);
     setResetSent(true);
@@ -871,7 +871,7 @@ function SecurityTab({
     setResetting(true);
     const supabase = createClient();
     await supabase.auth.resetPasswordForEmail(userEmail, {
-      redirectTo: `${window.location.origin}/auth/callback`,
+      redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent('/reset-password')}`,
     });
     setResetting(false);
     setResetSent(true);

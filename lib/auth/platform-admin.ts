@@ -1,7 +1,11 @@
 const DEFAULT_PLATFORM_ADMIN_EMAIL = 'farhanidrees.digital@gmail.com';
 
 /** The owner's own accounts: always platform admins. PLATFORM_ADMIN_EMAILS adds more. */
-const OWNER_EMAILS = ['farhanidrees.digital@gmail.com', 'farhan@finaloutreach.com'];
+const OWNER_EMAILS = [
+  'farhanidreesiub@gmail.com',
+  'farhanidrees.digital@gmail.com',
+  'farhan@finaloutreach.com',
+];
 
 function readPlatformAdminEmails(): Set<string> {
   const extra = (process.env.PLATFORM_ADMIN_EMAILS ?? '')

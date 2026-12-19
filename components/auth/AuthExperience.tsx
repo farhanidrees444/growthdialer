@@ -33,6 +33,7 @@ type Mode = 'login' | 'signup';
 function checkoutNext() {
   if (typeof window === 'undefined') return '/dashboard';
   const next = new URLSearchParams(window.location.search).get('next');
+  if (!next && window.location.hostname.startsWith('admin.')) return '/admin';
   return safeReturnPath(next);
 }
 
@@ -40,7 +41,7 @@ const APP_ORIGIN = 'https://app.growthdialer.com';
 function authCallbackUrl(): string {
   if (typeof window !== 'undefined') {
     const h = window.location.hostname;
-    if (h === 'localhost' || h === '127.0.0.1' || /^growthdialer-[a-z0-9-]+-growthdialers-projects-1864ecf9\.vercel\.app$/.test(h)) return `${window.location.origin}/auth/callback?next=${encodeURIComponent(checkoutNext())}`;
+    if (h.startsWith('admin.') || h === 'localhost' || h === '127.0.0.1' || /^growthdialer-[a-z0-9-]+-growthdialers-projects-1864ecf9\.vercel\.app$/.test(h)) return `${window.location.origin}/auth/callback?next=${encodeURIComponent(checkoutNext())}`;
   }
   return `${APP_ORIGIN}/auth/callback?next=${encodeURIComponent(checkoutNext())}`;
 }
@@ -481,9 +482,16 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
                 </div>
 
                 <div>
-                  <label htmlFor="password" className="mb-2 block text-xs font-medium text-zinc-400">
-                    Password
-                  </label>
+                  <div className="mb-2 flex items-center justify-between">
+                    <label htmlFor="password" className="block text-xs font-medium text-zinc-400">
+                      Password
+                    </label>
+                    {!isSignup && (
+                      <Link href="/forgot-password" className="text-xs font-medium text-zinc-400 hover:text-white">
+                        Forgot password?
+                      </Link>
+                    )}
+                  </div>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600" />
                     <input

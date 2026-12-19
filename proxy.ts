@@ -31,6 +31,36 @@ export async function proxy(request: NextRequest) {
   const authRoutes = ['/login', '/signup']
   const path = request.nextUrl.pathname
 
+  // admin.growthdialer.com serves only the founder panel (app/(admin)/admin).
+  // Access is still checked in the admin layout; this only maps the host.
+  const host = (request.headers.get('host') ?? '').split(':')[0].toLowerCase()
+  if (host.startsWith('admin.')) {
+    const isOpen =
+      authRoutes.includes(path) ||
+      path === '/forgot-password' ||
+      path === '/reset-password' ||
+      path.startsWith('/auth/') ||
+      path.startsWith('/api/') ||
+      path.startsWith('/_next/') ||
+      path.startsWith('/brand/') ||
+      /\.[a-z0-9]+$/i.test(path)
+    if (isOpen) {
+      if (user && authRoutes.includes(path)) return NextResponse.redirect(new URL('/', request.url))
+      return supabaseResponse
+    }
+    if (!user) {
+      const login = new URL('/login', request.url)
+      login.searchParams.set('next', path === '/' ? '/admin' : path.startsWith('/admin') ? path : `/admin${path}`)
+      return NextResponse.redirect(login)
+    }
+    const target = request.nextUrl.clone()
+    target.pathname = path === '/' ? '/admin' : path.startsWith('/admin') ? path : `/admin${path}`
+    const rewritten = NextResponse.rewrite(target, { request })
+    supabaseResponse.cookies.getAll().forEach((c) => rewritten.cookies.set(c))
+    rewritten.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    return rewritten
+  }
+
   if (!user && protectedRoutes.some(r => (path === r || path.startsWith(`${r}/`)))) {
     const login = new URL('/login', request.url)
     if (path === '/billing' || path.startsWith('/billing/')) login.searchParams.set('next', `${path}${request.nextUrl.search}`)
