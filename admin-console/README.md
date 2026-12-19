@@ -61,7 +61,7 @@ No sidebar. Top to bottom: status strip (users online in the dialer, AI team sch
 Five agents run deterministic rules over a read-only snapshot of the product (`lib/logic/agent-rules.ts`, unit tested) and store suggestions in `admin_agent_findings`:
 
 - **Mark** (chief of staff): one inbox of everything (tabs Everything / Needs you / Customers / Money / Tech / Marketing & social / My day), daily brief, overdue reminders, threads with replies.
-- **Paul** (tech support): set-up accounts with no call 3 days after signup, failed-call spikes, numbers releasing within 3 days, webhook processing errors, stalled sequences, failed production deploy.
+- **Paul** (tech support): accounts set up with a number and leads but no call 3 days after signup, failed-call spikes, numbers releasing within 3 days, webhook processing errors, stalled sequences, failed production deploy.
 - **Jake** (account manager): signup → number → leads → first call → connected → paid; flags accounts stuck past each stage's limit and connected trials ending in 2 days, with a next-message draft.
 - **Ava** (marketing): website leads waiting > 24 h (reply draft), days since the last blog post, SEO issues per post, posts older than 6 months.
 - **Finn** (finance): churn vs 3% goal / 5% limit, failed payments (dunning draft), accounts cancelling, expenses not entered, negative profit, revenue drop vs last month, low voice balance.

@@ -128,7 +128,7 @@ function AgentBody({ agent, data, now }: { agent: AgentId; data: TeamData; now: 
         {waiting.length === 0 ? (
           <Empty title="Nothing waiting">{AGENTS[agent].name} found nothing that needs you on the last run.</Empty>
         ) : (
-          <div className="grid gap-3 xl:grid-cols-2">
+          <div className="grid items-start gap-3 xl:grid-cols-2">
             {waiting.map((f) => (
               <FindingCard key={f.id} f={f} now={now} preview={!data.stored} showAgent={false} threadHref={data.stored ? `/team/mark?f=${f.id}` : undefined} />
             ))}

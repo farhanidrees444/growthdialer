@@ -156,7 +156,8 @@ export function paulRules(s: AgentSnapshot): FindingDraft[] {
   const out: FindingDraft[] = [];
   const now = s.now;
 
-  // Set up (has a number) but no call 3+ days after signup → likely a blocker.
+  // Fully set up (number + leads) but no call 3+ days after signup → likely a
+  // technical blocker. Accounts still missing a number or leads are Jake's.
   if (s.accounts) {
     const stuck = s.accounts
       .filter((a) => {
@@ -165,6 +166,7 @@ export function paulRules(s: AgentSnapshot): FindingDraft[] {
           age >= RULES.noCallAfterSignupDays &&
           age <= RULES.noCallLookbackDays &&
           a.hasNumber === true &&
+          a.hasLeads === true &&
           !a.lastCallAt &&
           a.placedCall !== true &&
           !churned(a)
@@ -178,23 +180,22 @@ export function paulRules(s: AgentSnapshot): FindingDraft[] {
         agent: 'paul',
         kind: 'no_calls_after_signup',
         category: 'tech',
-        title: `${a.email}: has a number but no call ${age} days after signup`,
+        title: `${a.email}: set up (number + leads) but no call ${age} days after signup`,
         detailsMd: [
-          `Signed up ${age} days ago and bought a number, but has not placed a single call.`,
-          `That usually means something blocked them: microphone permission, browser, caller ID or leads import.`,
+          `Signed up ${age} days ago, bought a number and imported leads, but has not placed a single call.`,
+          `That usually means something blocked them: microphone permission, browser or caller ID.`,
           '',
           `- Plan: ${a.plan}`,
-          `- Leads imported: ${a.hasLeads == null ? 'unknown' : a.hasLeads ? 'yes' : 'no'}`,
         ].join('\n'),
         evidence: { userId: a.id, createdAt: a.createdAt, hasNumber: a.hasNumber, hasLeads: a.hasLeads, lastCallAt: a.lastCallAt },
-        confidence: clamp(70 + Math.min(20, (age - RULES.noCallAfterSignupDays) * 4) + (a.hasLeads ? 5 : 0)),
+        confidence: clamp(75 + Math.min(20, (age - RULES.noCallAfterSignupDays) * 4)),
         dedupeKey: `paul:no_calls:${a.id}`,
         needsYou: true,
         proposal: 'Reach out with a quick “anything blocking you?” note (draft below).',
         draftMd: [
           hello(a.email),
           '',
-          'I noticed your number is set up but no calls have gone out yet. Is anything getting in the way: microphone access, caller ID, or getting your leads in?',
+          'I noticed your number and leads are set up but no calls have gone out yet. Is anything getting in the way, like microphone access in the browser or caller ID?',
           '',
           'Reply here and I will help you get the first call out today.',
         ].join('\n'),

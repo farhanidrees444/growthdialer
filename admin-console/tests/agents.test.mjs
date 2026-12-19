@@ -200,11 +200,12 @@ test("run grid: 14 days, last run of the day wins", () => {
 
 // ─── Paul ──────────────────────────────────────────────────────────────
 
-test("paul: set-up accounts with no call 3+ days after signup", () => {
+test("paul: fully set-up accounts (number + leads) with no call 3+ days after signup", () => {
   const s = snap({
     accounts: [
-      acct({ id: "a", hasNumber: true, createdAt: iso(NOW - 4 * D) }),
-      acct({ id: "b", hasNumber: true, createdAt: iso(NOW - 2 * D) }), // too new
+      acct({ id: "a", hasNumber: true, hasLeads: true, createdAt: iso(NOW - 4 * D) }),
+      acct({ id: "a2", hasNumber: true, hasLeads: false, createdAt: iso(NOW - 4 * D) }), // no leads yet: Jake's
+      acct({ id: "b", hasNumber: true, hasLeads: true, createdAt: iso(NOW - 2 * D) }), // too new
       acct({ id: "c", hasNumber: false, createdAt: iso(NOW - 5 * D) }), // Jake's job
       acct({ id: "d", hasNumber: true, createdAt: iso(NOW - 5 * D), lastCallAt: iso(NOW - D) }), // called
       acct({ id: "e", hasNumber: true, createdAt: iso(NOW - 40 * D) }), // too old
@@ -214,7 +215,7 @@ test("paul: set-up accounts with no call 3+ days after signup", () => {
   const f = paulRules(s).filter((x) => x.kind === "no_calls_after_signup");
   assert.deepEqual(f.map((x) => x.subjectRef), ["a"]);
   assert.equal(f[0].dedupeKey, "paul:no_calls:a");
-  assert.ok(f[0].confidence >= 70 && f[0].confidence <= 100);
+  assert.ok(f[0].confidence >= 75 && f[0].confidence <= 100);
   assert.match(f[0].draftMd, /^Hi Jane,/);
 });
 

@@ -63,9 +63,9 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     role: 'Tech support engineer',
     tagline: 'Finds problems before customers report them.',
     description:
-      'Paul watches the product for silent failures: accounts that are set up but never manage to call, failed-call spikes, phone numbers about to be released, webhook processing errors, stalled sequences and failed deploys.',
+      'Paul watches the product for silent failures: accounts that are fully set up (number and leads) but never manage to call, failed-call spikes, phone numbers about to be released, webhook processing errors, stalled sequences and failed deploys.',
     owns: [
-      'Set-up accounts with no call 3 days after signup',
+      'Set-up accounts (number + leads) with no call 3 days after signup',
       'Failed-call spikes (last 24 h vs the 7-day average)',
       'Phone numbers releasing within 3 days',
       'Webhook processing errors (last 24 h)',
