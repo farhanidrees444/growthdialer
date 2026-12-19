@@ -32,39 +32,41 @@ const PLAN_COPY = {
     title: "Starter",
     eyebrow: "Solo reps",
     description:
-      "Everything needed to dial, record, transcribe, and sync calls.",
+      "Dial faster from your browser, keep a recording and transcript of every recorded call, and log calls to HubSpot.",
     features: [
-      "AI dialer",
-      "Unlimited calls",
-      "Recordings and transcripts",
-      "1 local number",
-      "HubSpot call logging",
+      "Get through your list faster — parallel dialing rings up to 5 numbers at once",
+      "Stay on the phone, not the keypad — power dialing and click-to-call in the browser",
+      "Find what was said later — recordings and transcripts",
+      "Skip the voicemail greetings — voicemail detection",
+      "Keep HubSpot current — calls logged when you disposition",
+      "Call from a local number (up to 1)",
     ],
   },
   growth: {
     title: "Growth",
     eyebrow: "Growing sales teams",
     description:
-      "Adds call scoring, summaries, sequences, and coaching dashboards.",
+      "Everything in Starter, plus notes that write themselves and the data to coach your team.",
     features: [
-      "AI call scoring",
-      "Post-call summaries",
-      "Coaching dashboard",
-      `Sequences · ${STATUS_LABEL.beta.toLowerCase()}`,
-      "Leaderboard",
+      "Skip the note-taking — AI summary after each recorded call",
+      "See which calls went well — AI call scoring",
+      "Spot who needs help — coaching dashboard and leaderboard",
+      `Follow up on schedule — call sequences (${STATUS_LABEL.beta.toLowerCase()})`,
+      "Call from up to 3 local numbers",
     ],
   },
   pro: {
     title: "Pro",
     eyebrow: "High-volume teams",
     description:
-      "Live floor visibility, live coaching controls, weekly reports, and priority support.",
+      "Everything in Growth, plus live coaching on calls in progress and priority support.",
     features: [
-      "Live monitor",
-      "Whisper, barge, and takeover",
-      "Weekly coaching reports",
-      "Self-coaching view",
-      "Priority support",
+      "Help a rep mid-call — listen, whisper, barge, or take over",
+      "See who's on a call right now — live monitor",
+      "Coaching without the prep — weekly coaching reports",
+      "Let reps review their own calls — self-coaching view",
+      "Get answers sooner — priority support",
+      "No cap on local numbers",
     ],
   },
 } as const;
@@ -81,6 +83,10 @@ const FEATURE_ROWS: Array<{
     section: "Dialing",
     rows: [
       { label: "AI dialer", key: "ai_dialer" },
+      {
+        label: "Parallel dialing (up to 5 lines)",
+        values: { starter: true, growth: true, pro: true },
+      },
       { label: "Unlimited calls", key: "unlimited_calls" },
       { label: "Voicemail detection", key: "voicemail_detection" },
       {
