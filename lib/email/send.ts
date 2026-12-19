@@ -35,7 +35,7 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM ?? 'GrowthDialer <noreply@growthdialer.ai>',
+        from: process.env.EMAIL_FROM ?? 'GrowthDialer <noreply@growthdialer.com>',
         to: Array.isArray(params.to) ? params.to : [params.to],
         subject: params.subject,
         html: params.html,
