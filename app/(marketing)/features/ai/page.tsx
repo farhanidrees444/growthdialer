@@ -8,7 +8,7 @@ import { AiHero, AiStages, AiHonesty, AiRoadmap } from '@/components/marketing/p
 export const metadata: Metadata = {
   title: 'AI Platform — Conversation Intelligence, Coaching & Voice Agents',
   description:
-    'GrowthDialer AI: call briefs live today, conversation intelligence built in when calls are recorded, live coaching (listen, whisper, barge) on Pro, and the AI voice agent on the roadmap.',
+    'GrowthDialer AI: pre-call briefs, transcripts and sentiment on recorded calls, AI summaries and call scoring on Growth and Pro, live coaching (listen, whisper, barge) on Pro. The AI voice agent is on the roadmap.',
   alternates: { canonical: `${MARKETING_SITE}/features/ai` },
   openGraph: {
     title: 'GrowthDialer AI Platform',
@@ -20,19 +20,19 @@ export const metadata: Metadata = {
 const AI_FAQS = [
   {
     q: 'Is the AI voice agent available?',
-    a: 'Not yet. The inbound AI receptionist, which would answer, qualify, and route calls, is on the roadmap and isn’t part of any plan today. What you get now is AI call briefs, transcription, summaries, and sentiment on recorded calls.',
+    a: 'Not yet. The inbound AI receptionist, which would answer, qualify, and route calls, is on the roadmap and isn’t part of any plan today. What you get now is pre-call AI briefs, plus transcription and sentiment on recorded calls, with AI summaries on Growth and Pro.',
   },
   {
     q: 'Which AI features are live today?',
-    a: 'AI call briefs before each dial, transcription and summaries when calls are recorded, and sentiment and keyword analysis. Managers on Pro also get live coaching: listen, whisper, barge, and takeover. AI voice agents are on the roadmap, not live.',
+    a: 'AI call briefs before each dial, plus transcription, sentiment, and keyword analysis when calls are recorded. Growth and Pro add AI post-call summaries and call scoring. Managers on Pro also get live coaching: listen, whisper, barge, and takeover. AI voice agents are on the roadmap, not live.',
   },
   {
     q: 'Do I have to trust the AI blindly?',
-    a: 'No. Every brief links back to the transcript and recording it was written from. Reps read the 30-second brief; managers can always verify against the source.',
+    a: 'No. Every summary links back to the transcript and recording it was written from, so reps can read the short version and managers can always verify against the source.',
   },
   {
     q: 'Does AI work on unrecorded calls?',
-    a: 'No. Transcription, summaries, and sentiment need a recording to work from. Recording is automatic on browser calls, so most calls have one.',
+    a: 'No. Transcription, summaries, and sentiment need a recording to work from. Browser calls are recorded automatically unless your recording or consent settings turn it off for that call.',
   },
 ] as const;
 

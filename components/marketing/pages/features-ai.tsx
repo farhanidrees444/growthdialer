@@ -73,9 +73,9 @@ export function AiHero() {
             </Reveal>
             <Reveal delay={160}>
               <p className="pm-lead-dark mt-6 max-w-lg">
-                We ship AI where it removes work: preparation before the call, analysis after it,
-                coaching intelligence for managers. Nothing decorative — every pillar below is labeled
-                live, built in, or on the roadmap.
+                Spend less time preparing and typing, more time talking. The AI helps you prep before
+                the call, writes up the call after it, and gives managers something concrete to coach
+                from. Every pillar below is labeled live or roadmap, with the plan it’s on.
               </p>
             </Reveal>
             <Reveal delay={240}>
@@ -117,22 +117,22 @@ const STAGES = [
     n: '01',
     when: 'Before the call',
     title: 'Walk in knowing the room.',
-    body: 'The dialer surfaces company context, prior notes, and a one-line opener tuned to the lead — right where you call from. Prep stops being homework.',
-    points: ['Company context pulled before each dial', 'Prior call notes and dispositions at a glance', 'Suggested opener, tuned to the lead'],
+    body: 'Stop doing homework before every call. The dialer shows an AI brief next to the lead — talking points, what came up on earlier calls, and a suggested time to call.',
+    points: ['Know what to say — talking points tuned to the lead', 'Pick up where you left off — notes from earlier calls at a glance', 'Call when they’re likely to answer — a suggested best time'],
   },
   {
     n: '02',
     when: 'During the call',
     title: 'The transcript writes itself.',
-    body: 'When a call is recorded, audio is transcribed as it happens — managers can follow along live from the salesfloor, and reps stay in the conversation.',
-    points: ['Transcription on every recorded call', 'Sentiment and intent detected in real time', 'Managers follow along from the salesfloor'],
+    body: 'Stay in the conversation instead of scribbling. When a call is recorded, it’s transcribed after hang-up on every plan, so you can search what was said later.',
+    points: ['Find any quote later — transcript on each recorded call', 'See how it went at a glance — sentiment and keywords per call', 'Coach on specifics — managers read the transcript, not a recap'],
   },
   {
     n: '03',
     when: 'After the call',
     title: 'Hang up. The brief is already written.',
-    body: 'A 30-second brief — summary, objections, buying signals, next steps — lands on the lead timeline before the rep reaches for the keyboard.',
-    points: ['Key points, objections, and follow-ups extracted', 'Buying signals flagged the moment they happen', 'Brief linked to the transcript and recording'],
+    body: 'Skip the after-call write-up. On Growth and Pro, a short AI summary — key points, objections, next steps — lands on the lead timeline after each recorded call.',
+    points: ['Remember what you promised — follow-ups and objections pulled out', 'Check the AI’s work — the summary links to the transcript and recording', 'Score calls without listening to all of them — AI call scoring on Growth and Pro'],
   },
 ];
 
@@ -144,7 +144,7 @@ export function AiStages() {
           align="left"
           eyebrow="What the AI actually does"
           title="Three moments. No mystique."
-          lede="Transcription, summaries, and sentiment need a recording to work from. Recording is automatic on browser calls, with consent controls built in."
+          lede="Transcription, summaries, and sentiment need a recording to work from. Browser calls are recorded based on your recording settings, with consent controls built in."
         />
         <div className="grid gap-4 sm:gap-5 lg:grid-cols-3">
           {STAGES.map((s, i) => (
@@ -183,7 +183,7 @@ export function AiHonesty() {
     {
       icon: FileSearch,
       title: 'Never a black box',
-      body: 'Every brief links back to the transcript and recording it was written from. Reps read the 30-second version; managers verify against the source.',
+      body: 'Check anything the AI wrote: each summary links back to the transcript and recording it came from. Reps read the short version; managers verify against the source.',
     },
     {
       icon: Ban,
@@ -236,8 +236,8 @@ export function AiRoadmap() {
               </div>
               <h3 className="pm-h-group mt-4">Managers in the call — without the shoulder tap.</h3>
               <p className="pm-body mt-4 max-w-lg">
-                On Pro, managers listen to active calls, whisper to the rep, barge in, or take over —
-                then leave structured feedback after hang-up, tied to the transcript.
+                Help a rep before the call is lost. On Pro, managers listen to active calls, whisper to
+                the rep, barge in, or take over — then give feedback after hang-up using the transcript.
               </p>
               <div className="mt-7 flex-1">
                 <BrowserFrame url="app.growthdialer.com/calls/rec_8f3k2" badge={<LiveBadge label="Brief ready · 8s after hang-up" />} caption={null}>

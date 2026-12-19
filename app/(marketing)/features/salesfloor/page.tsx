@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 const SALESFLOOR_FAQS = [
   {
     q: 'Can managers really listen live?',
-    a: 'Yes. Managers on Pro open the salesfloor, see who’s on a call, and listen in with one click. Post-call feedback is tied to the transcript, so coaching lands on specifics.',
+    a: 'Yes, on Pro. Managers open the salesfloor, see who’s on a call, and listen in with one click. After the call, feedback can point to the transcript, so coaching lands on specifics.',
   },
   {
     q: 'Can I coach a rep during the call?',

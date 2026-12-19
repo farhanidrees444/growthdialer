@@ -33,8 +33,9 @@ export function SalesfloorHero() {
         </Reveal>
         <Reveal delay={160}>
           <p className="pm-lead mx-auto mt-6 max-w-2xl">
-            Live call monitoring, coaching feedback, and team analytics — managers run the floor
-            without standing in it. No office required; it’s all in the browser.
+            Coach your team without standing behind them. See who’s on a call, listen in, and step
+            in when it counts (Pro), with team analytics and leaderboards from Growth up. It all runs
+            in the browser, so remote reps get the same coaching as the office.
           </p>
         </Reveal>
         <Reveal delay={240}>
@@ -88,7 +89,7 @@ export function FloorBoard() {
               </div>
               <div className="flex items-center gap-2">
                 <StatusDot status="live" />
-                <span className="hidden text-[12.5px] text-zinc-400 sm:block">Growth & Pro plans</span>
+                <span className="hidden text-[12.5px] text-zinc-400 sm:block">Live monitor on Pro</span>
               </div>
             </div>
             {/* rep grid */}
@@ -111,15 +112,15 @@ export function FloorBoard() {
                 </Reveal>
               ))}
             </div>
-            {/* brief forming strip */}
+            {/* post-call summary strip */}
             <div className="border-t border-zinc-950/[0.07] bg-zinc-50/70 px-6 py-5 sm:px-8">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <p className="flex items-center gap-2 text-[13px] font-semibold text-zinc-700">
-                  <ClipboardCheck className="h-4 w-4 text-[#6d28d9]" /> Live brief forming
+                  <ClipboardCheck className="h-4 w-4 text-[#6d28d9]" /> Last call summary
                 </p>
-                <p className="text-[13px] text-zinc-500">Objection detected · “pricing for 12 seats” · sentiment trending positive</p>
+                <p className="text-[13px] text-zinc-500">Objection noted · “pricing for 12 seats” · sentiment positive</p>
                 <span className="ml-auto hidden items-center gap-2 text-[12px] font-semibold text-emerald-700 sm:inline-flex">
-                  <span className="pm-pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-500" /> Transcribing now
+                  <span className="pm-pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-500" /> Transcript ready
                 </span>
               </div>
             </div>
@@ -137,25 +138,25 @@ const DAY = [
     time: '08:30',
     icon: Sunrise,
     title: 'Morning huddle, from yesterday’s evidence.',
-    body: 'Scorecards are already written: connect rate, talk time, and sentiment per rep. The standup starts with what the data says — not what anyone remembers.',
+    body: 'Start the standup from facts, not memory: connect rate, talk time, and sentiment per rep are already on the dashboard, with AI call scores on Growth and Pro.',
   },
   {
     time: '10:15',
     icon: Ear,
     title: 'A coaching moment, caught live.',
-    body: 'A rep hits a pricing objection. The manager is already listening, reads the brief as it forms, and drops structured feedback after hang-up — tied to the exact minute.',
+    body: 'A rep hits a pricing objection. The manager is already listening in (Pro), then gives feedback after hang-up using the transcript and AI summary.',
   },
   {
     time: '13:40',
     icon: Hand,
     title: 'A deal saved mid-call.',
-    body: 'An account executive is losing the room. The manager takes over the conversation before it ends — one click, no dropped call, no awkward handoff.',
+    body: 'An account executive is losing the room. On Pro, the manager takes over the conversation before it ends — one click, no dropped call, no awkward handoff.',
   },
   {
     time: '17:30',
     icon: MoonStar,
     title: 'End-of-day review, in minutes.',
-    body: 'Every disposition, recording, and brief is on the timeline. The floor closes the day knowing exactly where each deal stands — and who needs coaching tomorrow.',
+    body: 'Know where each lead stands without asking around: every disposition, recording, and summary is on the lead timeline, and the leaderboard shows who needs coaching tomorrow.',
   },
 ];
 
@@ -201,22 +202,22 @@ const MOVES = [
   {
     icon: Ear,
     title: 'Listen live',
-    body: 'Open the salesfloor, see who’s on a call, and listen in one click. Jump between calls without dropping the floor view.',
+    body: 'Hear real calls, not recaps. Open the salesfloor, see who’s on a call, and listen in with one click (Pro).',
   },
   {
     icon: ClipboardCheck,
-    title: 'Read the brief as it forms',
-    body: 'The AI brief, buying signals, and sentiment build while the call is still live — context before you ever press play.',
+    title: 'Read the summary, not the whole call',
+    body: 'Review more calls in less time: after hang-up, recorded calls get a transcript and sentiment, and on Growth and Pro an AI summary and call score.',
   },
   {
     icon: Hand,
     title: 'Take over mid-call',
-    body: 'When a conversation needs a senior voice, step in without dropping the prospect. One click, no awkward handoff.',
+    body: 'Save a call that’s slipping: when it needs a senior voice, step in without dropping the prospect (Pro). One click, no awkward handoff.',
   },
   {
     icon: Trophy,
     title: 'Feedback tied to the transcript',
-    body: 'Post-call notes land on the exact minute they matter. Leaderboards and disposition breakdowns show where coaching pays off.',
+    body: 'Make feedback specific by pointing at what was actually said. Leaderboards and disposition breakdowns (Growth and Pro) show where coaching pays off.',
   },
 ];
 
@@ -260,9 +261,9 @@ export function CoachingDepth() {
             </div>
             <h2 className="pm-h-section mt-4">Coach from evidence, not anecdotes.</h2>
             <p className="pm-body mt-4 max-w-lg">
-              Connect rate, talk time, sentiment, and dispositions — per rep, per day. Number health
-              scoring watches every line the team dials from, so the floor’s connect rate is protected
-              before it slips.
+              Know who needs help and with what: connect rate, talk time, sentiment, and dispositions
+              per rep, per day. Number health shows which lines need a spam check or a swap before the
+              floor’s connect rate slips.
             </p>
             <div className="mt-8 grid gap-5 sm:grid-cols-2">
               <BrowserFrame url="app.growthdialer.com/analytics" caption={null}>
@@ -283,8 +284,8 @@ export function CoachingDepth() {
               <div>
                 <h3 className="text-[16.5px] font-semibold text-zinc-950">Whisper & barge coaching — live on Pro.</h3>
                 <p className="mt-1.5 max-w-xl text-[14.5px] leading-relaxed text-zinc-600">
-                  Coach a rep mid-call without the prospect hearing, barge in, or take over — alongside
-                  listen mode and structured post-call feedback.
+                  Help a rep mid-call without the prospect hearing, barge in, or take over — alongside
+                  listen mode and post-call feedback on the transcript.
                 </p>
               </div>
             </div>
