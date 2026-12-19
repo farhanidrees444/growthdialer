@@ -107,12 +107,15 @@ export const countWaiting = cache(
     }),
 );
 
+/** The product snapshot the rules read, warm for a minute (Jake's pipeline, previews). */
+export const getAgentSnapshot = cache((): Promise<AgentSnapshot> => memo('agents:snapshot', 60_000, () => buildAgentSnapshot()));
+
 /**
  * Live preview when the tables are missing: the same rules over the current
  * data, as unsaved rows (status new). Decisions need the migration.
  */
 export const previewFindings = cache(async (): Promise<FindingRow[]> => {
-  const snap = await memo('agents:snapshot', 60_000, () => buildAgentSnapshot());
+  const snap = await getAgentSnapshot();
   const all = runAllRules(snap);
   const at = new Date(snap.now).toISOString();
   return RUN_ORDER.flatMap((agent) => all[agent].map((d) => draftToRow(d, `preview:${d.dedupeKey}`, at)));
@@ -302,4 +305,31 @@ export async function runAgents(opts: { agents?: AgentId[]; trigger: 'manual' | 
   }
   forget('agents:');
   return { ok: true, stored: true, results, llmPolished: budget.used };
+}
+
+// ─── Page data ─────────────────────────────────────────────────────────
+
+export interface TeamData {
+  /** False in preview mode (tables missing): findings are computed live and cannot be decided. */
+  stored: boolean;
+  /** Why the data is a preview / unavailable. */
+  notice: string | null;
+  findings: FindingRow[];
+  runs: RunRow[];
+}
+
+/** Findings + runs for the AI Team pages, or a live preview when the tables are missing. */
+export async function loadTeam(agent?: AgentId): Promise<TeamData> {
+  const [findings, runs] = await Promise.all([listFindings(agent), listRuns(agent, 14)]);
+  if (findings.ok) return { stored: true, notice: null, findings: findings.rows, runs: runs.ok ? runs.rows : [] };
+  if (findings.reason === 'missing_table') {
+    const preview = await previewFindings();
+    return {
+      stored: false,
+      notice: `Live preview: run migration ${AGENTS_MIGRATION} in Supabase to store findings, run history and your decisions.`,
+      findings: agent ? preview.filter((f) => f.agent === agent) : preview,
+      runs: [],
+    };
+  }
+  return { stored: false, notice: findings.message, findings: [], runs: [] };
 }
