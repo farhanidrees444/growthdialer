@@ -49,7 +49,7 @@ const footerLinks = {
   Resources: [
     { label: "Documentation", href: "/docs" },
     { label: "Blog", href: "/blog" },
-    { label: "Case Studies", href: "/customers" },
+    { label: "Customers", href: "/customers" },
     { label: "API Reference", href: "/docs#api" },
     { label: "Status", href: "/status" },
   ],

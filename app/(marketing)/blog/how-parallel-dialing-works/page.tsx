@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   authors: [{ name: "GrowthDialer Sales Team" }],
   openGraph: {
     title: "How Parallel Dialing Raises Connect Volume in 2026",
-    description: "How parallel dial works: line math, AMD, compliance, and setup on GrowthDialer Pro.",
+    description: "How parallel dial works: line math, AMD, compliance, and setup on GrowthDialer.",
     type: "article",
     publishedTime: "2026-04-09T00:00:00Z",
     modifiedTime: "2026-04-09T00:00:00Z",
@@ -141,7 +141,7 @@ export default function ParallelDialingGuide() {
       <div className="pm-container-narrow max-w-3xl pb-24">
         <ArticleStats
           items={[
-            { value: '5', label: 'Max parallel lines on GrowthDialer Pro' },
+            { value: '5', label: 'Max parallel lines per rep, every plan' },
             { value: 'AMD', label: 'Auto hang-up on machines + VM drop' },
             { value: STARTING_PRICE.monthly, label: `Per seat / mo to start (${STARTING_PRICE.annual} billed annually), parallel included` },
           ]}
@@ -152,7 +152,7 @@ export default function ParallelDialingGuide() {
         <div id="key-takeaways" className="scroll-mt-28">
           <KeyTakeaways
             items={[
-              '<strong>Parallel dialing</strong> dials several prospects at once instead of waiting for one call to end — up to 5 lines per rep on GrowthDialer Pro.',
+              '<strong>Parallel dialing</strong> dials several prospects at once instead of waiting for one call to end — up to 5 lines per rep on every GrowthDialer plan.',
               'The math is simple: <strong>more attempts per hour</strong> — whether that lifts your connects depends on your list, market, and AMD tuning, not a vendor benchmark.',
               '<strong>Voicemail drop</strong> is the key innovation that makes parallel dialing work at scale.',
               'Parallel dialing is <strong>TCPA compliant</strong> when implemented correctly with proper consent and disclosures.',
@@ -332,7 +332,7 @@ export default function ParallelDialingGuide() {
             {[
               { title: 'Conversations per rep-hour', body: 'Count human connects divided by dial time. Parallel dial should raise attempts and often raises absolute connects even if connect rate % dips slightly on broader lists.' },
               { title: 'Meetings set per session', body: 'Compare the same rep on power vs parallel with identical lists — that A/B is the only honest benchmark for your ICP.' },
-              { title: 'Cost per connect', body: 'Include dialer workspace cost, numbers, and talk time. GrowthDialer Pro is a fixed workspace fee — not per-minute surprise bills.' },
+              { title: 'Cost per connect', body: 'Include dialer workspace cost, numbers, and talk time. GrowthDialer is a flat per-seat price — not per-minute surprise bills.' },
             ].map((item, gi) => (
               <Reveal key={item.title} delay={gi * 80}>
                 <div className="h-full rounded-2xl border border-zinc-950/[0.08] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
@@ -448,7 +448,7 @@ export default function ParallelDialingGuide() {
               },
               {
                 q: 'How many lines should I parallel dial?',
-                a: 'Start with 2–3 while reps ramp, then raise to your plan\u2019s max — 5 lines on GrowthDialer Pro. More lines only help if reps still disposition honestly between connects.',
+                a: 'Start with 2–3 while reps ramp, then raise toward the max — up to 5 lines per rep on every GrowthDialer plan. More lines only help if reps still disposition honestly between connects.',
               },
               {
                 q: 'What if someone says I\u2019m spam calling?',

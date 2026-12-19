@@ -31,8 +31,8 @@ export type CompareVerdict = {
 
 const GD_WINS = [
   {
-    title: 'Up to 5 parallel lines on Pro',
-    body: 'Run cold lists at real volume without losing the human on the call.',
+    title: 'Get through a cold list faster',
+    body: 'Parallel dialing rings up to 5 numbers at once on every plan and connects you to whoever answers.',
   },
   {
     title: '3 dialing modes in one dialer',

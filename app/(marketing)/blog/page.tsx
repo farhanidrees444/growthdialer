@@ -118,7 +118,7 @@ const TOPICS = [
 const FACTS = [
   { value: '3', label: 'Dialing modes — manual, power, parallel' },
   { value: '8', label: 'Disposition outcomes built in' },
-  { value: '5', label: 'Parallel lines per rep on Pro' },
+  { value: '5', label: 'Parallel lines per rep, on every plan' },
   { value: '7-day', label: 'Free trial — no credit card' },
 ];
 

@@ -33,7 +33,7 @@ export const TOP_NAV: NavItem[] = [
     children: [
       { label: 'Documentation', href: '/docs' },
       { label: 'Blog', href: '/blog' },
-      { label: 'Case studies', href: '/customers' },
+      { label: 'Customers', href: '/customers' },
       { label: 'Guides', href: '/guides' },
       { label: 'Status', href: '/status' },
     ],
@@ -83,7 +83,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
     links: [
       { label: 'Documentation', href: '/docs' },
       { label: 'Blog', href: '/blog' },
-      { label: 'Case studies', href: '/customers' },
+      { label: 'Customers', href: '/customers' },
       { label: 'Guides', href: '/guides' },
       { label: 'Status', href: '/status' },
     ],

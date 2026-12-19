@@ -118,7 +118,7 @@ export default function BestAISalesDialers2026() {
       <div className="pm-container-narrow max-w-3xl pb-24">
         <ArticleStats
           items={[
-            { value: '5', label: 'Parallel lines on GrowthDialer Pro' },
+            { value: '5', label: 'Parallel lines per rep, every GrowthDialer plan' },
             { value: `${TRIAL_DAYS} days`, label: 'Free trial — dial, record, AI summaries, no card' },
             { value: STARTING_PRICE.monthly, label: `Per seat / mo to start (${STARTING_PRICE.annual} billed annually)` },
           ]}
@@ -245,8 +245,8 @@ export default function BestAISalesDialers2026() {
                 <ProsCons
                   pros={[
                     '7-day free trial, no credit card — validate recording and AI summaries before you pay',
-                    'Parallel dialing with AMD + voicemail drop on Pro',
-                    'Transparent workspace pricing (not opaque per-seat enterprise quotes)',
+                    'Parallel dialing (up to 5 lines) with voicemail detection and drop on every plan',
+                    'Published per-seat prices — no quote or sales call needed',
                     'HubSpot integration live; other CRMs labeled on roadmap',
                   ]}
                   cons={[
