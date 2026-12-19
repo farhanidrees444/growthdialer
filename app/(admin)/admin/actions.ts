@@ -228,8 +228,8 @@ export async function deleteKbDoc(id: string): Promise<ActionResult> {
 export async function createSectionNote(section: SectionFolderSlug, title: string, bodyMd: string): Promise<ActionResult> {
   const ctx = await adminContext();
   if (!ctx.ok) return { ok: false, error: ctx.error };
+  if (typeof section !== 'string' || !Object.hasOwn(SECTION_FOLDERS, section)) return { ok: false, error: 'Unknown section.' };
   const def = SECTION_FOLDERS[section];
-  if (!def) return { ok: false, error: 'Unknown section.' };
 
   let folderId: string | null = null;
   const existing = await ctx.db.from('admin_kb_folders').select('id').eq('slug', section).limit(1);
