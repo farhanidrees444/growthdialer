@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
-  discoverWorkingCredentialId,
   fetchCredentialSipUsername,
   fetchCredentialToken,
   telephonyCredentialExists,
@@ -8,7 +7,6 @@ import {
 } from '@/lib/voice/credential-discovery';
 import { invalidateCredentialCache } from '@/lib/voice/credential-cache';
 import {
-  readConfiguredConnectionId,
   readTelephonyCredentialId,
   readVoiceApiKey,
 } from '@/lib/voice/read-env';
@@ -110,44 +108,18 @@ export async function resolvePerUserCredentialId(
   return null;
 }
 
-/** Credential the browser WebRTC client and inbound SIP dial leg must share. */
+/**
+ * Credential the browser WebRTC client registers with, and therefore the one
+ * every server-dialed leg (inbound ring, parallel-dial bridge, coach) must
+ * target. The browser logs in with the user's own credential
+ * (/api/voice/token → resolvePerUserCredentialId), so this is always the
+ * per-user credential. The old shared credential (TELNYX_TELEPHONY_CREDENTIAL_ID)
+ * is only a fallback inside resolvePerUserCredentialId when a user credential
+ * cannot be created; bridging to it rang a SIP endpoint no browser was on.
+ */
 export async function resolveActiveCredentialId(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<string | null> {
-  const envCredentialId = readTelephonyCredentialId();
-  const connectionId = await getActiveVoiceConnectionId();
-
-  if (envCredentialId) {
-    const token = await fetchCredentialToken(envCredentialId, { bypassNegativeCache: true });
-    if (token) return envCredentialId;
-  }
-
-  const discovered = await discoverWorkingCredentialId(
-    envCredentialId,
-    connectionId,
-  );
-
-  if (discovered.credentialId) {
-    if (discovered.envWasConnectionId) {
-      console.warn(
-        '[VOICE] TELNYX_TELEPHONY_CREDENTIAL_ID holds a connection ID — using credential',
-        discovered.credentialId,
-        'on connection',
-        connectionId,
-      );
-    }
-    return discovered.credentialId;
-  }
-
-  if (envCredentialId) {
-    console.warn('[VOICE] Using configured credential ID without token verification');
-    return envCredentialId;
-  }
-
-  if (connectionId || readConfiguredConnectionId()) {
-    return resolvePerUserCredentialId(supabase, userId);
-  }
-
-  return null;
+  return resolvePerUserCredentialId(supabase, userId);
 }
