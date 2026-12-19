@@ -75,6 +75,13 @@ AI-powered sales dialer SaaS for outbound teams. Core loop: **import leads → d
 - [x] Whop checkout + membership portal + webhook (`lib/billing/catalog.ts` is the single price source). Old Stripe/Polar checkout, portal and webhook URLs return 410; `/api/checkout` redirects to `/checkout`. `stripe_*` DB columns are kept (number billing still reads `stripe_subscription_id`).
 - [x] Voicemails library (upload, drop on live call)
 
+### Founder admin panel (GrowthDialer Admin v2, Dec 2026)
+- [x] `/admin` on the app host and the root of `admin.growthdialer.com` (proxy rewrites). Platform admins only (`lib/admin/access.ts`); everyone else gets 404.
+- [x] Shell: status line, alert pills (churn vs 5% limit / 3% goal, failed payments, voice balance, weak funnel step, numbers releasing, new leads, overdue reminders), revenue band (MRR, expected this month, expenses, profit, paid users, trials), reminders bar with snooze 1h…1y/custom, ⌘K search (users, website leads, KB docs)
+- [x] Sections: Overview, Marketing funnel, Acquisition (signups + website-lead inbox), KPIs, Customers (+ account detail, health), Knowledge base, Content (blog SEO checks), Reminders & meetings, Social / Outbound / Personal development notes, Management (admins, dashboards, env checklist, expenses)
+- [ ] Run migration `20261219210000_admin_panel.sql` (KB, reminders, expenses, lead notes/won/lost). Until then those sections show a hint.
+- [ ] Visitors need `POSTHOG_PERSONAL_API_KEY` + `POSTHOG_PROJECT_ID`; meetings need a booking calendar; revenue last month needs stored payment history.
+
 ### Integrations (UI only)
 - [x] Integrations page — **waitlist only** (all `comingSoon: true`)
 
