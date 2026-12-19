@@ -28,6 +28,9 @@ export default async function TeamPage() {
         description="Five agents read the product every day and leave suggestions. Nothing is sent or changed until you approve, and approving only records your decision: messages are drafts you send yourself."
         actions={
           <>
+            <ButtonLink href="/team/org" className="!h-7 !px-2.5 !text-[12px]">
+              Org chart
+            </ButtonLink>
             <ButtonLink href="/decide" variant="primary" className="!h-7 !px-2.5 !text-[12px]">
               Decide ({queue.length})
             </ButtonLink>

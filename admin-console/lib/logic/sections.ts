@@ -116,6 +116,7 @@ export const NAV_MENUS: NavMenu[] = [
     match: ['/team', '/decide'],
     items: [
       { label: 'Team', href: '/team' },
+      { label: 'Org chart', href: '/team/org' },
       { label: 'Decision cards', href: '/decide' },
       { label: 'Mark · chief of staff', href: '/team/mark' },
       { label: 'Paul · tech support', href: '/team/paul' },
