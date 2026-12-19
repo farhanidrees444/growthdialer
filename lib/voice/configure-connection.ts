@@ -64,7 +64,9 @@ function connectionAlreadyConfigured(
     (data.webhook_event_url ?? '').replace(/\/$/, '') === webhookUrl.replace(/\/$/, '')
     && data.webhook_api_version === '2';
   const sipOk = data.sip_uri_calling_preference === 'internal';
-  const parkingOk = data.outbound?.call_parking_enabled !== false;
+  // Browser calls must dial straight out: a parked call waits for a server
+  // command that the dial flow never sends, so the caller hears silence.
+  const parkingOk = data.outbound?.call_parking_enabled !== true;
   return webhookOk && sipOk && parkingOk;
 }
 
@@ -202,10 +204,10 @@ export async function ensureVoiceConnectionConfigured(): Promise<ConnectionConfi
     if (current.sip_uri_calling_preference !== 'internal') {
       patchBody.sip_uri_calling_preference = 'internal';
     }
-    if (!current.outbound?.call_parking_enabled) {
+    if (current.outbound?.call_parking_enabled) {
       patchBody.outbound = {
         ...(current.outbound ?? {}),
-        call_parking_enabled: true,
+        call_parking_enabled: false,
       };
     }
 
