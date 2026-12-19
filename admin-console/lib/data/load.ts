@@ -163,9 +163,13 @@ export async function loadBalance(): Promise<BalanceInfo | null> {
       signal: AbortSignal.timeout(BALANCE_TIMEOUT_MS),
       cache: 'no-store',
     });
-    if (!r.ok) return null;
+    if (!r.ok) {
+      console.error('[CONSOLE] voice balance read failed: HTTP', r.status);
+      return null;
+    }
     return (await r.json()) as { data?: { balance?: string; currency?: string; available_credit?: string } };
   }, BALANCE_TIMEOUT_MS + 500);
+  if (res == null) console.error('[CONSOLE] voice balance: no answer (timeout or error)');
   const amount = Number(res?.data?.balance);
   if (!res?.data || !Number.isFinite(amount)) return null;
   const credit = Number(res.data.available_credit);
