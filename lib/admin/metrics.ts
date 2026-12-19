@@ -195,6 +195,28 @@ export function computeMoney(
   };
 }
 
+/**
+ * Revenue expected this calendar month (UTC), monthly-normalised: MRR minus
+ * paying accounts that are set to cancel with their paid period ending
+ * before the month is out. Annual plans count at billed ÷ 12 like MRR.
+ */
+export function expectedMonthRevenue(
+  rows: readonly SubscriptionRow[],
+  prices: PriceTable,
+  now: number,
+): number {
+  const d = new Date(now);
+  const nextMonth = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+  let total = 0;
+  for (const row of rows) {
+    if (!isPaying(row, prices, now)) continue;
+    const end = ts(row.current_period_end);
+    if (row.cancel_at_period_end && Number.isFinite(end) && end < nextMonth) continue;
+    total += monthlyRevenue(row, prices);
+  }
+  return Math.round(total * 100) / 100;
+}
+
 export function connectedRatePct(connected: number | null, total: number | null): number | null {
   if (connected == null || total == null || total <= 0) return null;
   return Math.round((connected / total) * 1000) / 10;
@@ -210,7 +232,7 @@ export interface AdminAlert {
   severity: AlertSeverity;
   title: string;
   detail: string;
-  /** In-page anchor or app path. */
+  /** Admin path (always /admin/...), optionally with an in-page anchor. */
   href?: string;
 }
 
@@ -242,7 +264,7 @@ export function deriveAlerts(input: AlertInputs): AdminAlert[] {
       severity: 'danger',
       title: `Voice balance is $${input.balanceUsd.toFixed(2)}`,
       detail: `Below $${BALANCE_ALERT_USD}. Top up the voice account before calls and number orders start failing.`,
-      href: '#ops',
+      href: '/admin#ops',
     });
   }
 
@@ -252,7 +274,7 @@ export function deriveAlerts(input: AlertInputs): AdminAlert[] {
       severity: 'danger',
       title: `${input.failedPayments} failed payment${input.failedPayments === 1 ? '' : 's'}`,
       detail: 'Subscriptions in past due or unpaid. Reach out before access lapses.',
-      href: '#money',
+      href: '/admin#money',
     });
   }
 
@@ -261,8 +283,8 @@ export function deriveAlerts(input: AlertInputs): AdminAlert[] {
       key: `churn-high:${monthKey(input.now)}`,
       severity: 'warn',
       title: `Churn is ${input.churnPct}% over 30 days`,
-      detail: `Above the ${CHURN_TARGET_PCT}% target.`,
-      href: '#money',
+      detail: `Above the ${CHURN_TARGET_PCT}% limit (goal ${CHURN_GOAL_PCT}%).`,
+      href: '/admin/kpis',
     });
   }
 
@@ -272,7 +294,7 @@ export function deriveAlerts(input: AlertInputs): AdminAlert[] {
       severity: 'warn',
       title: `Only ${step.pctOfPrevious}% reach “${step.label}”`,
       detail: `Step conversion is under ${FUNNEL_STEP_MIN_PCT}% for signups in the last ${input.funnelWindowDays} days.`,
-      href: '#funnel',
+      href: '/admin/marketing#funnel',
     });
   }
 
@@ -282,7 +304,7 @@ export function deriveAlerts(input: AlertInputs): AdminAlert[] {
       severity: 'info',
       title: `${input.numbersReleasingSoon} number${input.numbersReleasingSoon === 1 ? '' : 's'} release within ${NUMBER_RELEASE_ALERT_DAYS} days`,
       detail: 'Owners have no active plan; the nightly job releases them once their date passes.',
-      href: '#usage',
+      href: '/admin#usage',
     });
   }
 

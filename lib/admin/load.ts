@@ -5,6 +5,7 @@
  * and reads across every tenant. Every source fails soft — a failed or slow
  * query becomes `null` and the page shows "unavailable" for that tile.
  */
+import { cache } from 'react';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
 import { BILLING_CATALOG } from '@/lib/billing/catalog';
@@ -64,6 +65,7 @@ export interface FailedPaymentRow {
 
 export interface SignupRow {
   id: string;
+  email: string;
   emailDomain: string;
   createdAt: string;
   source: string;
@@ -119,7 +121,7 @@ export interface FounderData {
 }
 
 /** Resolve to null on error or timeout; never throws. */
-async function soft<T>(work: PromiseLike<T> | (() => PromiseLike<T>), ms = QUERY_TIMEOUT_MS): Promise<T | null> {
+export async function soft<T>(work: PromiseLike<T> | (() => PromiseLike<T>), ms = QUERY_TIMEOUT_MS): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const p = typeof work === 'function' ? work() : work;
@@ -148,7 +150,7 @@ async function count(query: PromiseLike<CountResult>): Promise<number | null> {
   return res.count ?? 0;
 }
 
-async function listAllUsers(db: SupabaseClient): Promise<{ users: User[]; capped: boolean } | null> {
+export async function listAllUsers(db: SupabaseClient): Promise<{ users: User[]; capped: boolean } | null> {
   const users: User[] = [];
   for (let page = 1; page <= MAX_USER_PAGES; page++) {
     const res = await soft(db.auth.admin.listUsers({ page, perPage: 1000 }));
@@ -160,7 +162,7 @@ async function listAllUsers(db: SupabaseClient): Promise<{ users: User[]; capped
   return { users, capped: true };
 }
 
-async function loadSubscriptions(db: SupabaseClient): Promise<SubscriptionRow[] | null> {
+export async function loadSubscriptions(db: SupabaseClient): Promise<SubscriptionRow[] | null> {
   const res = await soft(
     db
       .from('subscriptions')
@@ -179,7 +181,7 @@ async function loadSubscriptions(db: SupabaseClient): Promise<SubscriptionRow[] 
 }
 
 /** GET /v2/balance on the voice account, with a short timeout. */
-async function loadBalance(): Promise<BalanceInfo | null> {
+export async function loadBalance(): Promise<BalanceInfo | null> {
   if (!readTelephonyApiKey()) return null;
   const res = await soft(
     () =>
@@ -290,6 +292,25 @@ function planState(sub: SubscriptionRow | undefined, now: number): Pick<SignupRo
   return { planState: `${name} · ${sub.status ?? 'unknown'}`, planTone: 'neutral' };
 }
 
+// ─── Per-request memoised sources ─────────────────────────────────────
+// The admin shell (layout) and the page render in the same request; these
+// make sure each heavy source is read once per request.
+
+export const getAllUsers = cache(async (): Promise<{ users: User[]; capped: boolean } | null> => {
+  const db = createServiceClient();
+  return db ? listAllUsers(db) : null;
+});
+
+export const getSubscriptions = cache(async (): Promise<SubscriptionRow[] | null> => {
+  const db = createServiceClient();
+  return db ? loadSubscriptions(db) : null;
+});
+
+export const getBalance = cache(loadBalance);
+
+/** loadFounderDashboard, memoised per request and window. */
+export const getFounderDashboard = cache((windowDays: FunnelWindow) => loadFounderDashboard(windowDays));
+
 export async function loadFounderDashboard(windowDays: FunnelWindow): Promise<FounderData> {
   const now = Date.now();
   const deploy = {
@@ -325,7 +346,7 @@ export async function loadFounderDashboard(windowDays: FunnelWindow): Promise<Fo
       funnel: null,
       funnelCapped: false,
       usage: emptyUsage,
-      ops: { ...baseOps, balance: await loadBalance(), dbConfigured: false },
+      ops: { ...baseOps, balance: await getBalance(), dbConfigured: false },
       signups: null,
       totalUsers: null,
       usersCapped: false,
@@ -350,9 +371,9 @@ export async function loadFounderDashboard(windowDays: FunnelWindow): Promise<Fo
     releaseCandidates,
     activeCallRows,
   ] = await Promise.all([
-    listAllUsers(db),
-    loadSubscriptions(db),
-    loadBalance(),
+    getAllUsers(),
+    getSubscriptions(),
+    getBalance(),
     count(db.from('calls').select('id', { count: 'exact', head: true }).gte('created_at', dayStart).abortSignal(sig())),
     count(db.from('calls').select('id', { count: 'exact', head: true }).gte('created_at', weekAgo).abortSignal(sig())),
     count(
@@ -469,6 +490,7 @@ export async function loadFounderDashboard(windowDays: FunnelWindow): Promise<Fo
       const a = byId.get(u.id);
       return {
         id: u.id,
+        email: u.email ?? '',
         emailDomain: emailDomain(u.email),
         createdAt: u.created_at,
         source: signupSource(u.user_metadata as Record<string, unknown> | undefined),
