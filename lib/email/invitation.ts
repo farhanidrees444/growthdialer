@@ -17,7 +17,7 @@ interface EmailResult {
 }
 
 function buildInviteUrl(token: string): string {
-  const base = process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.growthdialer.ai';
+  const base = process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.growthdialer.com';
   return `${base}/accept-invite/${token}`;
 }
 
@@ -128,7 +128,7 @@ export async function sendInvitationEmail(params: InvitationEmailParams): Promis
         Authorization: `Bearer ${resendKey}`,
       },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM ?? 'GrowthDialer <noreply@growthdialer.ai>',
+        from: process.env.EMAIL_FROM ?? 'GrowthDialer <noreply@growthdialer.com>',
         to: [params.to],
         subject: `${params.inviterName} invited you to ${params.workspaceName} on GrowthDialer`,
         html,
