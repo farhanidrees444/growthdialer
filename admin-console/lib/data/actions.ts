@@ -8,7 +8,7 @@
 import { revalidatePath } from 'next/cache';
 import { forget } from '@/lib/data/soft';
 import { adminContext, writeError, type ActionResult } from '@/lib/data/db';
-import { isSnoozeKey, parseCustomSnooze, snoozeUntil } from '@/lib/logic/snooze';
+import { appendNote, isReminderOutcome, isSnoozeKey, parseCustomSnooze, reminderOutcomePlan, snoozeUntil } from '@/lib/logic/snooze';
 import { isLeadStatus, parseMonth, parseUsd, safeLink, slugify, uniqueSlug } from '@/lib/logic/helpers';
 import { SECTION_FOLDERS, type SectionFolderSlug } from '@/lib/logic/sections';
 
@@ -114,6 +114,34 @@ export async function snoozeReminder(id: string, option: string, customAt?: stri
     .update({ snoozed_until: new Date(until).toISOString() })
     .eq('id', id);
   if (error) return { ok: false, error: writeError(error, 'admin_reminders') };
+  refresh();
+  return { ok: true, id };
+}
+
+/** Quick meeting outcomes on the reminders bar: late, no show, after demo, demo. */
+export async function reminderOutcome(id: string, outcome: string): Promise<ActionResult> {
+  const ctx = await adminContext();
+  if (!ctx.ok) return { ok: false, error: ctx.error };
+  if (!UUID.test(id)) return { ok: false, error: 'Unknown reminder.' };
+  if (!isReminderOutcome(outcome)) return { ok: false, error: 'Unknown outcome.' };
+  const { data, error: readErr } = await ctx.db.from('admin_reminders').select('id, title, notes, link').eq('id', id).single();
+  if (readErr || !data) return { ok: false, error: readErr ? writeError(readErr, 'admin_reminders') : 'Unknown reminder.' };
+  const row = data as { id: string; title: string; notes: string | null; link: string | null };
+  const now = Date.now();
+  const plan = reminderOutcomePlan(outcome, row.title, now);
+  const patch: Record<string, unknown> = { notes: appendNote(row.notes, plan.note) };
+  if (plan.complete) {
+    patch.done_at = new Date(now).toISOString();
+    patch.snoozed_until = null;
+  } else if (plan.snoozeUntil) patch.snoozed_until = new Date(plan.snoozeUntil).toISOString();
+  const { error } = await ctx.db.from('admin_reminders').update(patch).eq('id', id);
+  if (error) return { ok: false, error: writeError(error, 'admin_reminders') };
+  if (plan.followUp) {
+    const { error: insErr } = await ctx.db
+      .from('admin_reminders')
+      .insert({ title: plan.followUp.title, due_at: new Date(plan.followUp.dueAt).toISOString(), link: row.link });
+    if (insErr) return { ok: false, error: writeError(insErr, 'admin_reminders') };
+  }
   refresh();
   return { ok: true, id };
 }

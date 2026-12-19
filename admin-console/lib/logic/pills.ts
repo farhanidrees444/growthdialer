@@ -27,7 +27,19 @@ export interface PillInputs {
   overdueReminders: number | null;
   newLeads: number | null;
   atRiskAccounts?: number | null;
+  /** Optional product-health pills: omitted (not shown) when undefined. */
+  stalledSequences?: number | null;
+  webhookErrors24h?: number | null;
+  /** Outbound text messages failed in the last 7 days, % of sent (one decimal). */
+  smsFailurePct?: number | null;
+  failedCalls24h?: number | null;
+  /** AI Team suggestions waiting for a decision. */
+  agentSuggestions?: number | null;
 }
+
+/** Messaging failure-rate thresholds (%). */
+export const SMS_FAIL_WARN_PCT = 3;
+export const SMS_FAIL_BAD_PCT = 8;
 
 function countTone(n: number | null, badAt = 1): PillTone {
   if (n == null) return 'unknown';
@@ -91,6 +103,58 @@ export function buildPills(i: PillInputs): StatusPill[] {
       tone: i.atRiskAccounts == null ? 'unknown' : i.atRiskAccounts > 0 ? 'warn' : 'ok',
       href: '/customers?health=at_risk',
       title: 'Paying or trialing, no call in 7 days',
+    });
+  }
+
+  if (i.smsFailurePct !== undefined) {
+    const v = i.smsFailurePct;
+    pills.push({
+      key: 'sms-fail',
+      label: 'Message failure rate',
+      value: v == null ? '—' : `${v}%`,
+      tone: v == null ? 'unknown' : v >= SMS_FAIL_BAD_PCT ? 'bad' : v >= SMS_FAIL_WARN_PCT ? 'warn' : 'ok',
+      href: '/kpis',
+      title: `Outbound texts failed in the last 7 days (warn ${SMS_FAIL_WARN_PCT}%, bad ${SMS_FAIL_BAD_PCT}%)`,
+    });
+  }
+  if (i.stalledSequences !== undefined) {
+    pills.push({
+      key: 'sequences',
+      label: 'Stalled sequences',
+      value: i.stalledSequences == null ? '—' : String(i.stalledSequences),
+      tone: i.stalledSequences == null ? 'unknown' : i.stalledSequences > 0 ? 'warn' : 'ok',
+      href: '/team/paul',
+      title: 'Active sequence steps overdue by more than 24 hours',
+    });
+  }
+  if (i.failedCalls24h !== undefined) {
+    pills.push({
+      key: 'failed-calls',
+      label: 'Failed calls 24h',
+      value: i.failedCalls24h == null ? '—' : String(i.failedCalls24h),
+      tone: i.failedCalls24h == null ? 'unknown' : i.failedCalls24h >= 5 ? 'bad' : i.failedCalls24h > 0 ? 'warn' : 'ok',
+      href: '/team/paul',
+      title: 'Calls with status failed in the last 24 hours',
+    });
+  }
+  if (i.webhookErrors24h !== undefined) {
+    pills.push({
+      key: 'webhooks',
+      label: 'Webhook errors 24h',
+      value: i.webhookErrors24h == null ? '—' : String(i.webhookErrors24h),
+      tone: countTone(i.webhookErrors24h),
+      href: '/team/paul',
+      title: 'Voice / SMS webhook events that failed to process',
+    });
+  }
+  if (i.agentSuggestions !== undefined) {
+    pills.push({
+      key: 'agents',
+      label: 'AI team waiting',
+      value: i.agentSuggestions == null ? '—' : String(i.agentSuggestions),
+      tone: i.agentSuggestions == null ? 'unknown' : i.agentSuggestions > 0 ? 'warn' : 'ok',
+      href: '/decide',
+      title: 'Agent suggestions waiting for your decision',
     });
   }
 

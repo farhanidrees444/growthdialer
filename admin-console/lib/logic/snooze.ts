@@ -154,3 +154,49 @@ export function relativeTime(target: number, now: number): string {
   else text = `${Math.round(abs / (365 * DAY_MS))}y`;
   return diff > 0 ? `in ${text}` : `${text} ago`;
 }
+
+/** Quick outcomes on the reminders bar (meetings and demos). */
+export const REMINDER_OUTCOMES = ['late', 'no_show', 'after_demo', 'demo'] as const;
+export type ReminderOutcome = (typeof REMINDER_OUTCOMES)[number];
+
+export function isReminderOutcome(v: unknown): v is ReminderOutcome {
+  return typeof v === 'string' && (REMINDER_OUTCOMES as readonly string[]).includes(v);
+}
+
+export interface OutcomePlan {
+  /** Close the reminder. */
+  complete: boolean;
+  /** Snooze instead (epoch ms). */
+  snoozeUntil: number | null;
+  /** Line appended to the reminder's notes. */
+  note: string;
+  /** A follow-up reminder to create. */
+  followUp: { title: string; dueAt: number } | null;
+}
+
+/**
+ * - late: the other side is late → snooze 10 minutes.
+ * - no_show: close it, follow up tomorrow.
+ * - after_demo: close it, send the recap in 2 hours.
+ * - demo: the demo happened → close it, check in 2 days later.
+ */
+export function reminderOutcomePlan(outcome: ReminderOutcome, title: string, now: number): OutcomePlan {
+  const stamp = new Date(now).toISOString().slice(0, 16).replace('T', ' ');
+  const t = title.slice(0, 200);
+  switch (outcome) {
+    case 'late':
+      return { complete: false, snoozeUntil: now + 10 * 60_000, note: `${stamp} UTC: running late, snoozed 10 min.`, followUp: null };
+    case 'no_show':
+      return { complete: true, snoozeUntil: null, note: `${stamp} UTC: no-show.`, followUp: { title: `No-show follow-up: ${t}`, dueAt: now + DAY_MS } };
+    case 'after_demo':
+      return { complete: true, snoozeUntil: null, note: `${stamp} UTC: demo done, recap due.`, followUp: { title: `Send demo recap and next steps: ${t}`, dueAt: now + 2 * HOUR_MS } };
+    case 'demo':
+      return { complete: true, snoozeUntil: null, note: `${stamp} UTC: demo held.`, followUp: { title: `Check in after demo: ${t}`, dueAt: now + 2 * DAY_MS } };
+  }
+}
+
+/** Append a line to reminder notes, keeping within the 5000-character column limit. */
+export function appendNote(notes: string | null | undefined, line: string): string {
+  const out = notes ? `${notes.trimEnd()}\n${line}` : line;
+  return out.length > 5000 ? out.slice(out.length - 5000) : out;
+}

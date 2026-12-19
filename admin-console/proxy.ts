@@ -44,7 +44,15 @@ export async function proxy(request: NextRequest) {
     return res;
   };
 
-  if (!isPublicPath(pathname) && !signedIn) {
+  // The daily cron calls the agents runner with CRON_SECRET instead of a
+  // session. Let it through to the route handler, which checks the secret
+  // in constant time (and the session for "Run now").
+  const cronCall =
+    pathname === '/api/agents/run' &&
+    (process.env.CRON_SECRET?.trim().length ?? 0) >= 16 &&
+    Boolean(request.headers.get('authorization') || request.headers.get('x-cron-secret'));
+
+  if (!isPublicPath(pathname) && !signedIn && !cronCall) {
     if (pathname.startsWith('/api/')) {
       return withHeaders(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }));
     }

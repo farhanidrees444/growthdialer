@@ -411,3 +411,13 @@ test("sources check and first names", () => {
   assert.equal(firstNameFromEmail("j@x.com"), null);
   assert.equal(firstNameFromEmail(null), null);
 });
+
+test("explain: evidence spelled out, nothing sent", async () => {
+  const { explainFinding } = await import("../lib/logic/agents.ts");
+  const t = explainFinding({ agent: "paul", kind: "no_calls_after_signup", evidence: { userId: "u1", hasNumber: true, lastCallAt: null }, confidence: 80, proposal: "Reach out", updated_at: "2026-12-19T12:00:00Z" });
+  assert.match(t, /^Paul here/);
+  assert.match(t, /- user id: u1/);
+  assert.match(t, /- has number: true/);
+  assert.doesNotMatch(t, /last call at/);
+  assert.match(t, /Nothing has been sent/);
+});

@@ -217,6 +217,35 @@ export function expectedMonthRevenue(
   return Math.round(total * 100) / 100;
 }
 
+/**
+ * Estimated revenue of a past calendar month (UTC), monthly-normalised like
+ * MRR. The table keeps only the latest state per account, so this counts
+ * rows that existed before the month ended and were either still active, or
+ * cancelled / failed after the month started (they paid at least part of it).
+ * Trials and unknown plans count 0. An estimate, labelled as such in the UI.
+ */
+export function revenueForMonth(rows: readonly SubscriptionRow[], prices: PriceTable, monthStart: number, monthEnd: number): number {
+  let total = 0;
+  for (const row of rows) {
+    if (!row.plan || !prices[row.plan]) continue;
+    const created = ts(row.created_at);
+    if (Number.isFinite(created) && created >= monthEnd) continue;
+    const updated = ts(row.updated_at);
+    const end = ts(row.current_period_end);
+    let counted = false;
+    if (row.status === 'active') counted = !Number.isFinite(end) || end > monthStart;
+    else if (row.status === 'canceled' || isFailedPayment(row)) counted = Number.isFinite(updated) && updated >= monthStart;
+    if (counted) total += monthlyRevenue(row, prices);
+  }
+  return Math.round(total * 100) / 100;
+}
+
+/** [start, end) of the previous calendar month in UTC. */
+export function previousMonthUtc(now: number): { start: number; end: number } {
+  const d = new Date(now);
+  return { start: Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1), end: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) };
+}
+
 export function connectedRatePct(connected: number | null, total: number | null): number | null {
   if (connected == null || total == null || total <= 0) return null;
   return Math.round((connected / total) * 1000) / 10;

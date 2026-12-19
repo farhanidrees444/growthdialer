@@ -92,3 +92,23 @@ test("relative time", () => {
   assert.equal(relativeTime(NOW + 15 * 60_000, NOW), "in 15m");
   assert.equal(relativeTime(NOW - 90 * D, NOW), "3mo ago");
 });
+
+test("reminder outcomes: late snoozes, the others close with a follow-up", async () => {
+  const { reminderOutcomePlan, isReminderOutcome, appendNote } = await import("../lib/logic/snooze.ts");
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  const late = reminderOutcomePlan("late", "Demo with Acme", now);
+  assert.equal(late.complete, false);
+  assert.equal(late.snoozeUntil, now + 600_000);
+  assert.equal(late.followUp, null);
+  const ns = reminderOutcomePlan("no_show", "Demo with Acme", now);
+  assert.equal(ns.complete, true);
+  assert.equal(ns.followUp.title, "No-show follow-up: Demo with Acme");
+  assert.equal(ns.followUp.dueAt, now + 86_400_000);
+  assert.equal(reminderOutcomePlan("after_demo", "X", now).followUp.dueAt, now + 7_200_000);
+  assert.equal(reminderOutcomePlan("demo", "X", now).followUp.dueAt, now + 2 * 86_400_000);
+  assert.equal(isReminderOutcome("late"), true);
+  assert.equal(isReminderOutcome("nope"), false);
+  assert.equal(appendNote(null, "a"), "a");
+  assert.equal(appendNote("x\n", "a"), "x\na");
+  assert.equal(appendNote("y".repeat(5000), "a").length, 5000);
+});

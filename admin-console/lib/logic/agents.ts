@@ -388,3 +388,28 @@ export const CATEGORY_LABEL: Record<FindingCategory, string> = {
   marketing: 'Marketing & social',
   day: 'My day',
 };
+
+/** Agent's answer to "need more info": the evidence behind the finding, spelled out. */
+export function explainFinding(row: Pick<FindingRow, 'agent' | 'kind' | 'evidence' | 'confidence' | 'proposal' | 'updated_at'>): string {
+  const name = AGENTS[row.agent]?.name ?? row.agent;
+  const facts = Object.entries(row.evidence ?? {})
+    .filter(([, v]) => v !== null && v !== undefined && v !== '')
+    .slice(0, 20)
+    .map(([k, v]) => {
+      const label = k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase();
+      const value = typeof v === 'object' ? JSON.stringify(v) : String(v);
+      return `- ${label}: ${value.length > 200 ? `${value.slice(0, 200)}…` : value}`;
+    });
+  return [
+    `${name} here. This is a “${row.kind.replace(/_/g, ' ')}” check, last confirmed ${String(row.updated_at).slice(0, 16).replace('T', ' ')} UTC, confidence ${row.confidence}%.`,
+    '',
+    facts.length ? 'What I saw:' : 'No extra data was recorded for this one.',
+    ...facts,
+    '',
+    row.proposal ? `My suggestion: ${row.proposal}` : '',
+    'Nothing has been sent or changed. Approve to keep it on your list, reject to drop it.',
+  ]
+    .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
+    .join('\n')
+    .trim();
+}

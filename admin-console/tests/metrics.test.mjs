@@ -165,3 +165,23 @@ test("email domain and signup source", () => {
   assert.equal(signupSource({ first_utm_source: "google", first_utm_medium: "cpc" }), "google / cpc");
   assert.equal(signupSource({ utm_source: "newsletter" }), "newsletter");
 });
+
+test("revenue for last month (estimate) and the previous-month window", async () => {
+  const { revenueForMonth, previousMonthUtc } = await import("../lib/logic/metrics.ts");
+  const prices = { pro: { name: "Pro", monthly: 50, annualBilled: 480 } };
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  const { start, end } = previousMonthUtc(now);
+  assert.equal(new Date(start).toISOString(), "2026-11-01T00:00:00.000Z");
+  assert.equal(new Date(end).toISOString(), "2026-12-01T00:00:00.000Z");
+  const rows = [
+    { user_id: "a", plan: "pro", billing_cycle: "monthly", seats: 2, status: "active", created_at: "2026-10-01T00:00:00Z" }, // 100
+    { user_id: "b", plan: "pro", billing_cycle: "annual", seats: 1, status: "active", created_at: "2026-11-10T00:00:00Z" }, // 40
+    { user_id: "c", plan: "pro", billing_cycle: "monthly", seats: 1, status: "active", created_at: "2026-12-05T00:00:00Z" }, // after: 0
+    { user_id: "d", plan: "pro", billing_cycle: "monthly", seats: 1, status: "canceled", created_at: "2026-09-01T00:00:00Z", updated_at: "2026-11-20T00:00:00Z" }, // 50
+    { user_id: "e", plan: "pro", billing_cycle: "monthly", seats: 1, status: "canceled", created_at: "2026-09-01T00:00:00Z", updated_at: "2026-10-20T00:00:00Z" }, // left before: 0
+    { user_id: "f", plan: "trial", billing_cycle: null, seats: 1, status: "trialing", created_at: "2026-11-01T00:00:00Z" }, // 0
+    { user_id: "g", plan: "pro", billing_cycle: "monthly", seats: 1, status: "active", created_at: "2026-01-01T00:00:00Z", current_period_end: "2026-10-15T00:00:00Z" }, // lapsed: 0
+  ];
+  assert.equal(revenueForMonth(rows, prices, start, end), 190);
+  assert.equal(revenueForMonth([], prices, start, end), 0);
+});

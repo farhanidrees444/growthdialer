@@ -110,3 +110,19 @@ test("status pills: tones, unknowns and order", () => {
   assert.equal(over.find((p) => p.key === "churn").tone, "bad");
   assert.equal(over.find((p) => p.key === "balance").value, "$5");
 });
+
+test("optional product-health pills appear only when given", () => {
+  const base = { churnPct: 1, churnLimitPct: 5, churnGoalPct: 3, failedPayments: 0, balanceUsd: 50, balanceAlertUsd: 10, weakFunnelSteps: 0, numbersReleasingSoon: 0, overdueReminders: 0, newLeads: 0 };
+  const keys = (p) => p.map((x) => x.key);
+  assert.equal(keys(buildPills(base)).includes("sequences"), false);
+  const p = buildPills({ ...base, stalledSequences: 3, webhookErrors24h: 0, smsFailurePct: 9.5, failedCalls24h: 2, agentSuggestions: null });
+  const by = Object.fromEntries(p.map((x) => [x.key, x]));
+  assert.equal(by.sequences.tone, "warn");
+  assert.equal(by.webhooks.tone, "ok");
+  assert.equal(by["sms-fail"].tone, "bad");
+  assert.equal(by["sms-fail"].value, "9.5%");
+  assert.equal(by["failed-calls"].tone, "warn");
+  assert.equal(by.agents.tone, "unknown");
+  assert.equal(by.agents.href, "/decide");
+  assert.equal(sortPills(p)[0].key, "sms-fail");
+});

@@ -199,7 +199,7 @@ async function pool<T, R>(items: readonly T[], limit: number, fn: (item: T) => P
  * Per-user activation checks. The funnel is strict, so later checks only run
  * for users who passed the earlier ones — most signups need one or two queries.
  */
-async function buildFunnelUsers(
+export async function buildFunnelUsers(
   db: SupabaseClient,
   userIds: readonly string[],
   numberOwners: Set<string> | null,
