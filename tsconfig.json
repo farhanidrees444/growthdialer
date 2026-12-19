@@ -29,5 +29,5 @@
     ".next/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "growthdialer"]
+  "exclude": ["node_modules", "growthdialer", "admin-console"]
 }

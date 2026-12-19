@@ -7,5 +7,5 @@
     ".next/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "growthdialer", ".next/dev/types"]
+  "exclude": ["node_modules", "growthdialer", "admin-console", ".next/dev/types"]
 }

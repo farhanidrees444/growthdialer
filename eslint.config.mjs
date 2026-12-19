@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Separate founder console app with its own config.
+    "admin-console/**",
   ]),
 ]);
 
