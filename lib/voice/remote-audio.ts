@@ -86,9 +86,15 @@ export async function bindRemoteStreamToAudio(stream: MediaStream): Promise<void
 export async function unlockRemoteAudioElement(): Promise<void> {
   const el = getRemoteAudioElement();
   if (!el) return;
-  await resumeVoiceAudioContext();
+  await withTimeout(resumeVoiceAudioContext(), 1000);
   el.muted = false;
-  try {
-    await el.play();
-  } catch { /* no stream yet */ }
+  // play() on an element with no stream never settles in Chrome; awaiting it
+  // froze Accept forever. Only prime playback when a stream is attached, and
+  // never wait more than a moment for it.
+  if (!el.srcObject && !el.src) return;
+  await withTimeout(el.play().catch(() => undefined), 1000);
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | undefined> {
+  return Promise.race([p, new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), ms))]);
 }

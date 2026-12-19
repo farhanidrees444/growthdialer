@@ -960,8 +960,9 @@ export function WebPhoneProvider({ children }: { children: ReactNode }) {
       to: extractInboundToNumber(pendingTarget),
     };
 
-    await resumeVoiceAudioContext();
-    await unlockRemoteAudioElement();
+    // Never let audio priming block the answer: cap each step.
+    await Promise.race([resumeVoiceAudioContext(), new Promise((r) => setTimeout(r, 1000))]);
+    await Promise.race([unlockRemoteAudioElement(), new Promise((r) => setTimeout(r, 1000))]);
 
     acceptingInboundRef.current = true;
     stopInboundRingtone();

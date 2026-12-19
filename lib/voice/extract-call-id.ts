@@ -59,7 +59,12 @@ export function extractInboundFromNumber(call: VoiceSdkCall): string | null {
 
   const raw = readCallParam(call, 'From', 'from', 'Caller', 'caller');
   if (!raw || !isValidCallerPhone(raw)) return null;
-  return normalizeE164(raw);
+  const from = normalizeE164(raw);
+  // A transferred call carries our own number as From when the caller hid
+  // theirs: show "unknown caller" rather than the user's own line.
+  const toHeader = readCallParam(call, 'gd_to_number', 'X-GD-To-Number');
+  if (from && toHeader && from === normalizeE164(toHeader)) return null;
+  return from;
 }
 
 export function extractInboundToNumber(call: VoiceSdkCall): string | null {
