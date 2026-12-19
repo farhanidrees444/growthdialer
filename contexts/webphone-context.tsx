@@ -32,7 +32,6 @@ import {
 } from '@/lib/voice/extract-call-id';
 import { useTwilioDevice } from '@/hooks/use-twilio-device';
 import { useVoicePresence } from '@/hooks/use-voice-presence';
-import { startRingback, stopRingback } from '@/lib/voice/ringback';
 import { playInboundRingtone, stopInboundRingtone } from '@/lib/inbound/ringtone';
 import { callOrchestrator } from '@/src/calls';
 import { eventBus } from '@/src/calls';
@@ -691,16 +690,6 @@ export function WebPhoneProvider({ children }: { children: ReactNode }) {
     }, 15_000);
     return () => clearInterval(beat);
   }, [phoneStatus]);
-
-  // Outbound ringback: play a local ring tone while an outbound call is
-  // connecting or ringing; stop the moment it is answered, fails or ends.
-  useEffect(() => {
-    const dialing = hasOutboundSession && (callStatus === 'connecting' || callStatus === 'ringing');
-    if (dialing) startRingback();
-    else stopRingback();
-  }, [callStatus, hasOutboundSession]);
-
-  useEffect(() => () => stopRingback(), []);
 
   initClientRef.current = initClient;
   scheduleReconnectRef.current = scheduleReconnect;
