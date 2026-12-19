@@ -14,7 +14,7 @@ const ISSUER = 'growthdialer-console';
 const AUDIENCE = 'growthdialer-console';
 
 /** setup = first-run state; totp = authenticator reset in progress. */
-export type TokenPurpose = 'session' | 'reset' | 'setup' | 'totp';
+export type TokenPurpose = 'session' | 'reset' | 'setup' | 'totp' | 'proof';
 
 export function secretKey(secret: string | undefined | null): Uint8Array {
   const bytes = new TextEncoder().encode(secret ?? '');
@@ -123,4 +123,14 @@ export async function verifySetupState(
   const p = await verify(token, kind, secret, nowMs);
   if (!p || typeof p.ph !== 'string' || typeof p.ts !== 'string') return null;
   return { email: String(p.sub), ph: p.ph, ts: p.ts };
+}
+
+/** Proof that the founder opened the setup link sent to ADMIN_EMAIL (15 minutes). */
+export function signEmailProof(email: string, secret: string, nowMs = Date.now()): Promise<string> {
+  return sign('proof', {}, email.toLowerCase(), SETUP_TTL_S, secret, nowMs);
+}
+
+export async function verifyEmailProof(token: string | null | undefined, secret: string, nowMs = Date.now()): Promise<string | null> {
+  const p = await verify(token, 'proof', secret, nowMs);
+  return p ? String(p.sub) : null;
 }

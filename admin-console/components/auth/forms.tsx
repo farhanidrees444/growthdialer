@@ -10,6 +10,7 @@ import {
   resetAuthenticatorConfirm,
   resetAuthenticatorStart,
   resetWithToken,
+  sendSetupEmail,
   setupConfirm,
   setupStart,
   signIn,
@@ -39,8 +40,17 @@ export function SignInForm() {
   );
 }
 
-export function SetupFlow({ closed = false }: { closed?: boolean }) {
+export function SetupFlow({
+  closed = false,
+  verified = false,
+  tokenEnabled = false,
+}: {
+  closed?: boolean;
+  verified?: boolean;
+  tokenEnabled?: boolean;
+}) {
   const [start, startAction] = useActionState(setupStart, INITIAL);
+  const [mail, mailAction] = useActionState(sendSetupEmail, INITIAL);
   const [confirm, confirmAction] = useActionState(setupConfirm, INITIAL);
 
   if (confirm.step === 'codes' && confirm.codes) {
@@ -84,13 +94,26 @@ export function SetupFlow({ closed = false }: { closed?: boolean }) {
     );
   }
 
+  if (!verified && !tokenEnabled) {
+    return (
+      <form action={mailAction} className="space-y-4">
+        <p className="text-[13px] text-muted">
+          <span className="font-medium text-fg">First, prove it is you.</span> We email a one-time link to the console email.
+          Open it on this device; it brings you back here to choose your password.
+        </p>
+        <FormMessage error={mail.error} notice={mail.notice} />
+        <Submit>Email me the setup link</Submit>
+      </form>
+    );
+  }
+
   return (
     <form action={startAction} className="space-y-4">
       <p className="text-[13px] text-muted">
-        <span className="font-medium text-fg">Step 1 of 3.</span> Enter the one-time setup token from the deployment settings and
-        choose the password for the console email (ADMIN_EMAIL).
+        <span className="font-medium text-fg">Step 1 of 3.</span>{' '}
+        {verified ? 'Email confirmed. Choose the password for the console.' : 'Enter the one-time setup token and choose the password for the console.'}
       </p>
-      <Field label="Setup token" name="token" type="password" autoComplete="off" />
+      {verified ? null : <Field label="Setup token" name="token" type="password" autoComplete="off" />}
       <Field
         label="New password"
         name="password"

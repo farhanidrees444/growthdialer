@@ -187,9 +187,9 @@ export function parseMonth(v: unknown): string | null {
 /** Env the Founder Console deployment itself reads. Names only; values never leave the server. */
 export const CONSOLE_ENV_CHECKS: EnvCheck[] = [
   { name: 'ADMIN_EMAIL', group: 'Core', required: false, purpose: 'The one allowed email (defaults to the founder address)' },
-  { name: 'ADMIN_SESSION_SECRET', group: 'Core', required: true, purpose: 'Signs sessions and reset links (≥ 32 bytes)' },
-  { name: 'ADMIN_ENCRYPTION_KEY', group: 'Core', required: true, purpose: 'Encrypts the authenticator secret, hashes recovery codes (≥ 32 chars)' },
-  { name: 'ADMIN_SETUP_TOKEN', group: 'Core', required: false, purpose: 'One-time first-run setup; remove after setup' },
+  { name: 'ADMIN_SESSION_SECRET', group: 'Core', required: false, purpose: 'Signs sessions and reset links (≥ 32 bytes); derived from the database key when unset' },
+  { name: 'ADMIN_ENCRYPTION_KEY', group: 'Core', required: false, purpose: 'Encrypts the authenticator secret, hashes recovery codes (≥ 32 chars); derived from the database key when unset' },
+  { name: 'ADMIN_SETUP_TOKEN', group: 'Core', required: false, purpose: 'Optional: first-run setup without the emailed link' },
   { name: 'SUPABASE_URL', alternatives: ['NEXT_PUBLIC_SUPABASE_URL'], group: 'Core', required: true, purpose: 'Product database URL' },
   { name: 'SUPABASE_SERVICE_ROLE_KEY', alternatives: ['SUPABASE_SECRET_KEY'], group: 'Core', required: true, purpose: 'Server-side reads across tenants' },
   { name: 'WHOP_SANDBOX', group: 'Billing', required: true, purpose: 'Must match the product ("false" for live revenue)' },

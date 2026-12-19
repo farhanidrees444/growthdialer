@@ -1,4 +1,5 @@
 import 'server-only';
+import { resolveEncryptionKey, resolveSessionSecret } from '@/lib/auth/derive';
 
 /** Read and normalise a server env var (trim whitespace and surrounding quotes). */
 export function readEnv(name: string): string | null {
@@ -13,15 +14,9 @@ export const DEFAULT_ADMIN_EMAIL = 'farhanidreesiub@gmail.com';
 export const env = {
   adminEmail: (): string => (readEnv('ADMIN_EMAIL') ?? DEFAULT_ADMIN_EMAIL).toLowerCase(),
   /** HS256 key for session / reset / setup tokens; null unless at least 32 bytes. */
-  sessionSecret: (): string | null => {
-    const v = readEnv('ADMIN_SESSION_SECRET');
-    return v && new TextEncoder().encode(v).length >= 32 ? v : null;
-  },
+  sessionSecret: (): string | null => resolveSessionSecret(),
   /** AES-GCM / HMAC key material; null unless at least 32 characters. */
-  encryptionKey: (): string | null => {
-    const v = readEnv('ADMIN_ENCRYPTION_KEY');
-    return v && v.length >= 32 ? v : null;
-  },
+  encryptionKey: (): string | null => resolveEncryptionKey(),
   /** One-time first-run token; null unless at least 24 characters. */
   setupToken: (): string | null => {
     const v = readEnv('ADMIN_SETUP_TOKEN');

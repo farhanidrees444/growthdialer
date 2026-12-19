@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { isPublicPath, SESSION_COOKIE } from '@/lib/auth/cookies';
 import { verifySession } from '@/lib/auth/tokens';
+import { resolveSessionSecret } from '@/lib/auth/derive';
 
 /**
  * Runs on every page, route handler and server action request:
@@ -29,7 +30,7 @@ export async function proxy(request: NextRequest) {
     ...(isDev ? [] : ['upgrade-insecure-requests']),
   ].join('; ');
 
-  const secret = process.env.ADMIN_SESSION_SECRET?.trim() ?? '';
+  const secret = resolveSessionSecret() ?? '';
   const adminEmail = (process.env.ADMIN_EMAIL?.trim() || 'farhanidreesiub@gmail.com').toLowerCase();
   let signedIn = false;
   if (new TextEncoder().encode(secret).length >= 32) {

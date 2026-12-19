@@ -7,6 +7,7 @@ const prod = process.env.NODE_ENV === 'production';
 
 export const SESSION_COOKIE = prod ? '__Host-gdc_session' : 'gdc_session';
 export const SETUP_COOKIE = prod ? '__Host-gdc_setup' : 'gdc_setup';
+export const PROOF_COOKIE = prod ? '__Host-gdc_proof' : 'gdc_proof';
 
 export function cookieOptions(maxAgeS: number) {
   return {
@@ -19,7 +20,7 @@ export function cookieOptions(maxAgeS: number) {
 }
 
 /** Paths reachable without a session. Everything else needs one. */
-export const PUBLIC_PATHS = ['/', '/setup', '/recover', '/reset', '/signed-out'];
+export const PUBLIC_PATHS = ['/', '/setup', '/setup/verify', '/recover', '/reset', '/signed-out'];
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.includes(pathname);

@@ -13,7 +13,7 @@ import QRCode from 'qrcode';
 import { authConfigProblems, env } from '@/lib/env';
 import { insertAuthRow, lockStateOf, readAuthRow, updateAuthRow, type AuthRow } from '@/lib/auth/store';
 import { endSession, getSession, startSession } from '@/lib/auth/session';
-import { cookieOptions, SETUP_COOKIE } from '@/lib/auth/cookies';
+import { cookieOptions, PROOF_COOKIE, SETUP_COOKIE } from '@/lib/auth/cookies';
 import {
   burnPasswordCheck,
   hashPassword,
@@ -29,7 +29,9 @@ import {
   RESET_TTL_S,
   SETUP_TTL_S,
   signResetToken,
+  signEmailProof,
   signSetupState,
+  verifyEmailProof,
   verifyResetToken,
   verifySetupState,
 } from '@/lib/auth/tokens';
@@ -152,13 +154,82 @@ function toRowLock(s: { failedAttempts: number; lockedUntil: number | null }) {
 
 // ─── First-run setup ───────────────────────────────────────────────────
 
-/** Whether /setup may be shown at all: env token present and no credentials row. */
-export async function setupAvailability(): Promise<'open' | 'closed' | 'no_token' | 'not_configured' | 'missing_table' | 'db_error'> {
+/** Whether /setup may be shown at all: config present and no credentials row yet. */
+export async function setupAvailability(): Promise<'open' | 'closed' | 'not_configured' | 'missing_table' | 'db_error'> {
   if (authConfigProblems().length) return 'not_configured';
-  if (!env.setupToken()) return 'no_token';
   const res = await readAuthRow();
   if (!res.ok) return res.reason === 'missing_table' ? 'missing_table' : 'db_error';
   return res.row ? 'closed' : 'open';
+}
+
+/** True when this browser holds a fresh proof that the founder opened the emailed setup link. */
+export async function hasSetupEmailProof(): Promise<boolean> {
+  const secret = env.sessionSecret();
+  if (!secret) return false;
+  const email = await verifyEmailProof((await cookies()).get(PROOF_COOKIE)?.value, secret);
+  return email != null && safeEqual(email, env.adminEmail());
+}
+
+/** Step 0: email a one-time sign-in link to ADMIN_EMAIL through the product's auth service. */
+export async function sendSetupEmail(): Promise<AuthFormState> {
+  if ((await setupAvailability()) !== 'open') return { error: 'Setup is closed.' };
+  const url = env.supabaseUrl();
+  const key = env.supabaseServiceKey();
+  if (!url || !key) return { error: 'Console is not configured.' };
+  const redirectTo = `${env.consoleUrl()}/setup/verify`;
+  try {
+    const res = await fetch(`${url.replace(/\/+$/, '')}/auth/v1/otp?redirect_to=${encodeURIComponent(redirectTo)}`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: env.adminEmail(), create_user: false }),
+      cache: 'no-store',
+    });
+    if (res.status === 429) return { error: 'A link was sent a moment ago. Wait a minute, then try again.' };
+    if (!res.ok) {
+      console.error('[CONSOLE] setup email failed', res.status);
+      return { error: 'Could not send the link. The console email needs an account on app.growthdialer.com.' };
+    }
+  } catch {
+    return { error: 'Could not send the link. Try again.' };
+  }
+  return { notice: `Link sent to ${maskEmail(env.adminEmail())}. Open it on this device within 15 minutes.` };
+}
+
+function maskEmail(e: string): string {
+  const [u, d] = e.split('@');
+  return `${u.slice(0, 2)}${'•'.repeat(Math.max(1, u.length - 2))}@${d}`;
+}
+
+/** Step 0b: the link lands on /setup/verify with an access token; check whose it is. */
+export async function acceptSetupEmail(accessToken: string): Promise<{ ok: boolean }> {
+  if (typeof accessToken !== 'string' || accessToken.length < 20 || accessToken.length > 8192) return { ok: false };
+  if ((await setupAvailability()) !== 'open') return { ok: false };
+  const url = env.supabaseUrl()?.replace(/\/+$/, '');
+  const key = env.supabaseServiceKey();
+  const secret = env.sessionSecret();
+  if (!url || !key || !secret) return { ok: false };
+  let email: string | null = null;
+  try {
+    const res = await fetch(`${url}/auth/v1/user`, {
+      headers: { apikey: key, Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    });
+    if (res.ok) {
+      const user = (await res.json()) as { email?: unknown };
+      email = typeof user.email === 'string' ? user.email.toLowerCase() : null;
+    }
+    // The product session from this link is not needed; end it.
+    await fetch(`${url}/auth/v1/logout`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    }).catch(() => undefined);
+  } catch {
+    return { ok: false };
+  }
+  if (!email || !safeEqual(email, env.adminEmail())) return { ok: false };
+  (await cookies()).set(PROOF_COOKIE, await signEmailProof(email, secret), cookieOptions(SETUP_TTL_S));
+  return { ok: true };
 }
 
 export async function setupStart(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
@@ -167,9 +238,10 @@ export async function setupStart(_prev: AuthFormState, fd: FormData): Promise<Au
   const confirm = str(fd, 'confirm', 256);
   const avail = await setupAvailability();
   if (avail !== 'open') return { error: 'Setup is closed.' };
-  if (!safeEqual(token.trim(), env.setupToken()!)) {
+  const tokenOk = Boolean(env.setupToken()) && token.trim().length > 0 && safeEqual(token.trim(), env.setupToken()!);
+  if (!tokenOk && !(await hasSetupEmailProof())) {
     await burnPasswordCheck(password);
-    return { error: 'Setup token is wrong.' };
+    return { error: 'Open the setup link from your email first (or enter the setup token).' };
   }
   const bad = policyError(password, confirm);
   if (bad) return { error: bad };
@@ -220,6 +292,7 @@ export async function setupConfirm(prev: AuthFormState, fd: FormData): Promise<A
   if (inserted === 'exists') return { error: 'Setup is closed.' };
   if (inserted === 'error') return { ...prev, error: 'Could not save. Try again.' };
   jar.set(SETUP_COOKIE, '', cookieOptions(0));
+  jar.set(PROOF_COOKIE, '', cookieOptions(0));
   await startSession(row);
   return { step: 'codes', codes };
 }
