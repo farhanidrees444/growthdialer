@@ -13,3 +13,9 @@ export const requireAdminPage = cache(async (): Promise<User> => {
   if (!admin) notFound();
   return admin;
 });
+
+/**
+ * One clock reading per request, shared by the shell and the page so
+ * relative times and "due" states agree (and render stays pure).
+ */
+export const requestNow = cache(async (): Promise<number> => Date.now());

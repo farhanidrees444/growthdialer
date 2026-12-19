@@ -1,3 +1,4 @@
+import { requestNow } from '@/lib/admin/guard';
 import Link from 'next/link';
 import { CalendarClock, CalendarPlus, Bell, ArrowUpRight } from 'lucide-react';
 import { getFounderDashboard, getSubscriptions } from '@/lib/admin/load';
@@ -48,7 +49,7 @@ async function onlineNow(): Promise<number | null> {
  * after the page frame (wrapped in Suspense by the layout).
  */
 export async function ShellStrips() {
-  const now = Date.now();
+  const now = await requestNow();
   const [data, subs, reminders, expenses, leads, online] = await Promise.all([
     getFounderDashboard(30),
     getSubscriptions(),

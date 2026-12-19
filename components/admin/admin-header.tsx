@@ -38,7 +38,7 @@ export function AdminHeader({ deploy, adminEmail, appUrl }: { deploy: DeployInfo
           <span className="flex h-7 w-7 items-center justify-center rounded-gd-md bg-gd-accent text-gd-accent-fg shadow-gd-1">
             <ShieldCheck className="h-4 w-4" aria-hidden />
           </span>
-          <span className="font-display text-[15px] font-semibold tracking-[-0.01em] text-gd-fg">
+          <span className="hidden font-display text-[15px] font-semibold tracking-[-0.01em] text-gd-fg sm:inline">
             GrowthDialer <span className="text-gd-fg-subtle">Admin</span>
           </span>
         </Link>

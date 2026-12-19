@@ -27,10 +27,21 @@ function firstString(src: string, pattern: RegExp): string | null {
 
 const STR = `(["'\`])((?:(?!\\1)[^\\\\]|\\\\.)*)\\1`;
 
-/** The page title from `export const metadata` (first `title:` string). */
+/**
+ * Value of the first `key:` in `scope` — a string literal, or an identifier
+ * resolved through a top-level `const NAME = "…"` in the file.
+ */
+function propValue(src: string, scope: string, key: string): string | null {
+  const m = scope.match(new RegExp(`\\b${key}\\s*:\\s*(?:${STR}|([A-Z_][A-Za-z0-9_]*)\\b)`));
+  if (!m) return null;
+  if (m[3]) return firstString(src, new RegExp(`\\bconst\\s+${m[3]}\\s*(?::\\s*string\\s*)?=\\s*${STR}`));
+  const v = (m[2] ?? '').trim();
+  return v || null;
+}
+
+/** The page title from `export const metadata` (first `title:` value). */
 export function extractTitle(src: string): string | null {
-  const meta = metadataBlock(src);
-  return firstString(meta, new RegExp(`\\btitle\\s*:\\s*${STR}`));
+  return propValue(src, metadataBlock(src), 'title');
 }
 
 /** Slice of the source from `metadata` / `generateMetadata` on (falls back to the whole file). */
@@ -46,8 +57,9 @@ function isoDate(v: string | null): string | null {
 }
 
 export function extractDates(src: string): { published: string | null; updated: string | null } {
-  const published = isoDate(firstString(src, new RegExp(`\\bpublishedTime\\s*:\\s*${STR}`)));
-  const modified = isoDate(firstString(src, new RegExp(`\\bmodifiedTime\\s*:\\s*${STR}`)));
+  const meta = metadataBlock(src);
+  const published = isoDate(propValue(src, meta, 'publishedTime'));
+  const modified = isoDate(propValue(src, meta, 'modifiedTime'));
   return { published, updated: modified ?? published };
 }
 
@@ -71,11 +83,10 @@ export function wordCount(src: string): number {
   let m: RegExpExecArray | null;
   while ((m = between.exec(s))) texts.push(m[1]);
   // Long string literals (data arrays rendered as paragraphs, FAQ answers).
-  const strings = /(["'`])((?:(?!\1)[^\\]|\\.){40,})\1/g;
-  while ((m = strings.exec(s))) {
-    if (/^[\w-]+(\s[\w-]+)*$/.test(m[2]) && !m[2].includes(' ')) continue;
-    if (/^(?:[a-z0-9:/[\].-]+\s*)+$/i.test(m[2]) && /\b(?:px|text-|bg-|flex|grid|mt-|mb-|rounded)/.test(m[2])) continue;
-    texts.push(m[2]);
+  for (const lit of stringLiterals(s, 40)) {
+    if (!lit.includes(' ')) continue;
+    if (/\b(?:px|text-|bg-|flex|grid|mt-|mb-|rounded|items-|gap-)/.test(lit)) continue; // class names
+    texts.push(lit);
   }
   const words = texts
     .join(' ')
@@ -83,6 +94,41 @@ export function wordCount(src: string): number {
     .split(/\s+/)
     .filter((w) => /[A-Za-z0-9]/.test(w));
   return words.length;
+}
+
+/**
+ * String literal bodies of at least `min` chars, found with a linear scan
+ * (no backtracking regex). Template literal `${…}` parts are kept as text.
+ */
+function stringLiterals(src: string, min: number): string[] {
+  const out: string[] = [];
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    const c = src[i];
+    if (c !== '"' && c !== "'" && c !== '`') {
+      i++;
+      continue;
+    }
+    let j = i + 1;
+    let closed = false;
+    while (j < n) {
+      const d = src[j];
+      if (d === '\\') {
+        j += 2;
+        continue;
+      }
+      if (d === c) {
+        closed = true;
+        break;
+      }
+      if (d === '\n' && c !== '`') break;
+      j++;
+    }
+    if (closed && j - i - 1 >= min) out.push(src.slice(i + 1, j));
+    i = closed ? j + 1 : i + 1;
+  }
+  return out;
 }
 
 export function auditPageSource(src: string, opts: { coLocatedOgImage?: boolean } = {}): ContentAudit {

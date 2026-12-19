@@ -26,3 +26,13 @@ export function isPlatformAdminEmail(email: string | null | undefined): boolean 
   if (!email) return false;
   return readPlatformAdminEmails().has(email.trim().toLowerCase());
 }
+
+/** For the admin panel's Management page: built-in owner accounts and the extra ones from env. */
+export function platformAdminEmailList(): { owners: string[]; fromEnv: string[] } {
+  const owners = [...OWNER_EMAILS];
+  const fromEnv = (process.env.PLATFORM_ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => e && !owners.includes(e));
+  return { owners, fromEnv: [...new Set(fromEnv)] };
+}
