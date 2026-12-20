@@ -62,6 +62,9 @@ export default function HomePage() {
   const reduce = useReducedMotion();
   const [data, setData] = useState<HomeData | null>(null);
   const [failed, setFailed] = useState(false);
+  // Greeting and date depend on the viewer's clock, so they render after mount.
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => { queueMicrotask(() => setNow(new Date())); }, []);
 
   const load = useCallback(async () => {
     try {
@@ -94,9 +97,9 @@ export default function HomePage() {
         style={{ background: 'radial-gradient(600px 160px at 0% 0%, #e9ebff, transparent), #ffffff' }}
       >
         <div className="min-w-0 flex-1 basis-80">
-          <h1 className="m-0 text-2xl font-bold">{greeting(new Date().getHours())}</h1>
+          <h1 className="m-0 text-2xl font-bold">{now ? greeting(now.getHours()) : 'Welcome back'}</h1>
           <div className="mt-1 text-sm text-[var(--mute)]">
-            {new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}
+            {now ? now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : ' '}
             {data ? `. ${data.callbacks.length} ${data.callbacks.length === 1 ? 'callback' : 'callbacks'} due today.` : ''}
           </div>
         </div>

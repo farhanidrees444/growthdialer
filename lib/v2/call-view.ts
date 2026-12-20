@@ -35,8 +35,9 @@ export function callResult(row: CallRowLite): CallResult {
 export function contactLabel(row: CallRowLite): string {
   const name = row.leads?.name?.trim();
   if (name) return name;
-  const number = row.direction === 'inbound' ? row.from_number : row.to_number;
-  return number?.trim() || 'Hidden number';
+  const number = (row.direction === 'inbound' ? row.from_number : row.to_number)?.trim() ?? '';
+  // Callers who hide their number arrive as "Restricted@host" or similar.
+  return /^\+?\d{7,15}$/.test(number) ? number : 'Hidden number';
 }
 
 /** Local calendar day (YYYY-MM-DD) and hour (0–23) of a timestamp in a time zone. */

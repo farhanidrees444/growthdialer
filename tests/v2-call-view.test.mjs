@@ -36,5 +36,6 @@ test('results and labels', () => {
   assert.equal(callResult(rows[3]), 'voicemail');
   assert.equal(contactLabel(rows[2]), '+15550001');
   assert.equal(contactLabel({ ...rows[0], leads: { name: 'Jack' } }), 'Jack');
+  assert.equal(contactLabel({ ...rows[2], from_number: 'Restricted@4.55.28.33:5060' }), 'Hidden number');
   assert.equal(formatDuration(252), '4:12');
 });
