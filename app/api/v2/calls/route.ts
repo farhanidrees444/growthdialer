@@ -67,5 +67,6 @@ export async function GET(request: NextRequest) {
     };
   });
 
-  return NextResponse.json({ calls, days });
+  // `capped` tells the page the oldest calls of a long range may be missing.
+  return NextResponse.json({ calls, days, capped: (data ?? []).length >= 1500 });
 }

@@ -22,13 +22,15 @@ export interface CallItem {
 export function useCalls(days = 14) {
   const [calls, setCalls] = useState<CallItem[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [capped, setCapped] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/v2/calls?days=${days}`, { credentials: 'same-origin' });
       if (!res.ok) throw new Error(String(res.status));
-      const data = (await res.json()) as { calls: CallItem[] };
+      const data = (await res.json()) as { calls: CallItem[]; capped?: boolean };
       setCalls(data.calls);
+      setCapped(data.capped === true);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -41,5 +43,5 @@ export function useCalls(days = 14) {
     return () => window.clearInterval(timer);
   }, [load]);
 
-  return { calls, failed, reload: load };
+  return { calls, failed, capped, reload: load };
 }

@@ -14,7 +14,7 @@ const NAV: Array<{ label: string; href: string }> = [
   { label: 'Leads', href: '/v2/leads' },
   { label: 'Sequences', href: '/sequences' },
   { label: 'Calls', href: '/v2/calls' },
-  { label: 'Reports', href: '/analytics' },
+  { label: 'Reports', href: '/v2/reports' },
   { label: 'Settings', href: '/v2/settings' },
 ];
 
