@@ -1,0 +1,340 @@
+'use client';
+
+import {
+  createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode,
+} from 'react';
+import type { TelnyxRTC, Call } from '@telnyx/webrtc';
+import {
+  INITIAL_STATE, defaultEndReason, reasonFromCause, reconnectDelayMs, reduce,
+  type EngineState,
+} from '@/lib/v2/engine/machine';
+import { playInboundRingtone, stopInboundRingtone } from '@/lib/inbound/ringtone';
+
+const AUDIO_ID = 'v2-remote-audio';
+const TOKEN_REFRESH_MS = 50 * 60_000;
+const HEARTBEAT_MS = 25_000;
+const END_CARD_MS = 4000;
+
+interface PhoneApi {
+  state: EngineState;
+  dial: (number: string, leadId?: string | null) => Promise<{ ok: true } | { ok: false; error: string }>;
+  answer: () => void;
+  decline: () => void;
+  hangup: () => void;
+  toggleMute: () => void;
+  toggleHold: () => void;
+  sendDigit: (digit: string) => void;
+  reconnect: () => void;
+}
+
+const PhoneContext = createContext<PhoneApi | null>(null);
+
+export function usePhone(): PhoneApi {
+  const ctx = useContext(PhoneContext);
+  if (!ctx) throw new Error('usePhone must be used inside <PhoneProvider>');
+  return ctx;
+}
+
+function callerNumber(call: Call): string {
+  const raw = (call.options?.remoteCallerNumber ?? '').trim();
+  return /^\+?\d{7,15}$/.test(raw) ? raw : 'Hidden number';
+}
+
+function tabId(): string {
+  try {
+    const existing = sessionStorage.getItem('gd_v2_tab');
+    if (existing) return existing;
+    const id = crypto.randomUUID();
+    sessionStorage.setItem('gd_v2_tab', id);
+    return id;
+  } catch {
+    return 'tab';
+  }
+}
+
+export function PhoneProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(reduce, INITIAL_STATE);
+  const stateRef = useRef(state);
+  useEffect(() => { stateRef.current = state; }, [state]);
+
+  const clientRef = useRef<TelnyxRTC | null>(null);
+  const callRef = useRef<Call | null>(null);
+  const localActionRef = useRef<'decline' | 'hangup' | null>(null);
+  const attemptRef = useRef(0);
+  const reconnectTimer = useRef<number | null>(null);
+  const refreshTimer = useRef<number | null>(null);
+  const aliveRef = useRef(true);
+  const connectRef = useRef<() => Promise<void>>(async () => undefined);
+
+  const attachAudio = useCallback((call: Call) => {
+    const el = document.getElementById(AUDIO_ID) as HTMLAudioElement | null;
+    const stream = call.remoteStream;
+    if (!el || !stream) return;
+    if (el.srcObject !== stream) el.srcObject = stream;
+    void el.play().catch(() => undefined);
+  }, []);
+
+  const scheduleReconnect = useCallback(() => {
+    if (!aliveRef.current || reconnectTimer.current !== null) return;
+    const delay = reconnectDelayMs(attemptRef.current);
+    attemptRef.current += 1;
+    reconnectTimer.current = window.setTimeout(() => {
+      reconnectTimer.current = null;
+      void connectRef.current();
+    }, delay);
+  }, []);
+
+  const onCallUpdate = useCallback((call: Call) => {
+    const current = stateRef.current.call;
+    const live = current && current.phase !== 'ended';
+    const now = Date.now();
+
+    // A brand-new incoming call.
+    if (call.direction === 'inbound' && call.state === 'ringing' && callRef.current !== call) {
+      if (live) {
+        // One call at a time: a second caller gets busy and goes to voicemail.
+        void call.hangup().catch(() => undefined);
+        return;
+      }
+      callRef.current = call;
+      localActionRef.current = null;
+      dispatch({ type: 'INCOMING', id: call.id, number: callerNumber(call), name: call.options?.remoteCallerName ?? null, at: now });
+      playInboundRingtone();
+      return;
+    }
+
+    if (callRef.current !== call) return;
+    const id = stateRef.current.call?.id ?? call.id;
+
+    switch (call.state) {
+      case 'active':
+        stopInboundRingtone();
+        attachAudio(call);
+        dispatch({ type: 'RESUMED', id });
+        dispatch({ type: 'ANSWERED', id, at: now });
+        break;
+      case 'early':
+        attachAudio(call); // ringback from the network
+        break;
+      case 'held':
+        dispatch({ type: 'HELD', id });
+        break;
+      case 'hangup':
+      case 'destroy':
+      case 'purge': {
+        stopInboundRingtone();
+        const snapshot = stateRef.current.call;
+        const reason = snapshot
+          ? (localActionRef.current ? defaultEndReason(snapshot, localActionRef.current) : reasonFromCause(call.cause, snapshot) ?? defaultEndReason(snapshot, null))
+          : undefined;
+        dispatch({ type: 'ENDED', id, at: now, reason });
+        callRef.current = null;
+        localActionRef.current = null;
+        window.setTimeout(() => dispatch({ type: 'CLEAR' }), END_CARD_MS);
+        break;
+      }
+      default:
+        break;
+    }
+  }, [attachAudio]);
+
+  const connect = useCallback(async () => {
+    if (!aliveRef.current) return;
+    dispatch({ type: 'LINE_CONNECTING' });
+    try {
+      const res = await fetch('/api/voice/token', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } });
+      const data = (await res.json().catch(() => ({}))) as { login_token?: string; token?: string };
+      const token = data.login_token ?? data.token;
+      if (!res.ok || !token) throw new Error(`token ${res.status}`);
+
+      const { TelnyxRTC: Rtc } = await import('@telnyx/webrtc');
+      if (!aliveRef.current) return;
+
+      // Replace any previous client; its late events are ignored below.
+      const previous = clientRef.current;
+      const client = new Rtc({ login_token: token });
+      client.remoteElement = AUDIO_ID;
+      clientRef.current = client;
+      if (previous && !callRef.current) { try { previous.disconnect(); } catch { /* ignore */ } }
+
+      client.on('telnyx.ready', () => {
+        if (clientRef.current !== client) return;
+        attemptRef.current = 0;
+        dispatch({ type: 'LINE_READY' });
+      });
+      const lost = (error?: unknown) => {
+        if (clientRef.current !== client) return;
+        dispatch({ type: 'LINE_LOST', error: error instanceof Error ? error.message : undefined });
+        scheduleReconnect();
+      };
+      client.on('telnyx.error', lost);
+      client.on('telnyx.socket.close', () => lost());
+      client.on('telnyx.notification', (n: { type?: string; call?: Call }) => {
+        if (clientRef.current !== client || n.type !== 'callUpdate' || !n.call) return;
+        onCallUpdate(n.call);
+      });
+      client.connect();
+
+      if (refreshTimer.current !== null) window.clearTimeout(refreshTimer.current);
+      refreshTimer.current = window.setTimeout(() => {
+        // Refresh the sign-in before it expires, but never in the middle of a call.
+        const retry = () => (callRef.current ? window.setTimeout(retry, 30_000) : void connectRef.current());
+        retry();
+      }, TOKEN_REFRESH_MS);
+    } catch (err) {
+      dispatch({ type: 'LINE_LOST', error: err instanceof Error ? err.message : 'connect failed' });
+      scheduleReconnect();
+    }
+  }, [onCallUpdate, scheduleReconnect]);
+
+  useEffect(() => { connectRef.current = connect; }, [connect]);
+
+  // Connect on mount; reconnect when the network or the tab comes back.
+  useEffect(() => {
+    aliveRef.current = true;
+    queueMicrotask(() => void connectRef.current());
+    const wake = () => {
+      if (stateRef.current.line !== 'ready' && reconnectTimer.current === null) {
+        attemptRef.current = 0;
+        void connectRef.current();
+      }
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') wake(); };
+    window.addEventListener('online', wake);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      aliveRef.current = false;
+      window.removeEventListener('online', wake);
+      document.removeEventListener('visibilitychange', onVisible);
+      if (reconnectTimer.current !== null) window.clearTimeout(reconnectTimer.current);
+      if (refreshTimer.current !== null) window.clearTimeout(refreshTimer.current);
+      stopInboundRingtone();
+      try { clientRef.current?.disconnect(); } catch { /* ignore */ }
+      clientRef.current = null;
+    };
+  }, []);
+
+  // Presence: tell the server this browser can take calls (or cannot).
+  const line = state.line;
+  useEffect(() => {
+    const send = (presence: 'online' | 'away' | 'offline', beacon = false) => {
+      const body = JSON.stringify({
+        presence_status: presence,
+        phone_status: line === 'ready' ? 'ready' : 'initializing',
+        device_state: line === 'ready' ? 'registered' : 'registering',
+        tab_id: tabId(),
+        workspace_id: null,
+      });
+      if (beacon && navigator.sendBeacon) {
+        navigator.sendBeacon('/api/agent-presence/heartbeat', new Blob([body], { type: 'application/json' }));
+        return;
+      }
+      void fetch('/api/agent-presence/heartbeat', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body }).catch(() => undefined);
+    };
+    const current = () => (line === 'ready' ? 'online' : 'away');
+    send(current());
+    const timer = window.setInterval(() => send(navigator.onLine ? current() : 'offline'), HEARTBEAT_MS);
+    const bye = () => send('offline', true);
+    window.addEventListener('pagehide', bye);
+    return () => { window.clearInterval(timer); window.removeEventListener('pagehide', bye); };
+  }, [line]);
+
+  const dial = useCallback<PhoneApi['dial']>(async (number, leadId) => {
+    const client = clientRef.current;
+    if (!client || stateRef.current.line !== 'ready') return { ok: false, error: 'Your line is still connecting. Try again in a moment.' };
+    if (stateRef.current.call && stateRef.current.call.phase !== 'ended') return { ok: false, error: 'You are already on a call.' };
+
+    let to = number;
+    let from: string | null = null;
+    try {
+      const res = await fetch('/api/calls/dial', {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: number, lead_id: leadId ?? undefined, preflight: true }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { allowed?: boolean; to?: string; from_number?: string | null; error?: string };
+      if (!res.ok || !data.allowed) return { ok: false, error: data.error ?? 'This call is not allowed right now.' };
+      to = data.to ?? number;
+      from = data.from_number ?? null;
+    } catch {
+      return { ok: false, error: 'We could not reach the server. Check your connection.' };
+    }
+    if (!from) return { ok: false, error: 'No active phone number to call from. Add one in Settings.' };
+
+    try {
+      const call = client.newCall({ destinationNumber: to, callerNumber: from, audio: true, video: false });
+      callRef.current = call;
+      localActionRef.current = null;
+      dispatch({ type: 'DIAL', id: call.id, number: to, at: Date.now() });
+
+      // Register the call so it is logged against the lead. The voice service
+      // assigns its own id a moment after dialing; prefer that one.
+      const register = (attempt: number) => {
+        if (callRef.current !== call) return;
+        const controlId = call.telnyxIDs?.telnyxCallControlId;
+        if (!controlId && attempt < 6) { window.setTimeout(() => register(attempt + 1), 500); return; }
+        void fetch('/api/calls/dial', {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to, lead_id: leadId ?? undefined, call_control_id: controlId ?? call.id }),
+        }).catch(() => undefined);
+      };
+      window.setTimeout(() => register(0), 600);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'The call could not be started. Check that your microphone is allowed.' };
+    }
+  }, []);
+
+  const answer = useCallback(() => {
+    const call = callRef.current;
+    if (!call || stateRef.current.call?.phase !== 'ringing') return;
+    stopInboundRingtone();
+    void call.answer().catch(() => {
+      localActionRef.current = null;
+      void call.hangup().catch(() => undefined);
+    });
+  }, []);
+
+  const end = useCallback((action: 'decline' | 'hangup') => {
+    const call = callRef.current;
+    if (!call) return;
+    localActionRef.current = action;
+    stopInboundRingtone();
+    void call.hangup().catch(() => undefined);
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    const call = callRef.current;
+    const current = stateRef.current.call;
+    if (!call || !current || current.phase === 'ended') return;
+    if (current.muted) call.unmuteAudio(); else call.muteAudio();
+    dispatch({ type: 'MUTED', id: current.id, muted: !current.muted });
+  }, []);
+
+  const toggleHold = useCallback(() => {
+    const call = callRef.current;
+    const current = stateRef.current.call;
+    if (!call || !current) return;
+    if (current.phase === 'active') void call.hold().then(() => dispatch({ type: 'HELD', id: current.id })).catch(() => undefined);
+    else if (current.phase === 'held') void call.unhold().then(() => dispatch({ type: 'RESUMED', id: current.id })).catch(() => undefined);
+  }, []);
+
+  const sendDigit = useCallback((digit: string) => {
+    if (/^[0-9*#]$/.test(digit)) callRef.current?.dtmf(digit);
+  }, []);
+
+  const reconnect = useCallback(() => {
+    attemptRef.current = 0;
+    void connectRef.current();
+  }, []);
+
+  const api = useMemo<PhoneApi>(() => ({
+    state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect,
+  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect]);
+
+  return (
+    <PhoneContext.Provider value={api}>
+      {children}
+      <audio id={AUDIO_ID} autoPlay playsInline className="hidden" />
+    </PhoneContext.Provider>
+  );
+}

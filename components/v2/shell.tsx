@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { PhoneProvider } from '@/components/v2/phone';
+import { CallBar, LineStatus, QuickDial } from '@/components/v2/call-bar';
 
 /** The 8 sidebar items. Pages not rebuilt yet open the current version. */
 const NAV: Array<{ label: string; href: string }> = [
@@ -19,6 +21,7 @@ const NAV: Array<{ label: string; href: string }> = [
 export function V2Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   return (
+    <PhoneProvider>
     <div className="v2 flex flex-wrap">
       <nav
         aria-label="Main"
@@ -45,8 +48,14 @@ export function V2Shell({ children }: { children: ReactNode }) {
             </Link>
           );
         })}
+        <div className="mt-4 border-t border-[var(--line)] pt-2">
+          <LineStatus />
+          <QuickDial />
+        </div>
       </nav>
       <main className="min-w-0 flex-1 basis-[560px] px-5 py-7 md:px-9">{children}</main>
+      <CallBar />
     </div>
+    </PhoneProvider>
   );
 }
