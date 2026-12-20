@@ -21,7 +21,9 @@ const MIC: MediaTrackConstraints = {
 };
 
 /** Prefer the Opus codec: it copes best with packet loss on internet links. */
-function opusFirst(): RTCRtpCodecCapability[] | undefined {
+type AudioCodecs = NonNullable<ReturnType<typeof RTCRtpReceiver.getCapabilities>>['codecs'];
+
+function opusFirst(): AudioCodecs | undefined {
   try {
     const codecs = RTCRtpReceiver.getCapabilities('audio')?.codecs ?? [];
     const opus = codecs.filter((c) => c.mimeType.toLowerCase() === 'audio/opus');
@@ -372,7 +374,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     if (!from) return { ok: false, error: 'No active phone number to call from. Add one in Settings.' };
 
     try {
-      const call = client.newCall({ destinationNumber: to, callerNumber: from, audio: { ...MIC }, video: false, preferred_codecs: opusFirst() });
+      const call = client.newCall({ destinationNumber: to, callerNumber: from, audio: { ...MIC }, video: false, preferred_codecs: opusFirst() as never });
       callRef.current = call;
       localActionRef.current = null;
       dispatch({ type: 'DIAL', id: call.id, number: to, at: Date.now() });
