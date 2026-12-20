@@ -8,10 +8,10 @@ import type { ReactNode } from 'react';
 const NAV: Array<{ label: string; href: string }> = [
   { label: 'Home', href: '/v2' },
   { label: 'Dialer', href: '/dialer' },
-  { label: 'Inbox', href: '/incoming' },
-  { label: 'Leads', href: '/leads' },
+  { label: 'Inbox', href: '/v2/inbox' },
+  { label: 'Leads', href: '/v2/leads' },
   { label: 'Sequences', href: '/sequences' },
-  { label: 'Calls', href: '/call-logs' },
+  { label: 'Calls', href: '/v2/calls' },
   { label: 'Reports', href: '/analytics' },
   { label: 'Settings', href: '/settings' },
 ];

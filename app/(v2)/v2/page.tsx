@@ -175,7 +175,7 @@ export default function HomePage() {
         <section className="card overflow-x-auto">
           <div className="flex items-center px-5 py-4">
             <h2 className="m-0 flex-1 text-base font-semibold">Needs a reply</h2>
-            <Link href="/incoming" className="text-sm font-semibold text-[var(--accent)]">Open Inbox</Link>
+            <Link href="/v2/inbox" className="text-sm font-semibold text-[var(--accent)]">Open Inbox</Link>
           </div>
           {data && data.needsReply.length === 0 ? (
             <Empty text="Nothing waiting. Missed calls and voicemail from the last two days show here." />
@@ -199,7 +199,7 @@ export default function HomePage() {
       <section className="card overflow-x-auto">
         <div className="flex items-center px-5 py-4">
           <h2 className="m-0 flex-1 text-base font-semibold">Recent calls</h2>
-          <Link href="/call-logs" className="text-sm font-semibold text-[var(--accent)]">All calls</Link>
+          <Link href="/v2/calls" className="text-sm font-semibold text-[var(--accent)]">All calls</Link>
         </div>
         {data && data.recent.length === 0 ? (
           <Empty text="No calls in the last two days. Start dialing to see them here." />

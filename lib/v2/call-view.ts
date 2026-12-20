@@ -96,3 +96,46 @@ export function formatDuration(seconds: number): string {
   if (m >= 60) return `${Math.floor(m / 60)}h ${m % 60}m`;
   return `${m}:${String(s % 60).padStart(2, '0')}`;
 }
+
+const RESULT_RANK: Record<CallResult, number> = { connected: 3, voicemail: 2, missed: 1, no_answer: 0 };
+
+function counterpart(row: CallRowLite): string {
+  return (row.direction === 'inbound' ? row.from_number : row.to_number) ?? '';
+}
+
+/**
+ * Older calls were stored once per call leg. Collapse rows that are the same
+ * call (same direction and number, started within 20 seconds) into one,
+ * keeping the most complete row. Input and output are newest first.
+ */
+export function mergeLegs<T extends CallRowLite>(rows: T[]): T[] {
+  const out: T[] = [];
+  for (const row of rows) {
+    const at = new Date(row.started_at ?? row.created_at).getTime();
+    const twinIndex = out.findIndex((kept) => {
+      if (kept.direction !== row.direction || counterpart(kept) !== counterpart(row)) return false;
+      const keptAt = new Date(kept.started_at ?? kept.created_at).getTime();
+      return Math.abs(keptAt - at) <= 20_000;
+    });
+    if (twinIndex === -1) {
+      out.push(row);
+      continue;
+    }
+    const kept = out[twinIndex];
+    const better =
+      RESULT_RANK[callResult(row)] > RESULT_RANK[callResult(kept)]
+      || (RESULT_RANK[callResult(row)] === RESULT_RANK[callResult(kept)]
+        && (row.duration_seconds ?? 0) > (kept.duration_seconds ?? 0));
+    const winner = better ? row : kept;
+    const loser = better ? kept : row;
+    out[twinIndex] = {
+      ...winner,
+      lead_id: winner.lead_id ?? loser.lead_id ?? null,
+      leads: winner.leads ?? loser.leads ?? null,
+    };
+  }
+  return out;
+}
+
+/** Recordings are offered only for real conversations. */
+export const MIN_RECORDING_SECONDS = 30;

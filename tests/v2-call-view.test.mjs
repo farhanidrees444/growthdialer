@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeDay, callResult, contactLabel, formatDuration } from '../lib/v2/call-view.ts';
+import { summarizeDay, callResult, contactLabel, formatDuration, mergeLegs } from '../lib/v2/call-view.ts';
 
 const base = { status: 'completed', disposition: null, answered_at: null, duration_seconds: 0, from_number: '+15550001', to_number: '+15550002', lead_id: null };
 const rows = [
@@ -38,4 +38,17 @@ test('results and labels', () => {
   assert.equal(contactLabel({ ...rows[0], leads: { name: 'Jack' } }), 'Jack');
   assert.equal(contactLabel({ ...rows[2], from_number: 'Restricted@4.55.28.33:5060' }), 'Hidden number');
   assert.equal(formatDuration(252), '4:12');
+});
+
+test('legs of one call merge into one row', () => {
+  const legs = [
+    { ...base, id: 'a', direction: 'outbound', created_at: '2026-12-20T06:00:13Z', answered_at: '2026-12-20T06:00:14Z', duration_seconds: 32 },
+    { ...base, id: 'b', direction: 'outbound', created_at: '2026-12-20T06:00:08Z', lead_id: 'lead-1' },
+    { ...base, id: 'c', direction: 'inbound', created_at: '2026-12-20T06:00:10Z' },
+    { ...base, id: 'd', direction: 'outbound', created_at: '2026-12-20T05:08:00Z' },
+  ];
+  const merged = mergeLegs(legs);
+  assert.equal(merged.length, 3);
+  assert.equal(merged[0].id, 'a');
+  assert.equal(merged[0].lead_id, 'lead-1');
 });
