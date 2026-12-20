@@ -23,7 +23,7 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 
 /** Floating call card: incoming ring, live call controls, and the end summary. */
 export function CallBar() {
-  const { state, answer, decline, hangup, toggleMute, toggleHold, sendDigit } = usePhone();
+  const { state, answer, decline, hangup, toggleMute, toggleHold, sendDigit, waiting } = usePhone();
   const call = state.call;
   const [now, setNow] = useState(0);
   const [keypad, setKeypad] = useState(false);
@@ -93,6 +93,12 @@ export function CallBar() {
               {keypad && (
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {KEYS.map((k) => <button key={k} type="button" className="btn num" onClick={() => sendDigit(k)}>{k}</button>)}
+                </div>
+              )}
+              {waiting && (
+                <div role="status" className="mt-3 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[13px] leading-snug">
+                  <span className="font-semibold">Another call: <span className="num">{waiting.number}</span></span>
+                  <span className="block text-[var(--mute)]">Stay on this call. They go to your forwarding phone or voicemail, and show in Inbox.</span>
                 </div>
               )}
               <button type="button" onClick={hangup} className="btn mt-3 w-full" style={{ background: 'linear-gradient(180deg, #d9463b, #c0362c)', borderColor: 'var(--bad)', color: '#fff', boxShadow: '0 6px 16px rgba(192,54,44,.28)' }}>End call</button>

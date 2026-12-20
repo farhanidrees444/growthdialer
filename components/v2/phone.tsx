@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode,
+  createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode,
 } from 'react';
 import type { TelnyxRTC, Call } from '@telnyx/webrtc';
 import {
@@ -46,6 +46,8 @@ interface PhoneApi {
   toggleHold: () => void;
   sendDigit: (digit: string) => void;
   reconnect: () => void;
+  /** A second caller who rang while you were on a call. */
+  waiting: { number: string } | null;
   /** The saved record id of the current or last call (for notes and the call result). */
   findCallRecord: () => Promise<string | null>;
 }
@@ -122,6 +124,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   const twinsRef = useRef<Call[]>([]);
   const acceptedRef = useRef(false);
   const noiseAskedRef = useRef<string | null>(null);
+  const [waiting, setWaiting] = useState<{ number: string } | null>(null);
+  const waitingRef = useRef<{ call: Call; timer: number } | null>(null);
   // What we know about the current or last call's saved record.
   const recordRef = useRef<{ dbId: string | null; ids: string[] }>({ dbId: null, ids: [] });
   const pendingEndRef = useRef<number | null>(null);
@@ -167,6 +171,14 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       if (w.__gdPhoneTrace.length > 200) w.__gdPhoneTrace.shift();
     } catch { /* ignore */ }
 
+    // The second caller stopped ringing (hung up, or was sent on by the server).
+    if (waitingRef.current?.call === call && (call.state === 'hangup' || call.state === 'destroy' || call.state === 'purge')) {
+      window.clearTimeout(waitingRef.current.timer);
+      waitingRef.current = null;
+      setWaiting(null);
+      return;
+    }
+
     // The voice service can announce the same incoming call more than once.
     // Same id = same call: keep the newest handle and carry on.
     if (callRef.current && callRef.current !== call && callRef.current.id === call.id) {
@@ -203,6 +215,15 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
         // call a second caller is left alone and reaches voicemail by timeout.
         if (current?.direction === 'incoming' && current.phase === 'ringing' && !twinsRef.current.includes(call)) {
           twinsRef.current.push(call);
+          return;
+        }
+        // A different caller while we are talking: show a notice, nothing else.
+        const sid = call.telnyxIDs?.telnyxCallControlId;
+        const sameCall = twinsRef.current.includes(call) || (sid ? recordRef.current.ids.includes(sid) : false);
+        if (!sameCall && !waitingRef.current && (current?.phase === 'active' || current?.phase === 'held')) {
+          const timer = window.setTimeout(() => { waitingRef.current = null; setWaiting(null); }, 45_000);
+          waitingRef.current = { call, timer };
+          setWaiting({ number: callerNumber(call) });
         }
         return;
       }
@@ -524,8 +545,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const api = useMemo<PhoneApi>(() => ({
-    state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect, findCallRecord,
-  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord]);
+    state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting,
+  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting]);
 
   return (
     <PhoneContext.Provider value={api}>

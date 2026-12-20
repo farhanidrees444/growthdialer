@@ -328,7 +328,9 @@ export async function advanceInboundRingGroup(
       callsRowId: call.id,
     };
     try {
-      if (soloRouting.inbound_forward_number) {
+      // A declined call goes to voicemail: the person chose not to take it,
+      // so it should not ring their own phone next.
+      if (soloRouting.inbound_forward_number && reason !== 'agent_declined') {
         await routeToForward(supabase, soloCtx, soloRouting);
         return { ok: true, status: 'forwarded' };
       }
@@ -401,7 +403,7 @@ export async function advanceInboundRingGroup(
     if (rang) return { ok: true, status: 'ringing' };
   }
 
-  if (routing.inbound_forward_number) {
+  if (routing.inbound_forward_number && reason !== 'agent_declined') {
     await routeToForward(supabase, ctx, routing);
     return { ok: true, status: 'forwarded' };
   }
