@@ -85,6 +85,13 @@ function startNoiseCancellation(call: Call, attempt = 0): void {
     method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ call_id: call.telnyxIDs?.telnyxCallControlId ?? call.id }),
   }).then((res) => {
+    const w = window as unknown as { __gdPhoneTrace?: unknown[] };
+    void res.clone().json().catch(() => null).then((j: { started?: boolean; reason?: string } | null) => {
+      (w.__gdPhoneTrace ??= []).push({
+        t: new Date().toISOString().slice(11, 23), dir: 'outbound',
+        state: `noise ${res.status} ${j?.started ? 'started' : j?.reason ?? ''}`,
+      });
+    });
     if (res.status === 404 && attempt < 4 && call.state === 'active') {
       window.setTimeout(() => startNoiseCancellation(call, attempt + 1), 1500);
     }
