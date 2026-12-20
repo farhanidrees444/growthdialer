@@ -35,24 +35,24 @@ export function usePhone(): PhoneApi {
   return ctx;
 }
 
-function digits(value: string | null | undefined): string {
-  return (value ?? '').replace(/[^\d]/g, '');
-}
-
 function header(call: Call, name: string): string | null {
   const list = (call.options as { customHeaders?: Array<{ name: string; value: string }> } | undefined)?.customHeaders ?? [];
   const hit = list.find((h) => h.name?.toLowerCase() === name.toLowerCase());
   return hit?.value?.trim() || null;
 }
 
+function phoneOrNull(value: string | null | undefined): string | null {
+  const v = (value ?? '').trim();
+  return /^\+?\d{7,15}$/.test(v) ? (v.startsWith('+') ? v : `+${v}`) : null;
+}
+
 /** The real caller. Transferred calls carry it in a header; a hidden caller shows our own line as "from". */
 function callerNumber(call: Call): string {
-  const real = digits(header(call, 'X-GD-From-Number'));
-  if (real.length >= 7) return `+${real}`;
-  const raw = digits(call.options?.remoteCallerNumber);
-  const ours = digits(header(call, 'X-GD-To-Number'));
-  if (raw.length < 7 || raw.length > 15 || (ours && raw === ours)) return 'Hidden number';
-  return `+${raw}`;
+  const real = header(call, 'X-GD-From-Number');
+  if (real) return phoneOrNull(real) ?? 'Hidden number';
+  const raw = phoneOrNull(call.options?.remoteCallerNumber);
+  const ours = phoneOrNull(header(call, 'X-GD-To-Number'));
+  return !raw || raw === ours ? 'Hidden number' : raw;
 }
 
 function tabId(): string {
@@ -75,6 +75,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   const clientRef = useRef<TelnyxRTC | null>(null);
   const callRef = useRef<Call | null>(null);
   const twinsRef = useRef<Call[]>([]);
+  const acceptedRef = useRef(false);
   const localActionRef = useRef<'decline' | 'hangup' | null>(null);
   const attemptRef = useRef(0);
   const reconnectTimer = useRef<number | null>(null);
@@ -105,6 +106,17 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     const live = current && current.phase !== 'ended';
     const now = Date.now();
 
+    // Short trace of what the voice service reports, for diagnosing call issues.
+    try {
+      const w = window as unknown as { __gdPhoneTrace?: unknown[] };
+      (w.__gdPhoneTrace ??= []).push({
+        t: new Date(now).toISOString().slice(11, 23), id: call.id.slice(0, 8), dir: call.direction,
+        state: call.state, prev: call.prevState, cause: call.cause ?? null,
+        ctrl: call.telnyxIDs?.telnyxCallControlId?.slice(0, 12) ?? null,
+      });
+      if (w.__gdPhoneTrace.length > 200) w.__gdPhoneTrace.shift();
+    } catch { /* ignore */ }
+
     // The voice service can announce the same incoming call more than once.
     // Same id = same call: keep the newest handle and carry on.
     if (callRef.current && callRef.current !== call && callRef.current.id === call.id) {
@@ -125,23 +137,34 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     // A brand-new incoming call.
     if (call.direction === 'inbound' && call.state === 'ringing' && callRef.current !== call) {
       if (live) {
-        // One call at a time: a second caller gets busy and goes to voicemail.
-        void call.hangup().catch(() => undefined);
+        // While our incoming call is still ringing, a second announcement is
+        // the same call under another handle: keep it as a twin. During a live
+        // call a second caller is left alone and reaches voicemail by timeout.
+        if (current?.direction === 'incoming' && current.phase === 'ringing' && !twinsRef.current.includes(call)) {
+          twinsRef.current.push(call);
+        }
         return;
       }
       callRef.current = call;
       twinsRef.current = [call];
+      acceptedRef.current = false;
       localActionRef.current = null;
       dispatch({ type: 'INCOMING', id: call.id, number: callerNumber(call), name: /[a-z]/i.test(call.options?.remoteCallerName ?? '') ? call.options?.remoteCallerName ?? null : null, at: now });
       playInboundRingtone();
       return;
     }
 
-    if (callRef.current !== call) return;
+    if (callRef.current !== call) {
+      if (!twinsRef.current.includes(call)) return;
+      if (call.state === 'active') callRef.current = call; // the handle that connected
+      else return;
+    }
     const id = stateRef.current.call?.id ?? call.id;
 
     switch (call.state) {
       case 'active':
+        // An incoming call only counts as answered after the user accepts it.
+        if (call.direction === 'inbound' && !acceptedRef.current) break;
         stopInboundRingtone();
         attachAudio(call);
         dispatch({ type: 'RESUMED', id });
@@ -322,20 +345,33 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const answer = useCallback(() => {
-    const call = callRef.current;
-    if (!call || stateRef.current.call?.phase !== 'ringing') return;
+    if (!callRef.current || stateRef.current.call?.phase !== 'ringing') return;
+    // Answer the newest open handle of this call.
+    const open = twinsRef.current.filter((c) => c.state !== 'hangup' && c.state !== 'destroy' && c.state !== 'purge');
+    const call = open[open.length - 1] ?? callRef.current;
+    callRef.current = call;
+    acceptedRef.current = true;
     stopInboundRingtone();
+    if (call.state === 'active') {
+      // Already joined by the voice service: just open the audio.
+      attachAudio(call);
+      dispatch({ type: 'ANSWERED', id: stateRef.current.call?.id ?? call.id, at: Date.now() });
+      return;
+    }
     void call.answer().catch(() => {
       localActionRef.current = null;
       void call.hangup().catch(() => undefined);
     });
-  }, []);
+  }, [attachAudio]);
 
   const end = useCallback((action: 'decline' | 'hangup') => {
     const call = callRef.current;
     if (!call) return;
     localActionRef.current = action;
     stopInboundRingtone();
+    for (const twin of twinsRef.current) {
+      if (twin !== call) void twin.hangup().catch(() => undefined);
+    }
     void call.hangup().catch(() => undefined);
   }, []);
 
