@@ -76,6 +76,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   const callRef = useRef<Call | null>(null);
   const twinsRef = useRef<Call[]>([]);
   const acceptedRef = useRef(false);
+  const pendingEndRef = useRef<number | null>(null);
+  const graceUsedRef = useRef(false);
   const localActionRef = useRef<'decline' | 'hangup' | null>(null);
   const attemptRef = useRef(0);
   const reconnectTimer = useRef<number | null>(null);
@@ -134,6 +136,17 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    // The first handle of an incoming call is often cancelled a moment before
+    // its replacement arrives. A ring that follows within the grace window is
+    // the same call: adopt the new handle and keep ringing.
+    if (call.direction === 'inbound' && call.state === 'ringing' && pendingEndRef.current !== null) {
+      window.clearTimeout(pendingEndRef.current);
+      pendingEndRef.current = null;
+      callRef.current = call;
+      twinsRef.current = [call];
+      return;
+    }
+
     // A brand-new incoming call.
     if (call.direction === 'inbound' && call.state === 'ringing' && callRef.current !== call) {
       if (live) {
@@ -148,6 +161,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       callRef.current = call;
       twinsRef.current = [call];
       acceptedRef.current = false;
+      graceUsedRef.current = false;
       localActionRef.current = null;
       dispatch({ type: 'INCOMING', id: call.id, number: callerNumber(call), name: /[a-z]/i.test(call.options?.remoteCallerName ?? '') ? call.options?.remoteCallerName ?? null : null, at: now });
       playInboundRingtone();
@@ -182,6 +196,22 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
         const twin = twinsRef.current.find((c) => c !== call && c.state !== 'hangup' && c.state !== 'destroy' && c.state !== 'purge');
         if (twin && !localActionRef.current) { callRef.current = twin; break; }
         twinsRef.current = [];
+        const ringingIncoming = stateRef.current.call?.direction === 'incoming'
+          && stateRef.current.call.phase === 'ringing' && !acceptedRef.current && !localActionRef.current;
+        if (ringingIncoming && pendingEndRef.current === null && !graceUsedRef.current) {
+          // Wait briefly for a replacement handle before calling it missed.
+          graceUsedRef.current = true;
+          callRef.current = null;
+          pendingEndRef.current = window.setTimeout(() => {
+            pendingEndRef.current = null;
+            const waiting = stateRef.current.call;
+            if (!waiting || waiting.phase !== 'ringing') return;
+            stopInboundRingtone();
+            dispatch({ type: 'ENDED', id: waiting.id, at: Date.now(), reason: 'missed' });
+            window.setTimeout(() => dispatch({ type: 'CLEAR' }), END_CARD_MS);
+          }, 1500);
+          break;
+        }
         stopInboundRingtone();
         const snapshot = stateRef.current.call;
         const reason = snapshot
@@ -366,7 +396,17 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
 
   const end = useCallback((action: 'decline' | 'hangup') => {
     const call = callRef.current;
-    if (!call) return;
+    if (!call) {
+      // Declined in the short gap between two handles: stop the ring now.
+      if (pendingEndRef.current !== null && stateRef.current.call) {
+        window.clearTimeout(pendingEndRef.current);
+        pendingEndRef.current = null;
+        stopInboundRingtone();
+        dispatch({ type: 'ENDED', id: stateRef.current.call.id, at: Date.now(), reason: action === 'decline' ? 'declined' : 'cancelled' });
+        window.setTimeout(() => dispatch({ type: 'CLEAR' }), END_CARD_MS);
+      }
+      return;
+    }
     localActionRef.current = action;
     stopInboundRingtone();
     for (const twin of twinsRef.current) {
