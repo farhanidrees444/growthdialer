@@ -65,10 +65,10 @@ export async function POST(request: NextRequest) {
     leadName = created.name as string;
   }
 
-  // Attach this call, and earlier calls with the same number that have no lead yet.
-  const column = call.direction === 'inbound' ? 'from_number' : 'to_number';
+  // Attach this call, and earlier calls with this number (made or received) that have no lead yet.
   await supabase.from('calls').update({ lead_id: leadId }).eq('id', call.id).eq('user_id', user.id);
-  await supabase.from('calls').update({ lead_id: leadId }).eq('user_id', user.id).eq(column, phone).is('lead_id', null);
+  await supabase.from('calls').update({ lead_id: leadId }).eq('user_id', user.id).eq('direction', 'outbound').eq('to_number', phone).is('lead_id', null);
+  await supabase.from('calls').update({ lead_id: leadId }).eq('user_id', user.id).eq('direction', 'inbound').eq('from_number', phone).is('lead_id', null);
 
   return NextResponse.json({ leadId, name: leadName, existed: Boolean(existing) });
 }
