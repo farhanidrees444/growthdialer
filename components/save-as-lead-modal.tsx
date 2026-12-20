@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { UserPlus, X, Loader2, CheckCircle2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useWorkspace } from '@/contexts/workspace-context';
 
 interface SaveAsLeadModalProps {
@@ -40,6 +41,7 @@ export default function SaveAsLeadModal({ phone, onClose }: SaveAsLeadModalProps
 
       if (!res.ok) {
         console.error('Save as lead failed:', await res.text());
+        toast.error('Could not save this lead. Please try again.');
         return;
       }
 
@@ -47,6 +49,7 @@ export default function SaveAsLeadModal({ phone, onClose }: SaveAsLeadModalProps
       setTimeout(onClose, 1500);
     } catch (err) {
       console.error('Save as lead failed:', err);
+      toast.error('Could not save this lead. Please try again.');
     } finally {
       setSaving(false);
     }

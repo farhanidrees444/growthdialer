@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getTelephonyProvider } from '@/lib/telephony';
-import { resolveRecordableControlId, speakOnCall } from '@/lib/telephony/telnyx/recording';
+import { resolveRecordableControlId, speakOnCall, startMediaForkRecording } from '@/lib/telephony/telnyx/recording';
 import { getAreaInfo } from '@/lib/utils/timezone';
 import {
   RECORDING_NOTICE_TEXT,
@@ -36,7 +36,7 @@ async function loadRecordingSettings(
     .maybeSingle();
   if (!full.error) {
     return {
-      recordingMode: (full.data?.recording_mode as string | null) ?? 'always',
+      recordingMode: (full.data?.recording_mode as string | null) ?? 'manual',
       consentMode: parseRecordingConsentMode(full.data?.recording_consent_mode),
     };
   }
@@ -46,7 +46,7 @@ async function loadRecordingSettings(
     .eq('user_id', userId)
     .maybeSingle();
   return {
-    recordingMode: (legacy.data?.recording_mode as string | null) ?? 'always',
+    recordingMode: (legacy.data?.recording_mode as string | null) ?? 'manual',
     consentMode: 'off',
   };
 }
@@ -97,7 +97,8 @@ export async function maybeAutoStartRecording(
   }
 
   const consent = await resolveRecordingConsent(supabase, callRow);
-  if (consent.recordingMode === 'never') {
+  // Auto-start only in "always" mode; "manual" records from the in-call button.
+  if (consent.recordingMode !== 'always') {
     return false;
   }
   if (!consent.record) {
@@ -124,7 +125,10 @@ export async function maybeAutoStartRecording(
   }
 
   try {
-    await provider.startRecording(controlId, callRow.id);
+    // Pass the webhook's service client so recording_status is really marked
+    // (the provider's cookie client has no session inside a webhook).
+    const started = await startMediaForkRecording(controlId, callRow.id, supabase);
+    if (!started) throw new Error('record_start rejected');
     console.log('[REC-A] Recording started | call:', callRow.id, '| control:', controlId);
     return true;
   } catch (err) {

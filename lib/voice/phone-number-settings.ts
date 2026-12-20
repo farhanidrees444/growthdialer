@@ -73,10 +73,11 @@ export async function resolveNumberRouting(
   const configuredRing = num?.inbound_ring_seconds ?? user?.inbound_ring_seconds ?? DEFAULT_RING;
   const ringSeconds = Math.min(120, Math.max(10, configuredRing));
 
-  const userRecordingMode = (user?.recording_mode as string | null) ?? 'always';
+  const userRecordingMode = (user?.recording_mode as string | null) ?? 'manual';
+  // Auto-record only when the user turned on "Always". Default is off (manual).
   const recordingEnabled =
     num?.recording_enabled !== false
-    && userRecordingMode !== 'never';
+    && userRecordingMode === 'always';
 
   return {
     recording_enabled: recordingEnabled,

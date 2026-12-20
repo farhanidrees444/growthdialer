@@ -50,7 +50,7 @@ interface UserSettings {
 
 const DEFAULT_SETTINGS: UserSettings = {
   recording_consent_mode:      'off',
-  recording_mode:              'always',
+  recording_mode:              'manual',
   recording_disclaimer:        true,
   recording_retention_days:    30,
   recording_pause_on_dtmf:     true,
@@ -263,13 +263,13 @@ function RecordingModeCard({ mode, selected, onSelect }: {
   const configs = {
     always: {
       icon: Radio, iconColor: "text-[#06B6D4]", iconBg: "bg-[#06B6D4]/10",
-      label: "Always Record", description: "All calls recorded automatically",
-      badge: "Recommended", detail: "Best for compliance, coaching, and AI insights",
+      label: "Always Record", description: "Every connected call is recorded automatically",
+      badge: null, detail: "Turn on for coaching and AI call summaries",
     },
     manual: {
       icon: Mic, iconColor: "text-gd-warn", iconBg: "bg-gd-warn-soft",
-      label: "Manual Control", description: "You decide to record each call",
-      badge: null, detail: "Best for sensitive conversations",
+      label: "Off (record on demand)", description: "Nothing is recorded unless you press Record during a call",
+      badge: "Default", detail: "Safest start — turn on Always Record when you need it",
     },
     never: {
       icon: MicOff, iconColor: "text-gd-fg-subtle", iconBg: "bg-gd-hover",
@@ -1095,7 +1095,7 @@ export default function SettingsPage() {
         setConsentAvailable('recording_consent_mode' in s);
         const loaded: UserSettings = {
           recording_consent_mode:      parseRecordingConsentMode(s.recording_consent_mode),
-          recording_mode:              (s.recording_mode as UserSettings['recording_mode']) ?? 'always',
+          recording_mode:              (s.recording_mode as UserSettings['recording_mode']) ?? 'manual',
           recording_disclaimer:        s.recording_disclaimer ?? true,
           recording_retention_days:    s.recording_retention_days ?? 30,
           recording_pause_on_dtmf:     s.recording_pause_on_dtmf ?? true,

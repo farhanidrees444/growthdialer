@@ -38,6 +38,7 @@ export interface CallContextValue {
 
   /** Show "Save as lead?" modal after calling unknown number */
   showSaveAsLead: boolean;
+  saveAsLeadPhone: string;
   dismissSaveAsLead: () => void;
 }
 
@@ -57,6 +58,9 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const [callInitiatedAt, setCallInitiatedAt] = useState<Date | null>(null);
   const [callAnsweredAt, setCallAnsweredAt] = useState<Date | null>(null);
   const [showSaveAsLead, setShowSaveAsLead] = useState(false);
+  // Snapshot of the number to save: activePhone is cleared 2s after the call
+  // ends, which used to unmount the save-as-lead box almost immediately.
+  const [saveAsLeadPhone, setSaveAsLeadPhone] = useState('');
 
   const activeLeadRef = useRef<LeadRecord | null>(null);
   const activePhoneRef = useRef('');
@@ -70,6 +74,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       if (callStatus === 'ended') {
         // Unknown number → offer to save as lead
         if (!activeLeadRef.current && activePhoneRef.current) {
+          setSaveAsLeadPhone(activePhoneRef.current);
           setShowSaveAsLead(true);
         }
       }
@@ -149,7 +154,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     makeCall(e164, fromNumber);
   }, [registerCallMeta, makeCall, waitForPhoneReady, callStatus]);
 
-  const dismissSaveAsLead = useCallback(() => setShowSaveAsLead(false), []);
+  const dismissSaveAsLead = useCallback(() => {
+    setShowSaveAsLead(false);
+    setSaveAsLeadPhone('');
+  }, []);
 
   return (
     <CallContext.Provider value={{
@@ -160,6 +168,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       startCall,
       registerCallMeta,
       showSaveAsLead,
+      saveAsLeadPhone,
       dismissSaveAsLead,
     }}>
       {children}

@@ -34,14 +34,14 @@ import "@/app/(dashboard)/app-theme.css";
 const SIDEBAR_KEY = "gd-sidebar-collapsed";
 
 function DashboardOverlays({ userId }: { userId: string | undefined }) {
-  const { showSaveAsLead, activePhone, dismissSaveAsLead } = useCallContext();
+  const { showSaveAsLead, saveAsLeadPhone, dismissSaveAsLead } = useCallContext();
   return (
     <>
       <ActiveCallOverlay />
       <CallsOverlay />
       <VoiceConnectionHud />
-      {showSaveAsLead && activePhone && (
-        <SaveAsLeadModal phone={activePhone} onClose={dismissSaveAsLead} />
+      {showSaveAsLead && saveAsLeadPhone && (
+        <SaveAsLeadModal phone={saveAsLeadPhone} onClose={dismissSaveAsLead} />
       )}
     </>
   );

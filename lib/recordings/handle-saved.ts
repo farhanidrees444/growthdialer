@@ -64,7 +64,7 @@ export async function handleCallRecordingSaved(
     .eq('user_id', callRow.user_id)
     .maybeSingle();
 
-  const recordingMode = settings?.recording_mode ?? 'always';
+  const recordingMode = settings?.recording_mode ?? 'manual';
   if (recordingMode === 'never') {
     console.log('[REC-B] recording_mode=never — skipping');
     return;

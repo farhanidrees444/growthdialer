@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
   const voiceConfigured = isVoiceServiceConfigured();
   const webhookUrl = resolveVoiceWebhookUrl();
   const webhookSignatureReady = readVoiceWebhookSignatureReady();
-  const recordingMode = (settings?.recording_mode as string | null) ?? 'always';
+  const recordingMode = (settings?.recording_mode as string | null) ?? 'manual';
   const aiFeaturesEnabled = settings?.ai_auto_transcribe !== false || settings?.ai_auto_summarize !== false;
   const aiKeysReady = Boolean(process.env.GROQ_API_KEY?.trim() && process.env.GEMINI_API_KEY?.trim());
   const internalPipelineReady = Boolean(process.env.INTERNAL_API_SECRET?.trim());
