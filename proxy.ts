@@ -26,7 +26,7 @@ export async function proxy(request: NextRequest) {
     '/dashboard', '/dialer', '/leads', '/call-logs', '/sequences', '/leaderboard',
     '/analytics', '/recordings', '/settings',
     '/team', '/numbers', '/my-numbers', '/incoming', '/calls', '/inbound', '/live-floor',
-    '/coaching', '/workspace', '/billing',
+    '/coaching', '/workspace', '/billing', '/v2',
   ]
   const authRoutes = ['/login', '/signup']
   const path = request.nextUrl.pathname

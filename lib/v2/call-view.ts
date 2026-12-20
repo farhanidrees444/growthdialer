@@ -1,0 +1,97 @@
+/**
+ * Version 2: the one place that decides what a call "is" for every page
+ * (Home, Calls, Inbox, Reports). Pages never re-derive these from raw rows.
+ */
+
+export interface CallRowLite {
+  id: string;
+  direction: 'inbound' | 'outbound' | string | null;
+  status: string | null;
+  disposition: string | null;
+  answered_at: string | null;
+  duration_seconds: number | null;
+  from_number: string | null;
+  to_number: string | null;
+  created_at: string;
+  started_at?: string | null;
+  lead_id?: string | null;
+  leads?: { name?: string | null; company?: string | null } | null;
+}
+
+export type CallResult = 'connected' | 'missed' | 'voicemail' | 'no_answer';
+
+const POSITIVE = new Set(['interested', 'callback', 'meeting_booked']);
+
+export function isConnected(row: CallRowLite): boolean {
+  return Boolean(row.answered_at) && row.disposition !== 'voicemail' && row.status !== 'voicemail';
+}
+
+export function callResult(row: CallRowLite): CallResult {
+  if (row.disposition === 'voicemail' || row.status === 'voicemail') return 'voicemail';
+  if (isConnected(row)) return 'connected';
+  return row.direction === 'inbound' ? 'missed' : 'no_answer';
+}
+
+export function contactLabel(row: CallRowLite): string {
+  const name = row.leads?.name?.trim();
+  if (name) return name;
+  const number = row.direction === 'inbound' ? row.from_number : row.to_number;
+  return number?.trim() || 'Hidden number';
+}
+
+/** Local calendar day (YYYY-MM-DD) and hour (0–23) of a timestamp in a time zone. */
+export function localDayHour(iso: string, timeZone: string): { day: string; hour: number } {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString('en-CA', { timeZone });
+  const hour = Number(
+    new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hour12: false }).format(d),
+  ) % 24;
+  return { day, hour };
+}
+
+export interface DaySummary {
+  calls: number;
+  outgoing: number;
+  incoming: number;
+  connected: number;
+  connectRate: number;
+  talkSeconds: number;
+  avgTalkSeconds: number;
+  meetings: number;
+  positive: number;
+  byHour: Array<{ hour: number; calls: number; connected: number }>;
+}
+
+/** Summarise the calls that fall on `day` (local to `timeZone`). */
+export function summarizeDay(rows: CallRowLite[], timeZone: string, day: string): DaySummary {
+  const byHour = Array.from({ length: 24 }, (_, hour) => ({ hour, calls: 0, connected: 0 }));
+  const s: DaySummary = {
+    calls: 0, outgoing: 0, incoming: 0, connected: 0, connectRate: 0,
+    talkSeconds: 0, avgTalkSeconds: 0, meetings: 0, positive: 0, byHour,
+  };
+  for (const row of rows) {
+    const local = localDayHour(row.started_at ?? row.created_at, timeZone);
+    if (local.day !== day) continue;
+    s.calls += 1;
+    if (row.direction === 'inbound') s.incoming += 1;
+    else s.outgoing += 1;
+    byHour[local.hour].calls += 1;
+    if (isConnected(row)) {
+      s.connected += 1;
+      byHour[local.hour].connected += 1;
+      s.talkSeconds += Math.max(0, row.duration_seconds ?? 0);
+    }
+    if (row.disposition === 'meeting_booked') s.meetings += 1;
+    if (row.disposition && POSITIVE.has(row.disposition)) s.positive += 1;
+  }
+  s.connectRate = s.calls ? Math.round((s.connected / s.calls) * 100) : 0;
+  s.avgTalkSeconds = s.connected ? Math.round(s.talkSeconds / s.connected) : 0;
+  return s;
+}
+
+export function formatDuration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const m = Math.floor(s / 60);
+  if (m >= 60) return `${Math.floor(m / 60)}h ${m % 60}m`;
+  return `${m}:${String(s % 60).padStart(2, '0')}`;
+}
