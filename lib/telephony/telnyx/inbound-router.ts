@@ -305,9 +305,41 @@ export async function advanceInboundRingGroup(
   console.log('[INBOUND-ROUTE] advance ring group', { reason, session: telnyxSessionId });
 
   if (!workspaceId) {
-    await hangupProviderCall(providerCallId);
-    await setCallStatus(supabase, call.id, { status: 'missed', disposition: 'missed' });
-    return { ok: true, status: 'missed' };
+    // Single-user account: there is no next agent. Never drop the caller —
+    // a rejected call makes carriers retry it over and over. Send them to the
+    // forward number if one is set, otherwise to voicemail.
+    const { data: soloNumber } = await supabase
+      .from('purchased_numbers')
+      .select('user_id, id')
+      .eq('phone_number', call.to_number as string)
+      .neq('status', 'released')
+      .limit(1)
+      .maybeSingle();
+    const soloOwner = (soloNumber?.user_id as string | undefined) ?? currentAgentId;
+    const soloRouting = await resolveNumberRouting(supabase, soloOwner, soloNumber?.id as string | undefined);
+    const soloCtx: InboundRoutingContext = {
+      providerCallId,
+      callSessionId: telnyxSessionId,
+      fromNumber: call.from_number as string | null,
+      toNumber: call.to_number as string,
+      ownerUserId: soloOwner,
+      workspaceId: null,
+      purchasedNumberId: soloNumber?.id as string | undefined,
+      callsRowId: call.id,
+    };
+    try {
+      if (soloRouting.inbound_forward_number) {
+        await routeToForward(supabase, soloCtx, soloRouting);
+        return { ok: true, status: 'forwarded' };
+      }
+      await routeToVoicemail(supabase, soloCtx, soloRouting, reason);
+      return { ok: true, status: 'voicemail' };
+    } catch (err) {
+      console.error('[INBOUND-ROUTE] solo fallback failed — ending call:', err);
+      await hangupProviderCall(providerCallId);
+      await setCallStatus(supabase, call.id, { status: 'missed', disposition: 'missed' });
+      return { ok: true, status: 'missed' };
+    }
   }
 
   const { data: ownerNumber } = await supabase
