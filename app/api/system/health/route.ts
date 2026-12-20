@@ -33,10 +33,10 @@ async function checkVoiceNetwork(): Promise<ServiceStatus> {
 async function checkAIEngine(): Promise<ServiceStatus> {
   const start = Date.now();
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash?key=${process.env.GEMINI_API_KEY ?? ''}`,
-      { signal: AbortSignal.timeout(8000) },
-    );
+    const res = await fetch('https://api.telnyx.com/v2/ai/openai/models', {
+      headers: { Authorization: `Bearer ${process.env.TELNYX_API_KEY ?? ''}` },
+      signal: AbortSignal.timeout(8000),
+    });
     return { ok: res.ok, latency: Date.now() - start };
   } catch (err) {
     return { ok: false, latency: Date.now() - start, error: String(err) };
@@ -46,8 +46,8 @@ async function checkAIEngine(): Promise<ServiceStatus> {
 async function checkTranscriptionEngine(): Promise<ServiceStatus> {
   const start = Date.now();
   try {
-    const res = await fetch('https://api.groq.com/openai/v1/models', {
-      headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY ?? ''}` },
+    const res = await fetch('https://api.telnyx.com/v2/ai/openai/models', {
+      headers: { Authorization: `Bearer ${process.env.TELNYX_API_KEY ?? ''}` },
       signal: AbortSignal.timeout(5000),
     });
     return { ok: res.ok, latency: Date.now() - start };

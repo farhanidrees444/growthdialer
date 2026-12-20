@@ -10,12 +10,7 @@ interface AiBrief {
 
 async function generateAiBrief(lead: Record<string, unknown>): Promise<AiBrief | null> {
   try {
-    const { geminiAI, GEMINI_MODEL } = await import('@/lib/ai/clients');
-
-    const model = geminiAI.getGenerativeModel({
-      model: GEMINI_MODEL,
-      generationConfig: { temperature: 0.4, responseMimeType: 'application/json' },
-    });
+    const { chatJson } = await import('@/lib/ai/telnyx-ai');
 
     const prompt = `You are a sales intelligence AI. Given this lead's data, produce a JSON object with:
 - bestTime: { text: "Tue-Thu, 10-11 AM", confidence: 3, basis: "Based on similar leads" }
@@ -32,10 +27,10 @@ Lead: ${JSON.stringify({
   activity_summary: lead.activity_summary,
 })}`;
 
-    const result = await model.generateContent(prompt);
-    const text = result.response.text().trim();
-    const clean = text.replace(/^```json?\n?/, '').replace(/\n?```$/, '');
-    const parsed = JSON.parse(clean);
+    const { data: parsed } = await chatJson<{
+      bestTime?: AiBrief['bestTime'];
+      talkingPoints?: string[];
+    }>(prompt, { temperature: 0.4, maxTokens: 2000 });
     return {
       bestTime: parsed.bestTime ?? { text: 'Tue–Thu, 10–11 AM', confidence: 3, basis: 'General patterns' },
       talkingPoints: (parsed.talkingPoints ?? []).slice(0, 3),

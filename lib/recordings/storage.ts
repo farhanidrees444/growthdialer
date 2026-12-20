@@ -1,17 +1,17 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  createCloudPlaybackUrl,
+  downloadRecordingFromCloud,
+  isCloudPath,
+  isCloudStorageConfigured,
+  uploadRecordingToCloud,
+} from '@/lib/recordings/cloud-storage';
 
 export const CALL_RECORDINGS_BUCKET = 'call-recordings';
 export const SIGNED_PLAYBACK_TTL_SEC = 3600;
 
 export function callRecordingStoragePath(userId: string, callId: string): string {
   return `${userId}/${callId}.mp3`;
-}
-
-function twilioBasicAuthHeader(): string | null {
-  const accountSid = process.env.TWILIO_ACCOUNT_SID?.trim();
-  const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
-  if (!accountSid || !authToken) return null;
-  return `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString('base64')}`;
 }
 
 /** Download call audio from a voice-service recording URL. */
@@ -24,15 +24,6 @@ export async function downloadRecordingAudio(
       headers: { Authorization: `Bearer ${process.env.TELNYX_API_KEY ?? ''}` },
       signal: AbortSignal.timeout(60_000),
     });
-  }
-  if (!audioRes.ok && audioRes.status === 401) {
-    const auth = twilioBasicAuthHeader();
-    if (auth) {
-      audioRes = await fetch(recordingUrl, {
-        headers: { Authorization: auth },
-        signal: AbortSignal.timeout(60_000),
-      });
-    }
   }
   if (!audioRes.ok) {
     const errBody = await audioRes.text().catch(() => '');
@@ -56,6 +47,7 @@ export async function downloadRecordingFromStorage(
   supabase: SupabaseClient,
   storagePath: string,
 ): Promise<{ buffer: ArrayBuffer; contentType: string }> {
+  if (isCloudPath(storagePath)) return downloadRecordingFromCloud(storagePath);
   const { data, error } = await supabase.storage
     .from(CALL_RECORDINGS_BUCKET)
     .download(storagePath);
@@ -91,17 +83,19 @@ export async function mirrorCallRecordingToStorage(
 
   try {
     const { buffer, contentType } = await downloadRecordingAudio(opts.recordingUrl);
-    const path = callRecordingStoragePath(opts.userId, opts.callId);
+    const key = callRecordingStoragePath(opts.userId, opts.callId);
+    const type = contentType.includes('audio') ? contentType : 'audio/mpeg';
+    let path = key;
 
-    const { error: uploadErr } = await supabase.storage
-      .from(CALL_RECORDINGS_BUCKET)
-      .upload(path, buffer, {
-        contentType: contentType.includes('audio') ? contentType : 'audio/mpeg',
-        upsert: true,
-      });
-
-    if (uploadErr) {
-      return { ok: false, error: uploadErr.message };
+    if (isCloudStorageConfigured()) {
+      path = await uploadRecordingToCloud(key, buffer, type);
+    } else {
+      const { error: uploadErr } = await supabase.storage
+        .from(CALL_RECORDINGS_BUCKET)
+        .upload(key, buffer, { contentType: type, upsert: true });
+      if (uploadErr) {
+        return { ok: false, error: uploadErr.message };
+      }
     }
 
     const { error: updateErr } = await supabase
@@ -128,6 +122,7 @@ export async function createCallRecordingSignedUrl(
   storagePath: string,
   expiresIn = SIGNED_PLAYBACK_TTL_SEC,
 ): Promise<string | null> {
+  if (isCloudPath(storagePath)) return createCloudPlaybackUrl(storagePath, expiresIn);
   const { data, error } = await supabase.storage
     .from(CALL_RECORDINGS_BUCKET)
     .createSignedUrl(storagePath, expiresIn);

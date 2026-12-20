@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import {
-  getGroq, generateEmbedding,
-  analyzeCallWithGemini, analyzeCallWithGroq,
-} from '@/lib/ai/clients';
+import { generateEmbedding, analyzeCall } from '@/lib/ai/clients';
+import { transcribeAudio, type TranscriptWord } from '@/lib/ai/telnyx-ai';
 import { checkAIRateLimit } from '@/lib/ai/rate-limiter';
 import { shouldSkipAiProcessing } from '@/lib/ai/pipeline-status';
 import {
@@ -42,7 +40,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  console.log('[AI-0] keys present: GROQ:', !!process.env.GROQ_API_KEY, '| GEMINI:', !!process.env.GEMINI_API_KEY, '| INTERNAL_SECRET:', !!process.env.INTERNAL_API_SECRET);
+  console.log('[AI-0] keys present: AI:', !!process.env.TELNYX_API_KEY, '| INTERNAL_SECRET:', !!process.env.INTERNAL_API_SECRET);
   console.log('[AI-1] Process started for call:', callId);
   const startedAt = Date.now();
 
@@ -179,7 +177,7 @@ export async function POST(request: NextRequest) {
 
   // ── Step 6: Transcription (conditional) ────────────────────────────────────
   let transcript = '';
-  let transcriptWords: Array<{ word: string; start: number; end: number }> = [];
+  let transcriptWords: TranscriptWord[] = [];
 
   if (doTranscribe) {
     try {
@@ -194,24 +192,15 @@ export async function POST(request: NextRequest) {
         audioBuffer = remote.buffer;
       }
       console.log('[AI-2] Recording downloaded | bytes:', audioBuffer.byteLength);
-      const audioBlob = new Blob([audioBuffer], { type: 'audio/mpeg' });
-      const audioFile = new File([audioBlob], 'recording.mp3', { type: 'audio/mpeg' });
-
-      console.log('[AI-2] Audio bytes:', audioBuffer.byteLength, '— sending to Whisper');
       if (audioBuffer.byteLength === 0) {
         throw new Error('Downloaded audio is 0 bytes — recording URL may be invalid or expired');
       }
+      console.log('[AI-2] Audio bytes:', audioBuffer.byteLength, '— sending to speech-to-text');
 
-      const transcription = await getGroq().audio.transcriptions.create({
-        file: audioFile,
-        model: 'whisper-large-v3',
-        response_format: 'verbose_json',
-        timestamp_granularities: ['word'],
-      });
-
-      transcript = transcription.text ?? '';
-      transcriptWords = (transcription as { words?: typeof transcriptWords }).words ?? [];
-      console.log('[AI-3] Whisper complete — transcript length:', transcript.length, 'chars | words:', transcriptWords.length);
+      const transcription = await transcribeAudio(audioBuffer);
+      transcript = transcription.text;
+      transcriptWords = transcription.words;
+      console.log('[AI-3] Transcription complete — model:', transcription.model, '| chars:', transcript.length, '| words:', transcriptWords.length);
 
       // Save transcript to calls table immediately so it shows even if AI analysis fails
       await supabase.from('calls').update({ transcript }).eq('id', callId);
@@ -241,23 +230,18 @@ export async function POST(request: NextRequest) {
   }
 
   let analysis;
-  let modelUsed = 'gemini-2.0-flash';
+  let modelUsed = '';
 
   try {
-    console.log('[AI-5] Sending to Gemini for analysis…');
-    analysis = await analyzeCallWithGemini(transcript, companyName, industry, jobTitle, previousMemories);
-    console.log('[AI-5] Gemini complete — sentiment:', analysis.sentiment, '| score:', analysis.sentiment_score, '| disposition:', analysis.suggested_disposition, '| memories:', analysis.memories_to_save?.length ?? 0);
-  } catch (geminiErr) {
-    console.warn('[AI-5] Gemini failed:', String(geminiErr).slice(0, 300), '— trying Groq fallback');
-    modelUsed = 'llama-3.3-70b-versatile';
-    try {
-      analysis = await analyzeCallWithGroq(transcript, companyName, industry, jobTitle, previousMemories);
-      console.log('[AI-5] Groq fallback complete — sentiment:', analysis.sentiment);
-    } catch (groqErr) {
-      console.error('[AI-5] Both AI engines failed:', String(groqErr).slice(0, 300));
-      await saveError(supabase, callId, call.user_id, call.lead_id, `analysis_failed: ${String(groqErr).slice(0, 200)}`);
-      return NextResponse.json({ error: 'Analysis failed' }, { status: 500 });
-    }
+    console.log('[AI-5] Sending transcript for analysis…');
+    const result = await analyzeCall(transcript, companyName, industry, jobTitle, previousMemories);
+    analysis = result.analysis;
+    modelUsed = result.model;
+    console.log('[AI-5] Analysis complete — model:', modelUsed, '| sentiment:', analysis.sentiment, '| disposition:', analysis.suggested_disposition, '| memories:', analysis.memories_to_save.length);
+  } catch (err) {
+    console.error('[AI-5] Analysis failed on every model:', String(err).slice(0, 300));
+    await saveError(supabase, callId, call.user_id, call.lead_id, `analysis_failed: ${String(err).slice(0, 200)}`);
+    return NextResponse.json({ error: 'Analysis failed' }, { status: 500 });
   }
 
   // ── Step 9: Save call_analytics ────────────────────────────────────────────

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { analyzeCallWithGemini, analyzeCallWithGroq } from '@/lib/ai/clients';
+import { analyzeCall } from '@/lib/ai/clients';
 
 export const maxDuration = 60;
 
@@ -46,60 +46,26 @@ export async function POST(request: NextRequest) {
     tests: {},
   };
 
-  // Test primary AI provider
+  // Analysis on the AI platform (falls through its model list on failure)
   const primaryStart = Date.now();
   try {
-    const analysis = await analyzeCallWithGemini(
-      transcript,
-      'Acme Corp',
-      'SaaS',
-      'VP of Sales',
-      '',
-    );
+    const { analysis, model } = await analyzeCall(transcript, 'Acme Corp', 'SaaS', 'VP of Sales', '');
     results.tests = {
-      ...results.tests as Record<string, unknown>,
       primary: {
         ok: true,
+        model,
         latency_ms: Date.now() - primaryStart,
         sentiment: analysis.sentiment,
         sentiment_score: analysis.sentiment_score,
         suggested_disposition: analysis.suggested_disposition,
-        summary_count: analysis.summary?.length ?? 0,
-        memories_count: analysis.memories_to_save?.length ?? 0,
+        summary_count: analysis.summary.length,
+        memories_count: analysis.memories_to_save.length,
         next_steps: analysis.next_steps,
       },
     };
   } catch (err) {
     results.tests = {
-      ...results.tests as Record<string, unknown>,
       primary: { ok: false, latency_ms: Date.now() - primaryStart, error: String(err) },
-    };
-  }
-
-  // Test fallback AI provider
-  const fallbackStart = Date.now();
-  try {
-    const analysis = await analyzeCallWithGroq(
-      transcript,
-      'Acme Corp',
-      'SaaS',
-      'VP of Sales',
-      '',
-    );
-    results.tests = {
-      ...results.tests as Record<string, unknown>,
-      fallback: {
-        ok: true,
-        latency_ms: Date.now() - fallbackStart,
-        sentiment: analysis.sentiment,
-        suggested_disposition: analysis.suggested_disposition,
-        summary_count: analysis.summary?.length ?? 0,
-      },
-    };
-  } catch (err) {
-    results.tests = {
-      ...results.tests as Record<string, unknown>,
-      fallback: { ok: false, latency_ms: Date.now() - fallbackStart, error: String(err) },
     };
   }
 

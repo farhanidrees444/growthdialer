@@ -1,36 +1,6 @@
-import Groq from 'groq-sdk';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { chatJson, generateEmbedding } from '@/lib/ai/telnyx-ai';
 
-// Lazy singleton: constructing the Groq client at module load throws when
-// GROQ_API_KEY is unset, which breaks Next.js build-time page collection and
-// any route import in an unconfigured environment. Instantiate on first use.
-let groqInstance: Groq | null = null;
-export function getGroq(): Groq {
-  if (!groqInstance) {
-    const apiKey = process.env.GROQ_API_KEY;
-    if (!apiKey) {
-      throw new Error('GROQ_API_KEY is not configured');
-    }
-    groqInstance = new Groq({ apiKey });
-  }
-  return groqInstance;
-}
-
-export const geminiAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-
-export const GEMINI_MODEL = 'gemini-2.5-flash';
-export const EMBEDDING_MODEL = 'text-embedding-004';
-
-export async function generateEmbedding(text: string): Promise<number[] | null> {
-  try {
-    const model = geminiAI.getGenerativeModel({ model: EMBEDDING_MODEL });
-    const result = await model.embedContent(text.slice(0, 8192));
-    return result.embedding.values;
-  } catch (err) {
-    console.error('Embedding generation failed:', err);
-    return null;
-  }
-}
+export { generateEmbedding };
 
 export interface AIAnalysis {
   summary: string[];
@@ -85,40 +55,28 @@ Return ONLY valid JSON with no markdown, no code fences:
 Valid dispositions: interested, callback, not_interested, meeting_booked, voicemail, wrong_number
 Memory types: preference, objection, interest, fact`;
 
-export async function analyzeCallWithGemini(
+/** Analyse a call transcript on the voice provider's AI platform. */
+export async function analyzeCall(
   transcript: string,
   companyName: string,
   industry: string,
   jobTitle: string,
   previousMemories: string,
-): Promise<AIAnalysis> {
-  const model = geminiAI.getGenerativeModel({
-    model: GEMINI_MODEL,
-    generationConfig: { temperature: 0.3, responseMimeType: 'application/json' },
-  });
-
+): Promise<{ analysis: AIAnalysis; model: string }> {
   const prompt = ANALYSIS_PROMPT(transcript, companyName, industry, jobTitle, previousMemories);
-  const result = await model.generateContent(prompt);
-  const text = result.response.text().trim();
-
-  const cleaned = text.replace(/^```json\n?/, '').replace(/\n?```$/, '').trim();
-  return JSON.parse(cleaned) as AIAnalysis;
-}
-
-export async function analyzeCallWithGroq(
-  transcript: string,
-  companyName: string,
-  industry: string,
-  jobTitle: string,
-  previousMemories: string,
-): Promise<AIAnalysis> {
-  const prompt = ANALYSIS_PROMPT(transcript, companyName, industry, jobTitle, previousMemories);
-  const response = await getGroq().chat.completions.create({
-    model: 'llama-3.3-70b-versatile',
-    messages: [{ role: 'user', content: prompt }],
-    temperature: 0.3,
-    response_format: { type: 'json_object' },
-  });
-  const text = response.choices[0]?.message?.content ?? '{}';
-  return JSON.parse(text) as AIAnalysis;
+  const { data, model } = await chatJson<AIAnalysis>(prompt, { temperature: 0.3 });
+  return {
+    analysis: {
+      summary: Array.isArray(data.summary) ? data.summary : [],
+      sentiment: data.sentiment ?? 'neutral',
+      sentiment_score: typeof data.sentiment_score === 'number' ? data.sentiment_score : 0,
+      talking_points: Array.isArray(data.talking_points) ? data.talking_points : [],
+      objections: Array.isArray(data.objections) ? data.objections : [],
+      buying_signals: Array.isArray(data.buying_signals) ? data.buying_signals : [],
+      next_steps: data.next_steps ?? '',
+      suggested_disposition: data.suggested_disposition ?? '',
+      memories_to_save: Array.isArray(data.memories_to_save) ? data.memories_to_save : [],
+    },
+    model,
+  };
 }

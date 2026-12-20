@@ -47,8 +47,8 @@ export async function GET(_req: NextRequest) {
     app_url: !!appBaseUrl,
     app_url_value: appBaseUrl || null,
     internal_pipeline: !!process.env.INTERNAL_API_SECRET,
-    transcription: !!process.env.GROQ_API_KEY,
-    call_analysis: !!process.env.GEMINI_API_KEY,
+    transcription: !!process.env.TELNYX_API_KEY,
+    call_analysis: !!process.env.TELNYX_API_KEY,
     database_service: !!(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY),
   };
 
