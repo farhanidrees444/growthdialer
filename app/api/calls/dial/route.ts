@@ -148,6 +148,29 @@ export async function POST(request: NextRequest) {
       created_at: nowIso,
     };
 
+    // The voice service's own call event can arrive first and create the row
+    // under its own call id. Adopt that row instead of writing a second one.
+    const { data: serverRow } = await supabase
+      .from('calls')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('direction', 'outbound')
+      .eq('to_number', e164)
+      .neq('telnyx_call_id', call_control_id)
+      .is('lead_id', null)
+      .is('telnyx_webrtc_leg_id', null)
+      .gte('started_at', new Date(Date.now() - 60_000).toISOString())
+      .order('started_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (serverRow?.id) {
+      await supabase
+        .from('calls')
+        .update({ lead_id: lead_id ?? null, telnyx_webrtc_leg_id: call_control_id })
+        .eq('id', serverRow.id);
+      return NextResponse.json({ call_control_id, db_id: serverRow.id, to: e164, status: 'initiated' });
+    }
+
     const { data: insertedRow, error: insertError } = await supabase
       .from('calls')
       .insert(row)

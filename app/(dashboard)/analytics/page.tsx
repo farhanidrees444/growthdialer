@@ -516,14 +516,12 @@ export default function AnalyticsPage() {
   const funnelStages = useMemo(() => {
     if (!data) return null;
     const disp = data.dispositions ?? [];
-    const dispTotal = disp.reduce((s, d) => s + d.count, 0);
     const positive = disp
       .filter((d) => FUNNEL_POSITIVE.includes(d.disposition))
       .reduce((s, d) => s + d.count, 0);
     return [
       { stage: 'Dials',             value: data.current.totalCalls,     color: '#8B5CF6' },
       { stage: 'Connected',         value: data.current.connectedCalls, color: '#06B6D4' },
-      { stage: 'Dispositioned',      value: dispTotal,                   color: '#a78bfa' },
       { stage: 'Positive outcome',  value: positive,                    color: '#34d399' },
     ];
   }, [data]);

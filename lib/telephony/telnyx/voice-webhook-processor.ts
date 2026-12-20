@@ -323,6 +323,40 @@ async function processTelnyxWebhookBackground(
             const workspaceId =
               (ownedFrom.workspace_id as string | null | undefined)
               ?? await resolveUserWorkspaceId(supabase, userId);
+            // The browser may have registered this call first under its own
+            // id. Adopt that row (keep its lead) instead of adding a second one.
+            const { data: browserRow } = toNumber
+              ? await supabase
+                  .from('calls')
+                  .select('id, telnyx_call_id')
+                  .eq('user_id', userId)
+                  .eq('direction', 'outbound')
+                  .eq('to_number', toNumber)
+                  .is('telnyx_session_id', null)
+                  .is('telnyx_webrtc_leg_id', null)
+                  .gte('started_at', new Date(Date.now() - 60_000).toISOString())
+                  .order('started_at', { ascending: false })
+                  .limit(1)
+                  .maybeSingle()
+              : { data: null };
+            if (browserRow?.id) {
+              const { error: adoptErr } = await supabase
+                .from('calls')
+                .update({
+                  telnyx_call_id: callControlId,
+                  telnyx_webrtc_leg_id: browserRow.telnyx_call_id,
+                  telnyx_session_id: callSessionId ?? null,
+                  workspace_id: workspaceId,
+                  status: 'ringing',
+                })
+                .eq('id', browserRow.id);
+              if (!adoptErr) {
+                console.log('[WEBHOOK] call.initiated — adopted browser row:', browserRow.id);
+                return;
+              }
+              console.warn('[WEBHOOK] call.initiated — adopt failed, bootstrapping:', adoptErr.message);
+            }
+
             const { data: bootstrapped, error: bootstrapErr } = await supabase
               .from('calls')
               .insert({

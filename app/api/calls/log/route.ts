@@ -46,6 +46,29 @@ export async function POST(request: NextRequest) {
     const { from_number, to_number, telnyx_call_id, started_at } = parsed.data;
 
     const nowIso = new Date().toISOString();
+
+    // The server routes inbound calls and already owns the call row. Attach
+    // this browser leg to it instead of writing a second row for the same call.
+    const since = new Date(Date.now() - 90_000).toISOString();
+    const { data: serverRow } = await supabase
+      .from('calls')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('direction', 'inbound')
+      .neq('telnyx_call_id', telnyx_call_id)
+      .in('status', ['ringing', 'in-progress', 'answered'])
+      .gte('started_at', since)
+      .order('started_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (serverRow?.id) {
+      await supabase
+        .from('calls')
+        .update({ telnyx_webrtc_leg_id: telnyx_call_id })
+        .eq('id', serverRow.id);
+      return NextResponse.json({ db_id: serverRow.id, attached: true });
+    }
+
     const row = {
       user_id: user.id,
       direction: 'inbound' as const,
@@ -121,6 +144,23 @@ export async function PATCH(request: NextRequest) {
       .eq('user_id', user.id)
       .select('id')
       .maybeSingle();
+
+    if (!error && !data) {
+      // Browser leg attached to a server-owned row: call events from the voice
+      // service set its status and duration; only record the answer time here.
+      const { data: attached } = await supabase
+        .from('calls')
+        .select('id, answered_at')
+        .eq('telnyx_webrtc_leg_id', telnyx_call_id)
+        .eq('user_id', user.id)
+        .order('started_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (attached?.id && answered_at && !attached.answered_at) {
+        await supabase.from('calls').update({ answered_at }).eq('id', attached.id);
+      }
+      return NextResponse.json({ db_id: attached?.id ?? null });
+    }
 
     if (error) {
       console.error('[calls/log] update error:', error);

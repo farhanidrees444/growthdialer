@@ -67,11 +67,11 @@ export async function findCall(
     .select('id, user_id, workspace_id, telnyx_call_id, telnyx_session_id, telnyx_webrtc_leg_id, from_number, to_number, lead_id, disposition, direction, status, answered_at');
 
   if (lookup.id && lookup.telnyxCallId) {
-    query = query.or(`id.eq.${lookup.id},telnyx_call_id.eq.${lookup.telnyxCallId}`);
+    query = query.or(`id.eq.${lookup.id},telnyx_call_id.eq.${lookup.telnyxCallId},telnyx_webrtc_leg_id.eq.${lookup.telnyxCallId}`);
   } else if (lookup.id) {
     query = query.eq('id', lookup.id);
   } else {
-    query = query.eq('telnyx_call_id', lookup.telnyxCallId!);
+    query = query.or(`telnyx_call_id.eq.${lookup.telnyxCallId},telnyx_webrtc_leg_id.eq.${lookup.telnyxCallId}`);
   }
 
   const { data } = await query.maybeSingle();
