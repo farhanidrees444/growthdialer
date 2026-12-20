@@ -81,13 +81,11 @@ function callerNumber(call: Call): string {
  * The server decides (user switch). Retries briefly while the call is being registered.
  */
 function startNoiseCancellation(call: Call, attempt = 0): void {
-  const controlId = call.telnyxIDs?.telnyxCallControlId;
-  if (!controlId) return;
   void fetch('/api/v2/noise', {
     method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ call_control_id: controlId }),
+    body: JSON.stringify({ call_id: call.telnyxIDs?.telnyxCallControlId ?? call.id }),
   }).then((res) => {
-    if (res.status === 404 && attempt < 3 && call.state === 'active') {
+    if (res.status === 404 && attempt < 4 && call.state === 'active') {
       window.setTimeout(() => startNoiseCancellation(call, attempt + 1), 1500);
     }
   }).catch(() => undefined);

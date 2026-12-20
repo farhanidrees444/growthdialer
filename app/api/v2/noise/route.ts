@@ -12,9 +12,11 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = (await request.json().catch(() => ({}))) as { call_control_id?: unknown };
-  const controlId = typeof body.call_control_id === 'string' ? body.call_control_id.trim() : '';
-  if (!/^v3:[\w-]{10,}$/.test(controlId)) {
+  // The browser sends whichever id it has for the call: the voice service's
+  // own id, or its local id. The call row maps either one to the real id.
+  const body = (await request.json().catch(() => ({}))) as { call_id?: unknown };
+  const callId = typeof body.call_id === 'string' ? body.call_id.trim() : '';
+  if (!/^[\w:-]{10,120}$/.test(callId)) {
     return NextResponse.json({ started: false, reason: 'no_call' });
   }
 
@@ -31,12 +33,18 @@ export async function POST(request: NextRequest) {
   // browser retries this request while it is not there yet.
   const { data: call } = await supabase
     .from('calls')
-    .select('id')
+    .select('id, telnyx_call_id')
     .eq('user_id', user.id)
-    .or(`telnyx_call_id.eq.${controlId},telnyx_webrtc_leg_id.eq.${controlId}`)
+    .eq('direction', 'outbound')
+    .or(`telnyx_call_id.eq.${callId},telnyx_webrtc_leg_id.eq.${callId}`)
+    .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (!call) return NextResponse.json({ started: false, reason: 'call_not_found' }, { status: 404 });
+  const controlId = (call?.telnyx_call_id as string | null | undefined) ?? '';
+  // Not registered yet, or the voice service's id has not arrived: retry shortly.
+  if (!call || !controlId.startsWith('v3:')) {
+    return NextResponse.json({ started: false, reason: 'call_not_ready' }, { status: 404 });
+  }
 
   try {
     await telephonyRequest(`/calls/${encodeURIComponent(controlId)}/actions/suppression_start`, {
