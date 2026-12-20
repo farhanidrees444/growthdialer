@@ -11,8 +11,8 @@ const calls = [
   { direction: 'outgoing', result: 'no_answer', disposition: null, seconds: 0, at: '2026-12-20T10:30:00Z' },
   { direction: 'outgoing', result: 'connected', disposition: 'not_interested', seconds: 60, at: '2026-12-19T12:00:00Z' },
   { direction: 'incoming', result: 'connected', disposition: 'callback', seconds: 30, at: '2026-12-20T11:00:00Z' },
-  { direction: 'incoming', result: 'voicemail', disposition: null, seconds: 0, at: '2026-12-20T11:05:00Z' },
-  { direction: 'incoming', result: 'missed', disposition: null, seconds: 0, at: '2026-12-20T11:06:00Z' },
+  { direction: 'incoming', result: 'voicemail', disposition: 'voicemail', seconds: 0, at: '2026-12-20T11:05:00Z' },
+  { direction: 'incoming', result: 'missed', disposition: 'missed', seconds: 0, at: '2026-12-20T11:06:00Z' },
   // 23:30 UTC on the 12th is the 13th in Karachi: outside a 7-day range ending on the 20th? No: 14..20, so excluded.
   { direction: 'outgoing', result: 'connected', disposition: null, seconds: 500, at: '2026-12-12T23:30:00Z' },
 ];
@@ -37,6 +37,8 @@ test('range report counts outgoing, incoming and results', () => {
   // 10:00 UTC is 15:00 in Karachi.
   assert.deepEqual(r.byHour[15], { hour: 15, calls: 2, connected: 1 });
   assert.equal(r.results[0].count, 1);
+  // System results (missed, a caller's voicemail) are not listed as picked results.
+  assert.deepEqual(r.results.map((x) => x.key).sort(), ['callback', 'meeting_booked', 'not_interested']);
 });
 
 test('an empty range gives zeros, not NaN', () => {

@@ -28,6 +28,7 @@ export interface RangeReport {
 }
 
 const POSITIVE = new Set(['interested', 'callback', 'meeting_booked']);
+const SYSTEM_RESULTS = new Set(['missed', 'forwarded', 'no_answer', 'busy', 'failed']);
 
 /** The last `days` local calendar days, oldest first, ending on `today` (YYYY-MM-DD). */
 export function lastDays(today: string, days: number): string[] {
@@ -71,7 +72,12 @@ export function summarizeRange(calls: ReportCall[], toLocal: ToLocal, today: str
       }
     }
     if (call.result === 'connected') r.talkSeconds += Math.max(0, call.seconds);
-    if (call.disposition) {
+    // Only results a person picked. "missed", "forwarded" and a caller's
+    // voicemail are set by the system and already counted under incoming calls.
+    const picked = call.disposition
+      && !SYSTEM_RESULTS.has(call.disposition)
+      && !(call.disposition === 'voicemail' && call.direction === 'incoming');
+    if (call.disposition && picked) {
       results.set(call.disposition, (results.get(call.disposition) ?? 0) + 1);
       if (call.disposition === 'meeting_booked') r.meetings += 1;
       if (POSITIVE.has(call.disposition)) r.positive += 1;

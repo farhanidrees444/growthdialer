@@ -44,12 +44,15 @@ export default function ReportsPage() {
     if (!calls) return null;
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const toLocal = (iso: string) => localDayHour(iso, timeZone);
-    const today = calls.length ? toLocal(new Date().toISOString()).day : new Date().toLocaleDateString('en-CA');
+    const today = toLocal(new Date().toISOString()).day;
     return summarizeRange(calls, toLocal, today, days);
   }, [calls, days]);
 
   const dayPeak = Math.max(1, ...(report?.byDay.map((d) => d.calls) ?? [1]));
-  const hours = (report?.byHour ?? []).filter((h) => h.hour >= 8 && h.hour <= 21);
+  // Show the working day; if calls were made outside it, show all 24 hours.
+  const allHours = report?.byHour ?? [];
+  const offHours = allHours.some((h) => h.calls > 0 && (h.hour < 8 || h.hour > 21));
+  const hours = offHours ? allHours : allHours.filter((h) => h.hour >= 8 && h.hour <= 21);
   const hourPeak = Math.max(1, ...hours.map((h) => h.calls));
   const bestHour = hours.filter((h) => h.calls >= 3).sort((a, b) => b.connected / b.calls - a.connected / a.calls)[0];
   const resultTotal = report?.results.reduce((sum, r) => sum + r.count, 0) ?? 0;
@@ -131,8 +134,9 @@ export default function ReportsPage() {
               </div>
               <div
                 role="img"
-                aria-label="Calls made by hour of day, 8 AM to 9 PM, with the connected share of each hour."
-                className="mt-3.5 flex h-[120px] items-end gap-2"
+                aria-label={`Calls made by hour of day, ${offHours ? 'midnight to midnight' : '8 AM to 9 PM'}, with the connected share of each hour.`}
+                className="mt-3.5 flex h-[120px] items-end"
+                style={{ gap: offHours ? 4 : 8 }}
               >
                 {hours.map((h) => (
                   <div
@@ -145,7 +149,11 @@ export default function ReportsPage() {
                   </div>
                 ))}
               </div>
-              <div className="mt-2 flex justify-between text-xs text-[var(--mute)]"><span>8 AM</span><span>12 PM</span><span>4 PM</span><span>9 PM</span></div>
+              <div className="mt-2 flex justify-between text-xs text-[var(--mute)]">
+                {offHours
+                  ? <><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></>
+                  : <><span>8 AM</span><span>12 PM</span><span>4 PM</span><span>9 PM</span></>}
+              </div>
             </Card>
 
             <Card className="px-5 py-[18px]" delay={0.2}>
