@@ -14,6 +14,8 @@ interface Session {
   number: string;
   direction: 'incoming' | 'outgoing';
   leadName: string | null;
+  /** True once this call is tied to a lead. */
+  known: boolean;
   phase: 'ringing' | 'dialing' | 'active' | 'held' | 'ended';
   outcome: string | null;
   talked: number;
@@ -54,18 +56,26 @@ export default function DialerPage() {
   const [callbackAt, setCallbackAt] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveState, setSaveState] = useState<{ ok: boolean; text: string } | null>(null);
+  const [newName, setNewName] = useState('');
+  const [newCompany, setNewCompany] = useState('');
+  const [leadSaving, setLeadSaving] = useState(false);
+  const [leadState, setLeadState] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Follow the engine's call. A new call starts a fresh wrap-up; the same call updates it.
   if (call && call.startedAt !== session?.key) {
     setSession({
       key: call.startedAt, number: call.number, direction: call.direction,
       leadName: call.direction === 'outgoing' && lead && lead.phone === number ? lead.name : call.name,
+      known: Boolean(call.direction === 'outgoing' && lead && lead.phone === number),
       phase: call.phase, outcome: null, talked: 0,
     });
     setNotes('');
     setResult(null);
     setCallbackAt('');
     setSaveState(null);
+    setNewName('');
+    setNewCompany('');
+    setLeadState(null);
   } else if (call && session && call.phase !== session.phase) {
     setSession({
       ...session,
@@ -129,6 +139,43 @@ export default function DialerPage() {
     setDialError(null);
   };
 
+  // The call is registered a moment after it starts; try a few times.
+  const recordId = async (): Promise<string | null> => {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const id = await findCallRecord();
+      if (id) return id;
+      await new Promise((resolve) => window.setTimeout(resolve, 1200));
+    }
+    return null;
+  };
+
+  const saveLead = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!session || leadSaving || !newName.trim()) return;
+    setLeadSaving(true);
+    setLeadState(null);
+    try {
+      const id = await recordId();
+      if (!id) throw new Error('not found');
+      const res = await fetch('/api/v2/calls/save-lead', {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ callId: id, name: newName.trim(), company: newCompany.trim() }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { name?: string; existed?: boolean; error?: string };
+      if (!res.ok) {
+        setLeadState({ ok: false, text: res.status === 400 && data.error ? data.error : 'We could not save this lead. Try again.' });
+        return;
+      }
+      setSession({ ...session, leadName: data.name ?? newName.trim(), known: true });
+      setLeadState({ ok: true, text: data.existed ? `This number already belongs to ${data.name}. The call is now on that lead.` : 'Saved as a lead. This call is on the lead.' });
+      void loadLeads();
+    } catch {
+      setLeadState({ ok: false, text: 'We could not save this lead. Check your connection and try again.' });
+    } finally {
+      setLeadSaving(false);
+    }
+  };
+
   const save = async () => {
     if (!session || saving || (!result && !notes.trim())) return;
     if (result === 'callback' && !callbackAt) {
@@ -138,12 +185,7 @@ export default function DialerPage() {
     setSaving(true);
     setSaveState(null);
     try {
-      // The call is registered a moment after it starts; try a few times.
-      let id: string | null = null;
-      for (let attempt = 0; attempt < 4 && !id; attempt += 1) {
-        id = await findCallRecord();
-        if (!id) await new Promise((resolve) => window.setTimeout(resolve, 1200));
-      }
+      const id = await recordId();
       if (!id) throw new Error('not found');
       const res = result
         ? await fetch(`/api/calls/${id}/disposition`, {
@@ -269,6 +311,25 @@ export default function DialerPage() {
                     : PHASE_TEXT[session.phase]}
                 </div>
               </div>
+
+              {!session.known && /^\+\d{7,15}$/.test(session.number) && (
+                <form onSubmit={saveLead} className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3.5">
+                  <div className="text-[13px] font-semibold">This number is not in your leads</div>
+                  <div className="mt-2 flex flex-wrap gap-2.5">
+                    <div className="min-w-0 flex-1 basis-36">
+                      <label htmlFor="new-lead-name" className="sr-only">Name</label>
+                      <input id="new-lead-name" value={newName} onChange={(e) => { setNewName(e.target.value); setLeadState(null); }} placeholder="Name" autoComplete="off" className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm" />
+                    </div>
+                    <div className="min-w-0 flex-1 basis-36">
+                      <label htmlFor="new-lead-company" className="sr-only">Company (optional)</label>
+                      <input id="new-lead-company" value={newCompany} onChange={(e) => setNewCompany(e.target.value)} placeholder="Company (optional)" autoComplete="off" className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm" />
+                    </div>
+                    <button type="submit" className="btn" disabled={leadSaving || !newName.trim()}>{leadSaving ? 'Saving…' : 'Save as lead'}</button>
+                  </div>
+                  {leadState && !leadState.ok && <div role="alert" className="mt-2 text-[13px] text-[var(--bad)]">{leadState.text}</div>}
+                </form>
+              )}
+              {leadState?.ok && <div role="status" className="text-[13px] text-[var(--ok)]">{leadState.text}</div>}
 
               <div>
                 <label htmlFor="dialer-notes" className="text-[13px] font-semibold">Notes</label>
