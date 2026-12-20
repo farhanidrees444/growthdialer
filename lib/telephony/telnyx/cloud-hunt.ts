@@ -118,7 +118,7 @@ async function speakText(callControlId: string, text: string): Promise<boolean> 
       `/calls/${encodeURIComponent(callControlId)}/actions/speak`,
       {
         method: 'POST',
-        body: JSON.stringify({ payload: text, voice: 'female' }),
+        body: JSON.stringify({ payload: text, voice: 'female', language: 'en-US' }),
       },
     );
     return true;
