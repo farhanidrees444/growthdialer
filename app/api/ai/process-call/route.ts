@@ -276,14 +276,25 @@ export async function POST(request: NextRequest) {
     analyticsRow.transcript_embedding = JSON.stringify(transcriptEmbedding);
   }
 
-  const { data: analyticsInserted, error: insertErr } = await supabase
-    .from('call_analytics')
-    .insert(analyticsRow)
-    .select('id')
-    .single();
+  // Production schema can lag the migrations: when a column is missing
+  // (PGRST204), drop it and retry so the summary is still saved.
+  let analyticsInserted: { id: string } | null = null;
+  let insertErr: { code?: string; message?: string } | null = null;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const res = await supabase.from('call_analytics').insert(analyticsRow).select('id').single();
+    analyticsInserted = res.data as { id: string } | null;
+    insertErr = res.error;
+    const missing = insertErr?.code === 'PGRST204'
+      ? /'([^']+)' column/.exec(insertErr.message ?? '')?.[1]
+      : undefined;
+    if (!missing || !(missing in analyticsRow)) break;
+    console.warn('[AI] call_analytics has no column', missing, '— saving without it');
+    delete analyticsRow[missing];
+  }
 
   if (insertErr || !analyticsInserted) {
     console.error('[AI] Analytics insert failed:', insertErr);
+    await saveError(supabase, callId, call.user_id, call.lead_id, `save_failed: ${String(insertErr?.message ?? '').slice(0, 200)}`);
     return NextResponse.json({ error: 'Save failed' }, { status: 500 });
   }
 
