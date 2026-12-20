@@ -76,6 +76,23 @@ function callerNumber(call: Call): string {
   return !raw || raw === ours ? 'Hidden number' : raw;
 }
 
+/**
+ * Ask the server to start noise cancellation on a connected outgoing call.
+ * The server decides (user switch). Retries briefly while the call is being registered.
+ */
+function startNoiseCancellation(call: Call, attempt = 0): void {
+  const controlId = call.telnyxIDs?.telnyxCallControlId;
+  if (!controlId) return;
+  void fetch('/api/v2/noise', {
+    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ call_control_id: controlId }),
+  }).then((res) => {
+    if (res.status === 404 && attempt < 3 && call.state === 'active') {
+      window.setTimeout(() => startNoiseCancellation(call, attempt + 1), 1500);
+    }
+  }).catch(() => undefined);
+}
+
 function tabId(): string {
   try {
     const existing = sessionStorage.getItem('gd_v2_tab');
@@ -97,6 +114,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   const callRef = useRef<Call | null>(null);
   const twinsRef = useRef<Call[]>([]);
   const acceptedRef = useRef(false);
+  const noiseAskedRef = useRef<string | null>(null);
   const pendingEndRef = useRef<number | null>(null);
   const graceUsedRef = useRef(false);
   const localActionRef = useRef<'decline' | 'hangup' | null>(null);
@@ -201,6 +219,10 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
         // An incoming call only counts as answered after the user accepts it.
         if (call.direction === 'inbound' && !acceptedRef.current) break;
         stopInboundRingtone();
+        if (call.direction === 'outbound' && noiseAskedRef.current !== call.id) {
+          noiseAskedRef.current = call.id;
+          startNoiseCancellation(call);
+        }
         attachAudio(call);
         dispatch({ type: 'RESUMED', id });
         dispatch({ type: 'ANSWERED', id, at: now });

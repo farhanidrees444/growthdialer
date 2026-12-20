@@ -15,7 +15,7 @@ const NAV: Array<{ label: string; href: string }> = [
   { label: 'Sequences', href: '/sequences' },
   { label: 'Calls', href: '/v2/calls' },
   { label: 'Reports', href: '/analytics' },
-  { label: 'Settings', href: '/settings' },
+  { label: 'Settings', href: '/v2/settings' },
 ];
 
 export function V2Shell({ children }: { children: ReactNode }) {
