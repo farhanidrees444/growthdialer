@@ -11,6 +11,25 @@ import {
 import { playInboundRingtone, stopInboundRingtone } from '@/lib/inbound/ringtone';
 
 const AUDIO_ID = 'v2-remote-audio';
+
+/** Microphone processing for every call: remove echo and background noise, level the voice. */
+const MIC: MediaTrackConstraints = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+  channelCount: 1,
+};
+
+/** Prefer the Opus codec: it copes best with packet loss on internet links. */
+function opusFirst(): RTCRtpCodecCapability[] | undefined {
+  try {
+    const codecs = RTCRtpReceiver.getCapabilities('audio')?.codecs ?? [];
+    const opus = codecs.filter((c) => c.mimeType.toLowerCase() === 'audio/opus');
+    return opus.length ? opus : undefined;
+  } catch {
+    return undefined;
+  }
+}
 const TOKEN_REFRESH_MS = 50 * 60_000;
 const HEARTBEAT_MS = 25_000;
 const END_CARD_MS = 4000;
@@ -244,6 +263,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       const previous = clientRef.current;
       const client = new Rtc({ login_token: token });
       client.remoteElement = AUDIO_ID;
+      // Applies to answered (incoming) calls too; no microphone prompt happens here.
+      void client.setAudioSettings({ ...MIC }).catch(() => undefined);
       clientRef.current = client;
       if (previous && !callRef.current) { try { previous.disconnect(); } catch { /* ignore */ } }
 
@@ -351,7 +372,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     if (!from) return { ok: false, error: 'No active phone number to call from. Add one in Settings.' };
 
     try {
-      const call = client.newCall({ destinationNumber: to, callerNumber: from, audio: true, video: false });
+      const call = client.newCall({ destinationNumber: to, callerNumber: from, audio: { ...MIC }, video: false, preferred_codecs: opusFirst() });
       callRef.current = call;
       localActionRef.current = null;
       dispatch({ type: 'DIAL', id: call.id, number: to, at: Date.now() });
