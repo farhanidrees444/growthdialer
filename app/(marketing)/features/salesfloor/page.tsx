@@ -4,8 +4,9 @@ import { Faq, PricingTeaser } from '@/components/marketing/v2/Sections';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import { FeaturePageCta } from '@/components/marketing/pages/features-floorplan';
 import { CoachingDepth, FloorBoard, FloorDay, SalesfloorHero } from '@/components/marketing/pages/features-salesfloor';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: 'Salesfloor — Live Coaching & Team Visibility',
   description:
     'The GrowthDialer salesfloor: listen to live calls, whisper or barge in, take over, leave post-call feedback, and review team performance from real call data.',
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
     description: 'Live call monitoring, coaching feedback, and team analytics for sales managers.',
     url: `${MARKETING_SITE}/features/salesfloor`,
   },
-};
+});
 
 const SALESFLOOR_FAQS = [
   {

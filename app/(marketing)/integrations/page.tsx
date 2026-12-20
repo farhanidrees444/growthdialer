@@ -12,9 +12,10 @@ import {
 import { APP_SIGNUP } from '@/components/marketing/v2/copy';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import { cn } from '@/lib/utils';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
-  title: 'Integrations — HubSpot Live, More Connectors in Development',
+export const metadata: Metadata = withShareMeta({
+  title: 'Integrations — HubSpot Live, More in Development',
   description:
     'HubSpot is live today. Salesforce, Pipedrive, Slack, Zapier and more are in development — join the waitlist for your stack.',
   alternates: { canonical: `${MARKETING_SITE}/integrations` },
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
     url: `${MARKETING_SITE}/integrations`,
     type: 'website',
   },
-};
+});
 
 const CONTACT_EMAIL = 'hello@growthdialer.com';
 const requestHref = (subject: string) =>

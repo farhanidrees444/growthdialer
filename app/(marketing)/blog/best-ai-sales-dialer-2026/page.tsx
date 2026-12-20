@@ -21,9 +21,10 @@ import {
   artP,
 } from "../article-shell";
 import { Reveal } from "@/components/ui/reveal";
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
-  title: "7 Best AI Sales Dialers in 2026: Honest Reviews & Comparisons",
+export const metadata: Metadata = withShareMeta({
+  title: "7 Best AI Sales Dialers in 2026: Honest Reviews",
   description: "We evaluated every major AI sales dialer in 2026. Here's our honest, data-backed review of the top 7 platforms — features, pricing, and who each is best for.",
   keywords: "AI sales dialer, best sales dialer software, AI cold calling tool, sales automation platform",
   authors: [{ name: "GrowthDialer Sales Team" }],
@@ -42,7 +43,7 @@ export const metadata: Metadata = {
     title: "7 Best AI Sales Dialers in 2026: Honest Reviews & Comparisons",
     description: "We evaluated every major AI sales dialer in 2026. Honest reviews and data-backed comparisons of the top 7 platforms.",
   },
-};
+});
 
 const TOC = [
   { id: "key-takeaways", title: "Key takeaways" },

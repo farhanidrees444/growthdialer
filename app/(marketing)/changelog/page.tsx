@@ -9,13 +9,14 @@ import { Reveal } from '@/components/ui/reveal';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import { APP_SIGNUP } from '@/components/marketing/v2/copy';
 import { cn } from '@/lib/utils';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: 'Changelog — Product updates',
   description:
     'Shipping log for GrowthDialer: dialer improvements, HubSpot integration, Call Logs, parallel dial, and workspace features.',
   alternates: { canonical: `${MARKETING_SITE}/changelog` },
-};
+});
 
 const TAG_STYLE: Record<string, string> = {
   feature: 'bg-violet-600/10 text-violet-700',

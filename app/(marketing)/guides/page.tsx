@@ -5,13 +5,14 @@ import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
 import { PageHero, SectionHead } from '@/components/marketing/v2/Sections';
 import { Reveal } from '@/components/ui/reveal';
 import { APP_SIGNUP, MARKETING_SITE } from '@/lib/marketing/navigation';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: 'Guides — Outbound sales playbooks',
   description:
     'Practical guides for power dialing, parallel dial strategy, CRM hygiene, and AI call coaching with GrowthDialer.',
   alternates: { canonical: `${MARKETING_SITE}/guides` },
-};
+});
 
 const GUIDES = [
   {

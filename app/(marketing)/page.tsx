@@ -40,13 +40,14 @@ import {
 import { FAQS, POSITIONING } from '@/components/marketing/v2/copy';
 import { JsonLd } from '@/components/marketing/v2/JsonLd';
 import { STARTING_PRICE, TRIAL_DAYS } from '@/lib/marketing/plan-pricing';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: { absolute: 'GrowthDialer — The AI Dialer for Teams That Close on Calls' },
   description:
     `Power and parallel dialing, automatic transcripts, and AI-written call briefs. The voice-first sales dialer for outbound teams. From ${STARTING_PRICE.monthly}/seat/mo, or ${STARTING_PRICE.annual} billed annually. ${TRIAL_DAYS}-day free trial, no credit card.`,
   alternates: { canonical: 'https://growthdialer.com' },
-};
+});
 
 const FAQ_JSON_LD = {
   '@context': 'https://schema.org',

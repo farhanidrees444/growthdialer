@@ -4,9 +4,10 @@ import { Faq, PricingTeaser } from '@/components/marketing/v2/Sections';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import { FeaturePageCta } from '@/components/marketing/pages/features-floorplan';
 import { AiHero, AiStages, AiHonesty, AiRoadmap } from '@/components/marketing/pages/features-ai';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
-  title: 'AI Platform — Conversation Intelligence, Coaching & Voice Agents',
+export const metadata: Metadata = withShareMeta({
+  title: 'AI Platform — Conversation Intelligence & Coaching',
   description:
     'GrowthDialer AI: pre-call briefs, transcripts and sentiment on recorded calls, AI summaries and call scoring on Growth and Pro, live coaching (listen, whisper, barge) on Pro. The AI voice agent is on the roadmap.',
   alternates: { canonical: `${MARKETING_SITE}/features/ai` },
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
     description: 'AI that works before, during, and after every sales call — labeled live or roadmap, honestly.',
     url: `${MARKETING_SITE}/features/ai`,
   },
-};
+});
 
 const AI_FAQS = [
   {

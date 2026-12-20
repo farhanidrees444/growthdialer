@@ -23,10 +23,11 @@ import {
   artP,
 } from "../article-shell";
 
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 const PRO = BILLING_CATALOG.pro;
 
-export const metadata: Metadata = {
-  title: "SDR Teams and AI: What Actually Ships Today (2026 Guide)",
+export const metadata: Metadata = withShareMeta({
+  title: "SDR Teams and AI: What Actually Ships Today",
   description: "Where AI removes dial-and-log busywork vs where humans still own discovery and closing. Honest cost math using GrowthDialer Pro — no autonomous agent hype.",
   keywords: "AI SDR, sales dialer AI, conversation intelligence, outbound automation, AI call summaries",
   authors: [{ name: "GrowthDialer Sales Team" }],
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
     title: "SDR Teams and AI: What Actually Ships Today",
     description: "Honest guide to AI-assisted outbound — not replacing your team with fictional voice bots.",
   },
-};
+});
 
 const TOC = [
   { id: "key-takeaways", title: "Key takeaways" },

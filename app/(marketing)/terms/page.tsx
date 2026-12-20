@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Navbar, Footer } from "@/components/marketing/v2/Chrome";
 import { Reveal } from "@/components/ui/reveal";
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: "Terms of Service",
   description: "The terms for using GrowthDialer — lawful use, accounts, billing, and changes.",
   alternates: { canonical: "https://growthdialer.com/terms" },
-};
+});
 
 export default function TermsPage() {
   return (

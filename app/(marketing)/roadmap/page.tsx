@@ -14,13 +14,14 @@ import {
   ROADMAP_NOT_LIVE,
 } from '@/lib/marketing/honest-copy';
 import { cn } from '@/lib/utils';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: 'Roadmap — What Ships Next',
   description:
     'GrowthDialer product roadmap: what’s live today, what’s in beta, what’s in development, and what’s planned (including the AI receptionist). Labeled honestly, updated as we ship.',
   alternates: { canonical: `${MARKETING_SITE}/roadmap` },
-};
+});
 
 const LATER = ROADMAP_NOT_LIVE;
 

@@ -21,9 +21,10 @@ import {
   IntelligenceBand,
   VoiceAgentRoadmap,
 } from '@/components/marketing/pages/features-floorplan';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
-  title: 'Features — AI Dialer, Power Dialer & Conversation Intelligence',
+export const metadata: Metadata = withShareMeta({
+  title: 'Features — Power Dialer & Conversation Intelligence',
   description:
     'Everything GrowthDialer does today: power and parallel dialing, AI call briefs, conversation intelligence, live coaching floor, and number-health monitoring.',
   alternates: { canonical: `${MARKETING_SITE}/features` },
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
     description: 'Dialing, intelligence, coaching, and deliverability — one calling layer for your team.',
     url: `${MARKETING_SITE}/features`,
   },
-};
+});
 
 const SUBPAGES = [
   {

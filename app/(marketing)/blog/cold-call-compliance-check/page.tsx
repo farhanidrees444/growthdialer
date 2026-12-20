@@ -17,6 +17,7 @@ import {
   artP,
 } from "../article-shell";
 
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 const SLUG = "cold-call-compliance-check";
 const PAGE_URL = `${MARKETING_SITE}/blog/${SLUG}`;
 const TITLE = "How to run a cold-call compliance check before you scale";
@@ -26,7 +27,7 @@ const DESCRIPTION =
 const PUBLISHED = "2026-12-18T00:00:00Z";
 const OG_IMAGE = `/blog/${SLUG}/og.png`;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: SEO_TITLE,
   description: DESCRIPTION,
   keywords:
@@ -56,7 +57,7 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     images: [OG_IMAGE],
   },
-};
+});
 
 const TOC = [
   { id: "why-now", title: "Why check before you scale" },
