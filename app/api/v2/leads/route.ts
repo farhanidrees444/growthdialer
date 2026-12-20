@@ -24,6 +24,8 @@ export async function GET(request: NextRequest) {
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .range(page * PAGE, page * PAGE + PAGE - 1);
+  const id = params.get('id') ?? '';
+  if (/^[0-9a-f-]{36}$/i.test(id)) query = query.eq('id', id);
   if (q) query = query.or(`name.ilike.%${q}%,company.ilike.%${q}%,phone.ilike.%${q}%`);
 
   const { data, error, count } = await query;

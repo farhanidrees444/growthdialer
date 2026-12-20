@@ -93,6 +93,23 @@ export default function DialerPage() {
   }, [q]);
   useEffect(() => { queueMicrotask(() => void loadLeads()); }, [loadLeads]);
 
+  // Opened from a lead's Call button: fill in that lead. The call still starts with the Call button.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('lead');
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    let cancelled = false;
+    void fetch(`/api/v2/leads?page=0&id=${id}`, { credentials: 'same-origin' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { leads?: Lead[] } | null) => {
+        const found = data?.leads?.[0];
+        if (cancelled || !found?.phone) return;
+        setLead(found);
+        setNumber(found.phone);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
+
   const live = Boolean(call && call.phase !== 'ended');
 
   const startCall = async (e: React.FormEvent) => {

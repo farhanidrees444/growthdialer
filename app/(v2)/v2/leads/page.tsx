@@ -54,7 +54,7 @@ export default function LeadsPage() {
           className="min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
         />
         <Link href="/leads" className="btn no-underline">Import leads</Link>
-        <Link href="/dialer" className="btn btn-primary no-underline">Start dialing</Link>
+        <Link href="/v2/dialer" className="btn btn-primary no-underline">Start dialing</Link>
       </PageHeader>
 
       {failed && !data && <LoadError retry={() => void load()} />}
@@ -64,7 +64,7 @@ export default function LeadsPage() {
           <EmptyState title={q ? 'No lead matches your search' : 'No leads yet'} text={q ? 'Try a different name, company or number.' : 'Import a list to start calling. Each lead keeps its own call history.'} />
         ) : (
           <table>
-            <thead><tr><th>Lead</th><th>Company</th><th>Phone</th><th>Status</th><th>Calls</th><th>Last call</th></tr></thead>
+            <thead><tr><th>Lead</th><th>Company</th><th>Phone</th><th>Status</th><th>Calls</th><th>Last call</th><th><span className="sr-only">Call</span></th></tr></thead>
             <tbody>
               {(data?.leads ?? []).map((l) => (
                 <tr key={l.id}>
@@ -81,6 +81,11 @@ export default function LeadsPage() {
                     {l.lastCallAt
                       ? <span style={{ color: l.lastCallAnswered ? 'var(--ok)' : 'var(--mute)' }}>{l.lastCallAnswered ? 'Connected' : 'No answer'} · {ago(l.lastCallAt)}</span>
                       : <span className="text-[var(--mute)]">Not called yet</span>}
+                  </td>
+                  <td className="text-right">
+                    {l.phone && l.status !== 'dnc' && l.status !== 'do_not_call' && (
+                      <Link href={`/v2/dialer?lead=${l.id}`} className="btn no-underline" aria-label={`Call ${l.name ?? l.phone}`}>Call</Link>
+                    )}
                   </td>
                 </tr>
               ))}
