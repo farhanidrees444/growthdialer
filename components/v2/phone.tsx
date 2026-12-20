@@ -90,10 +90,10 @@ function startNoiseCancellation(call: Call, attempt = 0): void {
     body: JSON.stringify({ call_id: call.telnyxIDs?.telnyxCallControlId ?? call.id }),
   }).then((res) => {
     const w = window as unknown as { __gdPhoneTrace?: unknown[] };
-    void res.clone().json().catch(() => null).then((j: { started?: boolean; reason?: string } | null) => {
+    void res.clone().json().catch(() => null).then((j: { started?: boolean; reason?: string; route?: number } | null) => {
       (w.__gdPhoneTrace ??= []).push({
-        t: new Date().toISOString().slice(11, 23), dir: 'outbound',
-        state: `noise ${res.status} ${j?.started ? 'started' : j?.reason ?? ''}`,
+        t: new Date().toISOString().slice(11, 23), dir: call.direction,
+        state: `noise ${res.status} ${j?.started ? `started ${j.route ?? ''}` : j?.reason ?? ''}`,
       });
     });
     if (res.status === 404 && attempt < 4 && call.state === 'active') {
@@ -252,7 +252,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
         // An incoming call only counts as answered after the user accepts it.
         if (call.direction === 'inbound' && !acceptedRef.current) break;
         stopInboundRingtone();
-        if (call.direction === 'outbound' && noiseAskedRef.current !== call.id) {
+        if (noiseAskedRef.current !== call.id) {
           noiseAskedRef.current = call.id;
           startNoiseCancellation(call);
         }
@@ -489,6 +489,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     if (call.state === 'active') {
       // Already joined by the voice service: just open the audio.
       attachAudio(call);
+      if (noiseAskedRef.current !== call.id) { noiseAskedRef.current = call.id; startNoiseCancellation(call); }
       dispatch({ type: 'ANSWERED', id: stateRef.current.call?.id ?? call.id, at: Date.now() });
       return;
     }

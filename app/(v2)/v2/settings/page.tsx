@@ -83,7 +83,7 @@ export default function SettingsPage() {
           <div className="min-w-0 flex-1 basis-72">
             <h2 className="m-0 text-base font-semibold" id="nc-label">Noise cancellation</h2>
             <p className="m-0 mt-1 text-sm leading-relaxed text-[var(--mute)]" id="nc-help">
-              Removes background noise from your voice before the other person hears it. Works on outgoing calls.
+              Removes background noise from your voice before the other person hears it. Works on outgoing calls and on incoming calls you answer.
               Your microphone already removes echo on every call; this adds a second, stronger filter.
             </p>
           </div>
