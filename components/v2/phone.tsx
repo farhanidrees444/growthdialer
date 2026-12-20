@@ -46,6 +46,8 @@ interface PhoneApi {
   toggleHold: () => void;
   sendDigit: (digit: string) => void;
   reconnect: () => void;
+  /** The saved record id of the current or last call (for notes and the call result). */
+  findCallRecord: () => Promise<string | null>;
 }
 
 const PhoneContext = createContext<PhoneApi | null>(null);
@@ -120,6 +122,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   const twinsRef = useRef<Call[]>([]);
   const acceptedRef = useRef(false);
   const noiseAskedRef = useRef<string | null>(null);
+  // What we know about the current or last call's saved record.
+  const recordRef = useRef<{ dbId: string | null; ids: string[] }>({ dbId: null, ids: [] });
   const pendingEndRef = useRef<number | null>(null);
   const graceUsedRef = useRef(false);
   const localActionRef = useRef<'decline' | 'hangup' | null>(null);
@@ -207,6 +211,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       acceptedRef.current = false;
       graceUsedRef.current = false;
       localActionRef.current = null;
+      recordRef.current = { dbId: null, ids: call.telnyxIDs?.telnyxCallControlId ? [call.telnyxIDs.telnyxCallControlId] : [] };
       dispatch({ type: 'INCOMING', id: call.id, number: callerNumber(call), name: /[a-z]/i.test(call.options?.remoteCallerName ?? '') ? call.options?.remoteCallerName ?? null : null, at: now });
       playInboundRingtone();
       return;
@@ -218,6 +223,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       else return;
     }
     const id = stateRef.current.call?.id ?? call.id;
+    const serviceId = call.telnyxIDs?.telnyxCallControlId;
+    if (serviceId && !recordRef.current.ids.includes(serviceId)) recordRef.current.ids.push(serviceId);
 
     switch (call.state) {
       case 'active':
@@ -404,6 +411,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       const call = client.newCall({ destinationNumber: to, callerNumber: from, audio: { ...MIC }, video: false, preferred_codecs: opusFirst() as never });
       callRef.current = call;
       localActionRef.current = null;
+      const record = { dbId: null as string | null, ids: [call.id] };
+      recordRef.current = record;
       dispatch({ type: 'DIAL', id: call.id, number: to, at: Date.now() });
 
       // Register the call so it is logged against the lead. The voice service
@@ -415,12 +424,36 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
         void fetch('/api/calls/dial', {
           method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ to, lead_id: leadId ?? undefined, call_control_id: controlId ?? call.id }),
+        }).then((res) => res.json()).then((data: { db_id?: string | null }) => {
+          if (data?.db_id) record.dbId = data.db_id;
         }).catch(() => undefined);
       };
       window.setTimeout(() => register(0), 600);
       return { ok: true };
     } catch {
       return { ok: false, error: 'The call could not be started. Check that your microphone is allowed.' };
+    }
+  }, []);
+
+  const findCallRecord = useCallback(async (): Promise<string | null> => {
+    const record = recordRef.current;
+    if (record.dbId) return record.dbId;
+    // Twin handles of an incoming call carry the id the server knows.
+    for (const c of [callRef.current, ...twinsRef.current]) {
+      const sid = c?.telnyxIDs?.telnyxCallControlId;
+      if (sid && !record.ids.includes(sid)) record.ids.push(sid);
+    }
+    if (record.ids.length === 0) return null;
+    try {
+      const res = await fetch('/api/v2/calls/find', {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: record.ids }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { id?: string | null };
+      if (data.id && recordRef.current === record) record.dbId = data.id;
+      return data.id ?? null;
+    } catch {
+      return null;
     }
   }, []);
 
@@ -491,8 +524,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const api = useMemo<PhoneApi>(() => ({
-    state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect,
-  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect]);
+    state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect, findCallRecord,
+  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord]);
 
   return (
     <PhoneContext.Provider value={api}>

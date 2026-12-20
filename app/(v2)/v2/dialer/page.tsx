@@ -1,0 +1,317 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Card, PageHeader } from '@/components/v2/ui';
+import { usePhone } from '@/components/v2/phone';
+import { endText, talkSeconds } from '@/lib/v2/engine/machine';
+import { formatDuration } from '@/lib/v2/call-view';
+
+interface Lead { id: string; name: string | null; company: string | null; title: string | null; phone: string | null; status: string }
+
+/** The call this page is taking notes for. It outlives the floating call card. */
+interface Session {
+  key: number;
+  number: string;
+  direction: 'incoming' | 'outgoing';
+  leadName: string | null;
+  phase: 'ringing' | 'dialing' | 'active' | 'held' | 'ended';
+  outcome: string | null;
+  talked: number;
+}
+
+const RESULTS: Array<{ key: string; label: string }> = [
+  { key: 'interested', label: 'Interested' },
+  { key: 'meeting_booked', label: 'Meeting booked' },
+  { key: 'callback', label: 'Call back' },
+  { key: 'voicemail', label: 'Left voicemail' },
+  { key: 'gatekeeper', label: 'Gatekeeper' },
+  { key: 'not_interested', label: 'Not interested' },
+  { key: 'wrong_number', label: 'Wrong number' },
+  { key: 'dnc', label: 'Do not call' },
+];
+
+const PHASE_TEXT: Record<Session['phase'], string> = {
+  ringing: 'Incoming call', dialing: 'Calling…', active: 'Connected', held: 'On hold', ended: 'Call ended',
+};
+
+export default function DialerPage() {
+  const { state, dial, findCallRecord } = usePhone();
+  const call = state.call;
+
+  const [number, setNumber] = useState('');
+  const [lead, setLead] = useState<Lead | null>(null);
+  const [dialError, setDialError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [search, setSearch] = useState('');
+  const [q, setQ] = useState('');
+  const [leads, setLeads] = useState<Lead[] | null>(null);
+  const [leadsFailed, setLeadsFailed] = useState(false);
+
+  const [session, setSession] = useState<Session | null>(null);
+  const [notes, setNotes] = useState('');
+  const [result, setResult] = useState<string | null>(null);
+  const [callbackAt, setCallbackAt] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveState, setSaveState] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Follow the engine's call. A new call starts a fresh wrap-up; the same call updates it.
+  if (call && call.startedAt !== session?.key) {
+    setSession({
+      key: call.startedAt, number: call.number, direction: call.direction,
+      leadName: call.direction === 'outgoing' && lead && lead.phone === number ? lead.name : call.name,
+      phase: call.phase, outcome: null, talked: 0,
+    });
+    setNotes('');
+    setResult(null);
+    setCallbackAt('');
+    setSaveState(null);
+  } else if (call && session && call.phase !== session.phase) {
+    setSession({
+      ...session,
+      phase: call.phase,
+      outcome: call.phase === 'ended' ? endText(call.endReason) : null,
+      talked: call.phase === 'ended' ? talkSeconds(call, call.endedAt ?? call.startedAt) : 0,
+    });
+  }
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQ(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const loadLeads = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/v2/leads?page=0&q=${encodeURIComponent(q)}`, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as { leads: Lead[] };
+      setLeads(data.leads.filter((l) => l.phone));
+      setLeadsFailed(false);
+    } catch {
+      setLeadsFailed(true);
+    }
+  }, [q]);
+  useEffect(() => { queueMicrotask(() => void loadLeads()); }, [loadLeads]);
+
+  const live = Boolean(call && call.phase !== 'ended');
+
+  const startCall = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const to = number.trim();
+    if (!to || busy || live) return;
+    setBusy(true);
+    setDialError(null);
+    const outcome = await dial(to, lead && lead.phone === to ? lead.id : null);
+    if (!outcome.ok) setDialError(outcome.error);
+    setBusy(false);
+  };
+
+  const pick = (l: Lead) => {
+    setLead(l);
+    setNumber(l.phone ?? '');
+    setDialError(null);
+  };
+
+  const save = async () => {
+    if (!session || saving || (!result && !notes.trim())) return;
+    if (result === 'callback' && !callbackAt) {
+      setSaveState({ ok: false, text: 'Choose a date and time for the call back.' });
+      return;
+    }
+    setSaving(true);
+    setSaveState(null);
+    try {
+      // The call is registered a moment after it starts; try a few times.
+      let id: string | null = null;
+      for (let attempt = 0; attempt < 4 && !id; attempt += 1) {
+        id = await findCallRecord();
+        if (!id) await new Promise((resolve) => window.setTimeout(resolve, 1200));
+      }
+      if (!id) throw new Error('not found');
+      const res = result
+        ? await fetch(`/api/calls/${id}/disposition`, {
+            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              disposition: result,
+              notes: notes.trim() || undefined,
+              callback_at: result === 'callback' ? new Date(callbackAt).toISOString() : undefined,
+            }),
+          })
+        : await fetch(`/api/calls/${id}/notes`, {
+            method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ notes: notes.trim() }),
+          });
+      if (!res.ok) throw new Error(String(res.status));
+      setSaveState({ ok: true, text: result ? 'Saved. Notes and call result are on this call.' : 'Notes saved. Pick a call result when the call ends.' });
+    } catch {
+      setSaveState({ ok: false, text: 'We could not save this yet. Check your connection and try again.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Dialer" sub="Call one person at a time. Write notes while you talk, then pick the call result." />
+
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="flex min-w-0 flex-1 basis-[340px] flex-col gap-6">
+          <Card className="p-5">
+            <h2 className="m-0 text-base font-semibold">Who are you calling?</h2>
+            <form onSubmit={startCall} className="mt-3 flex flex-wrap items-start gap-3">
+              <div className="min-w-0 flex-1 basis-52">
+                <label htmlFor="dialer-number" className="sr-only">Phone number</label>
+                <input
+                  id="dialer-number"
+                  type="tel"
+                  inputMode="tel"
+                  value={number}
+                  onChange={(e) => { setNumber(e.target.value); setDialError(null); }}
+                  placeholder="+1 555 123 4567"
+                  className="num min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
+                />
+                {lead && lead.phone === number && (
+                  <div className="mt-1.5 text-[13px] text-[var(--mute)]">
+                    {lead.name ?? 'No name'}{lead.company ? ` · ${lead.company}` : ''}
+                  </div>
+                )}
+              </div>
+              <button type="submit" className="btn btn-primary" disabled={busy || live || state.line !== 'ready' || !number.trim()}>
+                {busy ? 'Checking…' : 'Call'}
+              </button>
+            </form>
+            {dialError && <div role="alert" className="mt-2 text-[13px] text-[var(--bad)]">{dialError}</div>}
+            {state.line !== 'ready' && !dialError && (
+              <div className="mt-2 text-[13px] text-[var(--mute)]">Your line is connecting. You can call in a moment.</div>
+            )}
+          </Card>
+
+          <Card className="overflow-hidden" delay={0.05}>
+            <div className="flex flex-wrap items-center gap-3 px-5 pt-5">
+              <h2 className="m-0 flex-1 text-base font-semibold">Your leads</h2>
+              <label htmlFor="dialer-search" className="sr-only">Search leads</label>
+              <input
+                id="dialer-search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search name, company or number"
+                className="min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
+              />
+            </div>
+            {leadsFailed && !leads ? (
+              <div role="alert" className="flex flex-wrap items-center gap-3 px-5 py-5 text-sm">
+                <span className="flex-1">We could not load your leads.</span>
+                <button type="button" className="btn" onClick={() => void loadLeads()}>Try again</button>
+              </div>
+            ) : leads && leads.length === 0 ? (
+              <div className="px-5 py-8 text-sm text-[var(--mute)]">
+                {q ? 'No lead matches your search.' : 'No leads with a phone number yet. You can still type a number above.'}
+              </div>
+            ) : (
+              <ul className="m-0 mt-3 max-h-[420px] list-none overflow-y-auto p-0">
+                {(leads ?? []).map((l) => {
+                  const chosen = lead?.id === l.id && number === l.phone;
+                  return (
+                    <li key={l.id} className="border-t border-[var(--line)]">
+                      <button
+                        type="button"
+                        onClick={() => pick(l)}
+                        aria-pressed={chosen}
+                        className={`flex min-h-14 w-full flex-wrap items-center gap-x-3 px-5 py-2.5 text-left text-sm ${chosen ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg)]'}`}
+                      >
+                        <span className="min-w-0 flex-1 basis-40">
+                          <span className="block truncate font-semibold">{l.name ?? 'No name'}</span>
+                          {l.company && <span className="block truncate text-[13px] text-[var(--mute)]">{l.company}</span>}
+                        </span>
+                        <span className="num text-[var(--mute)]">{l.phone}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        </div>
+
+        <Card className="min-w-0 flex-1 basis-[340px] p-5" delay={0.1}>
+          <h2 className="m-0 text-base font-semibold">This call</h2>
+          {!session ? (
+            <div className="mt-3 text-sm text-[var(--mute)]">
+              Start a call and this is where you write notes and pick the call result. Incoming calls show here too.
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <div className="min-w-0 flex-1 basis-40">
+                  <div className="truncate font-semibold">{session.leadName ?? session.number}</div>
+                  {session.leadName && <div className="num text-[13px] text-[var(--mute)]">{session.number}</div>}
+                </div>
+                <div role="status" className="text-sm font-semibold" style={{ color: session.phase === 'active' ? 'var(--ok)' : 'var(--mute)' }}>
+                  {session.phase === 'ended'
+                    ? `${session.outcome ?? 'Call ended'}${session.talked > 0 ? ` · ${formatDuration(session.talked)}` : ''}`
+                    : PHASE_TEXT[session.phase]}
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="dialer-notes" className="text-[13px] font-semibold">Notes</label>
+                <textarea
+                  id="dialer-notes"
+                  value={notes}
+                  onChange={(e) => { setNotes(e.target.value.slice(0, 5000)); setSaveState(null); }}
+                  rows={6}
+                  placeholder="What did they say? What is the next step?"
+                  className="mt-1.5 w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-sm"
+                />
+              </div>
+
+              <fieldset className="m-0 border-0 p-0" disabled={session.phase !== 'ended'}>
+                <legend className="p-0 text-[13px] font-semibold">Call result</legend>
+                {session.phase !== 'ended' && (
+                  <div className="mt-1 text-[13px] text-[var(--mute)]">You can pick the result when the call ends.</div>
+                )}
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  {RESULTS.map((r) => (
+                    <button
+                      key={r.key}
+                      type="button"
+                      aria-pressed={result === r.key}
+                      onClick={() => { setResult(result === r.key ? null : r.key); setSaveState(null); }}
+                      className={`min-h-11 rounded-lg border px-3.5 text-sm ${result === r.key ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]' : 'border-[var(--line)] bg-white font-medium hover:bg-[var(--bg)]'} disabled:opacity-50`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              {result === 'callback' && (
+                <div>
+                  <label htmlFor="dialer-callback" className="text-[13px] font-semibold">Call back on</label>
+                  <input
+                    id="dialer-callback"
+                    type="datetime-local"
+                    value={callbackAt}
+                    onChange={(e) => { setCallbackAt(e.target.value); setSaveState(null); }}
+                    className="mt-1.5 min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={saving || (!result && !notes.trim())}>
+                  {saving ? 'Saving…' : result ? 'Save notes and result' : 'Save notes'}
+                </button>
+                {saveState && (
+                  <div role={saveState.ok ? 'status' : 'alert'} className="text-[13px]" style={{ color: saveState.ok ? 'var(--ok)' : 'var(--bad)' }}>
+                    {saveState.text}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

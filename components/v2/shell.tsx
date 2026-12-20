@@ -9,7 +9,7 @@ import { CallBar, LineStatus, QuickDial } from '@/components/v2/call-bar';
 /** The 8 sidebar items. Pages not rebuilt yet open the current version. */
 const NAV: Array<{ label: string; href: string }> = [
   { label: 'Home', href: '/v2' },
-  { label: 'Dialer', href: '/dialer' },
+  { label: 'Dialer', href: '/v2/dialer' },
   { label: 'Inbox', href: '/v2/inbox' },
   { label: 'Leads', href: '/v2/leads' },
   { label: 'Sequences', href: '/sequences' },
@@ -25,7 +25,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
     <div className="v2 flex flex-wrap">
       <nav
         aria-label="Main"
-        className="flex w-full flex-col gap-0.5 border-b border-[var(--line)] bg-white px-3 py-5 md:min-h-screen md:w-60 md:border-b-0 md:border-r"
+        className="flex w-full flex-col gap-0.5 border-b border-[var(--line)] bg-white px-3 py-5 md:sticky md:top-0 md:h-screen md:w-60 md:self-start md:overflow-y-auto md:border-b-0 md:border-r"
       >
         <div className="flex items-center gap-2.5 px-3 pb-4">
           <div aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent)] text-[15px] font-bold text-white">G</div>
