@@ -35,9 +35,24 @@ export function usePhone(): PhoneApi {
   return ctx;
 }
 
+function digits(value: string | null | undefined): string {
+  return (value ?? '').replace(/[^\d]/g, '');
+}
+
+function header(call: Call, name: string): string | null {
+  const list = (call.options as { customHeaders?: Array<{ name: string; value: string }> } | undefined)?.customHeaders ?? [];
+  const hit = list.find((h) => h.name?.toLowerCase() === name.toLowerCase());
+  return hit?.value?.trim() || null;
+}
+
+/** The real caller. Transferred calls carry it in a header; a hidden caller shows our own line as "from". */
 function callerNumber(call: Call): string {
-  const raw = (call.options?.remoteCallerNumber ?? '').trim();
-  return /^\+?\d{7,15}$/.test(raw) ? raw : 'Hidden number';
+  const real = digits(header(call, 'X-GD-From-Number'));
+  if (real.length >= 7) return `+${real}`;
+  const raw = digits(call.options?.remoteCallerNumber);
+  const ours = digits(header(call, 'X-GD-To-Number'));
+  if (raw.length < 7 || raw.length > 15 || (ours && raw === ours)) return 'Hidden number';
+  return `+${raw}`;
 }
 
 function tabId(): string {
@@ -59,6 +74,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
 
   const clientRef = useRef<TelnyxRTC | null>(null);
   const callRef = useRef<Call | null>(null);
+  const twinsRef = useRef<Call[]>([]);
   const localActionRef = useRef<'decline' | 'hangup' | null>(null);
   const attemptRef = useRef(0);
   const reconnectTimer = useRef<number | null>(null);
@@ -89,6 +105,23 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     const live = current && current.phase !== 'ended';
     const now = Date.now();
 
+    // The voice service can announce the same incoming call more than once.
+    // Same id = same call: keep the newest handle and carry on.
+    if (callRef.current && callRef.current !== call && callRef.current.id === call.id) {
+      if (!twinsRef.current.includes(callRef.current)) twinsRef.current.push(callRef.current);
+      if (!twinsRef.current.includes(call)) twinsRef.current.push(call);
+      const dead = (c: Call) => c.state === 'hangup' || c.state === 'destroy' || c.state === 'purge';
+      if (dead(call)) {
+        // One handle of the pair closed: the call lives on while the other is open.
+        const alive = twinsRef.current.find((c) => !dead(c));
+        if (alive) { callRef.current = alive; return; }
+      } else if (dead(callRef.current)) {
+        callRef.current = call;
+      } else {
+        return; // both open: keep the handle we already have
+      }
+    }
+
     // A brand-new incoming call.
     if (call.direction === 'inbound' && call.state === 'ringing' && callRef.current !== call) {
       if (live) {
@@ -97,8 +130,9 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
         return;
       }
       callRef.current = call;
+      twinsRef.current = [call];
       localActionRef.current = null;
-      dispatch({ type: 'INCOMING', id: call.id, number: callerNumber(call), name: call.options?.remoteCallerName ?? null, at: now });
+      dispatch({ type: 'INCOMING', id: call.id, number: callerNumber(call), name: /[a-z]/i.test(call.options?.remoteCallerName ?? '') ? call.options?.remoteCallerName ?? null : null, at: now });
       playInboundRingtone();
       return;
     }
@@ -122,6 +156,9 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       case 'hangup':
       case 'destroy':
       case 'purge': {
+        const twin = twinsRef.current.find((c) => c !== call && c.state !== 'hangup' && c.state !== 'destroy' && c.state !== 'purge');
+        if (twin && !localActionRef.current) { callRef.current = twin; break; }
+        twinsRef.current = [];
         stopInboundRingtone();
         const snapshot = stateRef.current.call;
         const reason = snapshot
