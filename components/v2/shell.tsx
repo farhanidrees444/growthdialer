@@ -65,6 +65,21 @@ function useInboxWaiting(): number {
 function Account() {
   const session = useSupabaseSession();
   const [leaving, setLeaving] = useState(false);
+  const [plan, setPlan] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void fetch('/api/subscription/status', { credentials: 'same-origin', cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d: { active?: boolean; canManage?: boolean; plan?: string; accessGrandfathered?: boolean; billingEnabled?: boolean } | null) => {
+        if (!alive || !d) return;
+        // Say what is true: a paid plan by name, free early access, or no plan.
+        if (d.active && d.canManage && d.plan) setPlan(`${d.plan.charAt(0).toUpperCase()}${d.plan.slice(1)} plan`);
+        else if (d.accessGrandfathered || d.billingEnabled === false) setPlan('Early access');
+        else setPlan('No plan yet');
+      })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
   const email = session?.user?.email ?? '';
   const name = (session?.user?.user_metadata?.full_name as string | undefined)?.trim() || email;
 
@@ -83,10 +98,10 @@ function Account() {
       <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[13px] font-bold text-[var(--accent)]">
         {name ? initials(name) : ''}
       </div>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-semibold">{name || 'Your account'}</div>
-        {email && name !== email && <div className="truncate text-xs text-[var(--mute)]">{email}</div>}
-      </div>
+      <Link href="/v2/billing" className="min-w-0 flex-1 rounded-md no-underline hover:bg-[var(--bg)]" style={{ color: 'var(--ink)' }}>
+        <span className="block truncate text-[13px] font-semibold">{name || 'Your account'}</span>
+        <span className="block truncate text-xs text-[var(--mute)]">{plan ?? (email && name !== email ? email : ' ')}</span>
+      </Link>
       <button
         type="button"
         onClick={() => void signOut()}

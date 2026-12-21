@@ -256,7 +256,7 @@ export default function SettingsPage() {
       <Card className="px-6 py-5" delay={0.15}>
         <h2 className="m-0 text-base font-semibold">Plan and billing</h2>
         <p className="m-0 mt-1 text-sm text-[var(--mute)]">See your plan, change it, or download invoices.</p>
-        <Link href="/billing" className="btn mt-4 w-fit no-underline">Open billing</Link>
+        <Link href="/v2/billing" className="btn mt-4 w-fit no-underline">Open plan and billing</Link>
       </Card>
     </div>
   );
