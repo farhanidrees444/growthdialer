@@ -45,7 +45,7 @@ function Switch({ on, disabled, labelId, helpId, onToggle }: { on: boolean; disa
 
 function Row({ id, title, text, children }: { id: string; title: string; text: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-4 border-t border-[var(--line)] py-4 first:border-t-0 first:pt-0 last:pb-0">
+    <div className="flex flex-wrap items-center gap-4 border-t border-[var(--line)] py-4">
       <div className="min-w-0 flex-1 basis-72">
         <h3 className="m-0 text-sm font-semibold" id={`${id}-label`}>{title}</h3>
         <p className="m-0 mt-0.5 text-[13px] leading-relaxed text-[var(--mute)]" id={`${id}-help`}>{text}</p>
@@ -184,7 +184,7 @@ export default function SettingsPage() {
           >
             <label htmlFor="ring-seconds" className="sr-only">Ring time in seconds</label>
             <select id="ring-seconds" value={ring} disabled={off} onChange={(e) => setRing(Number(e.target.value))} className="min-h-11 rounded-lg border border-[var(--line)] bg-white px-3 text-sm">
-              {[15, 20, 25, 30, 40, 50, 60].map((s) => <option key={s} value={s}>{s} seconds</option>)}
+              {[...new Set([15, 20, 25, 30, 35, 40, 45, 50, 60, ring])].sort((x, y) => x - y).map((s) => <option key={s} value={s}>{s} seconds</option>)}
             </select>
             <button type="submit" className="btn" disabled={off || ring === data?.ringSeconds}>Save</button>
           </form>
