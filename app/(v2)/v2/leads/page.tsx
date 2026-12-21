@@ -167,7 +167,7 @@ export default function LeadsPage() {
               <tr>
                 <th className="w-10"><input type="checkbox" aria-label="Select all leads on this page" checked={allPicked} onChange={toggleAll} className="h-4 w-4" /></th>
                 <th><button type="button" className="inline-flex items-center gap-1 font-[inherit] uppercase tracking-[inherit]" onClick={() => sortBy('name_az', 'name_za')}>Lead {arrow('name_az', 'name_za')}</button></th>
-                <th><button type="button" className="inline-flex items-center gap-1 font-[inherit] uppercase tracking-[inherit]" onClick={() => sortBy('company_az', 'newest')}>Company {arrow('company_az', '')}</button></th>
+                <th className="hidden xl:table-cell"><button type="button" className="inline-flex items-center gap-1 font-[inherit] uppercase tracking-[inherit]" onClick={() => sortBy('company_az', 'newest')}>Company {arrow('company_az', '')}</button></th>
                 <th>Phone</th><th>Status</th><th>Calls</th>
                 <th><span className="sr-only">Actions</span></th>
               </tr>
@@ -179,9 +179,10 @@ export default function LeadsPage() {
                   <td>
                     <div className="font-semibold">{l.name ?? l.phone ?? 'No name'}</div>
                     {l.title && <div className="text-[13px] text-[var(--mute)]">{l.title}</div>}
+                    {l.company && <div className="text-[13px] text-[var(--mute)] xl:hidden">{l.company}</div>}
                     {!l.name && <button type="button" className="text-[13px] text-[var(--accent)] underline" onClick={() => setEditing(l)}>Add a name</button>}
                   </td>
-                  <td>{l.company ?? '—'}</td>
+                  <td className="hidden xl:table-cell">{l.company ?? '—'}</td>
                   <td className="num whitespace-nowrap">{l.phone ?? '—'}</td>
                   <td className="font-semibold">{STATUS[l.status] ?? 'New'}</td>
                   <td className="text-[13px]">
