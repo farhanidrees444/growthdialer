@@ -170,7 +170,7 @@ export default function ImportLeadsPage() {
               {sending ? 'Importing…' : prepared ? `Import ${prepared.kept.toLocaleString()} leads` : 'Import leads'}
             </button>
             <button type="button" className="btn" disabled={sending} onClick={() => { setSheet(null); setMapping(null); setError(null); }}>Choose another file</button>
-            {prepared && prepared.noPhone > 0 && <span className="text-[13px] text-[var(--mute)]">{prepared.noPhone.toLocaleString()} rows have no phone number and will be left out.</span>}
+            {prepared && prepared.noPhone > 0 && <span className="text-[13px] text-[var(--mute)]">{prepared.noPhone === 1 ? "1 row has no phone number and will be left out." : `${prepared.noPhone.toLocaleString()} rows have no phone number and will be left out.`}</span>}
           </div>
         </>
       )}

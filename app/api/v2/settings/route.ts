@@ -1,28 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { toE164 } from '@/lib/phone';
+import { RECORDING_CONSENT_MODES, parseRecordingConsentMode } from '@/lib/compliance/dial-rules';
 
-/** Version 2 settings: noise cancellation and call forwarding. */
+type Row = Record<string, unknown> | null;
+
+function shape(row: Row) {
+  const forward = typeof row?.inbound_forward_number === 'string' ? row.inbound_forward_number.trim() : '';
+  const ring = Number(row?.inbound_ring_seconds);
+  return {
+    noiseCancellation: row?.noise_cancellation === true,
+    forwardNumber: forward || null,
+    recordCalls: row?.recording_mode === 'always',
+    // null = this account's database cannot store the choice yet.
+    recordingNotice: row && 'recording_consent_mode' in row ? parseRecordingConsentMode(row.recording_consent_mode) : null,
+    ringSeconds: Number.isFinite(ring) && ring >= 10 ? Math.min(60, ring) : 25,
+    missedCallEmail: row?.missed_call_notify !== false,
+    available: true,
+  };
+}
+
+/** Version 2 settings: calling, recording and alerts. */
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { data, error } = await supabase
-    .from('user_settings')
-    .select('noise_cancellation, inbound_forward_number')
-    .eq('user_id', user.id)
-    .maybeSingle();
+  const { data, error } = await supabase.from('user_settings').select('*').eq('user_id', user.id).maybeSingle();
   if (error) {
     console.error('[v2/settings] load failed:', error.message);
     return NextResponse.json({ error: 'Could not load your settings' }, { status: 500 });
   }
-  const forward = typeof data?.inbound_forward_number === 'string' ? data.inbound_forward_number.trim() : '';
-  return NextResponse.json({
-    noiseCancellation: data?.noise_cancellation === true,
-    forwardNumber: forward || null,
-    available: true,
-  });
+  return NextResponse.json(shape(data as Row));
 }
 
 export async function POST(request: NextRequest) {
@@ -30,10 +39,27 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = (await request.json().catch(() => ({}))) as { noiseCancellation?: unknown; forwardNumber?: unknown };
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const patch: Record<string, unknown> = {};
 
   if (typeof body.noiseCancellation === 'boolean') patch.noise_cancellation = body.noiseCancellation;
+  if (typeof body.recordCalls === 'boolean') patch.recording_mode = body.recordCalls ? 'always' : 'manual';
+  if (typeof body.missedCallEmail === 'boolean') patch.missed_call_notify = body.missedCallEmail;
+
+  if ('recordingNotice' in body) {
+    if (!(RECORDING_CONSENT_MODES as readonly string[]).includes(String(body.recordingNotice))) {
+      return NextResponse.json({ error: 'Choose one of the listed options.' }, { status: 400 });
+    }
+    patch.recording_consent_mode = body.recordingNotice;
+  }
+
+  if ('ringSeconds' in body) {
+    const seconds = Number(body.ringSeconds);
+    if (!Number.isFinite(seconds) || seconds < 10 || seconds > 60) {
+      return NextResponse.json({ error: 'Choose between 10 and 60 seconds.' }, { status: 400 });
+    }
+    patch.inbound_ring_seconds = Math.round(seconds);
+  }
 
   if ('forwardNumber' in body) {
     if (body.forwardNumber === null || body.forwardNumber === '') {
@@ -66,15 +92,11 @@ export async function POST(request: NextRequest) {
   const { data, error } = await supabase
     .from('user_settings')
     .upsert({ user_id: user.id, ...patch }, { onConflict: 'user_id' })
-    .select('noise_cancellation, inbound_forward_number')
+    .select('*')
     .maybeSingle();
   if (error) {
     console.error('[v2/settings] save failed:', error.message);
     return NextResponse.json({ error: 'Could not save this setting' }, { status: 500 });
   }
-  return NextResponse.json({
-    noiseCancellation: data?.noise_cancellation === true,
-    forwardNumber: (data?.inbound_forward_number as string | null) || null,
-    available: true,
-  });
+  return NextResponse.json(shape(data as Row));
 }
