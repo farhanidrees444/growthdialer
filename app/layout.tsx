@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PostHogProvider } from "@/components/PostHogProvider";
+import { CookieConsent } from "@/components/CookieConsent";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { planOffersJsonLd } from "@/lib/marketing/plan-pricing";
@@ -172,6 +173,7 @@ export default function RootLayout({
           </TooltipProvider>
         </PostHogProvider>
         <Toaster theme="dark" position="bottom-right" richColors closeButton />
+        <CookieConsent />
       </body>
     </html>
   );

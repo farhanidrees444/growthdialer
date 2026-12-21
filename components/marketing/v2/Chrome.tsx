@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { CookieSettingsLink } from '@/components/CookieConsent';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/brand-logo';
@@ -250,6 +251,7 @@ export function Footer({ signupLabel = "Start free trial" }: { signupLabel?: str
           <div className="flex flex-wrap items-center justify-center gap-5 text-[12.5px]">
             <Link href="/privacy" className="text-zinc-500 transition-colors hover:text-zinc-950">Privacy</Link>
             <Link href="/terms" className="text-zinc-500 transition-colors hover:text-zinc-950">Terms</Link>
+            <CookieSettingsLink className="text-zinc-500 transition-colors hover:text-zinc-950" />
             <Link href="/status" className="inline-flex items-center gap-1.5 text-zinc-500 transition-colors hover:text-zinc-950">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Status
             </Link>
