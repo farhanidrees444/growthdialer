@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useCalls, type CallItem } from '@/components/v2/use-calls';
+import { inboxThreads } from '@/lib/v2/inbox-view';
 import { Card, EmptyState, LoadError, PageHeader, Tabs, ago } from '@/components/v2/ui';
 
 type Filter = 'all' | 'missed' | 'voicemail';
 
-interface Thread { key: string; latest: CallItem; count: number; returned: boolean }
 
 export default function InboxPage() {
   const { calls, failed, reload } = useCalls(14);
@@ -17,19 +17,7 @@ export default function InboxPage() {
 
   // One line per caller: their latest missed call or voicemail, and whether
   // a connected call with them happened afterwards.
-  const threads = useMemo(() => {
-    const map = new Map<string, Thread>();
-    const list = calls ?? [];
-    for (const c of list) {
-      if (c.direction !== 'incoming' || c.result === 'connected') continue;
-      const key = c.number && c.contact !== 'Hidden number' ? c.number : `hidden-${c.id}`;
-      const existing = map.get(key);
-      if (existing) { existing.count += 1; continue; }
-      const returned = list.some((o) => o.number === c.number && o.result === 'connected' && new Date(o.at) > new Date(c.at));
-      map.set(key, { key, latest: c, count: 1, returned });
-    }
-    return [...map.values()];
-  }, [calls]);
+  const threads = useMemo(() => inboxThreads(calls ?? []), [calls]);
 
   const shown = threads.filter((t) => filter === 'all' || t.latest.result === filter);
   const waiting = threads.filter((t) => !t.returned).length;

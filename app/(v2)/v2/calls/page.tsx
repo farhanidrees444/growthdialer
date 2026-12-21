@@ -92,7 +92,7 @@ export default function CallsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Calls" sub="Every call from the last 14 days, once, with its recording and summary.">
+      <PageHeader title="Activity" sub="Every call from the last 14 days, once, with its recording and summary.">
         <label className="sr-only" htmlFor="call-search">Search calls</label>
         <input
           id="call-search"
