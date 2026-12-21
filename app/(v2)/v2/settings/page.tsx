@@ -34,9 +34,9 @@ function Switch({ on, disabled, labelId, helpId, onToggle }: { on: boolean; disa
         disabled={disabled}
         onClick={onToggle}
         className="relative h-8 w-14 rounded-full transition-colors disabled:opacity-50"
-        style={{ background: on ? 'var(--ok)' : '#c9cdd6' }}
+        style={{ background: on ? 'var(--ok)' : 'rgba(255,255,255,.16)' }}
       >
-        <span aria-hidden="true" className="absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all" style={{ left: on ? 28 : 4 }} />
+        <span aria-hidden="true" className="absolute top-1 h-6 w-6 rounded-full bg-[var(--card)] shadow transition-all" style={{ left: on ? 28 : 4 }} />
       </button>
       <span className="w-7 text-sm font-semibold" style={{ color: on ? 'var(--ok)' : 'var(--mute)' }}>{on ? 'On' : 'Off'}</span>
     </div>
@@ -154,7 +154,7 @@ export default function SettingsPage() {
               maxLength={80}
               autoComplete="name"
               onChange={(e) => { setName(e.target.value); setProfileMsg(null); }}
-              className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
+              className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm"
             />
           </div>
           <div className="min-w-0 flex-1 basis-56">
@@ -183,7 +183,7 @@ export default function SettingsPage() {
             onSubmit={(e) => { e.preventDefault(); void save({ ringSeconds: ring }, (s) => `Calls now ring for ${s.ringSeconds} seconds.`, setCallMsg); }}
           >
             <label htmlFor="ring-seconds" className="sr-only">Ring time in seconds</label>
-            <select id="ring-seconds" value={ring} disabled={off} onChange={(e) => setRing(Number(e.target.value))} className="min-h-11 rounded-lg border border-[var(--line)] bg-white px-3 text-sm">
+            <select id="ring-seconds" value={ring} disabled={off} onChange={(e) => setRing(Number(e.target.value))} className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm">
               {[...new Set([15, 20, 25, 30, 35, 40, 45, 50, 60, ring])].sort((x, y) => x - y).map((s) => <option key={s} value={s}>{s} seconds</option>)}
             </select>
             <button type="submit" className="btn" disabled={off || ring === data?.ringSeconds}>Save</button>
@@ -210,7 +210,7 @@ export default function SettingsPage() {
                 disabled={!data}
                 onChange={(e) => { setForward(e.target.value); setCallMsg(null); }}
                 placeholder="+1 555 123 4567"
-                className="num mt-1.5 min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
+                className="num mt-1.5 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm"
               />
             </div>
             <button type="submit" className="btn btn-primary" disabled={off || !forward.trim() || forward.trim() === data?.forwardNumber}>
@@ -241,7 +241,7 @@ export default function SettingsPage() {
               value={data.recordingNotice}
               disabled={off}
               onChange={(e) => void save({ recordingNotice: e.target.value as Notice }, () => 'Saved.', setRecMsg)}
-              className="mt-1.5 min-h-11 w-full max-w-sm rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
+              className="mt-1.5 min-h-11 w-full max-w-sm rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm"
             >
               {NOTICE.map((n) => <option key={n.value} value={n.value}>{n.label}</option>)}
             </select>

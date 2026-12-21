@@ -180,7 +180,7 @@ export default function BillingPage() {
             <>
               <div className="mt-1 flex flex-wrap items-baseline gap-3">
                 <h2 className="m-0 text-2xl font-bold">{planInfo.name}</h2>
-                <span className="rounded-full px-2.5 py-1 text-[12px] font-semibold" style={data.cancelAtPeriodEnd ? { color: 'var(--wait)', background: '#fbf0dc' } : { color: 'var(--ok)', background: 'var(--ok-soft)' }}>
+                <span className="rounded-full px-2.5 py-1 text-[12px] font-semibold" style={data.cancelAtPeriodEnd ? { color: 'var(--wait)', background: 'var(--wait-soft)' } : { color: 'var(--ok)', background: 'var(--ok-soft)' }}>
                   {data.cancelAtPeriodEnd ? 'Ends soon' : 'Active'}
                 </span>
               </div>
@@ -195,7 +195,7 @@ export default function BillingPage() {
                 ) : confirmCancel ? (
                   <>
                     <span className="text-sm">Turn off renewal? You keep the plan until {longDate(data.currentPeriodEnd) || 'the end of this period'}.</span>
-                    <button type="button" className="btn" style={{ background: 'var(--bad)', borderColor: 'var(--bad)', color: '#fff' }} disabled={busy !== null} onClick={() => void manage('cancel')}>{busy === 'cancel' ? 'Working…' : 'Yes, turn it off'}</button>
+                    <button type="button" className="btn btn-danger" disabled={busy !== null} onClick={() => void manage('cancel')}>{busy === 'cancel' ? 'Working…' : 'Yes, turn it off'}</button>
                     <button type="button" className="btn" onClick={() => setConfirmCancel(false)}>Keep it on</button>
                   </>
                 ) : (
@@ -223,7 +223,7 @@ export default function BillingPage() {
             <h2 className="m-0 flex-1 basis-40 text-base font-semibold">Choose a plan</h2>
             <div role="group" aria-label="Billing period" className="inline-flex gap-0.5 rounded-lg bg-[var(--bg)] p-1">
               {(['monthly', 'annual'] as BillingCycle[]).map((c) => (
-                <button key={c} type="button" aria-pressed={cycle === c} onClick={() => { setCycle(c); setCheckout(null); }} className={`min-h-10 rounded-md px-3.5 text-sm ${cycle === c ? 'bg-white font-semibold shadow-sm' : 'font-medium text-[var(--mute)]'}`}>
+                <button key={c} type="button" aria-pressed={cycle === c} onClick={() => { setCycle(c); setCheckout(null); }} className={`min-h-10 rounded-md px-3.5 text-sm ${cycle === c ? 'bg-[var(--card)] font-semibold shadow-[0_1px_0_rgba(255,255,255,.08)_inset]' : 'font-medium text-[var(--mute)]'}`}>
                   {c === 'monthly' ? 'Pay monthly' : 'Pay yearly'}
                 </button>
               ))}
@@ -237,7 +237,7 @@ export default function BillingPage() {
                 max={500}
                 value={seats}
                 onChange={(e) => { setSeats(Math.min(500, Math.max(1, Math.round(Number(e.target.value) || 1)))); setCheckout(null); }}
-                className="num min-h-11 w-20 rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
+                className="num min-h-11 w-20 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm"
               />
             </div>
           </div>
