@@ -28,8 +28,7 @@
   width: 1100px; height: 620px; transform: translateX(-30%);
   background: radial-gradient(closest-side, rgba(106,90,240,.22), transparent);
 }
-/* Zero specificity, so a link's own colour class always wins. */
-:where(.v2 a) { color: var(--accent-text); }
+.v2 a { color: var(--accent-text); }
 .v2 h1, .v2 h2 { font-family: var(--display); letter-spacing: -.02em; }
 .v2 h1 { font-size: 30px; line-height: 1.1; }
 .v2 ::selection { background: rgba(106,90,240,.45); }
