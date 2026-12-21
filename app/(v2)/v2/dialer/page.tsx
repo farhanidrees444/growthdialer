@@ -284,7 +284,7 @@ export default function DialerPage() {
                         type="button"
                         onClick={() => pick(l)}
                         aria-pressed={chosen}
-                        className={`flex min-h-14 w-full flex-wrap items-center gap-x-3 px-5 py-2.5 text-left text-sm ${chosen ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg)]'}`}
+                        className={`flex min-h-14 w-full flex-wrap items-center gap-x-3 px-5 py-2.5 text-left text-sm ${chosen ? 'bg-[var(--accent-soft)]' : 'hover:bg-white/5'}`}
                       >
                         <span className="min-w-0 flex-1 basis-40">
                           <span className="block truncate font-semibold">{l.name ?? 'No name'}</span>
@@ -363,7 +363,7 @@ export default function DialerPage() {
                       type="button"
                       aria-pressed={result === r.key}
                       onClick={() => { setResult(result === r.key ? null : r.key); setSaveState(null); }}
-                      className={`min-h-11 rounded-lg border px-3.5 text-sm ${result === r.key ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]' : 'border-[var(--line)] bg-[var(--card)] font-medium hover:bg-[var(--bg)]'} disabled:opacity-50`}
+                      className={`min-h-11 rounded-lg border px-3.5 text-sm ${result === r.key ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]' : 'border-[var(--line)] bg-[var(--card)] font-medium hover:bg-white/5'} disabled:opacity-50`}
                     >
                       {r.label}
                     </button>
