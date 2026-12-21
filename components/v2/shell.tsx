@@ -34,7 +34,7 @@ const GROUPS: Array<{ title: string; items: NavItem[] }> = [
     { label: 'Reports', href: '/v2/reports', icon: ChartColumn },
   ] },
   { title: 'Setup', items: [
-    { label: 'Numbers', href: '/my-numbers', icon: Hash },
+    { label: 'Numbers', href: '/v2/numbers', icon: Hash },
     { label: 'Settings', href: '/v2/settings', icon: Settings },
   ] },
 ];

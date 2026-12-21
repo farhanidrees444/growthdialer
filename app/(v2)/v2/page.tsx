@@ -117,7 +117,7 @@ export default function HomePage() {
           <h2 id="setup-title" className="m-0 text-base font-semibold">Two steps before your first call</h2>
           <ol className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
             {[
-              { done: data.setup.hasNumber, title: 'Get a phone number', text: 'People see this number when you call, and can call you back on it.', href: '/numbers', action: 'Get a number' },
+              { done: data.setup.hasNumber, title: 'Get a phone number', text: 'People see this number when you call, and can call you back on it.', href: '/v2/numbers', action: 'Get a number' },
               { done: data.setup.hasLeads, title: 'Add the people you want to call', text: 'Import a list, or type a number straight into the Dialer.', href: '/leads', action: 'Import leads' },
             ].map((step, i) => (
               <li key={step.title} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--line)] px-4 py-3">
