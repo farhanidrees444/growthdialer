@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Card, EmptyState, LoadError, PageHeader, Skeleton } from '@/components/v2/ui';
+import { Card, EmptyState, LoadError, PageHeader } from '@/components/v2/ui';
 
 interface OwnedNumber {
   id: string;
@@ -32,8 +32,8 @@ function money(n: number | null | undefined): string {
 }
 function healthStyle(tier: string | null | undefined): { color: string; bg: string } {
   if (tier === 'active' || tier === 'ready') return { color: 'var(--ok)', bg: 'var(--ok-soft)' };
-  if (tier === 'monitoring' || tier === 'needs_check' || tier === 'watch') return { color: 'var(--wait)', bg: 'var(--wait-soft)' };
-  if (tier === 'flagged' || tier === 'blocked') return { color: 'var(--bad)', bg: 'var(--bad-soft)' };
+  if (tier === 'monitoring' || tier === 'needs_check' || tier === 'watch') return { color: 'var(--wait)', bg: '#fbf0dc' };
+  if (tier === 'flagged' || tier === 'blocked') return { color: 'var(--bad)', bg: '#fbe9e6' };
   return { color: 'var(--mute)', bg: 'var(--bg)' };
 }
 
@@ -181,7 +181,7 @@ export default function NumbersPage() {
       {failed && !numbers && <LoadError retry={() => void load()} />}
 
       <Card className="overflow-x-auto">
-        {!numbers && !failed && <Skeleton rows={6} />}
+        {!numbers && !failed && <div className="px-5 py-10 text-center text-sm text-[var(--mute)]">Loading your numbers…</div>}
         {numbers && numbers.length === 0 && (
           <EmptyState title="You do not have a number yet" text="Get one below. People see it when you call, and can call you back on it." />
         )}
@@ -206,7 +206,7 @@ export default function NumbersPage() {
                             maxLength={40}
                             onChange={(e) => setEditing({ id: n.id, value: e.target.value })}
                             placeholder="For example: Main line"
-                            className="min-h-11 w-44 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm"
+                            className="min-h-11 w-44 rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
                           />
                           <button type="submit" className="btn btn-primary" disabled={busyId === n.id}>Save</button>
                           <button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button>
@@ -214,8 +214,8 @@ export default function NumbersPage() {
                       ) : (
                         <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--mute)]">
                           <span>{n.label?.trim() || 'No name'}</span>
-                          {n.is_default && <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">Main number</span>}
-                          <button type="button" className="min-h-11 px-1 text-[13px] font-semibold text-[var(--accent-text)]" onClick={() => setEditing({ id: n.id, value: n.label ?? '' })}>Rename</button>
+                          {n.is_default && <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent)]">Main number</span>}
+                          <button type="button" className="min-h-11 px-1 text-[13px] font-semibold text-[var(--accent)]" onClick={() => setEditing({ id: n.id, value: n.label ?? '' })}>Rename</button>
                         </div>
                       )}
                     </td>
@@ -240,7 +240,7 @@ export default function NumbersPage() {
                       {releasing === n.id ? (
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           <span className="text-[13px]">Give up this number? This cannot be undone.</span>
-                          <button type="button" className="btn btn-danger" disabled={busyId === n.id} onClick={() => void release(n)}>
+                          <button type="button" className="btn" style={{ background: 'var(--bad)', borderColor: 'var(--bad)', color: '#fff' }} disabled={busyId === n.id} onClick={() => void release(n)}>
                             {busyId === n.id ? 'Working…' : 'Yes, give it up'}
                           </button>
                           <button type="button" className="btn" onClick={() => setReleasing(null)}>Keep it</button>
@@ -268,7 +268,7 @@ export default function NumbersPage() {
         <form onSubmit={search} className="mt-4 flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="num-country" className="block text-[13px] font-semibold">Country</label>
-            <select id="num-country" value={country} onChange={(e) => setCountry(e.target.value)} className="mt-1.5 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm">
+            <select id="num-country" value={country} onChange={(e) => setCountry(e.target.value)} className="mt-1.5 min-h-11 rounded-lg border border-[var(--line)] bg-white px-3 text-sm">
               {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
             </select>
           </div>
@@ -280,7 +280,7 @@ export default function NumbersPage() {
               value={areaCode}
               onChange={(e) => setAreaCode(e.target.value.replace(/[^\d]/g, '').slice(0, 5))}
               placeholder="For example: 415"
-              className="num mt-1.5 min-h-11 w-44 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm"
+              className="num mt-1.5 min-h-11 w-44 rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
             />
           </div>
           <button type="submit" className="btn btn-primary" disabled={searching}>{searching ? 'Searching…' : 'Show numbers'}</button>

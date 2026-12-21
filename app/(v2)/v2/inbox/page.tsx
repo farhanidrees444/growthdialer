@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useCalls, type CallItem } from '@/components/v2/use-calls';
 import { inboxThreads } from '@/lib/v2/inbox-view';
-import { ago, Card, EmptyState, LoadError, PageHeader, Skeleton, Tabs } from '@/components/v2/ui';
+import { Card, EmptyState, LoadError, PageHeader, Tabs, ago } from '@/components/v2/ui';
 
 type Filter = 'all' | 'missed' | 'voicemail';
 
@@ -93,7 +93,7 @@ export default function InboxPage() {
             </tbody>
           </table>
         )}
-        {!calls && !failed && <Skeleton rows={6} />}
+        {!calls && !failed && <div className="px-5 py-10 text-center text-sm text-[var(--mute)]">Loading inbox…</div>}
       </Card>
     </div>
   );

@@ -235,7 +235,7 @@ export default function DialerPage() {
                   value={number}
                   onChange={(e) => { setNumber(e.target.value); setDialError(null); }}
                   placeholder="+1 555 123 4567"
-                  className="num min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm"
+                  className="num min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
                 />
                 {lead && lead.phone === number && (
                   <div className="mt-1.5 text-[13px] text-[var(--mute)]">
@@ -262,7 +262,7 @@ export default function DialerPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search name, company or number"
-                className="min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm"
+                className="min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
               />
             </div>
             {leadsFailed && !leads ? (
@@ -326,11 +326,11 @@ export default function DialerPage() {
                   <div className="mt-2 flex flex-wrap gap-2.5">
                     <div className="min-w-0 flex-1 basis-36">
                       <label htmlFor="new-lead-name" className="sr-only">Name</label>
-                      <input id="new-lead-name" value={newName} onChange={(e) => { setNewName(e.target.value); setLeadState(null); }} placeholder="Name" autoComplete="off" className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm" />
+                      <input id="new-lead-name" value={newName} onChange={(e) => { setNewName(e.target.value); setLeadState(null); }} placeholder="Name" autoComplete="off" className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm" />
                     </div>
                     <div className="min-w-0 flex-1 basis-36">
                       <label htmlFor="new-lead-company" className="sr-only">Company (optional)</label>
-                      <input id="new-lead-company" value={newCompany} onChange={(e) => setNewCompany(e.target.value)} placeholder="Company (optional)" autoComplete="off" className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm" />
+                      <input id="new-lead-company" value={newCompany} onChange={(e) => setNewCompany(e.target.value)} placeholder="Company (optional)" autoComplete="off" className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm" />
                     </div>
                     <button type="submit" className="btn" disabled={leadSaving || !newName.trim()}>{leadSaving ? 'Saving…' : 'Save as lead'}</button>
                   </div>
@@ -347,7 +347,7 @@ export default function DialerPage() {
                   onChange={(e) => { setNotes(e.target.value.slice(0, 5000)); setSaveState(null); }}
                   rows={6}
                   placeholder="What did they say? What is the next step?"
-                  className="mt-1.5 w-full rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-2.5 text-sm"
+                  className="mt-1.5 w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-sm"
                 />
               </div>
 
@@ -363,7 +363,7 @@ export default function DialerPage() {
                       type="button"
                       aria-pressed={result === r.key}
                       onClick={() => { setResult(result === r.key ? null : r.key); setSaveState(null); }}
-                      className={`min-h-11 rounded-lg border px-3.5 text-sm ${result === r.key ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]' : 'border-[var(--line)] bg-[var(--card)] font-medium hover:bg-[var(--bg)]'} disabled:opacity-50`}
+                      className={`min-h-11 rounded-lg border px-3.5 text-sm ${result === r.key ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]' : 'border-[var(--line)] bg-white font-medium hover:bg-[var(--bg)]'} disabled:opacity-50`}
                     >
                       {r.label}
                     </button>
@@ -379,7 +379,7 @@ export default function DialerPage() {
                     type="datetime-local"
                     value={callbackAt}
                     onChange={(e) => { setCallbackAt(e.target.value); setSaveState(null); }}
-                    className="mt-1.5 min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm"
+                    className="mt-1.5 min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
                   />
                 </div>
               )}

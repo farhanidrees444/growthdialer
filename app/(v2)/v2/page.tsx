@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { formatDuration, type DaySummary } from '@/lib/v2/call-view';
-import { StatCard } from '@/components/v2/ui';
 
 interface HomeData {
   timeZone: string;
@@ -38,6 +37,22 @@ function ago(iso: string): string {
   if (min < 60) return `${min} min ago`;
   const hr = Math.round(min / 60);
   return hr < 24 ? `${hr} hr ago` : `${Math.round(hr / 24)} d ago`;
+}
+
+function Stat({ label, value, sub, index }: { label: string; value: string; sub: string; index: number }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      className="card flex flex-col gap-1.5 px-5 py-[18px]"
+      initial={reduce ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, delay: index * 0.07, ease: [0.2, 0.7, 0.2, 1] }}
+    >
+      <div className="text-[13px] text-[var(--mute)]">{label}</div>
+      <div className="num text-[28px] font-bold leading-tight">{value}</div>
+      <div className="text-[13px] text-[var(--mute)]">{sub}</div>
+    </motion.div>
+  );
 }
 
 function Empty({ text }: { text: string }) {
@@ -83,10 +98,11 @@ export default function HomePage() {
   return (
     <div className="flex flex-col gap-6">
       <header
-        className="hero flex flex-wrap items-center gap-4 px-7 py-7"
+        className="flex flex-wrap items-center gap-4 rounded-2xl border border-[#e0e3fb] px-6 py-[22px]"
+        style={{ background: 'radial-gradient(600px 160px at 0% 0%, #e9ebff, transparent), #ffffff' }}
       >
         <div className="min-w-0 flex-1 basis-80">
-          <h1 className="m-0 font-bold" style={{ fontSize: 34 }}>{now ? greeting(now.getHours()) : 'Welcome back'}</h1>
+          <h1 className="m-0 text-2xl font-bold">{now ? greeting(now.getHours()) : 'Welcome back'}</h1>
           <div className="mt-1 text-sm text-[var(--mute)]">
             {now ? now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : ' '}
             {data ? `. ${data.callbacks.length} ${data.callbacks.length === 1 ? 'callback' : 'callbacks'} due today.` : ''}
@@ -108,7 +124,7 @@ export default function HomePage() {
                 <span
                   aria-hidden="true"
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold"
-                  style={step.done ? { background: 'var(--ok-soft)', color: 'var(--ok)' } : { background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                  style={step.done ? { background: 'var(--ok-soft)', color: 'var(--ok)' } : { background: 'var(--accent-soft)', color: 'var(--accent)' }}
                 >
                   {step.done ? '✓' : i + 1}
                 </span>
@@ -133,10 +149,10 @@ export default function HomePage() {
       )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard index={0} label="Calls today" value={s ? s.calls : null} sub={s ? `${s.outgoing} outgoing · ${s.incoming} incoming` : ' '} />
-        <StatCard index={1} label="Connected" value={s ? s.connected : null} sub={s ? `${s.connectRate}% of calls` : ' '} />
-        <StatCard index={2} label="Talk time" value={s ? formatDuration(s.talkSeconds) : null} sub={s ? `Average ${formatDuration(s.avgTalkSeconds)}` : ' '} />
-        <StatCard index={3} label="Meetings booked" value={s ? s.meetings : null} sub={s ? `${s.positive} positive results` : ' '} />
+        <Stat index={0} label="Calls today" value={s ? String(s.calls) : '–'} sub={s ? `${s.outgoing} outgoing · ${s.incoming} incoming` : 'Loading'} />
+        <Stat index={1} label="Connected" value={s ? String(s.connected) : '–'} sub={s ? `${s.connectRate}% of calls` : 'Loading'} />
+        <Stat index={2} label="Talk time" value={s ? formatDuration(s.talkSeconds) : '–'} sub={s ? `Average ${formatDuration(s.avgTalkSeconds)}` : 'Loading'} />
+        <Stat index={3} label="Meetings booked" value={s ? String(s.meetings) : '–'} sub={s ? `${s.positive} positive results` : 'Loading'} />
       </div>
 
       <section className="card px-5 py-[18px]">
@@ -159,7 +175,7 @@ export default function HomePage() {
               className="flex-1 origin-bottom rounded-t-md"
               style={{
                 height: `${Math.max(3, (h.calls / peak) * 100)}%`,
-                background: h.calls ? 'linear-gradient(180deg, #a89bff, #6a5af0)' : 'var(--line)',
+                background: h.calls ? 'linear-gradient(180deg, #818cf8, #4f46e5)' : 'var(--line)',
                 opacity: h.connected || !h.calls ? 1 : 0.55,
               }}
               initial={reduce ? false : { scaleY: 0 }}
@@ -179,7 +195,7 @@ export default function HomePage() {
         <section className="card overflow-x-auto">
           <div className="flex items-center px-5 py-4">
             <h2 className="m-0 flex-1 text-base font-semibold">Callbacks due today</h2>
-            <Link href="/v2/dialer" className="text-sm font-semibold text-[var(--accent-text)]">Open in Dialer</Link>
+            <Link href="/v2/dialer" className="text-sm font-semibold text-[var(--accent)]">Open in Dialer</Link>
           </div>
           {data && data.callbacks.length === 0 ? (
             <Empty text="No callbacks due. When you mark a call as Callback, it appears here on its day." />
@@ -198,7 +214,7 @@ export default function HomePage() {
         <section className="card overflow-x-auto">
           <div className="flex items-center px-5 py-4">
             <h2 className="m-0 flex-1 text-base font-semibold">Needs a reply</h2>
-            <Link href="/v2/inbox" className="text-sm font-semibold text-[var(--accent-text)]">Open Inbox</Link>
+            <Link href="/v2/inbox" className="text-sm font-semibold text-[var(--accent)]">Open Inbox</Link>
           </div>
           {data && data.needsReply.length === 0 ? (
             <Empty text="Nothing waiting. Missed calls and voicemail from the last two days show here." />
@@ -222,7 +238,7 @@ export default function HomePage() {
       <section className="card overflow-x-auto">
         <div className="flex items-center px-5 py-4">
           <h2 className="m-0 flex-1 text-base font-semibold">Recent calls</h2>
-          <Link href="/v2/calls" className="text-sm font-semibold text-[var(--accent-text)]">All calls</Link>
+          <Link href="/v2/calls" className="text-sm font-semibold text-[var(--accent)]">All calls</Link>
         </div>
         {data && data.recent.length === 0 ? (
           <Empty text="No calls in the last two days. Start dialing to see them here." />

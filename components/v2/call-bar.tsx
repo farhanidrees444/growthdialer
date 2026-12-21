@@ -14,13 +14,12 @@ export function LineStatus() {
     <div className="flex items-center gap-2 px-3 py-2 text-[13px] font-semibold" role="status" style={{ color: ready ? 'var(--ok)' : 'var(--wait)' }}>
       <span aria-hidden="true" className={ready ? 'pulse' : ''} style={{ width: 8, height: 8, borderRadius: '50%', background: ready ? 'var(--ok)' : 'var(--wait)' }} />
       {ready ? 'Line ready' : 'Connecting your line…'}
-      {!ready && <button type="button" onClick={reconnect} className="ml-auto text-[13px] font-semibold text-[var(--accent-text)] underline">Retry</button>}
+      {!ready && <button type="button" onClick={reconnect} className="ml-auto text-[13px] font-semibold text-[var(--accent)] underline">Retry</button>}
     </div>
   );
 }
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
-const WAVE = [10, 18, 12, 24, 16, 28, 11, 22, 26, 14, 20, 12, 27, 17, 23, 10, 19, 25, 13, 21, 15, 26, 11, 18, 22, 12, 16, 9];
 
 /** Floating call card: incoming ring, live call controls, and the end summary. */
 export function CallBar() {
@@ -46,7 +45,7 @@ export function CallBar() {
     call.phase === 'active' ? 'Connected' : endText(call.endReason);
   const statusColor = !call ? 'var(--mute)' :
     call.phase === 'active' ? 'var(--ok)' :
-    call.phase === 'ended' ? (call.endReason === 'completed' ? 'var(--mute)' : 'var(--bad)') : 'var(--accent-text)';
+    call.phase === 'ended' ? (call.endReason === 'completed' ? 'var(--mute)' : 'var(--bad)') : 'var(--wait)';
 
   return (
     <AnimatePresence>
@@ -60,43 +59,35 @@ export function CallBar() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 24, scale: 0.97 }}
           transition={{ duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }}
-          className={`glass fixed bottom-5 right-5 z-50 w-[360px] max-w-[calc(100vw-24px)] rounded-[22px] border p-5 ${call.phase === 'ringing' ? 'ring' : ''}`}
-          style={{
-            borderColor: call.phase === 'ended' ? 'var(--line-strong)' : 'var(--accent-line)',
-            boxShadow: '0 30px 80px -20px rgba(0,0,0,.9), 0 0 60px -18px rgba(106,90,240,.9), inset 0 1px 0 rgba(255,255,255,.08)',
-          }}
+          className="fixed bottom-5 right-5 z-50 w-[340px] max-w-[calc(100vw-24px)] rounded-2xl border border-[var(--line)] bg-white p-5"
+          style={{ boxShadow: '0 20px 50px rgba(22,24,29,.22)' }}
         >
           <div className="flex items-center gap-2 text-[13px] font-semibold" style={{ color: statusColor }}>
             <span aria-hidden="true" className={call.phase === 'ringing' || call.phase === 'active' ? 'pulse' : ''} style={{ width: 8, height: 8, borderRadius: '50%', background: statusColor }} />
             {status}
             {(call.phase === 'active' || call.phase === 'held' || (call.phase === 'ended' && call.answeredAt)) && (
-              <span className="num ml-auto text-lg text-white">{formatDuration(talkSeconds(call, now || call.answeredAt || 0))}</span>
+              <span className="num ml-auto text-base text-[var(--ink)]">{formatDuration(talkSeconds(call, now || call.answeredAt || 0))}</span>
             )}
           </div>
-          <div className="mt-2.5 truncate text-[26px] font-bold leading-tight" style={{ fontFamily: 'var(--display)', letterSpacing: '-.02em' }}>{title}</div>
+          <div className="mt-2 truncate text-xl font-bold">{title}</div>
           {call.name?.trim() && <div className="num text-sm text-[var(--mute)]">{call.number}</div>}
-          {call.phase === 'active' && !call.muted && (
-            <div aria-hidden="true" className="wave mt-3">
-              {WAVE.map((h, i) => <span key={i} style={{ height: h, animationDelay: `${i * 55}ms` }} />)}
-            </div>
-          )}
 
           {call.phase === 'ringing' && (
             <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <button type="button" onClick={decline} className="btn btn-danger">Decline</button>
-              <button type="button" onClick={answer} className="btn btn-success">Accept</button>
+              <button type="button" onClick={decline} className="btn" style={{ background: 'var(--bad)', borderColor: 'var(--bad)', color: '#fff' }}>Decline</button>
+              <button type="button" onClick={answer} className="btn" style={{ background: 'var(--ok)', borderColor: 'var(--ok)', color: '#fff' }}>Accept</button>
             </div>
           )}
 
           {call.phase === 'dialing' && (
-            <button type="button" onClick={hangup} className="btn btn-danger mt-4 w-full">Cancel call</button>
+            <button type="button" onClick={hangup} className="btn mt-4 w-full" style={{ background: 'var(--bad)', borderColor: 'var(--bad)', color: '#fff' }}>Cancel call</button>
           )}
 
           {(call.phase === 'active' || call.phase === 'held') && (
             <>
               <div className="mt-4 grid grid-cols-3 gap-2">
-                <button type="button" aria-pressed={call.muted} onClick={toggleMute} className="btn" style={call.muted ? { background: 'var(--accent-soft)', color: 'var(--accent-text)', borderColor: 'var(--accent-line)' } : undefined}>{call.muted ? 'Unmute' : 'Mute'}</button>
-                <button type="button" aria-pressed={call.phase === 'held'} onClick={toggleHold} className="btn" style={call.phase === 'held' ? { background: 'var(--accent-soft)', color: 'var(--accent-text)' } : undefined}>{call.phase === 'held' ? 'Resume' : 'Hold'}</button>
+                <button type="button" aria-pressed={call.muted} onClick={toggleMute} className="btn" style={call.muted ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : undefined}>{call.muted ? 'Unmute' : 'Mute'}</button>
+                <button type="button" aria-pressed={call.phase === 'held'} onClick={toggleHold} className="btn" style={call.phase === 'held' ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : undefined}>{call.phase === 'held' ? 'Resume' : 'Hold'}</button>
                 <button type="button" aria-expanded={keypad} onClick={() => setKeypad((k) => !k)} className="btn">Keypad</button>
               </div>
               {keypad && (
@@ -110,7 +101,7 @@ export function CallBar() {
                   <span className="block text-[var(--mute)]">Stay on this call. They go to your forwarding phone or voicemail, and show in Inbox.</span>
                 </div>
               )}
-              <button type="button" onClick={hangup} className="btn btn-danger mt-3 w-full">End call</button>
+              <button type="button" onClick={hangup} className="btn mt-3 w-full" style={{ background: 'linear-gradient(180deg, #d9463b, #c0362c)', borderColor: 'var(--bad)', color: '#fff', boxShadow: '0 6px 16px rgba(192,54,44,.28)' }}>End call</button>
             </>
           )}
         </motion.div>

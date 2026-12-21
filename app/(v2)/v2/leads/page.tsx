@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { ago, Card, EmptyState, LoadError, PageHeader, Skeleton } from '@/components/v2/ui';
+import { Card, EmptyState, LoadError, PageHeader, ago } from '@/components/v2/ui';
 
 interface Lead {
   id: string; name: string | null; company: string | null; title: string | null; phone: string | null;
@@ -51,7 +51,7 @@ export default function LeadsPage() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Search name, company or number"
-          className="min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm"
+          className="min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
         />
         <Link href="/v2/leads/import" className="btn no-underline">Import leads</Link>
         <Link href="/v2/dialer" className="btn btn-primary no-underline">Start dialing</Link>
@@ -92,7 +92,7 @@ export default function LeadsPage() {
             </tbody>
           </table>
         )}
-        {!data && !failed && <Skeleton rows={6} />}
+        {!data && !failed && <div className="px-5 py-10 text-center text-sm text-[var(--mute)]">Loading leads…</div>}
       </Card>
 
       {data && pages > 1 && (

@@ -4,7 +4,9 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { formatDuration } from '@/lib/v2/call-view';
 import { useCalls, type CallItem } from '@/components/v2/use-calls';
-import { Card, dayTime, dispositionLabel, EmptyState, LoadError, PageHeader, RESULT_STYLE, Skeleton, Tabs } from '@/components/v2/ui';
+import {
+  Card, EmptyState, LoadError, PageHeader, RESULT_STYLE, Tabs, dayTime, dispositionLabel,
+} from '@/components/v2/ui';
 
 type Filter = 'all' | 'incoming' | 'outgoing' | 'connected' | 'recorded';
 
@@ -52,7 +54,7 @@ function Detail({ call }: { call: CallItem }) {
       {call.transcript && (
         <details>
           <summary className="cursor-pointer font-semibold">Transcript</summary>
-          <div className="mt-2 max-h-72 overflow-y-auto whitespace-pre-line rounded-lg border border-[var(--line)] bg-[var(--card)] p-3 leading-relaxed">{call.transcript}</div>
+          <div className="mt-2 max-h-72 overflow-y-auto whitespace-pre-line rounded-lg border border-[var(--line)] bg-white p-3 leading-relaxed">{call.transcript}</div>
         </details>
       )}
     </div>
@@ -97,7 +99,7 @@ export default function CallsPage() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search name, company or number"
-          className="min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm"
+          className="min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
         />
       </PageHeader>
 
@@ -156,7 +158,7 @@ export default function CallsPage() {
             </tbody>
           </table>
         )}
-        {!calls && !failed && <Skeleton rows={6} />}
+        {!calls && !failed && <div className="px-5 py-10 text-center text-sm text-[var(--mute)]">Loading calls…</div>}
       </Card>
     </div>
   );

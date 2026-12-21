@@ -131,7 +131,7 @@ export default function ImportLeadsPage() {
                     id={`map-${f.key}`}
                     value={mapping[f.key]}
                     onChange={(e) => setMapping({ ...mapping, [f.key]: Number(e.target.value) })}
-                    className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm"
+                    className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
                   >
                     <option value={-1}>Not in my file</option>
                     {sheet.headers.map((h, i) => <option key={`${h}-${i}`} value={i}>{h || `Column ${i + 1}`}</option>)}

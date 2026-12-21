@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
 import {
   ChartColumn, Hash, History, House, Inbox, ListChecks, LogOut, Phone, Settings, Users, type LucideIcon,
 } from 'lucide-react';
@@ -96,10 +95,10 @@ function Account() {
 
   return (
     <div className="flex items-center gap-2.5 px-3 py-3">
-      <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[13px] font-bold text-[var(--accent-text)]">
+      <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[13px] font-bold text-[var(--accent)]">
         {name ? initials(name) : ''}
       </div>
-      <Link href="/v2/billing" className="min-w-0 flex-1 rounded-md no-underline hover:bg-white/5" style={{ color: 'var(--ink)' }}>
+      <Link href="/v2/billing" className="min-w-0 flex-1 rounded-md no-underline hover:bg-[var(--bg)]" style={{ color: 'var(--ink)' }}>
         <span className="block truncate text-[13px] font-semibold">{name || 'Your account'}</span>
         <span className="block truncate text-xs text-[var(--mute)]">{plan ?? (email && name !== email ? email : ' ')}</span>
       </Link>
@@ -109,7 +108,7 @@ function Account() {
         disabled={leaving}
         aria-label="Sign out"
         title="Sign out"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--mute)] hover:bg-white/5 hover:text-white"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--mute)] hover:bg-[var(--bg)] hover:text-[var(--ink)]"
       >
         <LogOut size={18} aria-hidden="true" />
       </button>
@@ -120,23 +119,21 @@ function Account() {
 export function V2Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const waiting = useInboxWaiting();
-  const reduce = useReducedMotion();
   return (
     <PhoneProvider>
     <div className="v2 flex flex-wrap">
       <nav
         aria-label="Main"
-        className="flex w-full flex-col border-b border-[var(--line)] px-3 py-5 md:sticky md:top-0 md:h-screen md:w-60 md:self-start md:overflow-y-auto md:border-b-0 md:border-r"
-        style={{ background: '#0d0d10' }}
+        className="flex w-full flex-col border-b border-[var(--line)] bg-white px-3 py-5 md:sticky md:top-0 md:h-screen md:w-60 md:self-start md:overflow-y-auto md:border-b-0 md:border-r"
       >
         <div className="flex items-center gap-2.5 px-3 pb-3">
-          <div aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-[10px] text-[16px] font-extrabold text-white" style={{ background: 'linear-gradient(160deg, #8c7efa, #5b4be8)', boxShadow: '0 0 26px rgba(106,90,240,.75), inset 0 1px 0 rgba(255,255,255,.3)', fontFamily: 'var(--display)' }}>G</div>
-          <div className="text-[17px] font-bold" style={{ fontFamily: 'var(--display)', letterSpacing: '-.02em' }}>GrowthDialer</div>
+          <div aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent)] text-[15px] font-bold text-white">G</div>
+          <div className="text-base font-bold">GrowthDialer</div>
         </div>
 
         {GROUPS.map((group) => (
           <div key={group.title} className="mt-3">
-            <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[.1em] text-[var(--sub)]">{group.title}</div>
+            <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--mute)]">{group.title}</div>
             <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
               {group.items.map((item) => {
                 const Icon = item.icon;
@@ -158,23 +155,16 @@ export function V2Shell({ children }: { children: ReactNode }) {
                     <Link
                       href={item.href}
                       aria-current={active ? 'page' : undefined}
-                      className={`relative flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 text-sm no-underline transition-colors ${
-                        active ? 'font-semibold text-white' : 'font-medium text-[var(--mute)] hover:bg-white/5 hover:text-white'
+                      className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm no-underline ${
+                        active
+                          ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
+                          : 'font-medium text-[var(--ink)] hover:bg-[var(--bg)]'
                       }`}
                     >
-                      {active && (
-                        <motion.span
-                          layoutId="v2-nav-active"
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-[10px]"
-                          style={{ background: 'var(--accent-soft)', boxShadow: 'inset 2px 0 0 var(--accent-text), 0 0 24px -8px rgba(106,90,240,.9)' }}
-                          transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 38 }}
-                        />
-                      )}
-                      <Icon size={18} aria-hidden="true" className="relative" style={active ? { color: 'var(--accent-text)' } : undefined} />
-                      <span className="relative flex-1">{item.label}</span>
+                      <Icon size={18} aria-hidden="true" />
+                      <span className="flex-1">{item.label}</span>
                       {count > 0 && (
-                        <span className="num relative rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] font-bold text-white" aria-label={`${count} waiting for a call back`}>
+                        <span className="num rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] font-bold text-white" aria-label={`${count} waiting for a call back`}>
                           {count > 99 ? '99+' : count}
                         </span>
                       )}
@@ -195,16 +185,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </nav>
-      <main className="v2-main min-w-0 flex-1 basis-[560px] px-5 py-8 md:px-10">
-        <motion.div
-          key={pathname}
-          initial={reduce ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-        >
-          {children}
-        </motion.div>
-      </main>
+      <main className="min-w-0 flex-1 basis-[560px] px-5 py-7 md:px-9">{children}</main>
       <CallBar />
     </div>
     </PhoneProvider>
