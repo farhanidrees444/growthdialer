@@ -168,7 +168,7 @@ export default function LeadsPage() {
                 <th className="w-10"><input type="checkbox" aria-label="Select all leads on this page" checked={allPicked} onChange={toggleAll} className="h-4 w-4" /></th>
                 <th><button type="button" className="inline-flex items-center gap-1 font-[inherit] uppercase tracking-[inherit]" onClick={() => sortBy('name_az', 'name_za')}>Lead {arrow('name_az', 'name_za')}</button></th>
                 <th><button type="button" className="inline-flex items-center gap-1 font-[inherit] uppercase tracking-[inherit]" onClick={() => sortBy('company_az', 'newest')}>Company {arrow('company_az', '')}</button></th>
-                <th>Phone</th><th>Status</th><th>Calls</th><th>Last call</th>
+                <th>Phone</th><th>Status</th><th>Calls</th>
                 <th><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
@@ -184,16 +184,18 @@ export default function LeadsPage() {
                   <td>{l.company ?? '—'}</td>
                   <td className="num whitespace-nowrap">{l.phone ?? '—'}</td>
                   <td className="font-semibold">{STATUS[l.status] ?? 'New'}</td>
-                  <td className="num">{l.calls}</td>
-                  <td>
-                    {l.lastCallAt
-                      ? <span style={{ color: l.lastCallAnswered ? 'var(--ok)' : 'var(--mute)' }}>{l.lastCallAnswered ? 'Connected' : 'No answer'} · {ago(l.lastCallAt)}</span>
-                      : <span className="text-[var(--mute)]">Not called yet</span>}
+                  <td className="text-[13px]">
+                    {l.lastCallAt ? (
+                      <>
+                        <div className="whitespace-nowrap font-semibold"><span className="num">{l.calls}</span> {l.calls === 1 ? 'call' : 'calls'}</div>
+                        <div className="whitespace-nowrap" style={{ color: l.lastCallAnswered ? 'var(--ok)' : 'var(--mute)' }}>{l.lastCallAnswered ? 'Connected' : 'No answer'} · {ago(l.lastCallAt)}</div>
+                      </>
+                    ) : <span className="whitespace-nowrap text-[var(--mute)]">Not called yet</span>}
                   </td>
                   <td>
                     <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                       {l.phone && l.status !== 'dnc' && l.status !== 'do_not_call' && (
-                        <Link href={`/v2/dialer?lead=${l.id}`} className="btn no-underline" aria-label={`Call ${l.name ?? l.phone}`}><Phone size={16} aria-hidden className="mr-2" />Call</Link>
+                        <Link href={`/v2/dialer?lead=${l.id}`} className="btn no-underline" style={{ padding: '0 12px' }} aria-label={`Call ${l.name ?? l.phone}`} title="Call"><Phone size={16} aria-hidden /></Link>
                       )}
                       <button type="button" className="btn" style={{ padding: '0 12px' }} aria-label={`Edit ${l.name ?? l.phone ?? 'lead'}`} title="Edit" onClick={() => setEditing(l)}><Pencil size={16} aria-hidden /></button>
                       <button type="button" className="btn" style={{ padding: '0 12px', color: 'var(--bad)' }} aria-label={`Delete ${l.name ?? l.phone ?? 'lead'}`} title="Delete" onClick={() => setConfirmDelete([l.id])}><Trash2 size={16} aria-hidden /></button>
