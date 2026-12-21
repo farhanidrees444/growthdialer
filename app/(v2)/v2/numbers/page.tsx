@@ -9,8 +9,9 @@ interface OwnedNumber {
   label: string | null;
   is_default: boolean;
   monthly_cost: number | null;
-  health_label?: string | null;
-  health_tier?: string | null;
+  presentation_label?: string | null;
+  presentation_tier?: string | null;
+  health_insight?: string | null;
   stats: { total_calls: number; connect_rate: number; calls_today: number; daily_cap: number };
   settings: { inbound_forward_number: string | null };
 }
@@ -30,9 +31,9 @@ function money(n: number | null | undefined): string {
   return typeof n === 'number' ? `$${n.toFixed(2)}` : '';
 }
 function healthStyle(tier: string | null | undefined): { color: string; bg: string } {
-  if (tier === 'good' || tier === 'healthy') return { color: 'var(--ok)', bg: 'var(--ok-soft)' };
-  if (tier === 'critical') return { color: 'var(--bad)', bg: '#fbe9e6' };
-  if (tier === 'watch' || tier === 'at_risk') return { color: 'var(--wait)', bg: '#fbf0dc' };
+  if (tier === 'active' || tier === 'ready') return { color: 'var(--ok)', bg: 'var(--ok-soft)' };
+  if (tier === 'monitoring' || tier === 'needs_check' || tier === 'watch') return { color: 'var(--wait)', bg: '#fbf0dc' };
+  if (tier === 'flagged' || tier === 'blocked') return { color: 'var(--bad)', bg: '#fbe9e6' };
   return { color: 'var(--mute)', bg: 'var(--bg)' };
 }
 
@@ -190,12 +191,12 @@ export default function NumbersPage() {
             <tbody>
               {numbers.map((n) => {
                 const pct = Math.min(100, Math.round((n.stats.calls_today / Math.max(1, n.stats.daily_cap)) * 100));
-                const hs = healthStyle(n.health_tier);
+                const hs = healthStyle(n.presentation_tier);
                 const isEditing = editing?.id === n.id;
                 return (
                   <tr key={n.id}>
                     <td>
-                      <div className="num font-semibold">{pretty(n.phone_number)}</div>
+                      <div className="num whitespace-nowrap font-semibold">{pretty(n.phone_number)}</div>
                       {isEditing ? (
                         <form className="mt-1.5 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void saveLabel(); }}>
                           <label htmlFor={`label-${n.id}`} className="sr-only">Name for {pretty(n.phone_number)}</label>
@@ -223,12 +224,12 @@ export default function NumbersPage() {
                         <span aria-hidden="true" className="h-2 w-24 overflow-hidden rounded-full bg-[var(--line)]">
                           <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 90 ? 'var(--bad)' : pct >= 70 ? 'var(--wait)' : 'var(--ok)' }} />
                         </span>
-                        <span className="num text-[13px]">{n.stats.calls_today} of {n.stats.daily_cap}</span>
+                        <span className="num whitespace-nowrap text-[13px]">{n.stats.calls_today} of {n.stats.daily_cap}</span>
                       </div>
                     </td>
                     <td>
-                      <span className="rounded-full px-2.5 py-1 text-[12px] font-semibold" style={{ color: hs.color, background: hs.bg }}>
-                        {n.health_label?.trim() || 'Not checked yet'}
+                      <span className="rounded-full px-2.5 py-1 text-[12px] font-semibold" style={{ color: hs.color, background: hs.bg }} title={n.health_insight ?? undefined}>
+                        {n.presentation_label?.trim() || 'Not checked yet'}
                       </span>
                     </td>
                     <td className="text-[13px]">
@@ -246,8 +247,8 @@ export default function NumbersPage() {
                         </div>
                       ) : (
                         <div className="flex flex-wrap items-center justify-end gap-2">
-                          {!n.is_default && <button type="button" className="btn" disabled={busyId === n.id} onClick={() => void makeMain(n)}>Make main</button>}
-                          <button type="button" className="btn" onClick={() => setReleasing(n.id)}>Give up</button>
+                          {!n.is_default && <button type="button" className="btn whitespace-nowrap" disabled={busyId === n.id} onClick={() => void makeMain(n)}>Make main</button>}
+                          <button type="button" className="btn whitespace-nowrap" onClick={() => setReleasing(n.id)}>Give up</button>
                         </div>
                       )}
                     </td>
