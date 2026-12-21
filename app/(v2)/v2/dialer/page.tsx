@@ -32,6 +32,28 @@ const RESULTS: Array<{ key: string; label: string }> = [
   { key: 'dnc', label: 'Do not call' },
 ];
 
+/** Power dialing: a fixed list of leads, called one after another. */
+interface Power {
+  queue: Lead[];
+  index: number;
+  /** 'dialing' while the next call is being placed, 'on_call' once it is placed. */
+  stage: 'dialing' | 'on_call';
+  /** The call that was on screen when this one was placed, so an old ended call never moves the list on. */
+  fromKey: number | null;
+  paused: boolean;
+  note: string | null;
+  /** True when the note is about a call that could not be placed, so it can be tried again. */
+  retry: boolean;
+  /** Calls in a row that ended within a few seconds. Three of them pause the list. */
+  quick: number;
+  finished: boolean;
+}
+const POWER_LISTS: Array<[string, string]> = [
+  ['new', 'New leads'], ['contacted', 'Contacted, not reached a result'], ['callback', 'Callbacks'], ['interested', 'Interested'], ['', 'All leads'],
+];
+const NEVER_DIAL = new Set(['dnc', 'do_not_call', 'not_interested', 'wrong_number']);
+const GAP_SECONDS = 4;
+
 const PHASE_TEXT: Record<Session['phase'], string> = {
   ringing: 'Incoming call', dialing: 'Calling…', active: 'Connected', held: 'On hold', ended: 'Call ended',
 };
@@ -60,6 +82,12 @@ export default function DialerPage() {
   const [newCompany, setNewCompany] = useState('');
   const [leadSaving, setLeadSaving] = useState(false);
   const [leadState, setLeadState] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const [power, setPower] = useState<Power | null>(null);
+  const [powerList, setPowerList] = useState('new');
+  const [powerLoading, setPowerLoading] = useState(false);
+  const [powerError, setPowerError] = useState<string | null>(null);
+  const [countdown, setCountdown] = useState<number | null>(null);
 
   // Follow the engine's call. A new call starts a fresh wrap-up; the same call updates it.
   if (call && call.startedAt !== session?.key) {
@@ -141,6 +169,96 @@ export default function DialerPage() {
     setBusy(false);
   };
 
+  // ── Power dialing ──────────────────────────────────────────────
+  const dialAt = useCallback(async (queue: Lead[], index: number, fromKey: number | null) => {
+    const target = queue[index];
+    if (!target?.phone) {
+      setPower((p) => (p ? { ...p, index: queue.length, stage: 'dialing', paused: true, finished: true, note: null } : p));
+      return;
+    }
+    setPower((p) => (p ? { ...p, index, stage: 'dialing', fromKey, note: null, retry: false, finished: false } : p));
+    setLead(target);
+    setNumber(target.phone);
+    setDialError(null);
+    const outcome = await dial(target.phone, target.id);
+    setPower((p) => {
+      if (!p || p.index !== index) return p;
+      return outcome.ok ? { ...p, stage: 'on_call' } : { ...p, paused: true, retry: true, note: `This lead was not called: ${outcome.error}` };
+    });
+  }, [dial]);
+
+  const startPower = async () => {
+    if (powerLoading || live) return;
+    setPowerLoading(true);
+    setPowerError(null);
+    try {
+      const queue: Lead[] = [];
+      for (let page = 0; page < 4; page += 1) {
+        const res = await fetch(`/api/v2/leads?page=${page}&q=&status=${powerList}&sort=oldest`, { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(String(res.status));
+        const data = (await res.json()) as { leads: Lead[]; total: number; pageSize: number };
+        queue.push(...data.leads.filter((l) => l.phone && !NEVER_DIAL.has(l.status)));
+        if ((page + 1) * data.pageSize >= data.total) break;
+      }
+      if (queue.length === 0) {
+        setPowerError('There are no leads to call in this list. Pick another list or import leads.');
+        return;
+      }
+      const fromKey = session?.key ?? null;
+      setPower({ queue, index: 0, stage: 'dialing', fromKey, paused: false, note: null, retry: false, quick: 0, finished: false });
+      void dialAt(queue, 0, fromKey);
+    } catch {
+      setPowerError('We could not load your leads. Check your connection and try again.');
+    } finally {
+      setPowerLoading(false);
+    }
+  };
+
+  const nextLead = () => {
+    if (!power || live) return;
+    setCountdown(null);
+    setPower({ ...power, paused: false, quick: 0 });
+    void dialAt(power.queue, power.index + 1, session?.key ?? null);
+  };
+  const retryLead = () => {
+    if (!power || live) return;
+    setPower({ ...power, paused: false, quick: 0 });
+    void dialAt(power.queue, power.index, session?.key ?? null);
+  };
+
+  const powerCall = Boolean(power && power.stage === 'on_call' && session && session.key !== power.fromKey && session.direction === 'outgoing');
+  const powerEnded = powerCall && session?.phase === 'ended';
+  const resultSaved = Boolean(saveState?.ok && result);
+  const untouched = !result && !notes.trim();
+  // Move on by itself: nobody picked up and nothing is being written, or the result was saved.
+  const readyForNext = Boolean(power && !power.paused && powerEnded && !live && (resultSaved || ((session?.talked ?? 0) === 0 && untouched)));
+
+  // A call that ends within three seconds usually means a line problem, not a person.
+  const instant = Boolean(call && call.endedAt && call.endedAt - call.startedAt < 3000);
+  const powerQueue = power?.queue ?? null;
+  const powerIndex = power?.index ?? 0;
+  const powerQuick = power?.quick ?? 0;
+  const sessionKey = session?.key ?? null;
+
+  useEffect(() => {
+    if (!readyForNext || !powerQueue) return;
+    const queue = powerQueue, index = powerIndex, quick = powerQuick, key = sessionKey;
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      const left = GAP_SECONDS - Math.floor((Date.now() - started) / 1000);
+      if (left > 0) { setCountdown(left); return; }
+      window.clearInterval(timer);
+      setCountdown(null);
+      if (instant && quick >= 2) {
+        setPower((p) => (p ? { ...p, paused: true, quick: 0, retry: false, note: 'Three calls in a row ended at once, so power dialing paused. Check your line, then resume.' } : p));
+        return;
+      }
+      setPower((p) => (p ? { ...p, quick: instant ? quick + 1 : 0 } : p));
+      void dialAt(queue, index + 1, key);
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [readyForNext, powerQueue, powerIndex, powerQuick, instant, sessionKey, dialAt]);
+
   const pick = (l: Lead) => {
     setLead(l);
     setNumber(l.phone ?? '');
@@ -219,10 +337,66 @@ export default function DialerPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Dialer" sub="Call one person at a time. Write notes while you talk, then pick the call result." />
+      <PageHeader title="Dialer" sub="Call one person, or let power dialing call your list one after another. Write notes while you talk, then pick the call result." />
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-1 basis-[340px] flex-col gap-6">
+          <Card className="p-5">
+            <h2 className="m-0 text-base font-semibold">Power dialing</h2>
+            {!power ? (
+              <>
+                <div className="mt-1 text-[13px] text-[var(--mute)]">
+                  Calls your leads one after another. If nobody picks up, the next lead is called. After a conversation, save the result and the next lead is called.
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <label htmlFor="power-list" className="sr-only">Leads to call</label>
+                  <select id="power-list" value={powerList} onChange={(e) => { setPowerList(e.target.value); setPowerError(null); }} className="min-h-11 rounded-lg border border-[var(--line)] bg-white px-3 text-sm">
+                    {POWER_LISTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                  <button type="button" className="btn btn-primary" onClick={() => void startPower()} disabled={powerLoading || live || state.line !== 'ready'}>
+                    {powerLoading ? 'Loading leads…' : 'Start power dialing'}
+                  </button>
+                </div>
+                {powerError && <div role="alert" className="mt-2 text-[13px] text-[var(--bad)]">{powerError}</div>}
+              </>
+            ) : (
+              <>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <div className="min-w-0 flex-1 basis-40">
+                    <div className="font-semibold">
+                      {power.finished ? 'List finished' : <>Lead <span className="num">{Math.min(power.index + 1, power.queue.length)}</span> of <span className="num">{power.queue.length}</span></>}
+                    </div>
+                    {!power.finished && power.queue[power.index] && (
+                      <div className="truncate text-[13px] text-[var(--mute)]">{power.queue[power.index].name ?? power.queue[power.index].phone}</div>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--line)]" aria-hidden>
+                  <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${Math.round((Math.min(power.index + (power.finished ? 0 : 1), power.queue.length) / power.queue.length) * 100)}%` }} />
+                </div>
+                <div role="status" className="mt-2 text-[13px]" style={{ color: power.note ? 'var(--bad)' : 'var(--mute)' }}>
+                  {power.finished ? 'Every lead in this list was called. Start again to call another list.'
+                    : power.note ? power.note
+                    : power.paused ? 'Paused. No new call starts until you resume.'
+                    : readyForNext ? `Next call in ${countdown ?? GAP_SECONDS}…`
+                    : live ? (session?.direction === 'incoming' ? 'An incoming call is on. Power dialing waits.' : 'On a call.')
+                    : powerEnded ? 'Save the call result and the next lead is called.'
+                    : power.stage === 'dialing' ? 'Starting the call…'
+                    : 'Waiting. Press Next lead to carry on.'}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2.5">
+                  {!power.finished && (power.paused
+                    ? (power.retry
+                        ? <button type="button" className="btn" onClick={retryLead} disabled={live}>Try this lead again</button>
+                        : <button type="button" className="btn btn-primary" onClick={nextLead} disabled={live}>Resume</button>)
+                    : <button type="button" className="btn" onClick={() => { setCountdown(null); setPower({ ...power, paused: true }); }}>Pause</button>)}
+                  {!power.finished && <button type="button" className="btn" onClick={nextLead} disabled={live || power.stage === 'dialing' && !power.paused}>Next lead</button>}
+                  <button type="button" className="btn" onClick={() => { setCountdown(null); setPower(null); }}>{power.finished ? 'Close' : 'Stop'}</button>
+                </div>
+              </>
+            )}
+          </Card>
+
           <Card className="p-5">
             <h2 className="m-0 text-base font-semibold">Who are you calling?</h2>
             <form onSubmit={startCall} className="mt-3 flex flex-wrap items-start gap-3">
