@@ -38,8 +38,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(login)
   }
 
-  if (user && authRoutes.includes(path)) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
+  // Version 2 is the app's home. The old dashboard address lands there too.
+  if (user && (authRoutes.includes(path) || path === '/dashboard')) {
+    return NextResponse.redirect(new URL('/v2', request.url))
   }
 
   if (user) {

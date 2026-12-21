@@ -11,6 +11,7 @@ interface HomeData {
   recent: Array<{ id: string; contact: string; company: string | null; direction: string; result: string; disposition: string | null; seconds: number; at: string }>;
   needsReply: Array<{ id: string; contact: string; type: string; at: string }>;
   callbacks: Array<{ id: string; name: string; company: string | null; due: string }>;
+  setup?: { hasNumber: boolean; hasLeads: boolean };
 }
 
 const RESULT: Record<string, { label: string; color: string }> = {
@@ -85,7 +86,11 @@ export default function HomePage() {
   }, [load]);
 
   const s = data?.summary;
-  const hours = (s?.byHour ?? []).filter((h) => h.hour >= 8 && h.hour <= 21);
+  // Show the working day; if calls happened outside it, show all 24 hours.
+  const allHours = s?.byHour ?? [];
+  const offHours = allHours.some((h) => h.calls > 0 && (h.hour < 8 || h.hour > 21));
+  const hours = offHours ? allHours : allHours.filter((h) => h.hour >= 8 && h.hour <= 21);
+  const needsSetup = data?.setup ? !data.setup.hasNumber || !data.setup.hasLeads : false;
   const peak = Math.max(1, ...hours.map((h) => h.calls));
   const best = hours.reduce((a, b) => (b.connected > a.connected ? b : a), hours[0] ?? { hour: 0, calls: 0, connected: 0 });
   const hourLabel = (h: number) => `${((h + 11) % 12) + 1} ${h < 12 ? 'AM' : 'PM'}`;
@@ -104,8 +109,37 @@ export default function HomePage() {
           </div>
         </div>
         <Link href="/leads" className="btn no-underline">Import leads</Link>
-        <Link href="/dialer" className="btn btn-primary no-underline">Start dialing</Link>
+        <Link href="/v2/dialer" className="btn btn-primary no-underline">Start dialing</Link>
       </header>
+
+      {needsSetup && data?.setup && (
+        <section className="card px-6 py-5" aria-labelledby="setup-title">
+          <h2 id="setup-title" className="m-0 text-base font-semibold">Two steps before your first call</h2>
+          <ol className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
+            {[
+              { done: data.setup.hasNumber, title: 'Get a phone number', text: 'People see this number when you call, and can call you back on it.', href: '/numbers', action: 'Get a number' },
+              { done: data.setup.hasLeads, title: 'Add the people you want to call', text: 'Import a list, or type a number straight into the Dialer.', href: '/leads', action: 'Import leads' },
+            ].map((step, i) => (
+              <li key={step.title} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--line)] px-4 py-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold"
+                  style={step.done ? { background: 'var(--ok-soft)', color: 'var(--ok)' } : { background: 'var(--accent-soft)', color: 'var(--accent)' }}
+                >
+                  {step.done ? '✓' : i + 1}
+                </span>
+                <span className="min-w-0 flex-1 basis-60">
+                  <span className="block text-sm font-semibold">{step.title}{step.done ? <span className="sr-only"> (done)</span> : null}</span>
+                  <span className="block text-[13px] text-[var(--mute)]">{step.text}</span>
+                </span>
+                {step.done
+                  ? <span className="text-[13px] font-semibold text-[var(--ok)]">Done</span>
+                  : <Link href={step.href} className="btn btn-primary no-underline">{step.action}</Link>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {failed && !data && (
         <div role="alert" className="card flex flex-wrap items-center gap-3 px-5 py-4 text-sm">
@@ -130,8 +164,9 @@ export default function HomePage() {
         </div>
         <div
           role="img"
-          aria-label={`Calls per hour today from 8 AM to 9 PM. ${s?.calls ?? 0} calls in total.`}
-          className="mt-3.5 flex h-[120px] items-end gap-2"
+          aria-label={`Calls per hour today, ${offHours ? 'midnight to midnight' : '8 AM to 9 PM'}. ${s?.calls ?? 0} calls in total.`}
+          className="mt-3.5 flex h-[120px] items-end"
+          style={{ gap: offHours ? 4 : 8 }}
         >
           {hours.map((h, i) => (
             <motion.div
@@ -149,14 +184,18 @@ export default function HomePage() {
             />
           ))}
         </div>
-        <div className="mt-2 flex justify-between text-xs text-[var(--mute)]"><span>8 AM</span><span>12 PM</span><span>4 PM</span><span>9 PM</span></div>
+        <div className="mt-2 flex justify-between text-xs text-[var(--mute)]">
+          {offHours
+            ? <><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></>
+            : <><span>8 AM</span><span>12 PM</span><span>4 PM</span><span>9 PM</span></>}
+        </div>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card overflow-x-auto">
           <div className="flex items-center px-5 py-4">
             <h2 className="m-0 flex-1 text-base font-semibold">Callbacks due today</h2>
-            <Link href="/dialer" className="text-sm font-semibold text-[var(--accent)]">Open in Dialer</Link>
+            <Link href="/v2/dialer" className="text-sm font-semibold text-[var(--accent)]">Open in Dialer</Link>
           </div>
           {data && data.callbacks.length === 0 ? (
             <Empty text="No callbacks due. When you mark a call as Callback, it appears here on its day." />
