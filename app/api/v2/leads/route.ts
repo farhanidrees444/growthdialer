@@ -1,8 +1,107 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
+import { toE164 } from '@/lib/phone';
 
 const PAGE = 50;
+
+const SORTS: Record<string, { column: string; ascending: boolean }> = {
+  newest: { column: 'created_at', ascending: false },
+  oldest: { column: 'created_at', ascending: true },
+  name_az: { column: 'name', ascending: true },
+  name_za: { column: 'name', ascending: false },
+  company_az: { column: 'company', ascending: true },
+};
+
+/** One filter choice can cover several stored values (older rows used other words). */
+const STATUS_FILTER: Record<string, string[]> = {
+  new: ['new', 'queued'],
+  contacted: ['contacted', 'connected'],
+  interested: ['interested'],
+  callback: ['callback'],
+  meeting_booked: ['meeting_booked'],
+  not_interested: ['not_interested'],
+  dnc: ['dnc', 'do_not_call'],
+};
+const EDIT_STATUSES = ['new', 'contacted', 'interested', 'callback', 'meeting_booked', 'not_interested', 'do_not_call'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function signedIn(request: NextRequest) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { fail: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) } as const;
+  const access = await requireWorkspaceFromRequest(request, supabase, user.id);
+  if (isWorkspaceError(access)) return { fail: access } as const;
+  return { supabase, userId: user.id } as const;
+}
+
+/** Edit one lead: name, company, job title, phone, status. */
+export async function PATCH(request: NextRequest) {
+  const ctx = await signedIn(request);
+  if ('fail' in ctx) return ctx.fail;
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const id = typeof body?.id === 'string' ? body.id : '';
+  if (!UUID.test(id)) return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
+
+  const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : undefined);
+  const updates: Record<string, unknown> = {};
+  const name = text(body?.name, 120);
+  if (name !== undefined) {
+    const [first, ...rest] = name.split(/\s+/);
+    updates.name = name || null;
+    updates.first_name = first || null;
+    updates.last_name = rest.join(' ') || null;
+  }
+  const company = text(body?.company, 120);
+  if (company !== undefined) updates.company = company || null;
+  const title = text(body?.title, 120);
+  if (title !== undefined) updates.title = title || null;
+  const phone = text(body?.phone, 40);
+  if (phone !== undefined) {
+    const e164 = toE164(phone);
+    if (!e164) return NextResponse.json({ error: 'Enter the phone number with its country code, for example +1 415 555 0100.' }, { status: 400 });
+    updates.phone = e164;
+  }
+  if (typeof body?.status === 'string') {
+    if (!EDIT_STATUSES.includes(body.status)) return NextResponse.json({ error: 'Pick a status from the list.' }, { status: 400 });
+    updates.status = body.status;
+  }
+  if (Object.keys(updates).length === 0) return NextResponse.json({ error: 'Nothing to save.' }, { status: 400 });
+  updates.updated_at = new Date().toISOString();
+
+  const { data, error } = await ctx.supabase
+    .from('leads').update(updates).eq('id', id).eq('user_id', ctx.userId).is('deleted_at', null).select('id').maybeSingle();
+  if (error) {
+    console.error('[v2/leads] edit failed:', error.message);
+    const duplicate = error.code === '23505';
+    return NextResponse.json({ error: duplicate ? 'Another lead already has this phone number.' : 'Could not save this lead. Try again.' }, { status: duplicate ? 409 : 500 });
+  }
+  if (!data) return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
+  return NextResponse.json({ ok: true });
+}
+
+/** Act on selected leads: delete (kept 30 days, can be restored), restore, or set a status. */
+export async function POST(request: NextRequest) {
+  const ctx = await signedIn(request);
+  if ('fail' in ctx) return ctx.fail;
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const ids = (Array.isArray(body?.ids) ? body.ids : []).filter((v): v is string => typeof v === 'string' && UUID.test(v)).slice(0, 500);
+  if (ids.length === 0) return NextResponse.json({ error: 'Select at least one lead.' }, { status: 400 });
+
+  const now = new Date().toISOString();
+  let updates: Record<string, unknown>;
+  if (body?.action === 'delete') updates = { deleted_at: now, deleted_by: ctx.userId, updated_at: now };
+  else if (body?.action === 'restore') updates = { deleted_at: null, deleted_by: null, updated_at: now };
+  else if (body?.action === 'status' && typeof body.status === 'string' && EDIT_STATUSES.includes(body.status)) updates = { status: body.status, updated_at: now };
+  else return NextResponse.json({ error: 'Unknown action.' }, { status: 400 });
+
+  const { data, error } = await ctx.supabase.from('leads').update(updates).eq('user_id', ctx.userId).in('id', ids).select('id');
+  if (error) {
+    console.error('[v2/leads] bulk action failed:', error.message);
+    return NextResponse.json({ error: 'Could not update the selected leads. Try again.' }, { status: 500 });
+  }
+  return NextResponse.json({ ok: true, affected: (data ?? []).length });
+}
 
 /** Leads table: search, paging, and each lead's last call. */
 export async function GET(request: NextRequest) {
@@ -17,13 +116,18 @@ export async function GET(request: NextRequest) {
   const page = Math.max(0, Number(params.get('page') ?? 0));
   const q = (params.get('q') ?? '').replace(/[%,()]/g, ' ').trim().slice(0, 80);
 
+  const sort = SORTS[params.get('sort') ?? ''] ?? SORTS.newest;
+  const statuses = STATUS_FILTER[params.get('status') ?? ''];
+
   let query = supabase
     .from('leads')
     .select('*', { count: 'exact' })
     .eq('user_id', user.id)
     .is('deleted_at', null)
-    .order('created_at', { ascending: false })
+    .order(sort.column, { ascending: sort.ascending, nullsFirst: false })
+    .order('id', { ascending: true })
     .range(page * PAGE, page * PAGE + PAGE - 1);
+  if (statuses) query = query.in('status', statuses);
   const id = params.get('id') ?? '';
   if (/^[0-9a-f-]{36}$/i.test(id)) query = query.eq('id', id);
   if (q) query = query.or(`name.ilike.%${q}%,company.ilike.%${q}%,phone.ilike.%${q}%`);
