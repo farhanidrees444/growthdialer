@@ -108,7 +108,7 @@ export default function HomePage() {
             {data ? `. ${data.callbacks.length} ${data.callbacks.length === 1 ? 'callback' : 'callbacks'} due today.` : ''}
           </div>
         </div>
-        <Link href="/leads" className="btn no-underline">Import leads</Link>
+        <Link href="/v2/leads/import" className="btn no-underline">Import leads</Link>
         <Link href="/v2/dialer" className="btn btn-primary no-underline">Start dialing</Link>
       </header>
 
@@ -118,7 +118,7 @@ export default function HomePage() {
           <ol className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
             {[
               { done: data.setup.hasNumber, title: 'Get a phone number', text: 'People see this number when you call, and can call you back on it.', href: '/v2/numbers', action: 'Get a number' },
-              { done: data.setup.hasLeads, title: 'Add the people you want to call', text: 'Import a list, or type a number straight into the Dialer.', href: '/leads', action: 'Import leads' },
+              { done: data.setup.hasLeads, title: 'Add the people you want to call', text: 'Import a list, or type a number straight into the Dialer.', href: '/v2/leads/import', action: 'Import leads' },
             ].map((step, i) => (
               <li key={step.title} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--line)] px-4 py-3">
                 <span

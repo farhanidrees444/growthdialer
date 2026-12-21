@@ -53,7 +53,7 @@ export default function LeadsPage() {
           placeholder="Search name, company or number"
           className="min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
         />
-        <Link href="/leads" className="btn no-underline">Import leads</Link>
+        <Link href="/v2/leads/import" className="btn no-underline">Import leads</Link>
         <Link href="/v2/dialer" className="btn btn-primary no-underline">Start dialing</Link>
       </PageHeader>
 

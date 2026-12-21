@@ -76,7 +76,15 @@ export default function InboxPage() {
                           ? <audio controls autoPlay src={playing.url} aria-label={`Voicemail from ${t.latest.contact}`} />
                           : <button type="button" className="btn" onClick={() => void play(t.latest)}>Play voicemail</button>
                       )}
-                      {t.latest.contact !== 'Hidden number' && <Link href="/dialer" className="btn btn-primary no-underline">Call back</Link>}
+                      {t.latest.contact !== 'Hidden number' && t.latest.number && (
+                        <Link
+                          href="/v2/dialer"
+                          className="btn btn-primary no-underline"
+                          onClick={() => { try { sessionStorage.setItem('gd_v2_dial_number', t.latest.number ?? ''); } catch { /* the Dialer opens empty */ } }}
+                        >
+                          Call back
+                        </Link>
+                      )}
                     </div>
                     {audioError === t.latest.id && <div className="mt-1 text-right text-[13px] text-[var(--bad)]">The voicemail could not be loaded.</div>}
                   </td>

@@ -105,6 +105,14 @@ export default function DialerPage() {
 
   // Opened from a lead's Call button: fill in that lead. The call still starts with the Call button.
   useEffect(() => {
+    // Opened from Inbox "Call back": the number is handed over once, not put in the address.
+    try {
+      const handed = sessionStorage.getItem('gd_v2_dial_number');
+      if (handed) {
+        sessionStorage.removeItem('gd_v2_dial_number');
+        if (/^\+?\d{7,15}$/.test(handed)) queueMicrotask(() => setNumber(handed));
+      }
+    } catch { /* ignore */ }
     const id = new URLSearchParams(window.location.search).get('lead');
     if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
     let cancelled = false;
