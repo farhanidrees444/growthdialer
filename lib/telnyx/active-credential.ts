@@ -7,7 +7,6 @@ import {
 } from '@/lib/voice/credential-discovery';
 import { invalidateCredentialCache } from '@/lib/voice/credential-cache';
 import {
-  readTelephonyCredentialId,
   readVoiceApiKey,
 } from '@/lib/voice/read-env';
 import { getActiveVoiceConnectionId } from '@/lib/voice/configure-connection';
@@ -99,12 +98,10 @@ export async function resolvePerUserCredentialId(
     return created;
   }
 
-  const envCredentialId = readTelephonyCredentialId();
-  if (envCredentialId) {
-    const envToken = await fetchCredentialToken(envCredentialId, { bypassNegativeCache: true });
-    if (envToken) return envCredentialId;
-  }
-
+  // No fallback to a shared credential: two people signed in on the same
+  // voice identity would receive each other's calls. Fail closed instead, so
+  // the browser shows "line not ready" and retries.
+  console.error('[VOICE] could not create a credential for user:', userId);
   return null;
 }
 
