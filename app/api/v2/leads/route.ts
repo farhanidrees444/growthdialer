@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import { toE164 } from '@/lib/phone';
+import { callResult, type CallRowLite } from '@/lib/v2/call-view';
 
 const PAGE = 50;
 
@@ -140,11 +141,11 @@ export async function GET(request: NextRequest) {
 
   const rows = (data ?? []) as Array<Record<string, unknown>>;
   const ids = rows.map((r) => r.id as string);
-  const lastCall = new Map<string, { at: string; answered: boolean; count: number }>();
+  const lastCall = new Map<string, { at: string; answered: boolean; count: number; result: string }>();
   if (ids.length) {
     const { data: calls } = await supabase
       .from('calls')
-      .select('lead_id, created_at, answered_at')
+      .select('id, lead_id, direction, status, disposition, answered_at, duration_seconds, from_number, to_number, created_at')
       .eq('user_id', user.id)
       .in('lead_id', ids)
       .order('created_at', { ascending: false })
@@ -153,7 +154,7 @@ export async function GET(request: NextRequest) {
       const key = c.lead_id as string;
       const prev = lastCall.get(key);
       if (prev) prev.count += 1;
-      else lastCall.set(key, { at: c.created_at as string, answered: Boolean(c.answered_at), count: 1 });
+      else lastCall.set(key, { at: c.created_at as string, answered: Boolean(c.answered_at), count: 1, result: (c.disposition as string | null) ?? callResult(c as unknown as CallRowLite) });
     }
   }
 
@@ -171,6 +172,7 @@ export async function GET(request: NextRequest) {
       callbackAt: str(r.callback_at),
       calls: lastCall.get(id)?.count ?? 0,
       lastCallAt: lastCall.get(id)?.at ?? null,
+      lastResult: lastCall.get(id)?.result ?? null,
       lastCallAnswered: lastCall.get(id)?.answered ?? false,
     };
   });

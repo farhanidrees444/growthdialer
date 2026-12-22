@@ -2,7 +2,11 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { Card, PageHeader } from '@/components/v2/ui';
+import { ArrowRight, CircleAlert, CircleCheck, FileSpreadsheet, Upload } from 'lucide-react';
+import { Avatar, PageHeader } from '@/components/v2/ui';
+import { Select } from '@/components/v2/controls';
+import { PhoneNumber } from '@/components/v2/phone-number';
+import { toE164 } from '@/lib/phone';
 import { LEAD_FIELDS, buildLeadCsv, guessColumns, parseDelimited, type LeadField } from '@/lib/v2/csv';
 
 const MAX_ROWS = 5000;
@@ -17,6 +21,7 @@ export default function ImportLeadsPage() {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [over, setOver] = useState(false);
 
   const readFile = async (file: File | undefined) => {
     setError(null);
@@ -75,102 +80,101 @@ export default function ImportLeadsPage() {
     }
   };
 
+  /** Which of our fields a column of the file fills, if any. */
+  const fieldOf = (col: number): string => (mapping ? LEAD_FIELDS.find((f) => mapping[f.key] === col)?.key ?? '' : '');
+  const assign = (col: number, field: string) => {
+    if (!mapping) return;
+    const next = { ...mapping };
+    for (const f of LEAD_FIELDS) if (next[f.key] === col) next[f.key] = -1;
+    if (field) next[field as LeadField] = col;
+    setMapping(next);
+  };
+  const matched = sheet ? sheet.headers.filter((_, i) => fieldOf(i)).length : 0;
+  const cell = (row: string[], key: LeadField) => (mapping && mapping[key] >= 0 ? (row[mapping[key]] ?? '').trim() : '');
+  const preview = sheet && mapping && mapping.phone >= 0 ? sheet.rows.filter((row) => cell(row, 'phone')).slice(0, 10) : [];
+  const again = () => { setSheet(null); setMapping(null); setError(null); };
+
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
-      <PageHeader title="Import leads" sub="Upload a list from a spreadsheet. You choose which column is which before anything is added.">
-        <Link href="/v2/leads" className="btn no-underline">Back to Leads</Link>
+    <div className="fit">
+      <PageHeader title="Import leads" sub="">
+        <Link href="/v2/leads" className="btn btn-lg no-underline">Cancel</Link>
+        {sheet && <button type="button" className="btn btn-lg btn-primary" disabled={!prepared || prepared.kept === 0 || sending} onClick={() => void send()}>{sending ? 'Adding…' : prepared ? `Add ${prepared.kept.toLocaleString()} ${prepared.kept === 1 ? 'lead' : 'leads'}` : 'Add leads'}</button>}
       </PageHeader>
+      {error && <div role="alert" className="strip bad bleed">{error}</div>}
 
-      {error && <div role="alert" className="card px-5 py-4 text-sm text-[var(--bad)]">{error}</div>}
-
-      {result && (
-        <Card className="px-6 py-5">
-          <h2 className="m-0 text-base font-semibold" role="status">
-            {result.inserted > 0 ? `${result.inserted.toLocaleString()} leads added` : 'No new leads were added'}
-          </h2>
-          <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm text-[var(--mute)]">
-            {result.skipped > 0 && <li>{result.skipped.toLocaleString()} left out because that phone number is already in your leads or appears twice in the file.</li>}
-            {result.invalidPhones > 0 && <li>{result.invalidPhones.toLocaleString()} added with a phone number that does not look valid. Fix those before calling.</li>}
-            {result.noPhone > 0 && <li>{result.noPhone.toLocaleString()} rows had no phone number and were left out.</li>}
-          </ul>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Link href="/v2/leads" className="btn btn-primary no-underline">See your leads</Link>
-            <Link href="/v2/dialer" className="btn no-underline">Start calling</Link>
-          </div>
-        </Card>
-      )}
-
-      {!sheet && (
-        <Card className="px-6 py-6">
-          <h2 className="m-0 text-base font-semibold">1. Choose your file</h2>
-          <p className="m-0 mt-1 text-sm text-[var(--mute)]">
-            A CSV file with one lead per row and a header row at the top. Up to {MAX_ROWS.toLocaleString()} leads per file. The only column you must have is a phone number.
-          </p>
-          <label htmlFor="lead-file" className="btn btn-primary mt-4 cursor-pointer">Choose a CSV file</label>
+      {result ? (
+        <div className="q-scroll bleed empty">
+          <span className="empty-pic" style={result.inserted > 0 ? { background: 'var(--ok-soft)', color: 'var(--ok)' } : undefined}><CircleCheck size={28} aria-hidden="true" /></span>
+          <h2 role="status">{result.inserted > 0 ? `${result.inserted.toLocaleString()} ${result.inserted === 1 ? 'lead' : 'leads'} added` : 'No new leads were added'}</h2>
+          {result.skipped > 0 && <p>{result.skipped.toLocaleString()} left out: that number is already in People or is twice in the file.</p>}
+          {result.invalidPhones > 0 && <p>{result.invalidPhones.toLocaleString()} added with a number that does not look right. Fix those before calling.</p>}
+          {result.noPhone > 0 && <p>{result.noPhone.toLocaleString()} rows had no phone number and were left out.</p>}
+          <div className="flex flex-wrap justify-center gap-2"><Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline">Start calling</Link><Link href="/v2/leads" className="btn btn-lg no-underline">See your leads</Link><button type="button" className="btn btn-lg btn-ghost" onClick={() => setResult(null)}>Import another file</button></div>
+        </div>
+      ) : !sheet ? (
+        <div className="q-scroll bleed bleed-pad" style={{ paddingTop: 24, paddingBottom: 24 }}>
+          <label
+            htmlFor="lead-file" className="drop" data-over={over}
+            onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+            onDrop={(e) => { e.preventDefault(); setOver(false); void readFile(e.dataTransfer.files[0]); }}
+          >
+            <span className="empty-pic"><Upload size={26} aria-hidden="true" /></span>
+            <b>Drop your file here, or choose one</b>
+            <span className="mute">A CSV file with one lead per row and names for the columns on top. Up to {MAX_ROWS.toLocaleString()} leads. Only the phone number is needed.</span>
+            <span className="btn btn-lg btn-primary">Choose a file</span>
+            <span className="mute text-xs">In Excel or Google Sheets, choose File, then Download or Save as, then CSV.</span>
+          </label>
           <input id="lead-file" type="file" accept=".csv,.tsv,.txt,text/csv" className="sr-only" onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} />
-          <p className="m-0 mt-4 text-[13px] text-[var(--mute)]">
-            Using Excel or Google Sheets? Choose File, then Download or Save as, then CSV.
-          </p>
-        </Card>
-      )}
-
-      {sheet && mapping && (
+        </div>
+      ) : mapping && (
         <>
-          <Card className="px-6 py-5">
-            <h2 className="m-0 text-base font-semibold">2. Match your columns</h2>
-            <p className="m-0 mt-1 text-sm text-[var(--mute)]">
-              {sheet.fileName}: {sheet.rows.length.toLocaleString()} rows. We matched what we could; check each one.
-            </p>
-            <div className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-              {LEAD_FIELDS.map((f) => (
-                <div key={f.key}>
-                  <label htmlFor={`map-${f.key}`} className="block text-[13px] font-semibold">
-                    {f.label}{f.required ? ' (required)' : ''}
-                  </label>
-                  <select
-                    id={`map-${f.key}`}
-                    value={mapping[f.key]}
-                    onChange={(e) => setMapping({ ...mapping, [f.key]: Number(e.target.value) })}
-                    className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
-                  >
-                    <option value={-1}>Not in my file</option>
-                    {sheet.headers.map((h, i) => <option key={`${h}-${i}`} value={i}>{h || `Column ${i + 1}`}</option>)}
-                  </select>
-                </div>
-              ))}
-            </div>
-            {mapping.phone < 0 && <p role="alert" className="m-0 mt-3 text-sm text-[var(--bad)]">Choose which column holds the phone number.</p>}
-            {mapping.phone >= 0 && !hasName && <p className="m-0 mt-3 text-sm text-[var(--wait)]">No name column is chosen. Leads will show their company or phone number instead of a name.</p>}
-          </Card>
-
-          {prepared && (
-            <Card className="overflow-x-auto" delay={0.05}>
-              <div className="px-5 pt-4 text-base font-semibold">3. Check the first rows</div>
-              <table className="mt-2">
-                <thead><tr><th>Name</th><th>Phone</th><th>Company</th><th>Job title</th></tr></thead>
+          <div className="filebar bleed">
+            <FileSpreadsheet size={26} color="var(--violet)" aria-hidden="true" />
+            <div style={{ lineHeight: 1.35 }}><b className="font-semibold">{sheet.fileName}</b><small className="mute block text-xs">{sheet.rows.length.toLocaleString()} rows, {sheet.headers.length} columns</small></div>
+            <button type="button" className="btn btn-sm" disabled={sending} onClick={again}>Choose another file</button>
+          </div>
+          <div className="imp bleed">
+            <section>
+              <h2 className="h15">Match your columns <span className="mute font-normal">We matched {matched} of {sheet.headers.length}</span></h2>
+              <div className="maprow head"><span>In your file</span><span className="w-[200px] pl-8">In GrowthDialer</span></div>
+              {sheet.headers.map((h, i) => {
+                const field = fieldOf(i);
+                const example = sheet.rows.find((row) => (row[i] ?? '').trim())?.[i];
+                return (
+                  <div key={i} className="maprow">
+                    <div className="min-w-0 flex-1" style={{ lineHeight: 1.4 }}><b className="block truncate font-semibold">{h || `Column ${i + 1}`}</b><small className="mute block truncate text-xs">{example ? `For example: ${example}` : 'Empty'}</small></div>
+                    <ArrowRight size={16} color={field ? 'var(--violet)' : '#a9a9b5'} aria-hidden="true" />
+                    <Select label={`${h || `Column ${i + 1}`} goes to`} value={field} onChange={(v) => assign(i, v)} className={`btn-40 w-[184px] ${field ? '' : 'btn-dashed'}`} options={[...LEAD_FIELDS.map((f) => ({ value: f.key as string, label: f.label })), { value: '', label: 'Leave out' }]} />
+                  </div>
+                );
+              })}
+              <h2 className="h15" style={{ margin: '28px 0 10px' }}>Before you add them</h2>
+              <ul className="ticks">
+                {mapping.phone < 0 ? <li role="alert"><CircleAlert size={17} color="var(--bad)" aria-hidden="true" />Choose which column holds the phone number.</li>
+                  : prepared && <li><CircleCheck size={17} color="var(--ok)" aria-hidden="true" />{prepared.kept.toLocaleString()} {prepared.kept === 1 ? 'lead is' : 'leads are'} ready to add</li>}
+                {prepared && prepared.noPhone > 0 && <li><CircleAlert size={17} color="var(--wait)" aria-hidden="true" />{prepared.noPhone.toLocaleString()} {prepared.noPhone === 1 ? 'row has' : 'rows have'} no phone number and will be left out</li>}
+                {mapping.phone >= 0 && !hasName && <li><CircleAlert size={17} color="var(--wait)" aria-hidden="true" />No name column is chosen, so you will see phone numbers instead of names</li>}
+                {mapping.phone >= 0 && <li><CircleCheck size={17} color="#8a8a98" aria-hidden="true" />Numbers already in People are skipped</li>}
+              </ul>
+            </section>
+            <section className="imp-look">
+              <h2 className="h15">This is how they will look {prepared && <span className="mute font-normal">First {preview.length} of {prepared.kept.toLocaleString()}</span>}</h2>
+              <table className="q">
+                <thead><tr><th scope="col" style={{ width: '42%' }}>Lead</th><th scope="col" style={{ width: '25%' }}>Job title</th><th scope="col" style={{ width: '33%' }}>Phone</th></tr></thead>
                 <tbody>
-                  {sheet.rows.filter((r) => (r[mapping.phone] ?? '').trim()).slice(0, 5).map((r, i) => {
-                    const name = mapping.name >= 0 ? r[mapping.name] : [r[mapping.first_name] ?? '', r[mapping.last_name] ?? ''].join(' ').trim();
+                  {preview.map((row, i) => {
+                    const name = cell(row, 'name') || [cell(row, 'first_name'), cell(row, 'last_name')].filter(Boolean).join(' ');
                     return (
                       <tr key={i}>
-                        <td className="font-semibold">{name || <span className="font-normal text-[var(--mute)]">No name</span>}</td>
-                        <td className="num">{r[mapping.phone]}</td>
-                        <td>{(mapping.company >= 0 && r[mapping.company]) || '—'}</td>
-                        <td>{(mapping.title >= 0 && r[mapping.title]) || '—'}</td>
+                        <th scope="row"><div className="who"><Avatar name={name || null} /><div className="min-w-0">{name ? <b>{name}</b> : <span className="mute">No name</span>}{cell(row, 'company') && <small>{cell(row, 'company')}</small>}</div></div></th>
+                        <td>{cell(row, 'title')}</td>
+                        <td><PhoneNumber value={toE164(cell(row, 'phone')) ?? cell(row, 'phone')} /></td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-            </Card>
-          )}
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" className="btn btn-primary" disabled={!prepared || prepared.kept === 0 || sending} onClick={() => void send()}>
-              {sending ? 'Importing…' : prepared ? `Import ${prepared.kept.toLocaleString()} leads` : 'Import leads'}
-            </button>
-            <button type="button" className="btn" disabled={sending} onClick={() => { setSheet(null); setMapping(null); setError(null); }}>Choose another file</button>
-            {prepared && prepared.noPhone > 0 && <span className="text-[13px] text-[var(--mute)]">{prepared.noPhone === 1 ? "1 row has no phone number and will be left out." : `${prepared.noPhone.toLocaleString()} rows have no phone number and will be left out.`}</span>}
+            </section>
           </div>
         </>
       )}

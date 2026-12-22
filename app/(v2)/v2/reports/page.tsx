@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import { Card, EmptyState, LoadError, PageHeader, Tabs, dispositionLabel } from '@/components/v2/ui';
+import Link from 'next/link';
+import { ChartColumn } from 'lucide-react';
+import { LoadError, PageHeader, Tabs, dispositionLabel } from '@/components/v2/ui';
 import { useCalls } from '@/components/v2/use-calls';
 import { formatDuration, localDayHour } from '@/lib/v2/call-view';
 import { summarizeRange } from '@/lib/v2/report-view';
@@ -24,19 +25,14 @@ function shortDay(day: string): string {
   return new Date(y, m - 1, d).toLocaleDateString([], { day: 'numeric', month: 'short' });
 }
 
-function Stat({ label, value, sub, index }: { label: string; value: string; sub: string; index: number }) {
-  return (
-    <Card className="flex flex-col gap-1.5 px-5 py-[18px]" delay={index * 0.06}>
-      <div className="text-[13px] text-[var(--mute)]">{label}</div>
-      <div className="num text-[28px] font-bold leading-tight">{value}</div>
-      <div className="text-[13px] text-[var(--mute)]">{sub}</div>
-    </Card>
-  );
-}
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAYS_LONG = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
+const RAMP = ['#f4f0fe', '#ddd3f5', '#b9a2ec', '#7c4de8', '#5b21b6'];
+/** Fewer calls than this in one hour say nothing about the hour. */
+const ENOUGH = 3;
 
 export default function ReportsPage() {
-  const reduce = useReducedMotion();
-  const [range, setRange] = useState<Range>('7');
+  const [range, setRange] = useState<Range>('30');
   const days = Number(range);
   const { calls, failed, capped, reload } = useCalls(days);
 
@@ -49,167 +45,99 @@ export default function ReportsPage() {
   }, [calls, days]);
 
   const dayPeak = Math.max(1, ...(report?.byDay.map((d) => d.calls) ?? [1]));
-  // Show the working day; if calls were made outside it, show all 24 hours.
-  const allHours = report?.byHour ?? [];
-  const offHours = allHours.some((h) => h.calls > 0 && (h.hour < 8 || h.hour > 21));
-  const hours = offHours ? allHours : allHours.filter((h) => h.hour >= 8 && h.hour <= 21);
-  const hourPeak = Math.max(1, ...hours.map((h) => h.calls));
-  const bestHour = hours.filter((h) => h.calls >= 3).sort((a, b) => b.connected / b.calls - a.connected / a.calls)[0];
-  const resultTotal = report?.results.reduce((sum, r) => sum + r.count, 0) ?? 0;
+  // Show the working day; if calls were made outside it, show those hours too.
+  const used = (report?.byHour ?? []).filter((h) => h.calls > 0).map((h) => h.hour);
+  const from = Math.min(8, ...used), to = Math.max(17, ...used);
+  const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const days7 = report ? report.grid.map((_, i) => i).filter((i) => i < 5 || report.grid[i].some((c) => c.calls > 0)) : [];
+  const share = (c: { calls: number; connected: number }) => Math.round((c.connected / c.calls) * 100);
+  let best: { day: number; hour: number; value: number } | null = null;
+  if (report) for (const d of days7) for (const h of hours) { const c = report.grid[d][h]; if (c.calls >= ENOUGH && (!best || share(c) > best.value)) best = { day: d, hour: h, value: share(c) }; }
+  const top = best?.value || 1;
+  const resultTotal = report?.results.reduce((sum, x) => sum + x.count, 0) ?? 0;
+  const resultPeak = Math.max(1, ...(report?.results.map((x) => x.count) ?? [1]));
   const nothing = report !== null && report.outgoing === 0 && report.incoming.total === 0;
+  const labelEvery = days <= 7 ? 1 : days <= 30 ? 7 : 14;
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Reports" sub="How your calling is going. Times are in your local time.">
+    <div className="fit" style={{ overflowY: 'auto' }}>
+      <PageHeader title="Reports" sub="Times are in your local time">
         <Tabs value={range} onChange={setRange} options={RANGES} label="Report period" />
       </PageHeader>
+      {failed && !calls && <div className="py-4"><LoadError retry={() => void reload()} /></div>}
+      {capped && <div role="status" className="strip bleed">This period has more calls than one report can hold, so the oldest days may be incomplete. Choose a shorter period for exact numbers.</div>}
 
-      {failed && !calls && <LoadError retry={() => void reload()} />}
-      {capped && (
-        <div role="status" className="card px-5 py-3 text-sm text-[var(--wait)]">
-          This period has more calls than one report can hold, so the oldest days may be incomplete. Choose a shorter period for exact numbers.
-        </div>
-      )}
-
-      {!report && !failed && <div className="px-5 py-10 text-center text-sm text-[var(--mute)]">Loading your report…</div>}
+      {!report && !failed && <div className="flex flex-col gap-6 py-6"><span className="skel" style={{ height: 60 }} /><span className="skel" style={{ height: 200 }} /><span className="skel" style={{ height: 240 }} /></div>}
 
       {report && nothing && (
-        <Card>
-          <EmptyState title="No calls in this period" text="Make some calls from the Dialer, or choose a longer period." />
-        </Card>
+        <div className="empty">
+          <span className="empty-pic"><ChartColumn size={26} aria-hidden="true" /></span>
+          <h2>No calls in this period</h2><p>Make some calls from the Dialer, or choose a longer period.</p>
+          <Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline">Open the Dialer</Link>
+        </div>
       )}
 
       {report && !nothing && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat index={0} label="Calls made" value={report.outgoing.toLocaleString()} sub={`${report.incoming.total.toLocaleString()} incoming calls`} />
-            <Stat index={1} label="Connected" value={report.connected.toLocaleString()} sub={`${report.connectRate}% of calls made`} />
-            <Stat index={2} label="Talk time" value={formatDuration(report.talkSeconds)} sub={`${formatDuration(report.avgTalkSeconds)} average per conversation`} />
-            <Stat index={3} label="Positive results" value={report.positive.toLocaleString()} sub={`${report.meetings.toLocaleString()} meetings booked`} />
+          <div className="stats stats-5 bleed">
+            <div><div className="n num">{report.outgoing.toLocaleString()}</div><div className="l">Calls made</div><small>{Math.round(report.outgoing / Math.max(1, report.byDay.filter((d) => d.calls > 0).length))} on a calling day</small></div>
+            <div><div className="n num">{report.connected.toLocaleString()}</div><div className="l">Conversations</div><small>{report.connectRate}% picked up</small></div>
+            <div><div className="n num">{formatDuration(report.talkSeconds)}</div><div className="l">Talk time</div><small>{formatDuration(report.avgTalkSeconds)} average</small></div>
+            <div><div className="n num">{report.meetings.toLocaleString()}</div><div className="l">Meetings booked</div>{report.meetings > 0 && <small>1 in {Math.max(1, Math.round(report.connected / report.meetings))} conversations</small>}</div>
+            <div><div className="n num">{report.incoming.total ? `${Math.round((report.incoming.answered / report.incoming.total) * 100)}%` : '0'}</div><div className="l">Incoming answered</div><small>{report.incoming.answered} of {report.incoming.total}</small></div>
           </div>
 
-          <Card className="px-5 py-[18px]" delay={0.1}>
-            <div className="flex flex-wrap items-baseline gap-3">
-              <h2 className="m-0 flex-1 text-base font-semibold">Calls made per day</h2>
-              <div className="flex items-center gap-3 text-[13px] text-[var(--mute)]">
-                <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ background: '#4f46e5' }} />Connected</span>
-                <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ background: '#c7cbf7' }} />Not connected</span>
-              </div>
-            </div>
-            <div
-              role="img"
-              aria-label={`Calls made per day over the last ${days} days. ${report.outgoing} calls, ${report.connected} connected.`}
-              className="mt-3.5 flex h-[150px] items-end"
-              style={{ gap: days > 30 ? 2 : days > 7 ? 4 : 10 }}
-            >
-              {report.byDay.map((d, i) => (
-                <motion.div
-                  key={d.day}
-                  title={`${shortDay(d.day)}: ${d.calls} calls, ${d.connected} connected`}
-                  className="flex min-w-0 flex-1 origin-bottom flex-col justify-end overflow-hidden rounded-t-md"
-                  style={{ height: `${Math.max(d.calls ? 4 : 2, (d.calls / dayPeak) * 100)}%`, background: d.calls ? '#c7cbf7' : 'var(--line)' }}
-                  initial={reduce ? false : { scaleY: 0 }}
-                  animate={{ scaleY: 1 }}
-                  transition={{ duration: 0.5, delay: Math.min(0.6, i * 0.015), ease: [0.2, 0.7, 0.2, 1] }}
-                >
-                  {d.calls > 0 && <div style={{ height: `${(d.connected / d.calls) * 100}%`, background: 'linear-gradient(180deg, #818cf8, #4f46e5)' }} />}
-                </motion.div>
+          <section className="r-part bleed">
+            <div className="block-head"><h2>Calls per day</h2><span className="flex gap-4"><span className="key v">Picked up</span><span className="key">No pickup</span></span></div>
+            <div className="dbars" role="img" aria-label={`Calls made per day over the last ${days} days. ${report.outgoing} calls, ${report.connected} picked up.`} style={{ gap: days > 30 ? 2 : 6 }}>
+              {report.byDay.map((d) => (
+                <div key={d.day} title={`${shortDay(d.day)}: ${d.calls} calls, ${d.connected} picked up`}>
+                  <u data-none={d.calls === 0} style={{ height: d.calls ? `${Math.max(3, ((d.calls - d.connected) / dayPeak) * 100)}%` : 3 }} />
+                  {d.connected > 0 && <i style={{ height: `${(d.connected / dayPeak) * 100}%` }} />}
+                </div>
               ))}
             </div>
-            <div className="mt-2 flex justify-between text-xs text-[var(--mute)]">
-              <span>{shortDay(report.byDay[0].day)}</span>
-              <span>{shortDay(report.byDay[report.byDay.length - 1].day)}</span>
-            </div>
-          </Card>
+            <div className="dlabels" aria-hidden="true">{report.byDay.map((d, i) => ((report.byDay.length - 1 - i) % labelEvery === 0 ? <span key={d.day} style={{ left: `${((i + 0.5) / report.byDay.length) * 100}%` }}>{shortDay(d.day)}</span> : null))}</div>
+          </section>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card className="px-5 py-[18px]" delay={0.15}>
-              <div className="flex flex-wrap items-baseline gap-3">
-                <h2 className="m-0 flex-1 text-base font-semibold">Best time to call</h2>
-                <div className="text-[13px] text-[var(--mute)]">
-                  {bestHour && bestHour.connected > 0
-                    ? `${hourLabel(bestHour.hour)}: ${Math.round((bestHour.connected / bestHour.calls) * 100)}% connect`
-                    : 'Needs at least 3 calls in one hour'}
+          <div className="r-two bleed">
+            <section>
+              <div className="block-head"><h2>When people pick up{best && best.value > 0 && <span className="mute">{DAYS_LONG[best.day]} at {hourLabel(best.hour)} work best: {best.value}% of calls</span>}</h2></div>
+              <div className="heat-scroll"><div className="heat" style={{ gridTemplateColumns: `40px repeat(${hours.length}, minmax(34px, 1fr))` }}>
+                {days7.map((d) => (
+                  <div key={d} style={{ display: 'contents' }}>
+                    <span className="mute">{DAYS[d]}</span>
+                    {hours.map((h) => {
+                      const c = report.grid[d][h];
+                      const enough = c.calls >= ENOUGH;
+                      const level = enough ? Math.min(4, Math.floor((share(c) / top) * 4.99)) : -1;
+                      return <div key={h} className="cellx num" title={`${DAYS[d]} ${hourLabel(h)}: ${c.calls} ${c.calls === 1 ? 'call' : 'calls'}, ${c.connected} picked up`} style={level >= 0 ? { background: RAMP[level], color: level >= 3 ? '#fff' : '#2e1065' } : undefined}>{enough ? share(c) : ''}</div>;
+                    })}
+                  </div>
+                ))}
+                <span />{hours.map((h) => <span key={h} className="mute" style={{ textAlign: 'center' }}>{hours.length > 12 ? (h % 2 === 0 ? hourLabel(h).replace(' ', '').toLowerCase() : '') : hourLabel(h)}</span>)}
+              </div></div>
+              <p className="mute" style={{ margin: '12px 0 0', fontSize: 12 }}>Percent of calls picked up. An hour needs at least {ENOUGH} calls before it shows a number.</p>
+            </section>
+            <section>
+              <div className="block-head"><h2>How calls ended<span className="mute">{resultTotal} {resultTotal === 1 ? 'result' : 'results'}</span></h2></div>
+              {report.results.length === 0 ? <p className="mute m-0">No call has a result yet. Pick one in the Dialer when a call ends.</p> : report.results.map((x) => (
+                <div key={x.key} className="rrow">
+                  <span>{dispositionLabel(x.key) ?? x.key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</span>
+                  <div><i style={{ width: `${(x.count / resultPeak) * 100}%`, background: x.key === 'interested' || x.key === 'meeting_booked' ? 'var(--violet)' : undefined }} /></div>
+                  <b className="num">{x.count.toLocaleString()}</b>
                 </div>
-              </div>
-              <div
-                role="img"
-                aria-label={`Calls made by hour of day, ${offHours ? 'midnight to midnight' : '8 AM to 9 PM'}, with the connected share of each hour.`}
-                className="mt-3.5 flex h-[120px] items-end"
-                style={{ gap: offHours ? 4 : 8 }}
-              >
-                {hours.map((h) => (
-                  <div
-                    key={h.hour}
-                    title={`${hourLabel(h.hour)}: ${h.calls} calls, ${h.connected} connected`}
-                    className="flex flex-1 flex-col justify-end overflow-hidden rounded-t-md"
-                    style={{ height: `${Math.max(h.calls ? 4 : 3, (h.calls / hourPeak) * 100)}%`, background: h.calls ? '#c7cbf7' : 'var(--line)' }}
-                  >
-                    {h.calls > 0 && <div style={{ height: `${(h.connected / h.calls) * 100}%`, background: 'linear-gradient(180deg, #818cf8, #4f46e5)' }} />}
-                  </div>
-                ))}
-              </div>
-              <div className="mt-2 flex justify-between text-xs text-[var(--mute)]">
-                {offHours
-                  ? <><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></>
-                  : <><span>8 AM</span><span>12 PM</span><span>4 PM</span><span>9 PM</span></>}
-              </div>
-            </Card>
-
-            <Card className="px-5 py-[18px]" delay={0.2}>
-              <h2 className="m-0 text-base font-semibold">Incoming calls</h2>
-              <dl className="m-0 mt-3 grid grid-cols-3 gap-3">
-                {[
-                  { label: 'Answered', value: report.incoming.answered, color: 'var(--ok)' },
-                  { label: 'Missed', value: report.incoming.missed, color: 'var(--bad)' },
-                  { label: 'Voicemail', value: report.incoming.voicemail, color: 'var(--wait)' },
-                ].map((item) => (
-                  <div key={item.label} className="rounded-lg bg-[var(--bg)] px-3.5 py-3">
-                    <dt className="text-[13px] text-[var(--mute)]">{item.label}</dt>
-                    <dd className="num m-0 mt-1 text-2xl font-bold" style={{ color: item.color }}>{item.value.toLocaleString()}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="mt-3 text-[13px] text-[var(--mute)]">
-                {report.incoming.total === 0
-                  ? 'No incoming calls in this period.'
-                  : `${Math.round((report.incoming.answered / report.incoming.total) * 100)}% of ${report.incoming.total.toLocaleString()} incoming calls were answered.`}
-              </div>
-            </Card>
+              ))}
+              {report.incoming.total > 0 && (
+                <>
+                  <div className="block-head" style={{ marginTop: 24 }}><h2>Incoming calls<span className="mute">{report.incoming.total}</span></h2></div>
+                  {([['Answered', report.incoming.answered, 'var(--ok)'], ['Voicemail', report.incoming.voicemail, 'var(--wait)'], ['Missed', report.incoming.missed, 'var(--bad)']] as Array<[string, number, string]>).map(([label, n, color]) => (
+                    <div key={label} className="rrow"><span>{label}</span><div><i style={{ width: `${(n / report.incoming.total) * 100}%`, background: color }} /></div><b className="num">{n}</b></div>
+                  ))}
+                </>
+              )}
+            </section>
           </div>
-
-          <Card className="overflow-x-auto" delay={0.25}>
-            <div className="px-5 pt-[18px]">
-              <h2 className="m-0 text-base font-semibold">Call results</h2>
-              <div className="mt-1 text-[13px] text-[var(--mute)]">The result you picked after each call.</div>
-            </div>
-            {report.results.length === 0 ? (
-              <div className="px-5 py-6 text-sm text-[var(--mute)]">No call has a result yet. Pick one in the Dialer when a call ends.</div>
-            ) : (
-              <table className="mt-2">
-                <thead><tr><th>Result</th><th>Calls</th><th>Share</th></tr></thead>
-                <tbody>
-                  {report.results.map((r) => {
-                    const share = Math.round((r.count / resultTotal) * 100);
-                    return (
-                      <tr key={r.key}>
-                        <td className="font-semibold">{dispositionLabel(r.key) ?? r.key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</td>
-                        <td className="num">{r.count.toLocaleString()}</td>
-                        <td>
-                          <div className="flex items-center gap-3">
-                            <div aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--line)]" style={{ maxWidth: 220 }}>
-                              <div className="h-full rounded-full" style={{ width: `${share}%`, background: 'var(--accent)' }} />
-                            </div>
-                            <span className="num w-10 text-[var(--mute)]">{share}%</span>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </Card>
         </>
       )}
     </div>

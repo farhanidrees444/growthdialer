@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Phone } from 'lucide-react';
+import { Check, Phone, PhoneCall } from 'lucide-react';
 import { formatDuration, type DaySummary } from '@/lib/v2/call-view';
 import { homeHeadline, hourName, setupSteps, type SetupState } from '@/lib/v2/home-view';
-import { Badge, LoadError, PageHeader, type Tone } from '@/components/v2/ui';
+import { Avatar, LoadError, PageHeader } from '@/components/v2/ui';
+import { PhoneNumber } from '@/components/v2/phone-number';
+import { Result, resultOf } from '@/components/v2/lead';
 import { Block, Dashboard, NextStep } from '@/components/v2/templates';
 
 interface HomeData {
@@ -17,14 +19,10 @@ interface HomeData {
   setup?: SetupState;
 }
 
-const RESULT: Record<string, { label: string; tone: Tone }> = {
-  connected: { label: 'Connected', tone: 'ok' },
-  missed: { label: 'Missed', tone: 'bad' },
-  voicemail: { label: 'Voicemail', tone: 'wait' },
-  no_answer: { label: 'No answer', tone: 'mute' },
-};
-
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const isNumber = (v: string) => /^\+\d{7,15}$/.test(v);
+const Who = ({ name }: { name: string }) => (isNumber(name) ? <PhoneNumber value={name} /> : <>{name}</>);
+interface MyNumber { id: string; phone_number: string; label: string | null; status?: string; stats?: { calls_today?: number; daily_cap?: number } }
 function ago(iso: string): string {
   const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
   if (min < 1) return 'just now';
@@ -58,6 +56,18 @@ export default function HomePage() {
     return () => window.clearInterval(timer);
   }, [load]);
 
+  const [numbers, setNumbers] = useState<MyNumber[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void fetch('/api/numbers/list', { credentials: 'same-origin' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d: { numbers?: MyNumber[] } | null) => { if (alive && d?.numbers) setNumbers(d.numbers.filter((n) => !n.status || n.status === 'active')); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+  const callBack = (number: string) => { try { sessionStorage.setItem('gd_v2_dial_number', number); } catch { /* the Dialer opens empty */ } };
+  const now = new Date().getTime();
+
   const s = data?.summary;
   const setup = data?.setup ? setupSteps(data.setup) : null;
   const firstRun = Boolean(setup?.next);
@@ -74,7 +84,7 @@ export default function HomePage() {
 
   const header = (
     <PageHeader title="Home" sub={today}>
-      {!firstRun && <Link href="/v2/dialer" className="btn btn-primary no-underline"><Phone size={15} aria-hidden="true" />Start dialing</Link>}
+      {!firstRun && <Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline"><PhoneCall size={16} aria-hidden="true" />Start dialing</Link>}
     </PageHeader>
   );
 
@@ -92,84 +102,100 @@ export default function HomePage() {
   }
 
   if (firstRun && setup) {
+    const left = setup.steps.filter((x) => !x.done).length;
     return (
-      <Dashboard header={header}>
-        <h2 className="lead-line">Three steps to your first call.<span>It takes about five minutes.</span></h2>
-        <ol className="steps">
-          {setup.steps.map((step) => {
-            const now = step.key === setup.next?.key;
-            return (
-              <li key={step.key} className={step.done ? 'done' : now ? 'now' : ''}>
-                <div className="grow">
-                  <div className="t1 font-semibold">{step.title}{step.done ? <span className="sr-only"> (done)</span> : null}</div>
-                  {!step.done && <div className="text-[13px] text-[var(--mute)]">{step.text}</div>}
-                </div>
-                {now && <Link href={step.href} className="btn btn-primary no-underline">{step.action}</Link>}
-              </li>
-            );
-          })}
-        </ol>
-      </Dashboard>
+      <div className="fit" style={{ overflowY: 'auto' }}>
+        {header}
+        <div className="first">
+          <h2>{left === 1 ? 'Your first call is one step away.' : `Your first call is ${left === 2 ? 'two' : 'three'} steps away.`}</h2>
+          <p>It takes about five minutes. This list goes away when you are done.</p>
+          <ol>
+            {setup.steps.map((step, i) => {
+              const on = step.key === setup.next?.key;
+              return (
+                <li key={step.key} data-state={step.done ? 'done' : on ? 'now' : 'next'}>
+                  <span className="n" aria-hidden="true">{step.done ? <Check size={18} /> : i + 1}</span>
+                  <div className="grow"><b>{step.title}{step.done ? <span className="sr-only"> (done)</span> : null}</b><span>{step.done && step.key === 'number' && numbers?.[0] ? <><PhoneNumber value={numbers[0].phone_number} /> is yours.</> : step.text}</span></div>
+                  {on && <Link href={step.href} className="btn btn-lg btn-primary no-underline">{step.action}</Link>}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
     );
   }
 
   const side = (
     <>
-      <Block title="Call back today">
+      <Block title="Call back today" note={data.callbacks.length > 0 ? `${data.callbacks.length} due` : undefined}>
         {data.callbacks.length === 0
-          ? <NextStep text="Nobody is due. Mark a call as Call back and it shows here on its day." />
+          ? <p className="mute m-0">Nobody is due. Mark a call as Call back and it shows here on its day.</p>
           : data.callbacks.map((c) => (
-              <div key={c.id} className="lrow">
-                <div className="grow">
-                  <div className="t1">{c.name}</div>
-                  <div className="t2">{timeOf(c.due)}{c.company ? `, ${c.company}` : ''}</div>
-                </div>
-                <Link href={`/v2/dialer?lead=${c.id}`} className="btn btn-icon no-underline" aria-label={`Call ${c.name}`} title="Call"><Phone size={15} aria-hidden="true" /></Link>
+              <div key={c.id} className="prow prow-tall">
+                <Avatar name={c.name} size={34} />
+                <div className="grow"><b><Who name={c.name} /></b>{c.company && <small>{c.company}</small>}</div>
+                <span className="font-medium" style={new Date(c.due).getTime() < now ? { color: '#b3232b' } : undefined}>{timeOf(c.due)}</span>
+                <Link href={`/v2/dialer?lead=${c.id}`} className="btn btn-sm no-underline" aria-label={`Call ${c.name}`}><Phone size={15} color="var(--violet)" aria-hidden="true" />Call</Link>
               </div>
             ))}
       </Block>
-      <Block title="Waiting for a call back" action={data.needsReply.length > 0 ? <Link href="/v2/inbox">Open Inbox</Link> : undefined}>
+      <Block title="Waiting in Inbox" note={data.needsReply.length > 0 ? String(data.needsReply.length) : undefined} action={data.needsReply.length > 0 ? <Link href="/v2/inbox">Open Inbox</Link> : undefined}>
         {data.needsReply.length === 0
-          ? <NextStep text="Nobody is waiting. Missed calls and voicemail show here." />
+          ? <p className="mute m-0">Nobody is waiting. Missed calls and voicemail show here.</p>
           : data.needsReply.map((n) => (
-              <div key={n.id} className="lrow">
-                <div className="grow">
-                  <div className="t1">{n.contact}</div>
-                  <div className="t2">{n.type === 'Voicemail' ? 'Voicemail' : 'Missed call'}, {ago(n.at)}</div>
-                </div>
+              <div key={n.id} className="prow prow-tall">
+                <Avatar name={n.contact} size={34} />
+                <div className="grow"><b><Who name={n.contact} /></b><small>{n.type === 'Voicemail' ? 'Voicemail' : 'Missed call'}, {ago(n.at)}</small></div>
+                {isNumber(n.contact)
+                  ? <Link href="/v2/dialer" className="btn btn-sm no-underline" onClick={() => callBack(n.contact)} aria-label={`Call ${n.contact}`}><Phone size={15} color="var(--violet)" aria-hidden="true" />Call</Link>
+                  : <Link href="/v2/inbox" className="btn btn-sm no-underline" aria-label={`Open ${n.contact} in Inbox`}>Open</Link>}
               </div>
             ))}
       </Block>
+      {numbers && numbers.length > 0 && (
+        <Block title="Your numbers today">
+          {numbers.map((n) => {
+            const used = n.stats?.calls_today ?? 0, cap = n.stats?.daily_cap ?? 100;
+            return (
+              <div key={n.id} className="use">
+                <div><span className="flex min-w-0 items-center gap-2"><PhoneNumber value={n.phone_number} />{n.label && <span className="mute truncate">{n.label}</span>}</span><span className="num mute whitespace-nowrap">{used >= cap ? 'Resting' : `${used} of ${cap} calls`}</span></div>
+                <i><u style={{ width: `${Math.min(100, (used / Math.max(1, cap)) * 100)}%`, background: used >= cap ? 'var(--wait)' : undefined }} /></i>
+              </div>
+            );
+          })}
+        </Block>
+      )}
     </>
   );
 
   return (
     <Dashboard header={header} side={side}>
-      <h2 className="lead-line">{line1}{line2 && <span>{line2}</span>}</h2>
+      <h2 className="lead-line">{line1}{line2 && <><br />{line2}</>}</h2>
 
       {s && (
         <div className="stats">
           <div><div className="n num">{s.calls}</div><div className="l">Calls today</div></div>
-          <div><div className="n num">{s.connected}</div><div className="l">Conversations{s.calls > 0 ? `, ${s.connectRate}% of calls` : ''}</div></div>
-          <div><div className="n num">{formatDuration(s.talkSeconds)}</div><div className="l">Talk time</div></div>
+          <div><div className="n num">{s.connected}</div><div className="l">Conversations</div>{s.calls > 0 && <small>{s.connectRate}% picked up</small>}</div>
+          <div><div className="n num">{formatDuration(s.talkSeconds)}</div><div className="l">Talk time</div>{s.connected > 0 && <small>{formatDuration(s.avgTalkSeconds)} average</small>}</div>
           <div><div className="n num">{s.meetings}</div><div className="l">Meetings booked</div></div>
         </div>
       )}
 
       {s && s.calls > 0 && (
-        <Block title="Calls and pickups by hour" action={<span className="flex gap-4"><span className="key">Calls</span><span className="key v">Picked up</span></span>}>
+        <Block title="Pickups by hour" action={<span className="flex gap-4"><span className="key v">Picked up</span><span className="key">No pickup</span></span>}>
           <div className="hours" role="img" aria-label={`Calls per hour today. ${s.calls} calls, ${s.connected} picked up.`}>
             {hours.map((h) => (
               <div key={h.hour} className="col" title={`${hourName(h.hour)}: ${h.calls} calls, ${h.connected} picked up`}>
-                {h.calls > 0 && hours.length <= 16 && <div className="cap num">{h.connected} of {h.calls}</div>}
-                <div className="bar" style={{ height: `${h.calls ? Math.max(6, (h.calls / peak) * 78) : 0}%` }}>
+                {h.calls > 0 && hours.length <= 16 && <div className="cap num">{h.calls}</div>}
+                <div className="bar" data-none={h.calls === 0} style={{ height: `${h.calls ? Math.max(6, (h.calls / peak) * 82) : 0}%` }}>
                   <i style={{ height: `${h.calls ? (h.connected / h.calls) * 100 : 0}%` }} />
                 </div>
               </div>
             ))}
           </div>
           <div className="hours-x" aria-hidden="true">
-            {hours.map((h, i) => <span key={h.hour}>{hours.length <= 12 || i % 2 === 0 ? hourName(h.hour) : ''}</span>)}
+            {hours.map((h, i) => <span key={h.hour}>{hours.length <= 12 || i % 2 === 0 ? hourName(h.hour).toUpperCase() : ''}</span>)}
           </div>
         </Block>
       )}
@@ -180,13 +206,13 @@ export default function HomePage() {
             <Link href="/v2/dialer" className="link">Open the Dialer</Link>
           </NextStep>
         ) : data.recent.map((r) => {
-          const result = RESULT[r.result] ?? RESULT.no_answer;
           return (
-            <div key={r.id} className="lrow">
-              <div className="grow"><div className="t1">{r.contact}</div>{r.company && <div className="t2">{r.company}</div>}</div>
-              <div className="w-[118px]"><Badge tone={result.tone}>{result.label}</Badge></div>
-              <div className="num hidden w-12 text-right sm:block">{r.result === 'connected' ? formatDuration(r.seconds) : ''}</div>
-              <div className="num w-[70px] text-right text-[var(--mute)]">{timeOf(r.at)}</div>
+            <div key={r.id} className="prow">
+              <Avatar name={r.contact} size={28} />
+              <div className="grow"><b><Who name={r.contact} /></b></div>
+              <div className="w-[150px] max-sm:w-auto"><Result value={resultOf({ ...r, direction: r.direction.toLowerCase() })} /></div>
+              <div className="num hidden w-12 sm:block">{r.seconds > 0 && r.result !== 'missed' ? formatDuration(r.seconds) : ''}</div>
+              <div className="when num">{timeOf(r.at)}</div>
             </div>
           );
         })}

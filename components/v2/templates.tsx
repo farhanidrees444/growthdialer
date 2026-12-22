@@ -22,10 +22,10 @@ export function Dashboard({ header, children, side }: { header: ReactNode; child
 }
 
 /** A titled block inside a template. `scroll` makes it take the free height and scroll its own content. */
-export function Block({ title, action, scroll, children }: { title: string; action?: ReactNode; scroll?: boolean; children: ReactNode }) {
+export function Block({ title, note, action, scroll, children }: { title: string; note?: string; action?: ReactNode; scroll?: boolean; children: ReactNode }) {
   return (
     <section className={`block ${scroll ? 'block-scroll' : ''}`}>
-      <div className="block-head"><h2>{title}</h2>{action}</div>
+      <div className="block-head"><h2>{title}{note && <span className="mute">{note}</span>}</h2>{action}</div>
       <div className={scroll ? 'block-body' : undefined}>{children}</div>
     </section>
   );

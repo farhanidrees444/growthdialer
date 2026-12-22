@@ -1,15 +1,22 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Phone, Play, PhoneMissed, Voicemail } from 'lucide-react';
+import { ArrowUpDown, Check, ChevronLeft, Inbox, Phone, PhoneMissed, Voicemail } from 'lucide-react';
 import { useCalls, type CallItem } from '@/components/v2/use-calls';
 import { inboxThreads } from '@/lib/v2/inbox-view';
-import { Avatar, Badge, LoadError, PageHeader, SearchField, Tabs, ago } from '@/components/v2/ui';
-import { ListPage, NextStep } from '@/components/v2/templates';
+import { Avatar, LoadError, PageHeader, SearchField, Tabs, ago, dayTime } from '@/components/v2/ui';
+import { Select } from '@/components/v2/controls';
+import { PhoneNumber } from '@/components/v2/phone-number';
+import { CallTimeline, callsWith } from '@/components/v2/lead';
+import { Player } from '@/components/v2/player';
+import { formatDuration } from '@/lib/v2/call-view';
+import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
 import { isTyping, keysBlocked } from '@/components/v2/nav-context';
 
 type Filter = 'waiting' | 'all' | 'missed' | 'voicemail' | 'done';
+
+const isNumber = (v: string) => /^\+\d{7,15}$/.test(v);
 type Sort = 'newest' | 'oldest' | 'attempts';
 
 export default function InboxPage() {
@@ -19,8 +26,8 @@ export default function InboxPage() {
   const [sort, setSort] = useState<Sort>('newest');
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
-  const [playing, setPlaying] = useState<{ id: string; url: string } | null>(null);
-  const [audioError, setAudioError] = useState<string | null>(null);
+  const [openOnPhone, setOpenOnPhone] = useState(false);
+  const player = useRef<(() => void) | null>(null);
 
   // One line per caller: their latest missed call or voicemail, and whether
   // a connected call with them happened afterwards.
@@ -43,17 +50,6 @@ export default function InboxPage() {
         : time(b.latest.at) - time(a.latest.at));
   }, [threads, filter, sort, query]);
 
-  const play = async (call: CallItem) => {
-    setAudioError(null);
-    try {
-      const res = await fetch(`/api/recordings/${call.id}/playback`, { credentials: 'same-origin' });
-      const data = (await res.json()) as { playback_url?: string };
-      if (!res.ok || !data.playback_url) throw new Error('no audio');
-      setPlaying({ id: call.id, url: data.playback_url });
-    } catch {
-      setAudioError(call.id);
-    }
-  };
   const callBack = (call: CallItem) => {
     if (call.contact === 'Hidden number' || !call.number) return;
     try { sessionStorage.setItem('gd_v2_dial_number', call.number); } catch { /* the Dialer opens empty */ }
@@ -61,7 +57,7 @@ export default function InboxPage() {
   };
   const first = shown.find((t) => t.latest.contact !== 'Hidden number' && t.latest.number)?.latest ?? null;
 
-  // Keys: / search, J and K move, C or Enter calls back, P plays the voicemail.
+  // Keys: / search, J and K move, C or Enter calls back, Space plays the voicemail.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target) || keysBlocked()) return;
@@ -71,95 +67,102 @@ export default function InboxPage() {
       else if (k === 'j' || k === 'arrowdown') { e.preventDefault(); setCursor((c) => Math.min(shown.length - 1, c + 1)); }
       else if (k === 'k' || k === 'arrowup') { e.preventDefault(); setCursor((c) => Math.max(0, c - 1)); }
       else if ((k === 'c' || k === 'enter') && row) { e.preventDefault(); callBack(row); }
-      else if (k === 'p' && row?.hasRecording) { e.preventDefault(); void play(row); }
+      else if (k === ' ' && row?.hasRecording && !(e.target instanceof HTMLElement && e.target.closest('button,a'))) { e.preventDefault(); player.current?.(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
   useEffect(() => { document.querySelector('[data-cursor=true]')?.scrollIntoView({ block: 'nearest' }); }, [cursor]);
 
-  const header = (
-    <PageHeader title="Inbox" sub={calls ? `${waiting} ${waiting === 1 ? 'caller is' : 'callers are'} waiting for a call back` : ''}>
-      {first && <button type="button" className="btn btn-primary" onClick={() => callBack(first)}><Phone size={15} aria-hidden="true" />Call back the first</button>}
-    </PageHeader>
-  );
-  const toolbar = (
-    <>
-      <Tabs
-        label="Filter inbox" value={filter} onChange={(v) => { setFilter(v); setCursor(0); }}
-        options={[
-          { value: 'waiting', label: 'Waiting', count: waiting },
-          { value: 'missed', label: 'Missed', count: threads.filter((t) => t.latest.result === 'missed').length },
-          { value: 'voicemail', label: 'Voicemail', count: threads.filter((t) => t.latest.result === 'voicemail').length },
-          { value: 'done', label: 'Called back', count: threads.length - waiting },
-          { value: 'all', label: 'All', count: threads.length },
-        ]}
-      />
-      <div className="flex-1" />
-      <SearchField id="inbox-search" label="Search inbox" value={query} onChange={setQuery} placeholder="Search name or number" />
-      <label className="sr-only" htmlFor="inbox-sort">Sort inbox</label>
-      <select id="inbox-sort" className="field" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-        <option value="newest">Newest first</option>
-        <option value="oldest">Oldest first</option>
-        <option value="attempts">Most attempts</option>
-      </select>
-    </>
-  );
+  const holdPlayer = useCallback((toggle: (() => void) | null) => { player.current = toggle; }, []);
+  const current = shown[Math.min(cursor, shown.length - 1)] ?? null;
+  const c = current?.latest ?? null;
+  const reachable = Boolean(c && c.contact !== 'Hidden number' && c.number);
+  const info = phoneInfo(c?.number);
+  const earlier = c ? callsWith(calls, c.number).filter((x) => x.id !== c.id).slice(0, 8) : [];
+  const place = [c?.company, info.place, timeThere(info.timeZone) && `${timeThere(info.timeZone)} there`].filter(Boolean).join(', ');
 
   return (
-    <ListPage header={header} toolbar={toolbar}>
-      {failed && !calls ? <div className="bleed-pad py-4"><LoadError retry={() => void reload()} /></div> : (
-        <>
-          <div className="grow-row grow-head inbox-cols" role="row">
-            <span>From</span><span className="c-type">Type</span><span className="c-when">When</span><span className="c-status">Status</span><span />
-          </div>
-          {!calls ? Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="grow-row inbox-cols"><span className="skel" style={{ height: 14, width: `${45 + (i % 3) * 15}%` }} /><span className="skel c-type" style={{ height: 14, width: '70%' }} /><span className="c-when" /><span className="c-status" /><span /></div>
-          )) : shown.length === 0 ? (
-            <div className="bleed-pad">
-              <NextStep text={query ? 'Nothing matches. Try another name or number.' : filter === 'waiting' ? 'Nobody is waiting. Missed calls and voicemail show here until you call back.' : 'Nothing here in the last 14 days.'}>
-                {query ? <button type="button" className="btn" onClick={() => setQuery('')}>Clear search</button> : null}
-              </NextStep>
-            </div>
-          ) : shown.map((t, i) => {
-            const c = t.latest;
-            const reachable = c.contact !== 'Hidden number' && Boolean(c.number);
-            return (
-              <div key={t.key} role="row" className="grow-row grow-item inbox-cols" data-cursor={i === cursor} onClick={() => setCursor(i)} style={{ cursor: 'default' }}>
-                <div className="flex min-w-0 items-center gap-3 py-2">
-                  <Avatar name={c.contact} />
-                  <div className="min-w-0">
-                    <div className="cell font-semibold">{c.contact}</div>
-                    <div className="cell text-[13px] text-[var(--mute)]">
-                      <span className="only-narrow">{c.result === 'voicemail' ? 'Voicemail' : 'Missed call'}, {ago(c.at).toLowerCase()}{t.count > 1 ? ', ' : ''}</span>
-                      {t.count > 1 ? `${t.count} attempts` : <span className="only-wide">First attempt</span>}
-                    </div>
-                  </div>
-                </div>
-                <div className="c-type cell">
-                  <span className="inline-flex items-center gap-2" style={{ color: c.result === 'voicemail' ? 'var(--wait)' : 'var(--bad)' }}>
-                    {c.result === 'voicemail' ? <Voicemail size={16} aria-hidden="true" /> : <PhoneMissed size={16} aria-hidden="true" />}
-                    {c.result === 'voicemail' ? 'Voicemail' : 'Missed call'}
-                  </span>
-                </div>
-                <div className="c-when cell text-[var(--mute)]">{ago(c.at)}</div>
-                <div className="c-status">{t.returned ? <Badge tone="ok">Called back</Badge> : <Badge tone="wait">Waiting</Badge>}</div>
-                <div>
-                  <div className="row-actions">
-                    {c.hasRecording && (
-                      playing?.id === c.id
-                        ? <audio controls autoPlay src={playing.url} aria-label={`Voicemail from ${c.contact}`} style={{ height: 34, maxWidth: 220 }} />
-                        : <button type="button" className="btn btn-sm" aria-label={`Play the voicemail from ${c.contact}`} onClick={() => void play(c)}><Play size={14} aria-hidden="true" /><span className="only-wide">Play</span></button>
-                    )}
-                    {reachable && <button type="button" className="btn btn-sm" aria-label={`Call back ${c.contact}`} onClick={() => callBack(c)}><Phone size={14} aria-hidden="true" /><span className="only-wide">Call back</span></button>}
-                  </div>
-                  {audioError === c.id && <div className="mt-1 text-right text-[13px] text-[var(--bad)]">The voicemail could not be loaded.</div>}
-                </div>
+    <div className="fit">
+      <PageHeader title="Inbox" sub={calls ? (waiting === 0 ? 'Nobody is waiting' : `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting for a call back`) : ''}>
+        {first && <button type="button" className="btn btn-lg btn-primary" onClick={() => callBack(first)}><Phone size={16} aria-hidden="true" />Call back the first</button>}
+      </PageHeader>
+      {failed && !calls ? <div className="q-scroll bleed bleed-pad"><div className="py-4"><LoadError retry={() => void reload()} /></div></div> : (
+        <div className="split bleed" data-open={openOnPhone}>
+          <section className="split-list" aria-label="Callers">
+            <div className="q-tools">
+              <Tabs
+                label="Filter inbox" value={filter} onChange={(v) => { setFilter(v); setCursor(0); }}
+                options={[
+                  { value: 'waiting', label: 'Waiting', count: waiting },
+                  { value: 'voicemail', label: 'Voicemail' },
+                  { value: 'missed', label: 'Missed' },
+                  { value: 'done', label: 'Called back' },
+                  { value: 'all', label: 'All' },
+                ]}
+              />
+              <div className="flex w-full gap-2">
+                <div className="flex-1"><SearchField id="inbox-search" label="Search inbox" value={query} onChange={(v) => { setQuery(v); setCursor(0); }} placeholder="Find a caller" /></div>
+                <Select label="Sort inbox" value={sort} onChange={(v) => setSort(v as Sort)} icon={<ArrowUpDown size={15} aria-hidden="true" />} className="no-chev" options={[{ value: 'newest', label: 'Newest first' }, { value: 'oldest', label: 'Oldest first' }, { value: 'attempts', label: 'Most tries' }]} />
               </div>
-            );
-          })}
-        </>
+            </div>
+            <div className="split-scroll">
+              {!calls ? Array.from({ length: 8 }, (_, i) => <div key={i} className="irow"><span className="skel" style={{ width: 36, height: 36, borderRadius: '50%' }} /><span className="skel" style={{ height: 12, width: `${35 + (i % 3) * 12}%` }} /></div>)
+                : shown.length === 0 ? (
+                  <div className="empty" style={{ padding: '64px 24px' }}>
+                    <span className="empty-pic"><Inbox size={26} aria-hidden="true" /></span>
+                    <h2>{query ? 'Nobody matches' : filter === 'waiting' ? 'All caught up' : 'Nothing here'}</h2>
+                    <p>{query ? 'Try another name or number.' : filter === 'waiting' ? 'Missed calls and voicemail show here until you call back.' : 'Nothing in the last 14 days.'}</p>
+                    {query && <button type="button" className="btn" onClick={() => setQuery('')}>Clear search</button>}
+                  </div>
+                ) : shown.map((t, i) => (
+                  <button key={t.key} type="button" className="irow" aria-current={current?.key === t.key ? 'true' : undefined} data-cursor={i === cursor} data-done={t.returned} onClick={() => { setCursor(i); setOpenOnPhone(true); }}>
+                    <Avatar name={t.latest.contact} size={36} />
+                    <span className="grow">
+                      <b>{isNumber(t.latest.contact) ? <PhoneNumber value={t.latest.contact} /> : t.latest.contact}</b>
+                      <small>
+                        {t.returned ? <Check size={14} color="var(--ok)" aria-hidden="true" /> : t.latest.result === 'voicemail' ? <Voicemail size={14} color="var(--wait)" aria-hidden="true" /> : <PhoneMissed size={14} color="var(--bad)" aria-hidden="true" />}
+                        {t.latest.result === 'voicemail' ? `Voicemail${t.latest.seconds > 0 ? `, ${formatDuration(t.latest.seconds)}` : ''}` : 'Missed call'}{t.count > 1 ? `, ${t.count} tries` : ''}
+                      </small>
+                    </span>
+                    <small>{ago(t.latest.at)}</small>
+                  </button>
+                ))}
+            </div>
+          </section>
+
+          <section className="split-detail" aria-label="Details">
+            {c && current && (
+              <>
+                <button type="button" className="btn btn-ghost split-back" onClick={() => setOpenOnPhone(false)}><ChevronLeft size={17} aria-hidden="true" />Inbox</button>
+                <div className="d-head">
+                  <Avatar name={c.contact} size={56} />
+                  <div className="grow">
+                    <h2>{isNumber(c.contact) ? phoneInfo(c.contact).text : c.contact}</h2>
+                    {place && <div className="mute">{place}</div>}
+                    {reachable && <PhoneNumber value={c.number} copy />}
+                  </div>
+                  {reachable && <button type="button" className="btn btn-lg btn-primary" onClick={() => callBack(c)}><Phone size={16} aria-hidden="true" />Call back<kbd>C</kbd></button>}
+                </div>
+                <div className="boxed">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className={`tag ${c.result === 'voicemail' ? 'tag-amber' : 'tag-red'}`} style={{ gap: 6 }}>{c.result === 'voicemail' ? <Voicemail size={14} aria-hidden="true" /> : <PhoneMissed size={14} aria-hidden="true" />}{c.result === 'voicemail' ? 'Voicemail' : 'Missed call'}</span>
+                    <span className="mute">{dayTime(c.at)}{current.count > 1 ? `, tried ${current.count} times` : ''}{current.returned ? '. You have spoken since.' : ''}</span>
+                  </div>
+                  {c.hasRecording ? <Player key={c.id} callId={c.id} seconds={c.seconds} label={`the voicemail from ${c.contact}`} onReady={holdPlayer} />
+                    : <p className="mute m-0">{c.result === 'voicemail' ? 'The recording is not ready yet.' : 'They did not leave a message.'}</p>}
+                  {c.transcript && <p className="m-0 whitespace-pre-line leading-relaxed">{c.transcript}</p>}
+                </div>
+                <div>
+                  <h3 className="h15" style={{ marginBottom: 14 }}>{reachable ? 'Earlier with them' : 'Who called'}</h3>
+                  {reachable ? <CallTimeline calls={earlier} empty="You have not spoken in the last 14 days." /> : <p className="mute m-0">This caller hides their number, so you cannot call back.</p>}
+                </div>
+                <div className="q-foot split-keys"><span><kbd>J</kbd><kbd>K</kbd>next person</span>{c.hasRecording && <span><kbd>Space</kbd>play</span>}{reachable && <span><kbd>C</kbd>call back</span>}</div>
+              </>
+            )}
+          </section>
+        </div>
       )}
-    </ListPage>
+    </div>
   );
 }

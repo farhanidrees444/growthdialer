@@ -32,8 +32,12 @@ export function StatusTag({ status }: { status: string }) {
 
 const RESULT_DOT: Record<string, string> = {
   connected: 'var(--ok)', interested: 'var(--ok)', meeting_booked: 'var(--violet)', callback: 'var(--wait)', voicemail: 'var(--wait)',
-  missed: 'var(--bad)', dnc: 'var(--bad)',
+  missed: 'var(--bad)', dnc: 'var(--bad)', got_voicemail: 'var(--wait)',
 };
+/** What to show for a call: the result you chose, or what happened. A voicemail someone left for you is not one you left. */
+export const resultOf = (c: { direction?: string; result: string; disposition: string | null }) =>
+  (c.direction === 'incoming' && c.result === 'voicemail' ? 'got_voicemail' : c.disposition && c.disposition !== 'missed' ? c.disposition : c.result);
+
 /** A coloured dot and the words for how a call went. Takes a result or a saved outcome. */
 export function Result({ value, note }: { value: string | null; note?: string }) {
   if (!value) return <span className="mute">Not called yet</span>;
@@ -52,7 +56,7 @@ export function CallTimeline({ calls, empty }: { calls: CallItem[]; empty: strin
   return (
     <ol className="timeline">
       {calls.map((c) => {
-        const value = c.disposition ?? c.result;
+        const value = resultOf(c);
         return (
           <li key={c.id}>
             <i style={{ background: RESULT_DOT[value] ?? '#8a8a98' }} aria-hidden="true" />

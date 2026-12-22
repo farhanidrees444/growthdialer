@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Mic, Square, Trash2 } from 'lucide-react';
-import { Card } from '@/components/v2/ui';
+import { Player } from '@/components/v2/player';
 
 interface Saved { seconds: number; used: number; playUrl: string | null }
 const MAX_SECONDS = 40;
@@ -110,33 +110,21 @@ export function VoicemailMessage() {
 
   if (!available) return null;
   return (
-    <Card className="px-6 py-5" delay={0.1}>
-      <h2 className="m-0 text-base font-semibold">Voicemail message</h2>
-      <p className="m-0 mt-1 text-sm text-[var(--mute)]">
-        When you call several lines at once and a call reaches an answering machine, this message is left for you and the line moves on. Without a message, the call just ends.
-      </p>
-
+    <div className="set-row">
+      <div className="set-text">
+        <div className="t">Voicemail message</div>
+        <div className="mute">{saved && state === 'idle' ? `Played when a machine answers while you call several lines. ${saved.seconds} seconds long, left ${saved.used} ${saved.used === 1 ? 'time' : 'times'}.` : `Played when a machine answers while you call several lines. Say your name, your company and a number to call back, in up to ${MAX_SECONDS} seconds.`}</div>
+        {error && <div role="alert" className="text-[var(--bad)]">{error}</div>}
+      </div>
       {state === 'recording' ? (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="button" className="btn btn-end" onClick={() => recorder.current?.stop()}><Square size={14} aria-hidden="true" />Stop</button>
-          <span role="status" className="num font-semibold">Recording, {elapsed} of {MAX_SECONDS} seconds</span>
-        </div>
+        <div className="flex items-center gap-3"><span role="status" className="num font-semibold">{elapsed} of {MAX_SECONDS} seconds</span><button type="button" className="btn btn-40 btn-end" onClick={() => recorder.current?.stop()}><Square size={14} aria-hidden="true" />Stop</button></div>
       ) : state === 'review' || state === 'saving' ? (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          {draft && <audio controls src={draft.url} aria-label="Your new voicemail message" style={{ height: 36 }} />}
-          <button type="button" className="btn btn-primary" disabled={state === 'saving'} onClick={() => void save()}>{state === 'saving' ? 'Saving…' : 'Use this message'}</button>
-          <button type="button" className="btn" disabled={state === 'saving'} onClick={() => { if (draft) URL.revokeObjectURL(draft.url); setDraft(null); setState('idle'); }}>Discard</button>
-        </div>
+        <div className="flex gap-2"><button type="button" className="btn btn-40 btn-primary" disabled={state === 'saving'} onClick={() => void save()}>{state === 'saving' ? 'Saving…' : 'Use this message'}</button><button type="button" className="btn btn-40" disabled={state === 'saving'} onClick={() => { if (draft) URL.revokeObjectURL(draft.url); setDraft(null); setState('idle'); }}>Discard</button></div>
       ) : (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          {saved?.playUrl && <audio controls src={saved.playUrl} aria-label="Your voicemail message" style={{ height: 36 }} />}
-          <button type="button" className="btn" disabled={!loaded} onClick={() => void start()}><Mic size={15} aria-hidden="true" />{saved ? 'Record a new one' : 'Record a message'}</button>
-          {saved && <button type="button" className="btn btn-ghost btn-danger-text" onClick={() => void remove()}><Trash2 size={15} aria-hidden="true" />Remove</button>}
-          {saved && <span className="text-[13px] text-[var(--mute)]">{saved.seconds} seconds, left {saved.used} {saved.used === 1 ? 'time' : 'times'}</span>}
-        </div>
+        <div className="flex gap-2">{saved && <button type="button" className="btn btn-40 btn-ghost btn-danger-text" onClick={() => void remove()}><Trash2 size={15} aria-hidden="true" />Remove</button>}<button type="button" className="btn btn-40" disabled={!loaded} onClick={() => void start()}><Mic size={15} aria-hidden="true" />{saved ? 'Record again' : 'Record a message'}</button></div>
       )}
-      {error && <div role="alert" className="mt-2 text-[13px] text-[var(--bad)]">{error}</div>}
-      <p className="m-0 mt-3 text-[13px] text-[var(--mute)]">Say your name, your company and a number to call back. Up to {MAX_SECONDS} seconds.</p>
-    </Card>
+      {draft && state !== 'recording' ? <div className="basis-full"><Player key={draft.url} src={draft.url} seconds={draft.seconds} label="your new message" /></div>
+        : state === 'idle' && saved?.playUrl ? <div className="basis-full"><Player key={saved.playUrl} src={saved.playUrl} seconds={saved.seconds} label="your voicemail message" /></div> : null}
+    </div>
   );
 }

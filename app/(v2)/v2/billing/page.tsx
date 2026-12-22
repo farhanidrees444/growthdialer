@@ -2,7 +2,10 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Card, LoadError, PageHeader } from '@/components/v2/ui';
+import Link from 'next/link';
+import { Minus, Plus } from 'lucide-react';
+import { LoadError, PageHeader, Tabs } from '@/components/v2/ui';
+import { SetRow } from '@/components/v2/set';
 import { BILLING_CATALOG, purchaseTotal, type BillingCycle, type BillingPlan } from '@/lib/billing/catalog';
 
 const SecureCheckout = dynamic(() => import('@/components/billing/secure-checkout').then((m) => m.SecureCheckout), {
@@ -41,8 +44,10 @@ export default function BillingPage() {
   const [data, setData] = useState<Status | null>(null);
   const [failed, setFailed] = useState(false);
   const [payments, setPayments] = useState<Payment[] | null>(null);
-  const [cycle, setCycle] = useState<BillingCycle>('monthly');
+  const [cycle, setCycle] = useState<BillingCycle>('annual');
   const [seats, setSeats] = useState(1);
+  const [plan, setPlan] = useState<BillingPlan>('growth' in BILLING_CATALOG ? 'growth' as BillingPlan : PLANS[0]);
+  const [numbers, setNumbers] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -61,6 +66,15 @@ export default function BillingPage() {
     }
   }, []);
   useEffect(() => { queueMicrotask(() => void load()); }, [load]);
+
+  useEffect(() => {
+    let alive = true;
+    void fetch('/api/numbers/list', { credentials: 'same-origin' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d: { numbers?: Array<{ status?: string }> } | null) => { if (alive && d?.numbers) setNumbers(d.numbers.filter((n) => !n.status || n.status === 'active').length); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
 
   const paid = Boolean(data?.active && data.canManage);
   useEffect(() => {
@@ -166,114 +180,102 @@ export default function BillingPage() {
   const planInfo = data && paid && data.plan in BILLING_CATALOG ? BILLING_CATALOG[data.plan as BillingPlan] : null;
   const free = Boolean(data && !paid && (data.accessGrandfathered || data.billingEnabled === false));
 
-  return (
-    <div className="flex max-w-5xl flex-col gap-6">
-      <PageHeader title="Plan and billing" sub="What you are on, what it costs, and your payments." />
-      {failed && !data && <LoadError retry={() => void load()} />}
-      {msg && <div role={msg.ok ? 'status' : 'alert'} className="card px-5 py-3 text-sm" style={{ color: msg.ok ? 'var(--ok)' : 'var(--bad)' }}>{msg.text}</div>}
-      {waiting && <div role="status" className="card px-5 py-3 text-sm">Confirming your subscription. This takes a few seconds…</div>}
+  const changeSeats = (n: number) => { setSeats(Math.min(500, Math.max(1, Math.round(n || 1)))); setCheckout(null); };
+  const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  const NUMBER_COST = 1.2;
+  const total = purchaseTotal(plan, cycle, seats);
+  const paymentList = (
+    <div>
+      <h2 className="h15">Payments</h2>
+      {!paid || (payments && payments.length === 0) ? <p className="mute m-0 mt-1">Your payments are listed here after the first one.</p>
+        : payments === null ? <span className="skel mt-3 block" style={{ height: 60 }} />
+        : payments.map((p) => (
+            <div key={p.id} className="set-row" style={{ minHeight: 48, padding: '8px 0' }}><span className="set-text">{longDate(p.date)}</span><span className="mute">{[p.status ? p.status.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : '', p.paymentMethod].filter(Boolean).join(', ')}</span><b className="num font-semibold">{money(p.amount, p.currency)}</b></div>
+          ))}
+    </div>
+  );
+  const numbersRow = <SetRow id="nums" title="Phone numbers" text={numbers === null ? `${usd(NUMBER_COST)} a month each.` : `${numbers} ${numbers === 1 ? 'number' : 'numbers'} at ${usd(NUMBER_COST)} a month each.`}><Link href="/v2/numbers" className="btn btn-40 no-underline">Manage numbers</Link></SetRow>;
 
-      {data && (
-        <Card className="px-6 py-5">
-          <div className="text-[13px] text-[var(--mute)]">Your plan</div>
-          {paid && planInfo ? (
-            <>
-              <div className="mt-1 flex flex-wrap items-baseline gap-3">
-                <h2 className="m-0 text-2xl font-bold">{planInfo.name}</h2>
-                <span className="rounded-full px-2.5 py-1 text-[12px] font-semibold" style={data.cancelAtPeriodEnd ? { color: 'var(--wait)', background: '#fbf0dc' } : { color: 'var(--ok)', background: 'var(--ok-soft)' }}>
-                  {data.cancelAtPeriodEnd ? 'Ends soon' : 'Active'}
-                </span>
-              </div>
-              <p className="m-0 mt-1 text-sm text-[var(--mute)]">
-                {data.seats} {data.seats === 1 ? 'seat' : 'seats'}, billed {data.billingCycle === 'annual' ? 'once a year' : 'every month'}.
-                {data.currentPeriodEnd ? ` ${data.cancelAtPeriodEnd ? 'Your plan ends on' : 'Renews on'} ${longDate(data.currentPeriodEnd)}.` : ''}
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <button type="button" className="btn" disabled={busy !== null} onClick={() => void openPayments()}>{busy === 'portal' ? 'Opening…' : 'Payment details'}</button>
-                {data.cancelAtPeriodEnd ? (
-                  <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => void manage('keep')}>{busy === 'keep' ? 'Working…' : 'Keep my plan'}</button>
-                ) : confirmCancel ? (
-                  <>
-                    <span className="text-sm">Turn off renewal? You keep the plan until {longDate(data.currentPeriodEnd) || 'the end of this period'}.</span>
-                    <button type="button" className="btn" style={{ background: 'var(--bad)', borderColor: 'var(--bad)', color: '#fff' }} disabled={busy !== null} onClick={() => void manage('cancel')}>{busy === 'cancel' ? 'Working…' : 'Yes, turn it off'}</button>
-                    <button type="button" className="btn" onClick={() => setConfirmCancel(false)}>Keep it on</button>
-                  </>
-                ) : (
-                  <button type="button" className="btn" onClick={() => setConfirmCancel(true)}>Turn off renewal</button>
-                )}
-              </div>
-              <p className="m-0 mt-3 text-[13px] text-[var(--mute)]">To change plan or seats, contact support so you are not billed twice.</p>
-            </>
-          ) : (
-            <>
-              <h2 className="m-0 mt-1 text-2xl font-bold">{free ? 'Early access, free' : 'No plan yet'}</h2>
-              <p className="m-0 mt-1 text-sm leading-relaxed text-[var(--mute)]">
-                {free
-                  ? 'Your account can use everything at no charge for now. You are not subscribed and no card is on file. Choose a plan below whenever you want to subscribe.'
-                  : 'You are not subscribed. Choose a plan below to keep calling.'}
-              </p>
-            </>
-          )}
-        </Card>
+  return (
+    <div className="fit" style={{ overflowY: 'auto' }}>
+      <PageHeader title="Plan and billing" sub="" />
+      {failed && !data && <div className="py-4"><LoadError retry={() => void load()} /></div>}
+      {msg && <div role={msg.ok ? 'status' : 'alert'} className={`strip bleed ${msg.ok ? '' : 'bad'}`}>{msg.text}</div>}
+      {waiting && <div role="status" className="strip bleed">Confirming your subscription. This takes a few seconds…</div>}
+      {!data && !failed && <div className="flex flex-col gap-5 py-6"><span className="skel" style={{ height: 40 }} /><span className="skel" style={{ height: 180 }} /><span className="skel" style={{ height: 160 }} /></div>}
+
+      {data && paid && planInfo && (
+        <>
+          <div className="plan-now bleed">
+            <div className="grow">
+              <h2 className="h22">{planInfo.name} <span className={`tag ${data.cancelAtPeriodEnd ? 'tag-amber' : 'tag-green'}`} style={{ verticalAlign: 'middle', marginLeft: 6 }}>{data.cancelAtPeriodEnd ? 'Ends soon' : 'Active'}</span></h2>
+              <p className="mute m-0 mt-1">{data.seats} {data.seats === 1 ? 'seat' : 'seats'}, billed {data.billingCycle === 'annual' ? 'once a year' : 'every month'}.{data.currentPeriodEnd ? ` ${data.cancelAtPeriodEnd ? 'Your plan ends on' : 'Renews on'} ${longDate(data.currentPeriodEnd)}.` : ''}</p>
+            </div>
+            {confirmCancel && !data.cancelAtPeriodEnd ? (
+              <><span>Turn off renewal? You keep the plan until {longDate(data.currentPeriodEnd) || 'the end of this period'}.</span><button type="button" className="btn btn-40 btn-end" disabled={busy !== null} onClick={() => void manage('cancel')}>{busy === 'cancel' ? 'Working…' : 'Turn it off'}</button><button type="button" className="btn btn-40" onClick={() => setConfirmCancel(false)}>Keep it on</button></>
+            ) : (
+              <><button type="button" className="btn btn-40" disabled={busy !== null} onClick={() => void openPayments()}>{busy === 'portal' ? 'Opening…' : 'Payment details'}</button>{data.cancelAtPeriodEnd ? <button type="button" className="btn btn-40 btn-primary" disabled={busy !== null} onClick={() => void manage('keep')}>{busy === 'keep' ? 'Working…' : 'Keep my plan'}</button> : <button type="button" className="btn btn-40" onClick={() => setConfirmCancel(true)}>Turn off renewal</button>}</>
+            )}
+          </div>
+          <div style={{ maxWidth: 860, paddingBottom: 32 }}>
+            <SetRow id="change" title="Plan and seats" text="To change your plan or seats, contact support so you are not billed twice." />
+            {numbersRow}
+            <div className="pt-7">{paymentList}</div>
+          </div>
+        </>
       )}
 
       {data && !paid && (
-        <Card className="px-6 py-5" delay={0.05}>
-          <div className="flex flex-wrap items-center gap-4">
-            <h2 className="m-0 flex-1 basis-40 text-base font-semibold">Choose a plan</h2>
-            <div role="group" aria-label="Billing period" className="inline-flex gap-0.5 rounded-lg bg-[var(--bg)] p-1">
-              {(['monthly', 'annual'] as BillingCycle[]).map((c) => (
-                <button key={c} type="button" aria-pressed={cycle === c} onClick={() => { setCycle(c); setCheckout(null); }} className={`min-h-10 rounded-md px-3.5 text-sm ${cycle === c ? 'bg-white font-semibold shadow-sm' : 'font-medium text-[var(--mute)]'}`}>
-                  {c === 'monthly' ? 'Pay monthly' : 'Pay yearly'}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <label htmlFor="bill-seats" className="text-[13px] font-semibold">Seats</label>
-              <input
-                id="bill-seats"
-                type="number"
-                min={1}
-                max={500}
-                value={seats}
-                onChange={(e) => { setSeats(Math.min(500, Math.max(1, Math.round(Number(e.target.value) || 1)))); setCheckout(null); }}
-                className="num min-h-11 w-20 rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
-              />
-            </div>
+        <>
+          <div className="plan-now bleed">
+            <div className="grow"><h2 className="h15">{free ? 'You are on early access' : 'You do not have a plan yet'}</h2><p className="mute m-0">{free ? 'Everything is open and no card is on file. Choose a plan when you are ready.' : 'Choose a plan to keep calling.'}</p></div>
+            <Tabs label="How often you pay" value={cycle} onChange={(v) => { setCycle(v); setCheckout(null); }} options={[{ value: 'monthly', label: 'Monthly' }, { value: 'annual', label: 'Yearly, save 20%' }]} />
           </div>
-          <ul className="m-0 mt-4 grid list-none gap-4 p-0 md:grid-cols-3">
+          <fieldset className="plans bleed">
+            <legend className="sr-only">Plan</legend>
             {PLANS.map((key) => {
               const p = BILLING_CATALOG[key];
-              const total = purchaseTotal(key, cycle, seats);
               return (
-                <li key={key} className="flex flex-col rounded-xl border border-[var(--line)] p-5">
-                  <h3 className="m-0 text-lg font-bold">{p.name}</h3>
-                  <p className="m-0 mt-1 flex-1 text-[13px] leading-relaxed text-[var(--mute)]">{p.description}</p>
-                  <div className="mt-4 flex items-baseline gap-1.5">
-                    <span className="num text-3xl font-bold">${cycle === 'annual' ? p.annual : p.monthly}</span>
-                    <span className="text-[13px] text-[var(--mute)]">per seat each month</span>
-                  </div>
-                  <div className="num mt-1 text-[13px] text-[var(--mute)]">
-                    You pay ${total.toLocaleString()} {cycle === 'annual' ? 'today for one year' : 'each month'} for {seats} {seats === 1 ? 'seat' : 'seats'}.
-                  </div>
-                  <button type="button" className="btn btn-primary mt-4" disabled={busy !== null || waiting !== null} onClick={() => void choose(key)}>
-                    {busy === key ? 'Preparing…' : `Choose ${p.name}`}
-                  </button>
-                </li>
+                <label key={key} data-on={plan === key}>
+                  <span className="name"><input type="radio" name="plan" checked={plan === key} onChange={() => { setPlan(key); setCheckout(null); }} />{p.name}</span>
+                  <span className="price"><b className="num">${cycle === 'annual' ? p.annual : p.monthly}</b><span className="mute">per seat each month</span></span>
+                  <span className="about">{p.description}</span>
+                  <small className="mute">{cycle === 'annual' ? `$${p.monthly} if you pay monthly` : `$${p.annual} if you pay for a year`}</small>
+                </label>
               );
             })}
-          </ul>
-          <p className="m-0 mt-3 text-[13px] text-[var(--mute)]">Phone numbers are $1.20 a month each, on top of your plan. You are charged only after you confirm on the payment form.</p>
-        </Card>
+          </fieldset>
+          <div className="with-aside bleed">
+            <section>
+              <div style={{ marginTop: -14 }}>
+                <SetRow id="seats" title="Seats" text="One for each person who makes calls.">
+                  <div className="flex items-center gap-1">
+                    <button type="button" className="btn btn-40 w-10 !px-0" aria-label="One seat less" disabled={seats <= 1} onClick={() => changeSeats(seats - 1)}><Minus size={15} aria-hidden="true" /></button>
+                    <input aria-labelledby="seats-label" inputMode="numeric" value={seats} onChange={(e) => changeSeats(Number(e.target.value.replace(/\D/g, '')))} className="num seats" />
+                    <button type="button" className="btn btn-40 w-10 !px-0" aria-label="One seat more" onClick={() => changeSeats(seats + 1)}><Plus size={15} aria-hidden="true" /></button>
+                  </div>
+                </SetRow>
+                {numbersRow}
+              </div>
+              <div className="pt-7">{paymentList}</div>
+            </section>
+            <aside style={{ gap: 4 }}>
+              <h2 className="h15 mb-2">Your total</h2>
+              <div className="sum"><span>{BILLING_CATALOG[plan].name}, {seats} {seats === 1 ? 'seat' : 'seats'} {cycle === 'annual' ? 'for a year' : 'each month'}</span><b className="num">{usd(total)}</b></div>
+              {numbers !== null && numbers > 0 && <div className="sum"><span>{numbers} phone {numbers === 1 ? 'number' : 'numbers'}, each month</span><b className="num">{usd(numbers * NUMBER_COST)}</b></div>}
+              <div className="sum line"><span>That works out to</span><b className="num">{usd((cycle === 'annual' ? total / 12 : total) + (numbers ?? 0) * NUMBER_COST)} a month</b></div>
+              <button type="button" className="btn btn-lg btn-primary mt-5" style={{ minHeight: 48 }} disabled={busy !== null || waiting !== null} onClick={() => void choose(plan)}>{busy === plan ? 'Preparing…' : 'Continue to payment'}</button>
+              <p className="mute m-0 mt-2 text-center text-xs">You are charged only after you confirm on the payment form.</p>
+            </aside>
+          </div>
+        </>
       )}
 
       {checkout && data && (
-        <div ref={checkoutRef}>
-          <Card className="px-6 py-5">
+        <div ref={checkoutRef} className="bleed bleed-pad" style={{ paddingTop: 24, paddingBottom: 32, borderTop: '1px solid var(--line)' }}>
+          <div className="mx-auto max-w-[760px]">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="m-0 flex-1 text-base font-semibold">
-                Pay for {BILLING_CATALOG[checkout.plan].name}: ${purchaseTotal(checkout.plan, cycle, seats).toLocaleString()} {cycle === 'annual' ? 'for one year' : 'a month'}
-              </h2>
+              <h2 className="h15 flex-1">Pay for {BILLING_CATALOG[checkout.plan].name}: {usd(purchaseTotal(checkout.plan, cycle, seats))} {cycle === 'annual' ? 'for one year' : 'a month'}</h2>
               <button type="button" className="btn" onClick={() => setCheckout(null)}>Cancel</button>
             </div>
             <div className="mt-4 rounded-xl p-4" style={{ background: '#111114', color: '#ededef' }}>
@@ -284,33 +286,8 @@ export default function BillingPage() {
                 onComplete={() => { setWaiting(checkout.intentId); setCheckout(null); }}
               />
             </div>
-          </Card>
+          </div>
         </div>
-      )}
-
-      {paid && (
-        <Card className="overflow-x-auto" delay={0.1}>
-          <div className="px-5 pt-4 text-base font-semibold">Payments</div>
-          {payments === null ? (
-            <div className="px-5 py-6 text-sm text-[var(--mute)]">Loading payments…</div>
-          ) : payments.length === 0 ? (
-            <div className="px-5 py-6 text-sm text-[var(--mute)]">No payments to show yet.</div>
-          ) : (
-            <table className="mt-2">
-              <thead><tr><th>Date</th><th>Amount</th><th>Status</th><th>Paid with</th></tr></thead>
-              <tbody>
-                {payments.map((p) => (
-                  <tr key={p.id}>
-                    <td>{longDate(p.date)}</td>
-                    <td className="num font-semibold">{money(p.amount, p.currency)}</td>
-                    <td>{p.status ? p.status.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : ''}</td>
-                    <td>{p.paymentMethod ?? ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </Card>
       )}
     </div>
   );

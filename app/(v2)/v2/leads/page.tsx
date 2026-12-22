@@ -3,18 +3,18 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Phone, Trash2, Upload } from 'lucide-react';
+import { ArrowUpDown, Phone, Trash2, Upload, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, LoadError, PageHeader, SearchField, ago } from '@/components/v2/ui';
-import { LeadDrawer, SET_STATUS, STATUS, StatusTag, canCall, sendLead } from '@/components/v2/lead';
-import { PhoneNumber } from '@/components/v2/phone-number';
+import { LeadDrawer, Result, SET_STATUS, STATUS, StatusTag, canCall, sendLead } from '@/components/v2/lead';
+import { Flag, PhoneNumber } from '@/components/v2/phone-number';
 import { phoneInfo } from '@/lib/v2/phone-info';
-import { ListPage, NextStep } from '@/components/v2/templates';
+import { Select } from '@/components/v2/controls';
 import { isTyping, keysBlocked } from '@/components/v2/nav-context';
 
 interface Lead {
   id: string; name: string | null; company: string | null; title: string | null; phone: string | null;
-  status: string; callbackAt: string | null; calls: number; lastCallAt: string | null; lastCallAnswered: boolean;
+  status: string; callbackAt: string | null; calls: number; lastCallAt: string | null; lastCallAnswered: boolean; lastResult: string | null;
 }
 interface LeadsData { leads: Lead[]; total: number; page: number; pageSize: number }
 
@@ -66,9 +66,6 @@ export default function LeadsPage() {
   const open = openId ? leads.find((l) => l.id === openId) ?? null : null;
 
   const toggle = (id: string) => setPicked((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
-  const sortBy = (az: string, za: string) => { setSort((s) => (s === az ? za : az)); setPage(0); };
-  const arrow = (az: string, za: string) => (sort === az ? <ArrowUp size={13} aria-hidden="true" /> : sort === za ? <ArrowDown size={13} aria-hidden="true" /> : null);
-
   const removeLeads = async (ids: string[]) => {
     setBusy(true);
     const result = await sendLead('POST', { action: 'delete', ids });
@@ -112,110 +109,106 @@ export default function LeadsPage() {
   }, [leads, cursor, openId, router]);
   useEffect(() => { document.querySelector('[data-cursor=true]')?.scrollIntoView({ block: 'nearest' }); }, [cursor]);
 
-  const header = (
-    <PageHeader title="People" sub={data ? `${data.total.toLocaleString()} ${data.total === 1 ? 'lead' : 'leads'}${filtered ? ' match' : ''}` : ''}>
-      <Link href="/v2/leads/import" className="btn no-underline"><Upload size={15} aria-hidden="true" />Import</Link>
-      <Link href="/v2/dialer" className="btn btn-primary no-underline"><Phone size={15} aria-hidden="true" />Start dialing</Link>
-    </PageHeader>
-  );
-
-  const toolbar = (
-    <>
-      <SearchField id="lead-search" label="Search leads" value={input} onChange={setInput} placeholder="Search name, company or number" />
-      <label className="sr-only" htmlFor="lead-status">Filter by status</label>
-      <select id="lead-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }} className="field">
-        {FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
-      <label className="sr-only" htmlFor="lead-sort">Sort leads</label>
-      <select id="lead-sort" value={sort} onChange={(e) => { setSort(e.target.value); setPage(0); }} className="field">
-        {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
-      {filtered && <button type="button" className="btn btn-ghost" onClick={() => { setInput(''); setStatus(''); setPage(0); }}>Clear</button>}
-    </>
-  );
-
-  const footer = confirm ? (
-    <>
-      <span className="min-w-0 flex-1 basis-56">Delete {confirm.length} {confirm.length === 1 ? 'lead' : 'leads'}? Their calls stay in Calls.</span>
-      <button type="button" className="btn btn-end" disabled={busy} onClick={() => void removeLeads(confirm)}>{busy ? 'Deleting…' : 'Delete'}</button>
-      <button type="button" className="btn" disabled={busy} onClick={() => setConfirm(null)}>Keep</button>
-    </>
-  ) : picked.size > 0 ? (
-    <>
-      <span className="font-semibold">{picked.size} selected</span>
-      <label className="sr-only" htmlFor="bulk-status">Change status of selected leads</label>
-      <select id="bulk-status" value="" disabled={busy} onChange={(e) => { if (e.target.value) void setStatusFor([...picked], e.target.value); }} className="field">
-        <option value="">Set status</option>
-        {SET_STATUS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
-      <button type="button" className="btn btn-danger-text" disabled={busy} onClick={() => setConfirm([...picked])}><Trash2 size={15} aria-hidden="true" />Delete</button>
-      <button type="button" className="btn btn-ghost" onClick={() => setPicked(new Set())}>Clear</button>
-    </>
-  ) : data && pages > 1 ? (
-    <>
-      <span className="num flex-1 text-[var(--mute)]">Page {page + 1} of {pages}</span>
-      <button type="button" className="btn" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>Previous</button>
-      <button type="button" className="btn" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Next</button>
-    </>
-  ) : undefined;
+  const clear = () => { setInput(''); setStatus(''); setPage(0); };
+  const empty = data && leads.length === 0;
 
   return (
-    <ListPage header={header} toolbar={toolbar} footer={footer}>
-      {failed && !data ? <div className="bleed-pad py-4"><LoadError retry={() => void load()} /></div> : (
-        <>
-          <div className="grow-row grow-head people-cols" role="row">
-            <input type="checkbox" className="check" aria-label="Select every lead on this page" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(leads.map((l) => l.id)))} />
-            <button type="button" onClick={() => sortBy('name_az', 'name_za')}>Name {arrow('name_az', 'name_za')}</button>
-            <button type="button" className="c-company" onClick={() => sortBy('company_az', 'newest')}>Company {arrow('company_az', '')}</button>
-            <span className="c-phone">Phone</span>
-            <span className="c-status">Status</span>
-            <span className="c-last">Last call</span>
-            <span />
-          </div>
+    <div className="fit">
+      <PageHeader title="People" sub={data ? `${data.total.toLocaleString()} ${data.total === 1 ? 'lead' : 'leads'}${filtered ? ' match' : ''}` : ''}>
+        <Link href="/v2/leads/import" className="btn btn-lg btn-primary no-underline"><Upload size={16} aria-hidden="true" />Import leads</Link>
+      </PageHeader>
+      <div className="q-tools bleed">
+        <div className="w-[260px] max-md:w-auto max-md:flex-1"><SearchField id="lead-search" label="Find a lead" value={input} onChange={setInput} placeholder="Find a lead" /></div>
+        <Select label="Filter by status" value={status} onChange={(v) => { setStatus(v); setPage(0); }} className={status ? '' : 'btn-dashed'} options={FILTERS.map(([value, label]) => ({ value, label }))} />
+        {filtered && <button type="button" className="btn btn-ghost" onClick={clear}>Clear</button>}
+        <span className="flex-1" />
+        <Select label="Sort leads" value={sort} onChange={(v) => { setSort(v); setPage(0); }} icon={<ArrowUpDown size={15} aria-hidden="true" />} className="no-chev keep-wide" options={SORTS.map(([value, label]) => ({ value, label }))} />
+      </div>
 
-          {!data ? Array.from({ length: 9 }, (_, i) => (
-            <div key={i} className="grow-row people-cols"><span /><span className="skel" style={{ height: 14, width: `${50 + (i % 3) * 15}%` }} /><span className="skel c-company" style={{ height: 14, width: '60%' }} /><span className="skel c-phone" style={{ height: 14, width: '80%' }} /><span className="skel" style={{ height: 14, width: '70%' }} /><span className="c-last" /><span /></div>
-          )) : leads.length === 0 ? (
-            <div className="bleed-pad">
-              {filtered
-                ? <NextStep text="No lead matches. Try another name, number or status."><button type="button" className="btn" onClick={() => { setInput(''); setStatus(''); }}>Clear filters</button></NextStep>
-                : <NextStep text="No leads yet. Upload a spreadsheet; the only column you need is the phone number."><Link href="/v2/leads/import" className="btn btn-primary no-underline">Import leads</Link></NextStep>}
-            </div>
-          ) : leads.map((l, i) => (
-            <div
-              key={l.id} role="row" tabIndex={-1}
-              className="grow-row grow-item people-cols"
-              data-on={picked.has(l.id)} data-cursor={i === cursor}
-              onClick={() => { setCursor(i); setOpenId(l.id); }}
-            >
-              <input type="checkbox" className="check" aria-label={`Select ${l.name ?? l.phone ?? 'lead'}`} checked={picked.has(l.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(l.id)} />
-              <div className="flex min-w-0 items-center gap-3 py-2">
-                <Avatar name={l.name} />
-                <div className="min-w-0">
-                  <div className="cell font-semibold">{l.name ?? 'No name yet'}</div>
-                  {(l.title || !l.name) && <div className="cell c-sub text-[13px] text-[var(--mute)]">{l.title ?? phoneInfo(l.phone).place}</div>}
-                  <div className="cell c-phone-status text-[13px] text-[var(--mute)]">{STATUS[l.status] ?? 'New'}{l.lastCallAt ? `, called ${ago(l.lastCallAt).toLowerCase()}` : ''}</div>
-                </div>
-              </div>
-              <div className="cell c-company text-[var(--mute)]">{l.company ?? ''}</div>
-              <div className="cell c-phone num"><PhoneNumber value={l.phone} /></div>
-              <div className="c-status"><StatusTag status={l.status} /></div>
-              <div className="cell c-last text-[13px] text-[var(--mute)]">
-                {l.lastCallAt ? `${l.lastCallAnswered ? 'Connected' : 'No answer'}, ${ago(l.lastCallAt).toLowerCase()}` : 'Not called yet'}
-              </div>
-              <div className="flex justify-end">
-                {canCall(l) && (
-                  <Link href={`/v2/dialer?lead=${l.id}`} className="btn btn-icon no-underline" aria-label={`Call ${l.name ?? l.phone}`} title="Call" onClick={(e) => e.stopPropagation()}>
-                    <Phone size={15} aria-hidden="true" />
-                  </Link>
-                )}
-              </div>
-            </div>
-          ))}
-        </>
+      {failed && !data ? <div className="q-scroll bleed bleed-pad"><div className="py-4"><LoadError retry={() => void load()} /></div></div> : empty ? (
+        <div className="q-scroll bleed empty">
+          <span className="empty-pic"><Users size={28} aria-hidden="true" /></span>
+          <h2>{filtered ? 'Nobody matches' : 'No leads yet'}</h2>
+          <p>{filtered ? 'Try another name, number or status.' : 'Upload a spreadsheet of people to call. A name and a phone number is enough.'}</p>
+          {filtered ? <button type="button" className="btn btn-lg" onClick={clear}>Clear filters</button> : <Link href="/v2/leads/import" className="btn btn-lg btn-primary no-underline"><Upload size={16} aria-hidden="true" />Import leads</Link>}
+        </div>
+      ) : (
+        <div className="q-scroll bleed">
+          <table className="q">
+            <thead>
+              <tr>
+                <th scope="col" className="c-pick" style={{ width: '4%' }}><input type="checkbox" aria-label="Select every lead on this page" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(leads.map((l) => l.id)))} /></th>
+                <th scope="col" className="c-who" style={{ width: '27%' }}>Lead</th>
+                <th scope="col" className="c-phone" style={{ width: '18%' }}>Phone</th>
+                <th scope="col" className="c-place" style={{ width: '14%' }}>Location</th>
+                <th scope="col" className="c-status" style={{ width: '14%' }}>Status</th>
+                <th scope="col" className="c-last" style={{ width: '18%' }}>Last result</th>
+                <th scope="col" style={{ width: '5%' }}><span className="sr-only">Call</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {!data ? Array.from({ length: 13 }, (_, i) => (
+                <tr key={i} aria-hidden="true">
+                  <td className="c-pick"><span className="skel" style={{ width: 17, height: 17 }} /></td>
+                  <th className="c-who"><div className="who"><span className="skel" style={{ width: 30, height: 30, borderRadius: '50%' }} /><span className="skel" style={{ width: 90 + ((i * 37) % 60), height: 12 }} /></div></th>
+                  <td className="c-phone"><span className="skel" style={{ width: 128, height: 12 }} /></td><td className="c-place"><span className="skel" style={{ width: '60%', height: 12 }} /></td>
+                  <td className="c-status"><span className="skel" style={{ width: 70, height: 20 }} /></td><td className="c-last"><span className="skel" style={{ width: '65%', height: 12 }} /></td><td />
+                </tr>
+              )) : leads.map((l, i) => {
+                const info = phoneInfo(l.phone);
+                return (
+                  <tr key={l.id} data-lead data-on={picked.has(l.id) || openId === l.id} data-cursor={i === cursor} onClick={() => { setCursor(i); setOpenId(l.id); }}>
+                    <td className="c-pick"><input type="checkbox" aria-label={`Select ${l.name ?? info.text}`} checked={picked.has(l.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(l.id)} /></td>
+                    <th scope="row" className="c-who">
+                      <div className="who">
+                        <Avatar name={l.name} />
+                        <div className="min-w-0">
+                          {l.name ? <b>{l.name}</b> : <span className="link">Add name</span>}
+                          {(l.company || l.title) && <small>{[l.title, l.company].filter(Boolean).join(', ')}</small>}
+                          <small className="c-mobile"><Flag code={info.country} width={16} />{l.name ? l.company ?? info.place : info.text}</small>
+                        </div>
+                      </div>
+                    </th>
+                    <td className="c-phone"><PhoneNumber value={l.phone} /></td>
+                    <td className="c-place">{info.place}</td>
+                    <td className="c-status"><StatusTag status={l.status} /></td>
+                    <td className="c-last"><Result value={l.lastResult} note={l.lastCallAt ? ago(l.lastCallAt).toLowerCase() : undefined} /></td>
+                    <td>{canCall(l) && <Link href={`/v2/dialer?lead=${l.id}`} className="call-dot" aria-label={`Call ${l.name ?? info.text}`} title="Call" onClick={(e) => e.stopPropagation()}><Phone size={15} aria-hidden="true" /></Link>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
 
+      {data && !empty && (
+        <footer className="q-foot q-foot-tall bleed">
+          <span className="num">{(page * data.pageSize + 1).toLocaleString()} to {(page * data.pageSize + leads.length).toLocaleString()} of {data.total.toLocaleString()}</span>
+          <span className="push keep-wide"><kbd>X</kbd>select</span>
+          {pages > 1 && <span><button type="button" className="btn btn-sm" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>Back</button><button type="button" className="btn btn-sm" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Next</button></span>}
+        </footer>
+      )}
+
+      {(picked.size > 0 || confirm) && (
+        <div className="bulk" role="toolbar" aria-label="Selected leads">
+          {confirm ? (
+            <>
+              <b>Delete {confirm.length} {confirm.length === 1 ? 'lead' : 'leads'}? Their calls stay in Calls.</b>
+              <button type="button" className="btn btn-end" disabled={busy} onClick={() => void removeLeads(confirm)}>{busy ? 'Deleting…' : 'Delete'}</button>
+              <button type="button" className="btn" disabled={busy} onClick={() => setConfirm(null)}>Keep</button>
+            </>
+          ) : (
+            <>
+              <b>{picked.size} selected</b>
+              <Select label="Set status" placeholder="Set status" value="" disabled={busy} onChange={(v) => { if (v) void setStatusFor([...picked], v); }} options={SET_STATUS.map(([value, label]) => ({ value, label }))} />
+              <button type="button" className="btn btn-danger-text" disabled={busy} onClick={() => setConfirm([...picked])}><Trash2 size={15} aria-hidden="true" />Delete</button>
+              <button type="button" className="btn btn-icon36 btn-ghost" aria-label="Clear selection" title="Clear selection" onClick={() => setPicked(new Set())}><X size={16} aria-hidden="true" /></button>
+            </>
+          )}
+        </div>
+      )}
       <LeadDrawer lead={open} onClose={() => setOpenId(null)} onSaved={() => { toast('Saved'); void load(); }} onDelete={async (id) => { await removeLeads([id]); }} />
-    </ListPage>
+    </div>
   );
 }

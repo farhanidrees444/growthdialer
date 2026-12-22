@@ -12,8 +12,8 @@ export function homeHeadline(s: DaySummary, waiting: number, callbacks: number):
   if (s.calls === 0) return ['No calls yet today.', next || 'Your list is ready when you are.'];
   if (s.connected === 0) return [`${s.calls} ${s.calls === 1 ? 'call' : 'calls'} today, nobody picked up yet.`, next || 'Keep going. Most pickups come after a few tries.'];
   return [
-    `You had ${s.connected} ${s.connected === 1 ? 'conversation' : 'conversations'} today.`,
-    best.connected > 0 && s.connected > 1 ? `Your best hour was ${hourName(best.hour)}.` : next,
+    `${s.connected} ${s.connected === 1 ? 'conversation' : 'conversations'} so far today.`,
+    next || (best.connected > 0 && s.connected > 1 ? `Your best hour was ${hourName(best.hour)}.` : ''),
   ];
 }
 

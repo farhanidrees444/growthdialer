@@ -25,6 +25,8 @@ export interface RangeReport {
   byDay: Array<{ day: string; calls: number; connected: number }>;
   byHour: Array<{ hour: number; calls: number; connected: number }>;
   results: Array<{ key: string; count: number }>;
+  /** Calls made by weekday (0 is Monday) and hour. */
+  grid: Array<Array<{ calls: number; connected: number }>>;
 }
 
 const POSITIVE = new Set(['interested', 'callback', 'meeting_booked']);
@@ -49,6 +51,7 @@ export function summarizeRange(calls: ReportCall[], toLocal: ToLocal, today: str
     outgoing: 0, connected: 0, connectRate: 0, talkSeconds: 0, avgTalkSeconds: 0, positive: 0, meetings: 0,
     incoming: { total: 0, answered: 0, missed: 0, voicemail: 0 },
     byDay: [], byHour, results: [],
+    grid: Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ calls: 0, connected: 0 }))),
   };
 
   for (const call of calls) {
@@ -65,6 +68,10 @@ export function summarizeRange(calls: ReportCall[], toLocal: ToLocal, today: str
       r.outgoing += 1;
       dayRow.calls += 1;
       byHour[local.hour].calls += 1;
+      const [y, m, d] = local.day.split('-').map(Number);
+      const cell = r.grid[(new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7][local.hour];
+      cell.calls += 1;
+      if (call.result === 'connected') cell.connected += 1;
       if (call.result === 'connected') {
         r.connected += 1;
         dayRow.connected += 1;

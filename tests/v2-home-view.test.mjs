@@ -17,8 +17,9 @@ test('calls without a pickup are not called conversations', () => {
 });
 
 test('conversations and the best hour come from the real numbers', () => {
-  assert.deepEqual(homeHeadline(day(40, 5, 14), 0, 0), ['You had 5 conversations today.', 'Your best hour was 2 pm.']);
-  assert.equal(homeHeadline(day(3, 1), 0, 0)[0], 'You had 1 conversation today.');
+  assert.deepEqual(homeHeadline(day(40, 5, 14), 0, 0), ['5 conversations so far today.', 'Your best hour was 2 pm.']);
+  assert.equal(homeHeadline(day(3, 1), 0, 0)[0], '1 conversation so far today.');
+  assert.equal(homeHeadline(day(40, 5, 14), 2, 1)[1], '1 call back is due today.');
   assert.equal(hourName(0), '12 am');
 });
 

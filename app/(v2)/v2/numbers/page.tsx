@@ -2,7 +2,12 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Card, EmptyState, LoadError, PageHeader } from '@/components/v2/ui';
+import { CircleAlert, Ellipsis, Hash, MessageSquare, Search } from 'lucide-react';
+import { toast } from 'sonner';
+import { LoadError, PageHeader } from '@/components/v2/ui';
+import { Menu, MenuItem, Select } from '@/components/v2/controls';
+import { Flag, PhoneNumber } from '@/components/v2/phone-number';
+import { countryName, phoneInfo } from '@/lib/v2/phone-info';
 
 interface OwnedNumber {
   id: string;
@@ -24,24 +29,28 @@ const COUNTRIES = [
   { code: 'GB', name: 'United Kingdom' },
 ];
 
-function pretty(phone: string): string {
-  const m = phone.match(/^\+1(\d{3})(\d{3})(\d{4})$/);
-  return m ? `+1 (${m[1]}) ${m[2]}-${m[3]}` : phone;
-}
+const pretty = (phone: string) => phoneInfo(phone).text;
 function money(n: number | null | undefined): string {
   return typeof n === 'number' ? `$${n.toFixed(2)}` : '';
 }
-function healthStyle(tier: string | null | undefined): { color: string; bg: string } {
-  if (tier === 'active' || tier === 'ready') return { color: 'var(--ok)', bg: 'var(--ok-soft)' };
-  if (tier === 'monitoring' || tier === 'needs_check' || tier === 'watch') return { color: 'var(--wait)', bg: '#fbf0dc' };
-  if (tier === 'flagged' || tier === 'blocked') return { color: 'var(--bad)', bg: '#fbe9e6' };
-  return { color: 'var(--mute)', bg: 'var(--bg)' };
+/** What the carriers' view of a number means, in plain words. */
+function health(n: OwnedNumber): { color: string; label: string } {
+  const tier = n.presentation_tier;
+  if (n.stats.calls_today >= n.stats.daily_cap) return { color: 'var(--wait)', label: 'Resting' };
+  if (tier === 'flagged' || tier === 'blocked') return { color: 'var(--bad)', label: n.presentation_label?.trim() || 'Marked as spam' };
+  if (tier === 'monitoring' || tier === 'needs_check' || tier === 'watch') return { color: 'var(--wait)', label: n.presentation_label?.trim() || 'Being checked' };
+  if (tier === 'active' || tier === 'ready') return { color: 'var(--ok)', label: 'Good' };
+  return { color: '#8a8a98', label: 'Not checked yet' };
+}
+/** The visitor's own country when we have numbers there. */
+function homeCountry(): string {
+  const region = typeof navigator === 'undefined' ? '' : (navigator.language.split('-')[1] ?? '').toUpperCase();
+  return COUNTRIES.some((c) => c.code === region) ? region : 'US';
 }
 
 export default function NumbersPage() {
   const [numbers, setNumbers] = useState<OwnedNumber[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(null);
   const [releasing, setReleasing] = useState<string | null>(null);
@@ -65,7 +74,7 @@ export default function NumbersPage() {
       setFailed(true);
     }
   }, []);
-  useEffect(() => { queueMicrotask(() => void load()); }, [load]);
+  useEffect(() => { queueMicrotask(() => { setCountry(homeCountry()); void load(); }); }, [load]);
 
   const saveLabel = async () => {
     if (!editing) return;
@@ -77,10 +86,10 @@ export default function NumbersPage() {
       });
       if (!res.ok) throw new Error(String(res.status));
       setEditing(null);
-      setNotice({ ok: true, text: 'Name saved.' });
+      toast('Name saved.');
       await load();
     } catch {
-      setNotice({ ok: false, text: 'We could not save the name. Try again.' });
+      toast.error('We could not save the name. Try again.');
     } finally {
       setBusyId(null);
     }
@@ -94,10 +103,10 @@ export default function NumbersPage() {
         body: JSON.stringify({ isDefault: true }),
       });
       if (!res.ok) throw new Error(String(res.status));
-      setNotice({ ok: true, text: `${pretty(n.phone_number)} is now your main number.` });
+      toast(`${pretty(n.phone_number)} is now your main number.`);
       await load();
     } catch {
-      setNotice({ ok: false, text: 'We could not change your main number. Try again.' });
+      toast.error('We could not change your main number. Try again.');
     } finally {
       setBusyId(null);
     }
@@ -109,10 +118,10 @@ export default function NumbersPage() {
       const res = await fetch(`/api/numbers/${n.id}`, { method: 'DELETE', credentials: 'same-origin' });
       if (!res.ok) throw new Error(String(res.status));
       setReleasing(null);
-      setNotice({ ok: true, text: `${pretty(n.phone_number)} was given up. It can no longer make or receive calls.` });
+      toast(`${pretty(n.phone_number)} was given up. It can no longer make or receive calls.`);
       await load();
     } catch {
-      setNotice({ ok: false, text: 'We could not give up this number. Try again.' });
+      toast.error('We could not give up this number. Try again.');
     } finally {
       setBusyId(null);
     }
@@ -161,7 +170,7 @@ export default function NumbersPage() {
       }
       setResults((prev) => prev?.filter((r) => r.phoneNumber !== n.phoneNumber) ?? null);
       setConfirmBuy(null);
-      setNotice({ ok: true, text: `${pretty(n.phoneNumber)} is yours. You can call from it now.` });
+      toast(`${pretty(n.phoneNumber)} is yours. You can call from it now.`);
       await load();
     } catch {
       setSearchError('We could not get this number. Check your connection.');
@@ -170,86 +179,68 @@ export default function NumbersPage() {
     }
   };
 
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Numbers" sub="The phone numbers you call from and receive calls on." />
+  const flagged = numbers?.find((n) => n.presentation_tier === 'flagged' || n.presentation_tier === 'blocked') ?? null;
+  const here = homeCountry();
 
-      {notice && (
-        <div role={notice.ok ? 'status' : 'alert'} className="card px-5 py-3 text-sm" style={{ color: notice.ok ? 'var(--ok)' : 'var(--bad)' }}>
-          {notice.text}
+  return (
+    <div className="fit" style={{ overflowY: 'auto' }}>
+      <PageHeader title="Numbers" sub="" />
+      {flagged && (
+        <div className="strip bad bleed" role="status">
+          <CircleAlert size={19} aria-hidden="true" />
+          <span style={{ display: 'block' }}><b className="font-semibold">Some phones may show {pretty(flagged.phone_number)} as spam.</b> {flagged.health_insight ?? 'Call from your other numbers for a few days and let this one rest.'}</span>
         </div>
       )}
-      {failed && !numbers && <LoadError retry={() => void load()} />}
+      {failed && !numbers && <div className="py-4"><LoadError retry={() => void load()} /></div>}
 
-      <Card className="overflow-x-auto">
-        {!numbers && !failed && <div className="px-5 py-10 text-center text-sm text-[var(--mute)]">Loading your numbers…</div>}
-        {numbers && numbers.length === 0 && (
-          <EmptyState title="You do not have a number yet" text="Get one below. People see it when you call, and can call you back on it." />
-        )}
-        {numbers && numbers.length > 0 && (
-          <table>
-            <thead><tr><th>Number</th><th>Calls today</th><th>Reputation</th><th>Last 30 days</th><th>Forwards to</th><th><span className="sr-only">Actions</span></th></tr></thead>
+      <div className="block-head" style={{ padding: '22px 0 10px' }}><h2>Your numbers<span className="mute">{numbers && numbers.length > 1 ? 'The one closest to the lead is used for each call. ' : ''}A number rests after {numbers?.[0]?.stats.daily_cap ?? 100} calls in a day.</span></h2></div>
+      {numbers && numbers.length === 0 ? (
+        <div className="empty" style={{ padding: '32px 24px 40px' }}>
+          <span className="empty-pic"><Hash size={26} aria-hidden="true" /></span>
+          <h2>You do not have a number yet</h2><p>Get one below. People see it when you call, and can call you back on it.</p>
+        </div>
+      ) : (
+        <div className="bleed overflow-x-auto">
+          <table className="q q-numbers">
+            <thead><tr><th scope="col" style={{ width: '25%' }}>Number</th><th scope="col" style={{ width: '17%' }}>Where</th><th scope="col" style={{ width: '18%' }}>Calls today</th><th scope="col" style={{ width: '13%' }}>Health</th><th scope="col" style={{ width: '16%' }}>Last 30 days</th><th scope="col" style={{ width: '11%', textAlign: 'left' }}>Each month</th></tr></thead>
             <tbody>
-              {numbers.map((n) => {
+              {!numbers && !failed && [0, 1].map((i) => <tr key={i} aria-hidden="true"><th><span className="skel" style={{ width: 160, height: 14 }} /></th><td><span className="skel" style={{ width: 90, height: 12 }} /></td><td><span className="skel" style={{ width: 120, height: 12 }} /></td><td /><td /><td /></tr>)}
+              {numbers?.map((n) => {
+                const info = phoneInfo(n.phone_number);
                 const pct = Math.min(100, Math.round((n.stats.calls_today / Math.max(1, n.stats.daily_cap)) * 100));
-                const hs = healthStyle(n.presentation_tier);
-                const isEditing = editing?.id === n.id;
+                const hs = health(n);
                 return (
                   <tr key={n.id}>
-                    <td>
-                      <div className="num whitespace-nowrap font-semibold">{pretty(n.phone_number)}</div>
-                      {isEditing ? (
-                        <form className="mt-1.5 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void saveLabel(); }}>
-                          <label htmlFor={`label-${n.id}`} className="sr-only">Name for {pretty(n.phone_number)}</label>
-                          <input
-                            id={`label-${n.id}`}
-                            value={editing.value}
-                            maxLength={40}
-                            onChange={(e) => setEditing({ id: n.id, value: e.target.value })}
-                            placeholder="For example: Main line"
-                            className="min-h-11 w-44 rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
-                          />
-                          <button type="submit" className="btn btn-primary" disabled={busyId === n.id}>Save</button>
-                          <button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button>
-                        </form>
-                      ) : (
-                        <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--mute)]">
-                          <span>{n.label?.trim() || 'No name'}</span>
-                          {n.is_default && <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent)]">Main number</span>}
-                          <button type="button" className="min-h-11 px-1 text-[13px] font-semibold text-[var(--accent)]" onClick={() => setEditing({ id: n.id, value: n.label ?? '' })}>Rename</button>
+                    <th scope="row">
+                      <div className="flex items-center gap-3.5">
+                        <Flag code={info.country} width={30} />
+                        <div className="min-w-0" style={{ lineHeight: 1.45 }}>
+                          <PhoneNumber value={n.phone_number} copy className="no-flag big" />
+                          {editing?.id === n.id ? (
+                            <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); void saveLabel(); }}>
+                              <input aria-label={`Name for ${pretty(n.phone_number)}`} autoFocus value={editing.value} maxLength={40} onChange={(e) => setEditing({ id: n.id, value: e.target.value })} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }} placeholder="Main line" className="field" style={{ width: 130, minHeight: 32 }} />
+                              <button type="submit" className="btn btn-sm btn-primary" disabled={busyId === n.id}>Save</button>
+                            </form>
+                          ) : (
+                            <div className="flex items-center gap-2 mute">{n.label?.trim() || <button type="button" className="link" onClick={() => setEditing({ id: n.id, value: '' })}>Add a name</button>}{n.is_default && numbers.length > 1 && <span className="tag tag-violet" style={{ height: 18, padding: '0 6px', fontSize: 11 }}>Main</span>}</div>
+                          )}
                         </div>
-                      )}
-                    </td>
-                    <td>
-                      <div className="flex items-center gap-3">
-                        <span aria-hidden="true" className="h-2 w-24 overflow-hidden rounded-full bg-[var(--line)]">
-                          <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 90 ? 'var(--bad)' : pct >= 70 ? 'var(--wait)' : 'var(--ok)' }} />
-                        </span>
-                        <span className="num whitespace-nowrap text-[13px]">{n.stats.calls_today} of {n.stats.daily_cap}</span>
                       </div>
-                    </td>
-                    <td>
-                      <span className="rounded-full px-2.5 py-1 text-[12px] font-semibold" style={{ color: hs.color, background: hs.bg }} title={n.health_insight ?? undefined}>
-                        {n.presentation_label?.trim() || 'Not checked yet'}
-                      </span>
-                    </td>
-                    <td className="text-[13px]">
-                      <span className="num">{n.stats.total_calls}</span> calls · <span className="num">{n.stats.connect_rate}%</span> connected
-                    </td>
-                    <td className="num text-[13px]">{n.settings?.inbound_forward_number ? pretty(n.settings.inbound_forward_number) : <span className="text-[var(--mute)]">Your Settings choice</span>}</td>
-                    <td className="text-right">
+                    </th>
+                    <td><div style={{ lineHeight: 1.45 }}>{info.place}{info.country && info.place !== countryName(info.country) && <small className="mute block text-xs">{countryName(info.country)}</small>}</div></td>
+                    <td><div className="flex flex-col gap-1.5"><span className="num">{n.stats.calls_today} <span className="mute">of {n.stats.daily_cap}</span></span><span className="meter" role="img" aria-label={`${n.stats.calls_today} of ${n.stats.daily_cap} calls`}><i style={{ width: `${pct}%`, background: pct >= 100 ? 'var(--wait)' : undefined }} /></span></div></td>
+                    <td><div style={{ lineHeight: 1.45 }} title={n.health_insight ?? undefined}><span className="result"><i style={{ background: hs.color }} aria-hidden="true" />{hs.label}</span>{hs.label === 'Resting' && <small className="mute block pl-4 text-xs">Back tomorrow</small>}</div></td>
+                    {releasing !== n.id && <td className="num">{(n.stats.total_calls ?? 0).toLocaleString()} <span className="mute">calls, {n.stats.connect_rate ?? 0}% picked up</span></td>}
+                    <td colSpan={releasing === n.id ? 2 : undefined}>
                       {releasing === n.id ? (
-                        <div className="flex flex-wrap items-center justify-end gap-2">
-                          <span className="text-[13px]">Give up this number? This cannot be undone.</span>
-                          <button type="button" className="btn" style={{ background: 'var(--bad)', borderColor: 'var(--bad)', color: '#fff' }} disabled={busyId === n.id} onClick={() => void release(n)}>
-                            {busyId === n.id ? 'Working…' : 'Yes, give it up'}
-                          </button>
-                          <button type="button" className="btn" onClick={() => setReleasing(null)}>Keep it</button>
-                        </div>
+                        <div className="giveup"><span>Give up this number? This cannot be undone.</span><button type="button" className="btn btn-sm btn-end" disabled={busyId === n.id} onClick={() => void release(n)}>{busyId === n.id ? 'Working…' : 'Give it up'}</button><button type="button" className="btn btn-sm" onClick={() => setReleasing(null)}>Keep it</button></div>
                       ) : (
-                        <div className="flex flex-wrap items-center justify-end gap-2">
-                          {!n.is_default && <button type="button" className="btn whitespace-nowrap" disabled={busyId === n.id} onClick={() => void makeMain(n)}>Make main</button>}
-                          <button type="button" className="btn whitespace-nowrap" onClick={() => setReleasing(n.id)}>Give up</button>
+                        <div className="flex items-center"><span className="num">{money(n.monthly_cost)}</span><span className="flex-1" />
+                          <Menu label={`More for ${pretty(n.phone_number)}`} triggerClass="btn btn-icon" trigger={<Ellipsis size={16} aria-hidden="true" />} width={190}>
+                            <MenuItem className="mi" onClick={() => setEditing({ id: n.id, value: n.label ?? '' })}>Rename</MenuItem>
+                            {!n.is_default && <MenuItem className="mi" onClick={() => void makeMain(n)}>Make it my main number</MenuItem>}
+                            <MenuItem className="mi" onClick={() => setReleasing(n.id)}><span style={{ color: '#b3232b' }}>Give up this number</span></MenuItem>
+                          </Menu>
                         </div>
                       )}
                     </td>
@@ -258,62 +249,34 @@ export default function NumbersPage() {
               })}
             </tbody>
           </table>
-        )}
-      </Card>
+        </div>
+      )}
 
-      <div className="text-sm text-[var(--mute)]">
-        To text from these numbers, your business must be registered with the carriers. <Link href="/v2/settings/texting" className="font-semibold text-[var(--accent)]">Open texting registration</Link>
-      </div>
-
-      <Card className="px-6 py-5" delay={0.05}>
-        <h2 className="m-0 text-base font-semibold">Get a number</h2>
-        <p className="m-0 mt-1 text-sm text-[var(--mute)]">
-          Pick an area code your customers know. You are charged only when you confirm a number.
-        </p>
-        <form onSubmit={search} className="mt-4 flex flex-wrap items-end gap-3">
-          <div>
-            <label htmlFor="num-country" className="block text-[13px] font-semibold">Country</label>
-            <select id="num-country" value={country} onChange={(e) => setCountry(e.target.value)} className="mt-1.5 min-h-11 rounded-lg border border-[var(--line)] bg-white px-3 text-sm">
-              {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-            </select>
+      <section style={{ padding: '30px 0 40px' }}>
+        <div className="block-head"><h2>Get {numbers && numbers.length > 0 ? 'another' : 'a'} number<span className="mute">Pick an area code your leads know. You are charged only when you confirm.</span></h2></div>
+        <form onSubmit={search} className="flex flex-wrap items-end gap-3 pb-5 pt-2">
+          <div className="formrow">Country
+            <Select label="Country" value={country} onChange={(v) => { setCountry(v); setResults(null); }} className="w-[240px] btn-40" options={[...COUNTRIES].sort((a, b) => Number(b.code === here) - Number(a.code === here)).map((c) => ({ value: c.code, label: c.name, icon: <Flag code={c.code} width={22} />, hint: c.code === 'GB' ? '+44' : '+1' }))} />
           </div>
-          <div>
-            <label htmlFor="num-area" className="block text-[13px] font-semibold">Area code</label>
-            <input
-              id="num-area"
-              inputMode="numeric"
-              value={areaCode}
-              onChange={(e) => setAreaCode(e.target.value.replace(/[^\d]/g, '').slice(0, 5))}
-              placeholder="For example: 415"
-              className="num mt-1.5 min-h-11 w-44 rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
-            />
-          </div>
-          <button type="submit" className="btn btn-primary" disabled={searching}>{searching ? 'Searching…' : 'Show numbers'}</button>
+          <label className="formrow">Area code<input inputMode="numeric" value={areaCode} onChange={(e) => setAreaCode(e.target.value.replace(/[^\d]/g, '').slice(0, 5))} placeholder="415" className="field num" style={{ width: 160, minHeight: 40 }} /></label>
+          <button type="submit" className={`btn btn-40 ${numbers && numbers.length === 0 ? 'btn-primary' : ''}`} disabled={searching}><Search size={15} aria-hidden="true" />{searching ? 'Searching…' : 'Show numbers'}</button>
         </form>
-        {searchError && <div role="alert" className="mt-3 text-sm text-[var(--bad)]">{searchError}</div>}
+        {searchError && <div role="alert" className="pb-3 text-[var(--bad)]">{searchError}</div>}
         {results && results.length > 0 && (
-          <ul className="m-0 mt-4 grid list-none gap-2 p-0 sm:grid-cols-2">
-            {results.map((r) => (
-              <li key={r.phoneNumber} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--line)] px-4 py-3">
-                <span className="min-w-0 flex-1 basis-40">
-                  <span className="num block font-semibold">{pretty(r.phoneNumber)}</span>
-                  <span className="block text-[13px] text-[var(--mute)]">{[r.city, r.state].filter(Boolean).join(', ') || 'Local number'} · {money(r.monthlyCost)} a month</span>
-                </span>
-                {confirmBuy === r.phoneNumber ? (
-                  <span className="flex flex-wrap items-center gap-2">
-                    <button type="button" className="btn btn-primary" disabled={buying === r.phoneNumber} onClick={() => void buy(r)}>
-                      {buying === r.phoneNumber ? 'Getting it…' : `Confirm, ${money(r.monthlyCost)} a month`}
-                    </button>
-                    <button type="button" className="btn" onClick={() => setConfirmBuy(null)}>Cancel</button>
-                  </span>
-                ) : (
-                  <button type="button" className="btn" onClick={() => setConfirmBuy(r.phoneNumber)}>Get this number</button>
-                )}
+          <ul className="avail">
+            {results.map((x) => (
+              <li key={x.phoneNumber}>
+                <Flag code={phoneInfo(x.phoneNumber).country} width={24} />
+                <span className="min-w-0 flex-1" style={{ lineHeight: 1.4 }}><b className="num block font-semibold">{pretty(x.phoneNumber)}</b><small className="mute block truncate text-xs">{[x.city, x.state].filter(Boolean).join(', ') || phoneInfo(x.phoneNumber).place}</small></span>
+                {confirmBuy === x.phoneNumber ? (
+                  <><button type="button" className="btn btn-sm btn-primary" disabled={buying === x.phoneNumber} onClick={() => void buy(x)}>{buying === x.phoneNumber ? 'Getting it…' : `Confirm ${money(x.monthlyCost)} a month`}</button><button type="button" className="btn btn-sm" onClick={() => setConfirmBuy(null)}>Cancel</button></>
+                ) : <button type="button" className="btn btn-sm" onClick={() => setConfirmBuy(x.phoneNumber)}>Get for {money(x.monthlyCost)}</button>}
               </li>
             ))}
           </ul>
         )}
-      </Card>
+        <p className="m-0 mt-5 flex flex-wrap items-center gap-3"><MessageSquare size={18} color="var(--mute)" aria-hidden="true" />Want to text from your numbers? US carriers need your business registered first.<Link href="/v2/settings/texting" className="link">Register for texting</Link></p>
+      </section>
     </div>
   );
 }
