@@ -348,7 +348,7 @@ export default function DialerPage() {
     setPowerLoading(true); setPowerError(null);
     try {
       setAutoAnswer(true);
-      const r = await parCall('start', { lines_count: lines, amd_enabled: true, vm_drop_enabled: false, queue_config: { tab: 'queue', sort: 'priority' } });
+      const r = await parCall('start', { lines_count: lines, amd_enabled: true, vm_drop_enabled: true, queue_config: { tab: 'queue', sort: 'priority' } });
       if (!r.ok || !r.json.session) {
         setAutoAnswer(false);
         setPowerError(r.status === 429 && r.json.error ? r.json.error : r.status === 402 || r.status === 403 ? 'Your plan does not allow calling several lines right now.' : 'We could not start calling. Try again in a moment.');

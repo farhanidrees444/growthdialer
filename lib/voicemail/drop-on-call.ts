@@ -23,8 +23,21 @@ export async function dropVoicemailOnCallControl(
     return false;
   }
 
+  // Messages recorded in the app are private files: give the voice service a short-lived link.
+  let audioUrl = vm.audio_url as string;
+  if (!/^https?:\/\//.test(audioUrl)) {
+    const { createServiceClient } = await import('@/lib/supabase/service');
+    const storage = (createServiceClient() ?? supabase).storage.from('voicemail-recordings');
+    const { data: signed } = await storage.createSignedUrl(audioUrl, 600);
+    if (!signed?.signedUrl) {
+      console.warn('[VM DROP] Could not sign the voicemail file for user', userId);
+      return false;
+    }
+    audioUrl = signed.signedUrl;
+  }
+
   const ok = await telnyxCallAction(callControlId, 'playback_start', {
-    audio_url: vm.audio_url,
+    audio_url: audioUrl,
     overlay: false,
     loop: false,
   });

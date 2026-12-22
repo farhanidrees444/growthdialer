@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { VoicemailMessage } from '@/components/v2/voicemail-message';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, LoadError, PageHeader } from '@/components/v2/ui';
 import { createClient } from '@/lib/supabase/client';
@@ -252,6 +253,8 @@ export default function SettingsPage() {
         )}
         <Message msg={recMsg} />
       </Card>
+
+      <VoicemailMessage />
 
       <Card className="px-6 py-5" delay={0.12}>
         <h2 className="m-0 text-base font-semibold">Texting registration</h2>
