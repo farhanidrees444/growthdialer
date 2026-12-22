@@ -17,7 +17,7 @@ export const RESULT_STYLE: Record<string, { label: string; color: string }> = {
 };
 
 const DISPOSITION: Record<string, string> = {
-  interested: 'Interested', callback: 'Callback', meeting_booked: 'Meeting booked',
+  interested: 'Interested', callback: 'Call back', voicemail: 'Left voicemail', meeting_booked: 'Meeting booked',
   not_interested: 'Not interested', wrong_number: 'Wrong number', gatekeeper: 'Gatekeeper', dnc: 'Do not call',
 };
 export function dispositionLabel(value: string | null): string | null {
@@ -125,16 +125,21 @@ export function Badge({ tone = 'mute', children }: { tone?: Tone; children: Reac
   return <span className={`badge ${tone === 'mute' ? '' : `badge-${tone}`}`}>{children}</span>;
 }
 
+const AVATAR: Array<[string, string]> = [
+  ['#ede7fb', '#4c1d95'], ['#e3eefb', '#1b4b85'], ['#e4f3ec', '#0a5a40'], ['#fbebdd', '#84420b'], ['#fbe6ea', '#8e1f3b'], ['#e9eaf0', '#3a3d4f'],
+];
 /** Initials in a soft colour that stays the same for the same name. Numbers get a neutral icon. */
-export function Avatar({ name }: { name: string | null | undefined }) {
+export function Avatar({ name, size = 30 }: { name: string | null | undefined; size?: number }) {
   const clean = (name ?? '').trim();
   const named = clean && !/^[+\d\s().-]+$/.test(clean) && !/^(hidden|unknown|no name)/i.test(clean);
-  if (!named) return <span className="avatar" style={{ background: 'var(--mute-soft)', color: 'var(--mute)' }} aria-hidden="true"><User size={16} /></span>;
+  const box = { width: size, height: size, fontSize: Math.round(size * 0.38 * 10) / 10 };
+  if (!named) return <span className="avatar avatar-none" style={box} aria-hidden="true"><User size={Math.round(size / 2)} /></span>;
   const parts = clean.split(/\s+/);
   const initials = `${parts[0][0] ?? ''}${parts.length > 1 ? parts[parts.length - 1][0] : ''}`.toUpperCase();
-  let hash = 0;
-  for (const ch of clean) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
-  return <span className="avatar" style={{ background: `hsl(${hash} 70% 93%)`, color: `hsl(${hash} 45% 32%)` }} aria-hidden="true">{initials}</span>;
+  let sum = 0;
+  for (const ch of clean) sum += ch.charCodeAt(0);
+  const [background, color] = AVATAR[sum % AVATAR.length];
+  return <span className="avatar" style={{ ...box, background, color }} aria-hidden="true">{initials}</span>;
 }
 
 export function SearchField({ id, value, onChange, placeholder, label }: { id: string; value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
@@ -165,11 +170,11 @@ export function SkeletonRows({ rows = 6, cols }: { rows?: number; cols: number }
 }
 
 /** A panel that slides in from the right for details, so the list stays in view. */
-export function Drawer({ open, onClose, title, sub, children }: { open: boolean; onClose: () => void; title: string; sub?: ReactNode; children: ReactNode }) {
+export function Drawer({ open, onClose, title, sub, avatar, children }: { open: boolean; onClose: () => void; title: string; sub?: ReactNode; avatar?: ReactNode; children: ReactNode }) {
   const reduce = useReducedMotion();
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.layer')) onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
@@ -177,21 +182,21 @@ export function Drawer({ open, onClose, title, sub, children }: { open: boolean;
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-40 flex justify-end">
-          <motion.div className="absolute inset-0" style={{ background: 'rgba(15,23,42,.32)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} onClick={onClose} />
+          <motion.div className="absolute inset-0" style={{ background: 'rgba(17,17,24,.4)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} onClick={onClose} />
           <motion.aside
             role="dialog" aria-modal="true" aria-label={title}
             className="relative flex h-full w-full max-w-md flex-col border-l border-[var(--line)] bg-white shadow-2xl"
             initial={reduce ? { opacity: 0 } : { x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={reduce ? { opacity: 0 } : { x: 40, opacity: 0 }}
             transition={{ duration: 0.24, ease: [0.2, 0.7, 0.2, 1] }}
           >
-            <header className="flex items-start gap-3 border-b border-[var(--line)] px-5 py-4">
+            <header className="flex items-center gap-3.5 px-6 pb-4 pt-5">{avatar}
               <div className="min-w-0 flex-1">
-                <h2 className="m-0 truncate text-base font-bold">{title}</h2>
+                <h2 className="m-0 truncate text-[19px] font-semibold">{title}</h2>
                 {sub && <div className="mt-0.5 text-[13px] text-[var(--mute)]">{sub}</div>}
               </div>
               <button type="button" className="btn btn-icon btn-ghost" aria-label="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4">{children}</div>
           </motion.aside>
         </div>
       )}

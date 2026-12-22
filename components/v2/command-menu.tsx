@@ -99,7 +99,7 @@ export function ShortcutSheet({ open, onClose, role }: { open: boolean; onClose:
   return (
     <div className="v2-overlay" data-v2-modal onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="v2-pop" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" style={{ maxWidth: 440 }}>
-        <div style={{ padding: '16px 18px 0', fontFamily: 'var(--font-bricolage), sans-serif', fontWeight: 700, fontSize: 17 }}>Keyboard shortcuts</div>
+        <div style={{ padding: '16px 18px 0', fontWeight: 600, fontSize: 17 }}>Keyboard shortcuts</div>
         <div className="v2-keys">
           <h3>Anywhere</h3>
           <div className="k"><span>Find a page, a lead or an action</span><span><kbd>Ctrl</kbd><kbd>K</kbd></span></div>

@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { LogOut, Search } from 'lucide-react';
+import { ChevronsUpDown, CreditCard, Keyboard, LogOut, RefreshCw, Search, UserRound } from 'lucide-react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { pagesFor, placesFor, findPage, type Role } from '@/lib/nav';
 import { NavContext, isTyping, markSequence, sequencePending } from '@/components/v2/nav-context';
 import { CommandMenu, ShortcutSheet } from '@/components/v2/command-menu';
 import { PhoneProvider, usePhone } from '@/components/v2/phone';
-import { CallBar, LineStatus } from '@/components/v2/call-bar';
+import { CallBar } from '@/components/v2/call-bar';
+import { LayerContext, Menu, MenuItem } from '@/components/v2/controls';
 import { createClient } from '@/lib/supabase/client';
 import { resetAnalytics } from '@/lib/analytics/client';
 import { useSupabaseSession } from '@/lib/supabase/hooks';
@@ -38,7 +39,9 @@ function useInboxWaiting(): number {
   return waiting;
 }
 
-function Account({ onRole }: { onRole: (role: Role) => void }) {
+function Account({ onRole, role, openKeys }: { onRole: (role: Role) => void; role: Role; openKeys: () => void }) {
+  const router = useRouter();
+  const { state, reconnect } = usePhone();
   const session = useSupabaseSession();
   const [leaving, setLeaving] = useState(false);
   const [plan, setPlan] = useState<string | null>(null);
@@ -71,30 +74,42 @@ function Account({ onRole }: { onRole: (role: Role) => void }) {
     }
   };
 
+  const phase = state.call?.phase;
+  const line = phase === 'active' || phase === 'held' ? { text: 'On a call', color: '#c4b5fd' }
+    : phase === 'dialing' || phase === 'ringing' ? { text: phase === 'ringing' ? 'Someone is calling' : 'Dialing', color: '#c4b5fd' }
+      : state.line === 'ready' ? { text: 'Line ready', color: '#34d399' } : { text: 'Connecting your line', color: '#f2b25c' };
+
   return (
-    <div className="flex items-center gap-2.5 px-3 py-3">
-      <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[13px] font-bold text-[var(--accent)]">
-        {name ? initials(name) : ''}
+    <Menu
+      label="Your account" side="top" align="start" width={272} triggerClass="account"
+      trigger={(
+        <>
+          <span className="account-pic" aria-hidden="true">{name ? initials(name) : ''}</span>
+          <span className="min-w-0 flex-1">
+            <span className="account-name">{name || 'Your account'}</span>
+            <span className="account-line" role="status"><i style={{ background: line.color }} aria-hidden="true" />{line.text}</span>
+          </span>
+          <ChevronsUpDown size={15} aria-hidden="true" />
+        </>
+      )}
+    >
+      <div className="menu-head"><b>{name || 'Your account'}</b>{email && name !== email && <span>{email}</span>}</div>
+      <div className="menu-part">
+        <MenuItem className="mi" onClick={() => router.push('/v2/settings')}><UserRound size={17} aria-hidden="true" />Your profile</MenuItem>
+        {role === 'admin' && <MenuItem className="mi" onClick={() => router.push('/v2/billing')}><CreditCard size={17} aria-hidden="true" />Plan and billing<span className="hint">{plan ?? ''}</span></MenuItem>}
+        {state.line !== 'ready' && <MenuItem className="mi" onClick={reconnect}><RefreshCw size={17} aria-hidden="true" />Reconnect my line</MenuItem>}
       </div>
-      <Link href="/v2/billing" className="min-w-0 flex-1 rounded-md no-underline hover:bg-[var(--bg)]" style={{ color: 'var(--ink)' }}>
-        <span className="block truncate text-[13px] font-semibold">{name || 'Your account'}</span>
-        <span className="block truncate text-xs text-[var(--mute)]">{plan ?? (email && name !== email ? email : ' ')}</span>
-      </Link>
-      <button
-        type="button"
-        onClick={() => void signOut()}
-        disabled={leaving}
-        aria-label="Sign out"
-        title="Sign out"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--mute)] hover:bg-[var(--bg)] hover:text-[var(--ink)]"
-      >
-        <LogOut size={18} aria-hidden="true" />
-      </button>
-    </div>
+      <div className="menu-part">
+        <MenuItem className="mi" onClick={openKeys}><Keyboard size={17} aria-hidden="true" />Keyboard shortcuts<span className="hint"><kbd>?</kbd></span></MenuItem>
+      </div>
+      <div className="menu-part">
+        <MenuItem className="mi" disabled={leaving} onClick={() => void signOut()}><LogOut size={17} aria-hidden="true" />{leaving ? 'Signing out…' : 'Sign out'}</MenuItem>
+      </div>
+    </Menu>
   );
 }
 
-/** The middle bar of the mark turns orange while a person is on the line. */
+/** The middle bar of the mark turns lavender while a person is on the line. */
 function LogoMark() {
   const { state } = usePhone();
   const onCall = state.call?.phase === 'active' || state.call?.phase === 'held';
@@ -115,6 +130,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role>('rep');
   const [search, setSearch] = useState(false);
   const [keys, setKeys] = useState(false);
+  const [layer, setLayer] = useState<HTMLElement | null>(null);
 
   const places = placesFor(role);
   const here = findPage(pathname)?.place ?? null;
@@ -162,7 +178,8 @@ export function V2Shell({ children }: { children: ReactNode }) {
   return (
     <PhoneProvider>
       <NavContext.Provider value={nav}>
-        <div className="v2">
+        <LayerContext.Provider value={layer}>
+        <div className="v2" ref={setLayer}>
           <nav aria-label="Main" className="side-nav">
             <div className="brand"><LogoMark />GrowthDialer</div>
             <button type="button" className="find" onClick={() => setSearch(true)}>
@@ -171,8 +188,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
             <ul className="m-0 flex list-none flex-col gap-0.5 p-0">{top.map(item)}</ul>
             <div className="mt-auto pt-4">
               <ul className="m-0 flex list-none flex-col gap-0.5 p-0 pb-2">{bottom.map(item)}</ul>
-              <div className="border-t border-[var(--line)] pt-1"><LineStatus /></div>
-              <div className="border-t border-[var(--line)]"><Account onRole={setRole} /></div>
+              <div className="side-foot"><Account onRole={setRole} role={role} openKeys={() => setKeys(true)} /></div>
             </div>
           </nav>
 
@@ -192,6 +208,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
           <CommandMenu open={search} onClose={() => setSearch(false)} role={role} showKeys={() => setKeys(true)} />
           <ShortcutSheet open={keys} onClose={() => setKeys(false)} role={role} />
         </div>
+        </LayerContext.Provider>
       </NavContext.Provider>
     </PhoneProvider>
   );

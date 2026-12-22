@@ -1,3 +1,19 @@
+# App design
+
+The approved design is the Claude Design canvas "GrowthDialer Dialer redesign" (23 December 2026):
+https://claude.ai/artifact/FYWrHAu8PfTVN8oqkZvoJ3
+
+- Dark menu (#111118), white work area, violet #6D28D9 as the one accent, Inter everywhere.
+- Every page is a full-width work surface: a 64px bar, a tool row, then rows with hairlines. No stacked cards.
+- Phone numbers always show the flag of their country (`components/v2/phone-number.tsx`).
+- Dropdowns, pop-ups and menus come from `components/v2/controls.tsx`, never the browser's own.
+- Status colours come from `StatusTag` and `Result` in `components/v2/lead.tsx`.
+- Never show a number, place or feature without real data behind it.
+
+Everything below is the earlier reference. It is kept for history; where it differs, the notes above win.
+
+---
+
 # GrowthDialer design
 
 `demo.html` is the reference. Open it and play the whole loop first: P, someone answers, N, Esc, Space, 1-8, then open Calls. Where this file and the demo differ, the demo wins.

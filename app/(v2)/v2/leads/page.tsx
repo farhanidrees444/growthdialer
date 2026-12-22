@@ -5,11 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Phone, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
-import { Avatar, Badge, Drawer, LoadError, PageHeader, RESULT_STYLE, SearchField, ago, dayTime, type Tone } from '@/components/v2/ui';
+import { Avatar, LoadError, PageHeader, SearchField, ago } from '@/components/v2/ui';
+import { LeadDrawer, SET_STATUS, STATUS, StatusTag, canCall, sendLead } from '@/components/v2/lead';
+import { PhoneNumber } from '@/components/v2/phone-number';
+import { phoneInfo } from '@/lib/v2/phone-info';
 import { ListPage, NextStep } from '@/components/v2/templates';
-import { useCalls } from '@/components/v2/use-calls';
 import { isTyping, keysBlocked } from '@/components/v2/nav-context';
-import { formatDuration } from '@/lib/v2/call-view';
 
 interface Lead {
   id: string; name: string | null; company: string | null; title: string | null; phone: string | null;
@@ -17,38 +18,13 @@ interface Lead {
 }
 interface LeadsData { leads: Lead[]; total: number; page: number; pageSize: number }
 
-const STATUS: Record<string, string> = {
-  new: 'New', queued: 'New', contacted: 'Contacted', connected: 'Contacted', interested: 'Interested', callback: 'Call back',
-  meeting_booked: 'Meeting booked', not_interested: 'Not interested', dnc: 'Do not call', do_not_call: 'Do not call', done: 'Done',
-};
-const STATUS_TONE: Record<string, Tone> = {
-  contacted: 'accent', connected: 'accent', interested: 'ok', meeting_booked: 'ok', callback: 'wait',
-  not_interested: 'bad', dnc: 'bad', do_not_call: 'bad',
-};
 const FILTERS: Array<[string, string]> = [
   ['', 'All statuses'], ['new', 'New'], ['contacted', 'Contacted'], ['interested', 'Interested'], ['callback', 'Call back'],
   ['meeting_booked', 'Meeting booked'], ['not_interested', 'Not interested'], ['dnc', 'Do not call'],
 ];
-const SET_STATUS: Array<[string, string]> = [
-  ['new', 'New'], ['contacted', 'Contacted'], ['interested', 'Interested'], ['callback', 'Call back'],
-  ['meeting_booked', 'Meeting booked'], ['not_interested', 'Not interested'], ['do_not_call', 'Do not call'],
-];
 const SORTS: Array<[string, string]> = [
   ['newest', 'Newest first'], ['oldest', 'Oldest first'], ['name_az', 'Name A to Z'], ['name_za', 'Name Z to A'], ['company_az', 'Company A to Z'],
 ];
-const editable = (s: string) => (s === 'queued' ? 'new' : s === 'connected' ? 'contacted' : s === 'dnc' ? 'do_not_call' : s);
-const canCall = (l: Lead) => Boolean(l.phone) && l.status !== 'dnc' && l.status !== 'do_not_call';
-
-async function send(method: 'PATCH' | 'POST', body: unknown): Promise<{ ok: boolean; error?: string; affected?: number }> {
-  try {
-    const res = await fetch('/api/v2/leads', { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const json = (await res.json().catch(() => ({}))) as { error?: string; affected?: number };
-    return res.ok ? { ok: true, affected: json.affected } : { ok: false, error: json.error ?? 'That did not work. Try again.' };
-  } catch {
-    return { ok: false, error: 'No connection. Check your internet and try again.' };
-  }
-}
-
 export default function LeadsPage() {
   const router = useRouter();
   const [data, setData] = useState<LeadsData | null>(null);
@@ -95,7 +71,7 @@ export default function LeadsPage() {
 
   const removeLeads = async (ids: string[]) => {
     setBusy(true);
-    const result = await send('POST', { action: 'delete', ids });
+    const result = await sendLead('POST', { action: 'delete', ids });
     setBusy(false);
     setConfirm(null);
     if (!result.ok) { toast.error(result.error); return; }
@@ -103,13 +79,13 @@ export default function LeadsPage() {
     setOpenId(null);
     const n = result.affected ?? ids.length;
     toast(`${n} ${n === 1 ? 'lead' : 'leads'} deleted`, {
-      action: { label: 'Undo', onClick: () => { void send('POST', { action: 'restore', ids }).then((r) => { if (r.ok) toast('Restored'); else toast.error(r.error); void load(); }); } },
+      action: { label: 'Undo', onClick: () => { void sendLead('POST', { action: 'restore', ids }).then((r) => { if (r.ok) toast('Restored'); else toast.error(r.error); void load(); }); } },
     });
     void load();
   };
   const setStatusFor = async (ids: string[], value: string) => {
     setBusy(true);
-    const result = await send('POST', { action: 'status', status: value, ids });
+    const result = await sendLead('POST', { action: 'status', status: value, ids });
     setBusy(false);
     if (!result.ok) { toast.error(result.error); return; }
     setPicked(new Set());
@@ -216,14 +192,14 @@ export default function LeadsPage() {
               <div className="flex min-w-0 items-center gap-3 py-2">
                 <Avatar name={l.name} />
                 <div className="min-w-0">
-                  <div className="cell font-semibold">{l.name ?? l.phone ?? 'No name'}</div>
-                  {(l.title || !l.name) && <div className="cell c-sub text-[13px] text-[var(--mute)]">{l.title ?? 'No name yet'}</div>}
+                  <div className="cell font-semibold">{l.name ?? 'No name yet'}</div>
+                  {(l.title || !l.name) && <div className="cell c-sub text-[13px] text-[var(--mute)]">{l.title ?? phoneInfo(l.phone).place}</div>}
                   <div className="cell c-phone-status text-[13px] text-[var(--mute)]">{STATUS[l.status] ?? 'New'}{l.lastCallAt ? `, called ${ago(l.lastCallAt).toLowerCase()}` : ''}</div>
                 </div>
               </div>
               <div className="cell c-company text-[var(--mute)]">{l.company ?? ''}</div>
-              <div className="cell c-phone num">{l.name ? l.phone : ''}</div>
-              <div className="c-status"><Badge tone={STATUS_TONE[l.status] ?? 'mute'}>{STATUS[l.status] ?? 'New'}</Badge></div>
+              <div className="cell c-phone num"><PhoneNumber value={l.phone} /></div>
+              <div className="c-status"><StatusTag status={l.status} /></div>
               <div className="cell c-last text-[13px] text-[var(--mute)]">
                 {l.lastCallAt ? `${l.lastCallAnswered ? 'Connected' : 'No answer'}, ${ago(l.lastCallAt).toLowerCase()}` : 'Not called yet'}
               </div>
@@ -239,96 +215,7 @@ export default function LeadsPage() {
         </>
       )}
 
-      <Drawer open={Boolean(open)} onClose={() => setOpenId(null)} title={open?.name ?? open?.phone ?? ''} sub={open ? [open.title, open.company].filter(Boolean).join(', ') || (open.name ? open.phone : 'No name yet') : undefined}>
-        {open && (
-          <LeadDetail
-            key={open.id} lead={open}
-            saved={() => { toast('Saved'); void load(); }}
-            askDelete={() => setConfirm([open.id])}
-            confirming={Boolean(confirm)} busy={busy}
-            doDelete={() => void removeLeads([open.id])} cancelDelete={() => setConfirm(null)}
-          />
-        )}
-      </Drawer>
+      <LeadDrawer lead={open} onClose={() => setOpenId(null)} onSaved={() => { toast('Saved'); void load(); }} onDelete={async (id) => { await removeLeads([id]); }} />
     </ListPage>
-  );
-}
-
-/** Everything about one person: call them, edit them, see what happened before. */
-function LeadDetail({ lead, saved, askDelete, confirming, busy, doDelete, cancelDelete }: {
-  lead: Lead; saved: () => void; askDelete: () => void; confirming: boolean; busy: boolean; doDelete: () => void; cancelDelete: () => void;
-}) {
-  const { calls } = useCalls(14);
-  const [name, setName] = useState(lead.name ?? '');
-  const [company, setCompany] = useState(lead.company ?? '');
-  const [title, setTitle] = useState(lead.title ?? '');
-  const [phone, setPhone] = useState(lead.phone ?? '');
-  const [status, setStatus] = useState(editable(lead.status));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-
-  const changed = name !== (lead.name ?? '') || company !== (lead.company ?? '') || title !== (lead.title ?? '') || phone !== (lead.phone ?? '') || status !== editable(lead.status);
-  const digits = (v: string | null) => (v ?? '').replace(/\D/g, '');
-  const history = (calls ?? []).filter((c) => digits(c.number) && digits(c.number) === digits(lead.phone)).slice(0, 6);
-
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true); setError('');
-    const body: Record<string, unknown> = { id: lead.id, name, company, title };
-    if (phone.trim() !== (lead.phone ?? '')) body.phone = phone;
-    if (SET_STATUS.some(([value]) => value === status)) body.status = status;
-    const result = await send('PATCH', body);
-    setSaving(false);
-    if (result.ok) saved(); else setError(result.error ?? '');
-  };
-
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-2">
-        {canCall(lead)
-          ? <Link href={`/v2/dialer?lead=${lead.id}`} className="btn btn-primary no-underline"><Phone size={15} aria-hidden="true" />Call</Link>
-          : <Badge tone="bad">Do not call</Badge>}
-        <Badge tone={STATUS_TONE[lead.status] ?? 'mute'}>{STATUS[lead.status] ?? 'New'}</Badge>
-      </div>
-
-      <form onSubmit={save} className="flex flex-col gap-3">
-        <label className="formrow">Name<input autoFocus={!lead.name} value={name} onChange={(e) => setName(e.target.value)} className="field" /></label>
-        <label className="formrow">Company<input value={company} onChange={(e) => setCompany(e.target.value)} className="field" /></label>
-        <label className="formrow">Job title<input value={title} onChange={(e) => setTitle(e.target.value)} className="field" /></label>
-        <label className="formrow">Phone, with country code<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" className="field num" /></label>
-        <label className="formrow">Status
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className="field">
-            {!SET_STATUS.some(([value]) => value === status) && <option value={status}>{STATUS[status] ?? 'New'}</option>}
-            {SET_STATUS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        {error && <div role="alert" className="text-[13px] text-[var(--bad)]">{error}</div>}
-        <button type="submit" className="btn w-fit" disabled={saving || !changed}>{saving ? 'Saving…' : 'Save changes'}</button>
-      </form>
-
-      <div>
-        <div className="pb-1 text-sm font-semibold">Calls in the last 14 days</div>
-        {!calls ? <span className="skel" style={{ height: 14, width: '60%' }} /> : history.length === 0
-          ? <div className="border-t border-[var(--line)] py-3 text-[var(--mute)]">No calls with this number yet.</div>
-          : history.map((c) => (
-              <div key={c.id} className="lrow" style={{ minHeight: 40 }}>
-                <div className="grow">{c.direction === 'incoming' ? 'Incoming' : 'Outgoing'}, {RESULT_STYLE[c.result].label.toLowerCase()}{c.result === 'connected' ? `, ${formatDuration(c.seconds)}` : ''}</div>
-                <div className="num text-[13px] text-[var(--mute)]">{dayTime(c.at)}</div>
-              </div>
-            ))}
-      </div>
-
-      <div className="border-t border-[var(--line)] pt-4">
-        {confirming ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="min-w-0 flex-1 basis-40 text-[13px]">Delete this lead? Its calls stay in Calls.</span>
-            <button type="button" className="btn btn-end" disabled={busy} onClick={doDelete}>{busy ? 'Deleting…' : 'Delete'}</button>
-            <button type="button" className="btn" disabled={busy} onClick={cancelDelete}>Keep</button>
-          </div>
-        ) : (
-          <button type="button" className="btn btn-ghost btn-danger-text" onClick={askDelete}><Trash2 size={15} aria-hidden="true" />Delete lead</button>
-        )}
-      </div>
-    </div>
   );
 }

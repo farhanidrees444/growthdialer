@@ -1,111 +1,129 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Grip, Mic, MicOff, Pause, Phone, PhoneOff, Play } from 'lucide-react';
 import { usePhone } from '@/components/v2/phone';
+import { Flag } from '@/components/v2/phone-number';
+import { callsWith } from '@/components/v2/lead';
+import { useCalls } from '@/components/v2/use-calls';
+import { Avatar, ago, dispositionLabel, RESULT_STYLE } from '@/components/v2/ui';
 import { endText, talkSeconds } from '@/lib/v2/engine/machine';
 import { formatDuration } from '@/lib/v2/call-view';
+import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
+import { isTyping, keysBlocked } from '@/components/v2/nav-context';
 
-/** Line status chip shown in the sidebar on every page. */
-export function LineStatus() {
-  const { state, reconnect } = usePhone();
-  const ready = state.line === 'ready';
-  return (
-    <div className="flex items-center gap-2 px-3 py-2 text-[13px] font-semibold" role="status" style={{ color: ready ? 'var(--ok)' : 'var(--wait)' }}>
-      <span aria-hidden="true" className={ready ? 'pulse' : ''} style={{ width: 8, height: 8, borderRadius: '50%', background: ready ? 'var(--ok)' : 'var(--wait)' }} />
-      {ready ? 'Line ready' : 'Connecting your line…'}
-      {!ready && <button type="button" onClick={reconnect} className="ml-auto text-[13px] font-semibold text-[var(--accent)] underline">Retry</button>}
-    </div>
-  );
+export const KEYS: Array<[string, string]> = [
+  ['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['*', ''], ['0', '+'], ['#', ''],
+];
+
+/** The last time you spoke or tried, in one line, so you know who is calling before you answer. */
+function LastTime({ number }: { number: string }) {
+  const { calls } = useCalls(90);
+  const [openedAt] = useState(() => Date.now());
+  const last = callsWith(calls, number).find((c) => openedAt - new Date(c.at).getTime() > 60_000);
+  if (!last) return null;
+  const label = dispositionLabel(last.disposition) ?? RESULT_STYLE[last.result].label;
+  return <p className="cb-last"><b>{label}</b> {ago(last.at).toLowerCase()}.{last.notes || last.summary ? ` ${(last.notes || last.summary)!.slice(0, 120)}` : ''}</p>;
 }
 
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
-
-/** Floating call card: incoming ring, live call controls, and the end summary. */
+/** The floating call card on every page but the Dialer: ringing, the live call, and how it ended. */
 export function CallBar() {
   const { state, answer, decline, hangup, toggleMute, toggleHold, sendDigit, waiting } = usePhone();
+  const reduce = useReducedMotion();
   const call = state.call;
   const [now, setNow] = useState(0);
   const [keypad, setKeypad] = useState(false);
 
   const phase = call?.phase;
   useEffect(() => {
-    if (phase !== 'active' && phase !== 'held') return undefined;
+    if (!phase || phase === 'ended') return undefined;
     queueMicrotask(() => setNow(Date.now()));
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [phase]);
   useEffect(() => { if (!call || call.phase === 'ended') queueMicrotask(() => setKeypad(false)); }, [call]);
 
-  const title = call ? (call.name?.trim() || call.number) : '';
+  // A answers and D declines while it rings.
+  useEffect(() => {
+    if (phase !== 'ringing') return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target) || keysBlocked()) return;
+      const k = e.key.toLowerCase();
+      if (k === 'a') { e.preventDefault(); answer(); } else if (k === 'd') { e.preventDefault(); decline(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase, answer, decline]);
+
+  const info = phoneInfo(call?.number);
+  const name = call?.name?.trim() || null;
+  const talking = phase === 'active' || phase === 'held';
   const status = !call ? '' :
-    call.phase === 'ringing' ? 'Incoming call' :
-    call.phase === 'dialing' ? 'Calling…' :
-    call.phase === 'held' ? 'On hold' :
-    call.phase === 'active' ? 'Connected' : endText(call.endReason);
-  const statusColor = !call ? 'var(--mute)' :
-    call.phase === 'active' ? 'var(--ok)' :
-    call.phase === 'ended' ? (call.endReason === 'completed' ? 'var(--mute)' : 'var(--bad)') : 'var(--wait)';
+    phase === 'ringing' ? 'Incoming call' : phase === 'dialing' ? 'Calling' : phase === 'held' ? 'On hold' : phase === 'active' ? 'On a call' : endText(call.endReason);
+  const right = !call ? '' :
+    talking || (phase === 'ended' && call.answeredAt) ? formatDuration(talkSeconds(call, now || call.answeredAt || 0))
+      : phase === 'ringing' || phase === 'dialing' ? `Ringing ${Math.max(0, Math.floor(((now || call.startedAt) - call.startedAt) / 1000))} sec` : '';
+  const time = timeThere(info.timeZone);
 
   return (
     <AnimatePresence>
       {call && (
-        <motion.div
-          key="call"
-          role="dialog"
-          aria-label={status}
-          aria-live="polite"
-          initial={{ opacity: 0, y: 24, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 24, scale: 0.97 }}
-          transition={{ duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }}
-          className="fixed bottom-5 right-5 z-50 w-[340px] max-w-[calc(100vw-24px)] rounded-2xl border border-[var(--line)] bg-white p-5"
-          style={{ boxShadow: '0 20px 50px rgba(22,24,29,.22)' }}
+        <motion.section
+          key="call" role="dialog" aria-label={status} aria-live="polite" className="cb" data-phase={phase}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? { opacity: 0 } : { opacity: 0, y: -16 }}
+          transition={{ duration: 0.2, ease: [0.2, 0.7, 0.2, 1] }}
         >
-          <div className="flex items-center gap-2 text-[13px] font-semibold" style={{ color: statusColor }}>
-            <span aria-hidden="true" className={call.phase === 'ringing' || call.phase === 'active' ? 'pulse' : ''} style={{ width: 8, height: 8, borderRadius: '50%', background: statusColor }} />
-            {status}
-            {(call.phase === 'active' || call.phase === 'held' || (call.phase === 'ended' && call.answeredAt)) && (
-              <span className="num ml-auto text-base text-[var(--ink)]">{formatDuration(talkSeconds(call, now || call.answeredAt || 0))}</span>
-            )}
+          <div className="cb-head">
+            <div className="cb-top"><span>{status}</span><span className="num">{right}</span></div>
+            <div className="flex items-center gap-3.5">
+              <Avatar name={name} size={52} />
+              <div className="min-w-0">
+                <div className="cb-name">{name ?? info.text}</div>
+                <div className="cb-sub"><Flag code={info.country} width={18} />{name && <span className="num">{info.text}</span>}<span>{[info.place, time].filter(Boolean).join(', ')}</span></div>
+              </div>
+            </div>
           </div>
-          <div className="mt-2 truncate text-xl font-bold">{title}</div>
-          {call.name?.trim() && <div className="num text-sm text-[var(--mute)]">{call.number}</div>}
 
-          {call.phase === 'ringing' && (
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <button type="button" onClick={decline} className="btn" style={{ background: 'var(--bad)', borderColor: 'var(--bad)', color: '#fff' }}>Decline</button>
-              <button type="button" onClick={answer} className="btn" style={{ background: 'var(--ok)', borderColor: 'var(--ok)', color: '#fff' }}>Accept</button>
+          {phase !== 'ended' && (
+            <div className="cb-body">
+              {phase === 'ringing' && <LastTime number={call.number} />}
+              {phase === 'ringing' && (
+                <div className="flex gap-2.5">
+                  <button type="button" onClick={decline} className="btn btn-xl flex-1" style={{ color: 'var(--bad)' }}><PhoneOff size={17} aria-hidden="true" />Decline<kbd>D</kbd></button>
+                  <button type="button" onClick={answer} className="btn btn-xl btn-answer" style={{ flex: 1.3 }}><Phone size={17} aria-hidden="true" />Answer<kbd>A</kbd></button>
+                </div>
+              )}
+              {phase === 'dialing' && <button type="button" onClick={hangup} className="btn btn-xl btn-wide" style={{ color: 'var(--bad)' }}><PhoneOff size={17} aria-hidden="true" />Cancel call</button>}
+              {talking && (
+                <>
+                  <div className="grid grid-cols-3 gap-2">
+                    <button type="button" aria-pressed={call.muted} onClick={toggleMute} className="btn btn-lg">{call.muted ? <MicOff size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}{call.muted ? 'Unmute' : 'Mute'}</button>
+                    <button type="button" aria-pressed={phase === 'held'} onClick={toggleHold} className="btn btn-lg">{phase === 'held' ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}{phase === 'held' ? 'Resume' : 'Hold'}</button>
+                    <button type="button" aria-pressed={keypad} aria-expanded={keypad} onClick={() => setKeypad((k) => !k)} className="btn btn-lg"><Grip size={16} aria-hidden="true" />Keypad</button>
+                  </div>
+                  {keypad && <Keypad onKey={sendDigit} />}
+                  {waiting && (
+                    <div role="status" className="note">
+                      <b>Another call: <span className="num">{phoneInfo(waiting.number).text}</span></b>
+                      <span className="mute block">Stay on this call. They go to your forwarding phone or voicemail, and show in Inbox.</span>
+                    </div>
+                  )}
+                  <button type="button" onClick={hangup} className="btn btn-xl btn-end btn-wide"><PhoneOff size={17} aria-hidden="true" />End call</button>
+                </>
+              )}
             </div>
           )}
-
-          {call.phase === 'dialing' && (
-            <button type="button" onClick={hangup} className="btn mt-4 w-full" style={{ background: 'var(--bad)', borderColor: 'var(--bad)', color: '#fff' }}>Cancel call</button>
-          )}
-
-          {(call.phase === 'active' || call.phase === 'held') && (
-            <>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                <button type="button" aria-pressed={call.muted} onClick={toggleMute} className="btn" style={call.muted ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : undefined}>{call.muted ? 'Unmute' : 'Mute'}</button>
-                <button type="button" aria-pressed={call.phase === 'held'} onClick={toggleHold} className="btn" style={call.phase === 'held' ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : undefined}>{call.phase === 'held' ? 'Resume' : 'Hold'}</button>
-                <button type="button" aria-expanded={keypad} onClick={() => setKeypad((k) => !k)} className="btn">Keypad</button>
-              </div>
-              {keypad && (
-                <div className="mt-2 grid grid-cols-3 gap-2">
-                  {KEYS.map((k) => <button key={k} type="button" className="btn num" onClick={() => sendDigit(k)}>{k}</button>)}
-                </div>
-              )}
-              {waiting && (
-                <div role="status" className="mt-3 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[13px] leading-snug">
-                  <span className="font-semibold">Another call: <span className="num">{waiting.number}</span></span>
-                  <span className="block text-[var(--mute)]">Stay on this call. They go to your forwarding phone or voicemail, and show in Inbox.</span>
-                </div>
-              )}
-              <button type="button" onClick={hangup} className="btn mt-3 w-full" style={{ background: 'linear-gradient(180deg, #d9463b, #c0362c)', borderColor: 'var(--bad)', color: '#fff', boxShadow: '0 6px 16px rgba(192,54,44,.28)' }}>End call</button>
-            </>
-          )}
-        </motion.div>
+        </motion.section>
       )}
     </AnimatePresence>
+  );
+}
+
+export function Keypad({ onKey }: { onKey: (key: string) => void }) {
+  return (
+    <div className="keypad">
+      {KEYS.map(([k, letters]) => <button key={k} type="button" className="btn" onClick={() => onKey(k)}><b>{k}</b>{letters && <small>{letters}</small>}</button>)}
+    </div>
   );
 }

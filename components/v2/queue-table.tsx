@@ -1,0 +1,144 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ChevronDown, ChevronUp, Clock, Phone } from 'lucide-react';
+import { Avatar, dayTime } from '@/components/v2/ui';
+import { Flag, PhoneNumber } from '@/components/v2/phone-number';
+import { Result } from '@/components/v2/lead';
+import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
+
+export interface QueueLead {
+  id: string; name: string | null; company: string | null; title: string | null; phone: string | null; status: string;
+  callbackAt: string | null; tries: number; lastAt: string | null; lastResult: string | null;
+}
+interface Group { count: number; leads: QueueLead[] }
+export interface QueueData {
+  counts: { all: number; callbacks: number; new: number; tried: number };
+  areas: Array<{ code: string; label: string; count: number }>;
+  groups: { due: Group; ready: Group; booked: Group; later: Group };
+}
+
+export type ColumnId = 'place' | 'time' | 'tries' | 'last';
+export const COLUMNS: Array<{ id: ColumnId; label: string; width: number }> = [
+  { id: 'place', label: 'Location', width: 15 }, { id: 'time', label: 'Their time', width: 11 }, { id: 'tries', label: 'Tries', width: 11 }, { id: 'last', label: 'Last result', width: 18 },
+];
+
+const shortDay = (iso: string) => {
+  const d = new Date(iso);
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000);
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
+
+function Tries({ n }: { n: number }) {
+  return (
+    <span className="tries" role="img" aria-label={`${n} ${n === 1 ? 'try' : 'tries'}`}>
+      {[0, 1, 2, 3, 4].map((i) => <i key={i} data-on={i < n} />)}<span className="num">{n}</span>
+    </span>
+  );
+}
+
+/** The queue as one full-width table: promised calls first, then everyone inside calling hours, then who waits. */
+export function QueueTable({ data, failed, retry, hidden, filtered, clear, picked, toggle, setAll, cursorId, open, call, canCall }: {
+  data: QueueData | null; failed: boolean; retry: () => void; hidden: Set<ColumnId>; filtered: boolean; clear: () => void;
+  picked: Set<string>; toggle: (id: string) => void; setAll: (ids: string[]) => void; cursorId: string | null;
+  open: (lead: QueueLead) => void; call: (lead: QueueLead) => void; canCall: boolean;
+}) {
+  const [showLater, setShowLater] = useState(false);
+  const [showBooked, setShowBooked] = useState(false);
+  useEffect(() => { document.querySelector('.q [data-cursor=true]')?.scrollIntoView({ block: 'nearest' }); }, [cursorId]);
+
+  const cols = COLUMNS.filter((c) => !hidden.has(c.id));
+  const spare = 100 - 4 - 5 - 17 - cols.reduce((sum, c) => sum + c.width, 0);
+  const span = cols.length + 4;
+  const callableIds = data ? [...data.groups.due.leads, ...data.groups.ready.leads].map((l) => l.id) : [];
+  const all = callableIds.length > 0 && callableIds.every((id) => picked.has(id));
+
+  const row = (l: QueueLead, wait = false) => {
+    const info = phoneInfo(l.phone);
+    const time = timeThere(info.timeZone);
+    return (
+      <tr key={l.id} data-lead data-on={picked.has(l.id)} data-cursor={l.id === cursorId} data-wait={wait} onClick={() => open(l)}>
+        <td className="c-pick">{!wait && <input type="checkbox" aria-label={`Select ${l.name ?? info.text}`} checked={picked.has(l.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(l.id)} />}</td>
+        <th scope="row" className="c-who">
+          <div className="who">
+            <Avatar name={l.name} />
+            <div className="min-w-0">
+              {l.name ? <b>{l.name}</b> : <span className="link">Add name</span>}
+              {l.company && <small>{l.company}</small>}
+              <small className="c-mobile"><Flag code={info.country} width={16} />{l.name ? [info.place, time].filter(Boolean).join(', ') : info.text}</small>
+            </div>
+          </div>
+        </th>
+        <td className="c-phone"><PhoneNumber value={l.phone} /></td>
+        {cols.map((c) => (
+          <td key={c.id} className={`c-${c.id}`}>
+            {c.id === 'place' ? info.place
+              : c.id === 'time' ? (time && <span className="clock"><Clock size={14} aria-hidden="true" />{time}</span>)
+                : c.id === 'tries' ? <Tries n={l.tries} />
+                  : <Result value={l.lastResult} note={l.lastAt ? shortDay(l.lastAt) : undefined} />}
+          </td>
+        ))}
+        <td><button type="button" className="call-dot" aria-label={`Call ${l.name ?? info.text}`} title="Call now" disabled={!canCall} onClick={(e) => { e.stopPropagation(); call(l); }}><Phone size={15} aria-hidden="true" /></button></td>
+      </tr>
+    );
+  };
+  const group = (color: string, title: string, count: number, why: string, shown?: boolean, flip?: () => void) => (
+    <tr className="grp"><td colSpan={span}><div>
+      <i style={{ background: color }} aria-hidden="true" />{title}<span className="num">{count.toLocaleString()}</span><span className="why">{why}</span>
+      {flip && <button type="button" className="btn btn-sm btn-ghost" style={{ marginLeft: 'auto' }} aria-expanded={shown} onClick={flip}>{shown ? 'Hide' : 'Show'}{shown ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}</button>}
+    </div></td></tr>
+  );
+  const more = (g: Group) => g.count > g.leads.length && (
+    <tr><td /><td colSpan={span - 1} style={{ textAlign: 'left' }} className="mute">{(g.count - g.leads.length).toLocaleString()} more. They come up as you call.</td></tr>
+  );
+
+  if (failed && !data) {
+    return <div className="q-scroll bleed bleed-pad"><div role="alert" className="flex flex-wrap items-center gap-3 py-5"><span>We could not load your leads.</span><button type="button" className="btn" onClick={retry}>Try again</button></div></div>;
+  }
+  const nothing = data && data.groups.due.count + data.groups.ready.count + data.groups.booked.count + data.groups.later.count === 0;
+  if (nothing) {
+    return (
+      <div className="q-scroll bleed empty">
+        <span className="empty-pic"><Phone size={26} aria-hidden="true" /></span>
+        <h2>{filtered ? 'Nobody matches' : 'Nobody to call yet'}</h2>
+        <p>{filtered ? 'Try another word, place or tab.' : 'Upload a spreadsheet of people to call. A name and a phone number is enough.'}</p>
+        {filtered ? <button type="button" className="btn btn-lg" onClick={clear}>Clear filters</button> : <Link href="/v2/leads/import" className="btn btn-lg btn-primary no-underline">Import leads</Link>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="q-scroll bleed">
+      <table className="q">
+        <thead>
+          <tr>
+            <th scope="col" className="c-pick" style={{ width: '4%' }}><input type="checkbox" aria-label="Select everyone who can be called now" checked={all} onChange={() => setAll(all ? [] : callableIds)} /></th>
+            <th scope="col" className="c-who" style={{ width: `${spare}%` }}>Lead</th>
+            <th scope="col" className="c-phone" style={{ width: '17%' }}>Phone</th>
+            {cols.map((c) => <th key={c.id} scope="col" className={`c-${c.id}`} style={{ width: `${c.width}%` }}>{c.label}</th>)}
+            <th scope="col" style={{ width: '5%' }}><span className="sr-only">Call</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {!data ? Array.from({ length: 12 }, (_, i) => (
+            <tr key={i} aria-hidden="true">
+              <td className="c-pick"><span className="skel" style={{ width: 17, height: 17 }} /></td>
+              <th className="c-who"><div className="who"><span className="skel" style={{ width: 30, height: 30, borderRadius: '50%' }} /><span className="skel" style={{ width: 90 + ((i * 37) % 60), height: 12 }} /></div></th>
+              <td className="c-phone"><span className="skel" style={{ width: 128, height: 12 }} /></td>
+              {cols.map((c) => <td key={c.id} className={`c-${c.id}`}><span className="skel" style={{ width: `${45 + ((i * 17) % 30)}%`, height: 12 }} /></td>)}
+              <td />
+            </tr>
+          )) : (
+            <>
+              {data.groups.due.count > 0 && <>{group('var(--wait)', 'Call back now', data.groups.due.count, 'You promised these people a call')}{data.groups.due.leads.map((l) => row(l))}{more(data.groups.due)}</>}
+              {data.groups.ready.count > 0 && <>{group('var(--ok)', 'Ready', data.groups.ready.count, 'Inside calling hours where they are')}{data.groups.ready.leads.map((l) => row(l))}{more(data.groups.ready)}</>}
+              {data.groups.booked.count > 0 && <>{group('#8a8a98', 'Call back later', data.groups.booked.count, `Next one ${data.groups.booked.leads[0]?.callbackAt ? dayTime(data.groups.booked.leads[0].callbackAt) : 'soon'}`, showBooked, () => setShowBooked((v) => !v))}{showBooked && <>{data.groups.booked.leads.map((l) => row(l, true))}{more(data.groups.booked)}</>}</>}
+              {data.groups.later.count > 0 && <>{group('#8a8a98', 'Opens later', data.groups.later.count, 'It is before 8 AM or after 9 PM there. They join by themselves.', showLater, () => setShowLater((v) => !v))}{showLater && <>{data.groups.later.leads.map((l) => row(l, true))}{more(data.groups.later)}</>}</>}
+            </>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
