@@ -210,7 +210,7 @@
 }
 .v2 .stats .n { font-family: var(--display); font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
 .v2 .stats .l { color: var(--mute); margin-top: 2px; }
-.v2 .hours { display: flex; align-items: flex-end; gap: 6px; height: 132px; }
+.v2 .hours { display: flex; align-items: flex-end; gap: 6px; height: 112px; }
 .v2 .hours .col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
 .v2 .hours .cap { font-size: 12px; font-weight: 600; white-space: nowrap; }
 .v2 .hours .bar { width: 100%; border-radius: 4px 4px 0 0; background: #e3e3ea; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; min-height: 2px; }

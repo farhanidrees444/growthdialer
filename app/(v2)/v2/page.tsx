@@ -62,10 +62,13 @@ export default function HomePage() {
   const setup = data?.setup ? setupSteps(data.setup) : null;
   const firstRun = Boolean(setup?.next);
 
-  // Show the working day; if calls happened outside it, show all 24 hours.
+  // Show the hours that had calls, with an hour either side, and never fewer than eight bars.
   const all = s?.byHour ?? [];
-  const offHours = all.some((h) => h.calls > 0 && (h.hour < 8 || h.hour > 20));
-  const hours = offHours ? all : all.filter((h) => h.hour >= 8 && h.hour <= 20);
+  const active = all.filter((h) => h.calls > 0).map((h) => h.hour);
+  let from = active.length ? Math.max(0, Math.min(...active) - 1) : 9;
+  let to = active.length ? Math.min(23, Math.max(...active) + 1) : 17;
+  while (to - from < 7) { if (to < 23) to += 1; else from -= 1; }
+  const hours = all.filter((h) => h.hour >= from && h.hour <= to);
   const peak = Math.max(1, ...hours.map((h) => h.calls));
   const [line1, line2] = s && data ? homeHeadline(s, data.needsReply.length, data.callbacks.length) : ['', ''];
 
@@ -158,7 +161,7 @@ export default function HomePage() {
           <div className="hours" role="img" aria-label={`Calls per hour today. ${s.calls} calls, ${s.connected} picked up.`}>
             {hours.map((h) => (
               <div key={h.hour} className="col" title={`${hourName(h.hour)}: ${h.calls} calls, ${h.connected} picked up`}>
-                {h.calls > 0 && hours.length <= 14 && <div className="cap num">{h.connected} of {h.calls}</div>}
+                {h.calls > 0 && hours.length <= 16 && <div className="cap num">{h.connected} of {h.calls}</div>}
                 <div className="bar" style={{ height: `${h.calls ? Math.max(6, (h.calls / peak) * 78) : 0}%` }}>
                   <i style={{ height: `${h.calls ? (h.connected / h.calls) * 100 : 0}%` }} />
                 </div>
@@ -166,7 +169,7 @@ export default function HomePage() {
             ))}
           </div>
           <div className="hours-x" aria-hidden="true">
-            {hours.map((h, i) => <span key={h.hour}>{hours.length <= 14 || i % 3 === 0 ? hourName(h.hour) : ''}</span>)}
+            {hours.map((h, i) => <span key={h.hour}>{hours.length <= 12 || i % 2 === 0 ? hourName(h.hour) : ''}</span>)}
           </div>
         </Block>
       )}
@@ -180,8 +183,7 @@ export default function HomePage() {
           const result = RESULT[r.result] ?? RESULT.no_answer;
           return (
             <div key={r.id} className="lrow">
-              <div className="grow"><div className="t1">{r.contact}</div></div>
-              <div className="hidden w-40 truncate text-[var(--mute)] sm:block">{r.company ?? ''}</div>
+              <div className="grow"><div className="t1">{r.contact}</div>{r.company && <div className="t2">{r.company}</div>}</div>
               <div className="w-[118px]"><Badge tone={result.tone}>{result.label}</Badge></div>
               <div className="num hidden w-12 text-right sm:block">{r.result === 'connected' ? formatDuration(r.seconds) : ''}</div>
               <div className="num w-[70px] text-right text-[var(--mute)]">{timeOf(r.at)}</div>
