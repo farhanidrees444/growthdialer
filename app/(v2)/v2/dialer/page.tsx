@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Grid3x3, Mic, MicOff, Pause, Phone, PhoneOff, Play, SkipForward, X } from 'lucide-react';
-import { Badge, PageHeader, SearchField, SkeletonRows } from '@/components/v2/ui';
+import Link from 'next/link';
+import { Badge, PageHeader, SearchField, SkeletonRows, RESULT_STYLE, dayTime } from '@/components/v2/ui';
+import { NextStep } from '@/components/v2/templates';
+import { useCalls } from '@/components/v2/use-calls';
+import { useNav } from '@/components/v2/nav-context';
 import { usePhone } from '@/components/v2/phone';
 import { keysBlocked } from '@/components/v2/nav-context';
 import { endText, talkSeconds } from '@/lib/v2/engine/machine';
@@ -60,9 +64,46 @@ const POWER_LISTS: Array<[string, string]> = [
 const NEVER_DIAL = new Set(['dnc', 'do_not_call', 'not_interested', 'wrong_number']);
 const GAP_SECONDS = 4;
 
+/**
+ * The moment before a conversation: every ringing line runs into "You".
+ * It draws one lane per real call, up to five, so it is ready for calling several people at once.
+ */
+function RingingLines({ lanes, incoming }: { lanes: Array<{ key: string; name: string; sub: string; time: string }>; incoming: boolean }) {
+  const shown = lanes.slice(0, 5);
+  const LANE = 76;
+  const height = Math.max(LANE, shown.length * LANE);
+  return (
+    <div className="lines" role="status" aria-label={`${shown.length} ${shown.length === 1 ? 'line' : 'lines'} ringing`}>
+      <div className="lanes">
+        {shown.map((l) => (
+          <div key={l.key} className="lane" style={{ height: LANE }}>
+            <div className="min-w-0 flex-1">
+              <div className="lane-name">{l.name}</div>
+              {l.sub && <div className="truncate text-[13px] text-[var(--mute)]">{l.sub}</div>}
+            </div>
+            <div className="text-right">
+              <div className="font-semibold">{incoming ? 'Calling you' : 'Ringing'}</div>
+              <div className="num text-[13px] text-[var(--mute)]">{l.time}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <svg className="wires" viewBox={`0 0 120 ${height}`} preserveAspectRatio="none" aria-hidden="true" style={{ height }}>
+        {shown.map((l, i) => {
+          const y = i * LANE + LANE / 2;
+          return <path key={l.key} d={`M0 ${y} C 70 ${y}, 50 ${height / 2}, 120 ${height / 2}`} />;
+        })}
+      </svg>
+      <div className="you" style={{ height }}><span>You</span></div>
+    </div>
+  );
+}
+
 export default function DialerPage() {
   const { state, dial, findCallRecord, answer, decline, hangup, toggleMute, toggleHold, sendDigit } = usePhone();
   const call = state.call;
+  const { calls: allCalls } = useCalls(14);
+  const { openKeys } = useNav();
 
   const [number, setNumber] = useState('');
   const [lead, setLead] = useState<Lead | null>(null);
@@ -349,12 +390,15 @@ export default function DialerPage() {
 
   // The call timer ticks only while someone is on the line.
   const talking = session?.phase === 'active' || session?.phase === 'held';
+  const inProgress = Boolean(session && session.phase !== 'ended');
   useEffect(() => {
-    if (!talking) return undefined;
+    if (!inProgress) return undefined;
     queueMicrotask(() => setNow(Date.now()));
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [talking]);
+  }, [inProgress]);
+  const waitingToConnect = session?.phase === 'dialing' || session?.phase === 'ringing';
+  const rangFor = call && waitingToConnect ? formatDuration(Math.max(0, Math.floor(((now || call.startedAt) - call.startedAt) / 1000))) : '';
 
   const ended = session?.phase === 'ended';
   const closeCall = () => { if (session) setDismissed(session.key); setSession(null); };
@@ -372,6 +416,10 @@ export default function DialerPage() {
         else if (k === 'k') { e.preventDefault(); setKeypad((v) => !v); }
         else if (k === ' ') { e.preventDefault(); hangup(); }
         else if (k === 'n') { e.preventDefault(); notesRef.current?.focus(); }
+      } else if (session?.phase === 'dialing') {
+        if (k === ' ') { e.preventDefault(); hangup(); }
+      } else if (session?.phase === 'ringing') {
+        if (k === 'enter') { e.preventDefault(); answer(); }
       } else if (ended) {
         const idx = Number(k) - 1;
         if (idx >= 0 && idx < RESULTS.length) { e.preventDefault(); setResult(RESULTS[idx].key); setSaveState(null); }
@@ -395,9 +443,14 @@ export default function DialerPage() {
     ended && session.talked > 0 ? formatDuration(session.talked) : '';
   const about = session?.known ? lead : (!session ? lead : null);
   const current = power && !power.finished ? power.queue[power.index] : null;
+  // What happened before with this number: the last calls, newest first.
+  const historyNumber = session?.number ?? (about ?? current)?.phone ?? null;
+  const history = historyNumber
+    ? (allCalls ?? []).filter((c) => (c.number ?? '').replace(/\D/g, '') === historyNumber.replace(/\D/g, '') && c.at < new Date(session?.key ?? Date.now()).toISOString()).slice(0, 5)
+    : [];
 
   return (
-    <div className="flex flex-col">
+    <div className="fit">
       <PageHeader
         title="Dialer"
         sub={power ? (power.finished ? 'List finished' : `${Math.min(power.index + 1, power.queue.length)} of ${power.queue.length} in this list`) : 'Call one person, or call your list one after another.'}
@@ -418,15 +471,15 @@ export default function DialerPage() {
               ? (power.retry
                   ? <button type="button" className="btn" onClick={retryLead} disabled={live}>Try this lead again</button>
                   : <button type="button" className="btn btn-primary" onClick={nextLead} disabled={live}><Play size={15} aria-hidden="true" />Resume</button>)
-              : <button type="button" className="btn btn-primary" onClick={() => { setCountdown(null); setPower({ ...power, paused: true }); }}><Pause size={15} aria-hidden="true" />{live ? 'Pause after this call' : 'Pause'}</button>)}
+              : <button type="button" className={`btn ${session ? '' : 'btn-primary'}`} onClick={() => { setCountdown(null); setPower({ ...power, paused: true }); }}><Pause size={15} aria-hidden="true" />{live ? 'Pause after this call' : 'Pause'}</button>)}
             {!power.finished && <button type="button" className="btn" onClick={nextLead} disabled={live || (power.stage === 'dialing' && !power.paused)}><SkipForward size={15} aria-hidden="true" />Next lead</button>}
             <button type="button" className="btn" onClick={() => { setCountdown(null); setPower(null); }}>{power.finished ? 'Close list' : 'Stop'}</button>
           </>
         )}
       </PageHeader>
 
-      <div className="bleed grid grid-cols-1 lg:min-h-[calc(100dvh-74px)] lg:grid-cols-[minmax(0,1fr)_292px]">
-        <section className="bleed-pad flex min-w-0 flex-col gap-4 py-5">
+      <div className="dash dash-2 bleed">
+        <section className="dash-main bleed-pad" style={{ gap: 16 }}>
           {(powerError || (power && (power.note || power.paused || readyForNext || power.finished))) && (
             <div role="status" className="rounded-lg bg-[var(--soft)] px-3 py-2 text-[13px]" style={{ color: powerError || power?.note ? 'var(--bad)' : 'var(--ink)' }}>
               {powerError ?? (power!.finished ? 'Every lead in this list was called.'
@@ -436,7 +489,39 @@ export default function DialerPage() {
             </div>
           )}
 
-          {session ? (
+          {session && waitingToConnect ? (
+            <>
+              <RingingLines
+                incoming={session.phase === 'ringing'}
+                lanes={[{ key: String(session.key), name: cardName, sub: session.leadName ? [lead?.title, lead?.company].filter(Boolean).join(', ') || session.number : '', time: rangFor }]}
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                {session.phase === 'ringing' ? (
+                  <>
+                    <button type="button" className="btn btn-lg btn-primary" onClick={answer}><Phone size={16} aria-hidden="true" />Accept<kbd>Enter</kbd></button>
+                    <button type="button" className="btn btn-lg" onClick={decline}>Decline</button>
+                  </>
+                ) : (
+                  <button type="button" className="btn btn-lg btn-end" onClick={hangup}><PhoneOff size={16} aria-hidden="true" />Cancel call<kbd>Space</kbd></button>
+                )}
+                <span className="text-[13px] text-[var(--mute)]">{session.phase === 'ringing' ? 'Someone is calling you.' : 'The call card opens the moment they pick up.'}</span>
+              </div>
+              {power && power.queue.length > power.index + 1 && (
+                <div className="block-scroll">
+                  <div className="block-head"><h2>Up next</h2><span className="text-[13px] text-[var(--mute)]">{power.queue.length - power.index - 1} left after this</span></div>
+                  <div className="block-body">
+                    {power.queue.slice(power.index + 1, power.index + 13).map((l) => (
+                      <div key={l.id} className="lrow">
+                        <div className="grow"><div className="t1">{l.name ?? l.phone}</div></div>
+                        <div className="hidden flex-1 truncate text-[var(--mute)] sm:block">{[l.title, l.company].filter(Boolean).join(', ')}</div>
+                        <div className="num text-[var(--mute)]">{l.name ? l.phone : ''}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : session ? (
             <div className={`callcard ${talking ? 'live' : ended && session.talked > 0 ? 'after' : ''}`}>
               <div className="callhead" aria-live="polite">
                 <div className="min-w-0">
@@ -473,7 +558,7 @@ export default function DialerPage() {
                 </div>
               )}
 
-              <div className="grid flex-1 grid-cols-1 md:grid-cols-[1.15fr_1fr]">
+              <div className="cc-body grid flex-1 grid-cols-1 md:grid-cols-[1.15fr_1fr]">
                 <div className="flex flex-col px-6 py-5">
                   <label htmlFor="dialer-notes" className="text-[13px] text-[var(--mute)]">Notes</label>
                   <textarea
@@ -537,18 +622,19 @@ export default function DialerPage() {
                     className="field num w-full" style={{ minHeight: 44, fontSize: 16 }}
                   />
                 </div>
-                <button type="submit" className="btn btn-lg btn-primary" disabled={busy || live || state.line !== 'ready' || !number.trim()}>
+                <button type="submit" className="btn btn-lg" disabled={busy || live || state.line !== 'ready' || !number.trim()}>
                   <Phone size={16} aria-hidden="true" />{busy ? 'Checking…' : 'Call'}
                 </button>
                 {dialError && <div role="alert" className="basis-full text-[13px] text-[var(--bad)]">{dialError}</div>}
                 {state.line !== 'ready' && !dialError && <div className="basis-full text-[13px] text-[var(--mute)]">Your line is connecting. You can call in a moment.</div>}
               </form>
 
-              <div>
-                <div className="flex flex-wrap items-center gap-3 pb-3 pt-2">
-                  <h2 className="m-0 flex-1 text-sm font-[650]">{power ? 'Up next' : 'Your leads'}</h2>
+              <div className="block-scroll">
+                <div className="block-head items-center">
+                  <h2>{power ? 'Up next' : 'Your leads'}</h2>
                   {!power && <SearchField id="dialer-search" label="Search leads" value={search} onChange={setSearch} placeholder="Search name, company or number" />}
                 </div>
+                <div className="block-body">
                 {power ? (
                   power.queue.slice(power.index + (power.stage === 'on_call' || power.paused ? 1 : 0), power.index + 9).map((l) => (
                     <div key={l.id} className="hrow">
@@ -563,9 +649,8 @@ export default function DialerPage() {
                     <button type="button" className="btn" onClick={() => void loadLeads()}>Try again</button>
                   </div>
                 ) : !leads ? <SkeletonRows cols={3} /> : leads.length === 0 ? (
-                  <div className="border-t border-[var(--line)] py-8 text-sm text-[var(--mute)]">
-                    {q ? 'No lead matches your search.' : 'No leads with a phone number yet. You can still type a number above.'}
-                  </div>
+                  q ? <NextStep text="No lead matches your search." />
+                    : <NextStep text="No leads yet. Import a list, or type a number above."><Link href="/v2/leads/import" className="btn no-underline">Import leads</Link></NextStep>
                 ) : (
                   leads.map((l) => {
                     const chosen = lead?.id === l.id && number === l.phone;
@@ -578,14 +663,15 @@ export default function DialerPage() {
                     );
                   })
                 )}
+                </div>
               </div>
             </>
           )}
         </section>
 
-        <aside className="flex flex-col gap-6 border-t border-[var(--line)] px-5 py-5 lg:border-l lg:border-t-0">
+        <aside className="dash-side">
           <div>
-            <h2 className="m-0 mb-1 text-sm font-[650]">This session</h2>
+            <h2 className="m-0 mb-1 text-sm font-semibold" style={{ fontFamily: 'inherit' }}>This session</h2>
             <dl className="kv">
               <div><dt>Dials</dt><dd className="num">{stats.dials}</dd></div>
               <div><dt>People reached</dt><dd className="num">{stats.reached}</dd></div>
@@ -596,7 +682,7 @@ export default function DialerPage() {
             const p = (about ?? current)!;
             return (
               <div>
-                <h2 className="m-0 mb-1 text-sm font-[650]">About {p.name?.split(' ')[0] ?? 'this lead'}</h2>
+                <h2 className="m-0 mb-1 text-sm font-semibold" style={{ fontFamily: 'inherit' }}>About {p.name?.split(' ')[0] ?? 'this lead'}</h2>
                 <dl className="kv">
                   {p.title && <div><dt>Role</dt><dd>{p.title}</dd></div>}
                   {p.company && <div><dt>Company</dt><dd>{p.company}</dd></div>}
@@ -606,9 +692,18 @@ export default function DialerPage() {
               </div>
             );
           })()}
-          <div className="text-[13px] text-[var(--mute)]">
-            Keys: <kbd>P</kbd> start, <kbd>M</kbd> mute, <kbd>O</kbd> hold, <kbd>K</kbd> keypad, <kbd>Space</kbd> end, <kbd>N</kbd> notes, <kbd>1</kbd>–<kbd>8</kbd> result, <kbd>Enter</kbd> save.
-          </div>
+          {history.length > 0 && (
+            <div>
+              <h2 className="m-0 mb-1 text-sm font-semibold" style={{ fontFamily: 'inherit' }}>Earlier calls</h2>
+              {history.map((c) => (
+                <div key={c.id} className="lrow" style={{ minHeight: 40 }}>
+                  <div className="grow"><div className="t2" style={{ color: 'var(--ink)' }}>{RESULT_STYLE[c.result].label}{c.result === 'connected' ? `, ${formatDuration(c.seconds)}` : ''}</div></div>
+                  <div className="num text-[13px] text-[var(--mute)]">{dayTime(c.at)}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          <button type="button" className="link mt-auto w-fit" onClick={openKeys}>Keyboard shortcuts <kbd>?</kbd></button>
         </aside>
       </div>
     </div>
