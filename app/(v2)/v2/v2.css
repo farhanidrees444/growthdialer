@@ -247,9 +247,11 @@
   .v2 .callcard > .cc-body { min-height: 0; overflow-y: auto; }
 }
 
-/* Call card fit: controls stay on one row and result names do not wrap at laptop widths. */
+/* Call card fit: controls stay on one row; results use two columns when each has room, else one. */
 .v2 .callctl { padding: 12px 20px; }
-.v2 .callctl .btn-lg { padding: 0 11px; }
-.v2 .og button { font-size: 14px; padding: 0 10px 0 12px; white-space: nowrap; gap: 8px; }
-@media (min-width: 768px) { .v2 .callcard > .cc-body { grid-template-columns: minmax(0, 1fr) minmax(318px, 1.25fr); } }
-@media (max-width: 420px) { .v2 .og { grid-template-columns: 1fr; } .v2 .callhead h2, .v2 .callhead .t { font-size: 24px; } .v2 .callhead { padding: 16px; min-height: 80px; } .v2 .callctl { padding: 10px 14px; } .v2 .callctl kbd { display: none; } }
+.v2 .callctl .btn-lg { padding: 0 10px; gap: 6px; }
+.v2 .callcard > .cc-body { overflow-x: hidden; }
+.v2 .og { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
+.v2 .og button { font-size: 13.5px; padding: 0 8px 0 11px; white-space: nowrap; gap: 6px; min-width: 0; }
+@media (min-width: 768px) { .v2 .callcard > .cc-body { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); } }
+@media (max-width: 420px) { .v2 .callhead h2, .v2 .callhead .t { font-size: 24px; } .v2 .callhead { padding: 16px; min-height: 80px; } .v2 .callctl { padding: 10px 14px; } .v2 .callctl kbd { display: none; } }
