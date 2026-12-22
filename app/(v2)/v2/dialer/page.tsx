@@ -28,6 +28,16 @@ interface Session {
   /** True once this call was counted as a conversation in the session totals. */
   reached: boolean;
 }
+interface Leg { id: string; lead_id: string | null; lead_name: string | null; phone: string; status: string; is_winner: boolean; batch_number: number; call_id: string | null }
+interface Parallel {
+  id: string; status: string; dialed: number; connects: number; legs: Leg[];
+  paused: boolean; finished: boolean; note: string | null;
+}
+const LEG_OPEN = new Set(['dialing', 'ringing', 'answered', 'connected']);
+const LEG_TEXT: Record<string, string> = {
+  dialing: 'Calling', ringing: 'Ringing', answered: 'Picked up', connected: 'Connected', no_answer: 'No answer',
+  busy: 'Busy', failed: 'Did not connect', canceled: 'Stopped', voicemail: 'Voicemail',
+};
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
 
@@ -68,7 +78,7 @@ const GAP_SECONDS = 4;
  * The moment before a conversation: every ringing line runs into "You".
  * It draws one lane per real call, up to five, so it is ready for calling several people at once.
  */
-function RingingLines({ lanes, incoming }: { lanes: Array<{ key: string; name: string; sub: string; time: string }>; incoming: boolean }) {
+function RingingLines({ lanes, incoming }: { lanes: Array<{ key: string; name: string; sub: string; time: string; state?: string; over?: boolean }>; incoming: boolean }) {
   const shown = lanes.slice(0, 5);
   const LANE = 76;
   const height = Math.max(LANE, shown.length * LANE);
@@ -76,13 +86,13 @@ function RingingLines({ lanes, incoming }: { lanes: Array<{ key: string; name: s
     <div className="lines" role="status" aria-label={`${shown.length} ${shown.length === 1 ? 'line' : 'lines'} ringing`}>
       <div className="lanes">
         {shown.map((l) => (
-          <div key={l.key} className="lane" style={{ height: LANE }}>
+          <div key={l.key} className="lane" data-over={l.over ? 'true' : undefined} style={{ height: LANE }}>
             <div className="min-w-0 flex-1">
               <div className="lane-name">{l.name}</div>
               {l.sub && <div className="truncate text-[13px] text-[var(--mute)]">{l.sub}</div>}
             </div>
             <div className="text-right">
-              <div className="font-semibold">{incoming ? 'Calling you' : 'Ringing'}</div>
+              <div className="font-semibold">{l.state ?? (incoming ? 'Calling you' : 'Ringing')}</div>
               <div className="num text-[13px] text-[var(--mute)]">{l.time}</div>
             </div>
           </div>
@@ -91,7 +101,7 @@ function RingingLines({ lanes, incoming }: { lanes: Array<{ key: string; name: s
       <svg className="wires" viewBox={`0 0 120 ${height}`} preserveAspectRatio="none" aria-hidden="true" style={{ height }}>
         {shown.map((l, i) => {
           const y = i * LANE + LANE / 2;
-          return <path key={l.key} d={`M0 ${y} C 70 ${y}, 50 ${height / 2}, 120 ${height / 2}`} />;
+          return <path key={l.key} data-over={l.over ? 'true' : undefined} d={`M0 ${y} C 70 ${y}, 50 ${height / 2}, 120 ${height / 2}`} />;
         })}
       </svg>
       <div className="you" style={{ height }}><span>You</span></div>
@@ -100,7 +110,7 @@ function RingingLines({ lanes, incoming }: { lanes: Array<{ key: string; name: s
 }
 
 export default function DialerPage() {
-  const { state, dial, findCallRecord, answer, decline, hangup, toggleMute, toggleHold, sendDigit } = usePhone();
+  const { state, dial, findCallRecord, answer, decline, hangup, toggleMute, toggleHold, sendDigit, setAutoAnswer } = usePhone();
   const call = state.call;
   const { calls: allCalls } = useCalls(14);
   const { openKeys } = useNav();
@@ -132,6 +142,11 @@ export default function DialerPage() {
   const [powerError, setPowerError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [stats, setStats] = useState({ dials: 0, reached: 0, meetings: 0 });
+  // Calling several people at once: the server places the calls and connects the first person who picks up.
+  const [lines, setLines] = useState(1);
+  const [par, setPar] = useState<Parallel | null>(null);
+  const parBusy = useRef(false);
+  const parAdvanced = useRef<string>('');
   const [dismissed, setDismissed] = useState<number | null>(null);
   const [keypad, setKeypad] = useState(false);
   const [now, setNow] = useState(0);
@@ -311,6 +326,111 @@ export default function DialerPage() {
     return () => window.clearInterval(timer);
   }, [readyForNext, powerQueue, powerIndex, powerQuick, instant, sessionKey, dialAt]);
 
+  // ── Calling several lines at once ──────────────────────────────
+  const parCall = async (path: string, body?: unknown) => {
+    const res = await fetch(`/api/dialer/parallel-session/${path}`, {
+      method: body === undefined && !path.includes('/') ? 'GET' : 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const json = (await res.json().catch(() => ({}))) as { session?: { id: string; status: string; total_dialed?: number; total_connects?: number }; legs?: Leg[]; leads_dialed?: number; error?: string; code?: string };
+    return { ok: res.ok, status: res.status, json };
+  };
+  const applyPar = (json: { session?: { id: string; status: string; total_dialed?: number; total_connects?: number }; legs?: Leg[] }) => {
+    if (!json.session) return;
+    const sess = json.session;
+    setPar((p) => ({
+      id: sess.id, status: sess.status, dialed: sess.total_dialed ?? p?.dialed ?? 0, connects: sess.total_connects ?? p?.connects ?? 0,
+      legs: json.legs && json.legs.length ? json.legs : p?.legs ?? [], paused: p?.paused ?? false, finished: p?.finished ?? false, note: p?.note ?? null,
+    }));
+  };
+  const startParallel = async () => {
+    if (powerLoading || live) return;
+    setPowerLoading(true); setPowerError(null);
+    try {
+      setAutoAnswer(true);
+      const r = await parCall('start', { lines_count: lines, amd_enabled: true, vm_drop_enabled: false, queue_config: { tab: 'queue', sort: 'priority' } });
+      if (!r.ok || !r.json.session) {
+        setAutoAnswer(false);
+        setPowerError(r.status === 429 && r.json.error ? r.json.error : r.status === 402 || r.status === 403 ? 'Your plan does not allow calling several lines right now.' : 'We could not start calling. Try again in a moment.');
+        return;
+      }
+      parAdvanced.current = '';
+      setPar({ id: r.json.session.id, status: r.json.session.status, dialed: r.json.session.total_dialed ?? 0, connects: 0, legs: r.json.legs ?? [], paused: false, finished: (r.json.legs ?? []).length === 0, note: (r.json.legs ?? []).length === 0 ? 'There is nobody to call in your queue.' : null });
+    } catch {
+      setAutoAnswer(false);
+      setPowerError('We could not start calling. Check your connection and try again.');
+    } finally {
+      setPowerLoading(false);
+    }
+  };
+  const nextBatch = useCallback(async (id: string, exclude: string[]) => {
+    if (parBusy.current) return;
+    parBusy.current = true;
+    try {
+      const res = await fetch(`/api/dialer/parallel-session/${id}/batch`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exclude_lead_ids: exclude }) });
+      const json = (await res.json().catch(() => ({}))) as { session?: { id: string; status: string; total_dialed?: number; total_connects?: number }; legs?: Leg[]; leads_dialed?: number; error?: string };
+      if (!res.ok) { setPar((p) => (p ? { ...p, paused: true, note: res.status === 429 && json.error ? json.error : 'The next calls could not start. Press Resume to try again.' } : p)); return; }
+      if ((json.leads_dialed ?? 0) === 0) { setPar((p) => (p ? { ...p, finished: true, note: 'Everyone in your queue was called.' } : p)); return; }
+      setPar((p) => (p && json.session ? { ...p, status: json.session.status, dialed: json.session.total_dialed ?? p.dialed, connects: json.session.total_connects ?? p.connects, legs: [...(json.legs ?? []), ...p.legs], note: null } : p));
+    } catch {
+      setPar((p) => (p ? { ...p, paused: true, note: 'The next calls could not start. Check your connection, then press Resume.' } : p));
+    } finally {
+      parBusy.current = false;
+    }
+  }, []);
+  const stopParallel = () => {
+    if (!par) return;
+    setAutoAnswer(false);
+    void fetch(`/api/dialer/parallel-session/${par.id}/end`, { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => undefined);
+    setPar(null);
+  };
+  const pauseParallel = (paused: boolean) => {
+    if (!par) return;
+    void fetch(`/api/dialer/parallel-session/${par.id}/${paused ? 'pause' : 'resume'}`, { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
+    setPar({ ...par, paused, note: null });
+    if (!paused) parAdvanced.current = '';
+  };
+
+  const parId = par?.id ?? null;
+  const parLive = Boolean(par && !par.finished);
+  // Ask the server where each line stands, about once a second.
+  useEffect(() => {
+    if (!parId || !parLive) return undefined;
+    const timer = window.setInterval(() => {
+      void fetch(`/api/dialer/parallel-session/${parId}`, { credentials: 'same-origin' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json: { session?: { id: string; status: string; total_dialed?: number; total_connects?: number }; legs?: Leg[] } | null) => { if (json) applyPar(json); })
+        .catch(() => undefined);
+    }, 1200);
+    return () => window.clearInterval(timer);
+  }, [parId, parLive]);
+  // Leaving the page ends the session, so no calls keep going without you.
+  useEffect(() => () => {
+    if (parId) { setAutoAnswer(false); void fetch(`/api/dialer/parallel-session/${parId}/end`, { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => undefined); }
+  }, [parId, setAutoAnswer]);
+
+  const batchNo = par?.legs.reduce((m, l) => Math.max(m, l.batch_number), 0) ?? 0;
+  const batchLegs = par ? par.legs.filter((l) => l.batch_number === batchNo) : [];
+  const winner = batchLegs.find((l) => l.is_winner) ?? null;
+  const batchOpen = batchLegs.some((l) => LEG_OPEN.has(l.status));
+  const resultSavedNow = Boolean(saveState?.ok && result);
+  const sessionEnded = session?.phase === 'ended';
+  // Start the next calls when this round is over: nobody picked up, or the result of the conversation was saved.
+  const parNextKey = !par || par.paused || par.finished || live ? '' :
+    session && sessionEnded && winner ? (resultSavedNow || (session.talked === 0 && !result && !notes.trim()) ? `call-${session.key}` : '') :
+    !session && batchLegs.length > 0 && !batchOpen ? `batch-${batchNo}` : '';
+  useEffect(() => {
+    if (!parNextKey || !parId || parAdvanced.current === parNextKey) return undefined;
+    const timer = window.setTimeout(() => {
+      parAdvanced.current = parNextKey;
+      if (session) { setDismissed(session.key); setSession(null); }
+      void nextBatch(parId, (par?.legs ?? []).map((l) => l.lead_id).filter((v): v is string => Boolean(v)));
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [parNextKey, parId, nextBatch, par, session]);
+
+  const startDialing = () => { if (lines > 1) void startParallel(); else void startPower(); };
+
   const pick = (l: Lead) => {
     setLead(l);
     setNumber(l.phone ?? '');
@@ -319,6 +439,8 @@ export default function DialerPage() {
 
   // The call is registered a moment after it starts; try a few times.
   const recordId = async (): Promise<string | null> => {
+    // A call the server connected to you is saved on the picked-up line's own record.
+    if (par && winner?.call_id) return winner.call_id;
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const id = await findCallRecord();
       if (id) return id;
@@ -425,18 +547,18 @@ export default function DialerPage() {
         if (idx >= 0 && idx < RESULTS.length) { e.preventDefault(); setResult(RESULTS[idx].key); setSaveState(null); }
         else if (k === 'n') { e.preventDefault(); notesRef.current?.focus(); }
         else if (k === 'enter' && (result || notes.trim())) { e.preventDefault(); void save(); }
-      } else if (!session && !power && k === 'p') { e.preventDefault(); void startPower(); }
+      } else if (!session && !power && !par && k === 'p') { e.preventDefault(); startDialing(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const cardName = session ? (session.leadName ?? session.number) : '';
+  const cardName = session ? (par && winner ? (winner.lead_name ?? winner.phone) : (session.leadName ?? session.number)) : '';
   const headLine = !session ? '' :
     session.phase === 'ringing' ? 'Incoming call' :
     session.phase === 'dialing' ? 'Ringing…' :
     session.phase === 'held' ? 'On hold' :
-    session.phase === 'active' ? (session.leadName ? session.number : 'Connected') :
+    session.phase === 'active' ? (par && winner ? winner.phone : session.leadName ? session.number : 'Connected') :
     (session.outcome ?? 'Call ended');
   const timer = !session || !call ? '' :
     talking ? formatDuration(talkSeconds(call, now || call.answeredAt || call.startedAt)) :
@@ -453,15 +575,25 @@ export default function DialerPage() {
     <div className="fit">
       <PageHeader
         title="Dialer"
-        sub={power ? (power.finished ? 'List finished' : `${Math.min(power.index + 1, power.queue.length)} of ${power.queue.length} in this list`) : 'Call one person, or call your list one after another.'}
+        sub={par ? `${par.dialed} called, ${par.connects} ${par.connects === 1 ? 'conversation' : 'conversations'}` : power ? (power.finished ? 'List finished' : `${Math.min(power.index + 1, power.queue.length)} of ${power.queue.length} in this list`) : 'Call one person, or call your list one after another.'}
       >
-        {!power ? (
+        {par ? (
           <>
+            {!par.finished && <button type="button" className={`btn ${session ? '' : 'btn-primary'}`} onClick={() => pauseParallel(!par.paused)}>{par.paused ? <><Play size={15} aria-hidden="true" />Resume</> : <><Pause size={15} aria-hidden="true" />{live ? 'Pause after this call' : 'Pause'}</>}</button>}
+            <button type="button" className="btn" onClick={stopParallel}>{par.finished ? 'Close' : 'Stop'}</button>
+          </>
+        ) : !power ? (
+          <>
+            <label htmlFor="power-lines" className="sr-only">How many people to call at once</label>
+            <select id="power-lines" value={lines} onChange={(e) => setLines(Number(e.target.value))} className="field">
+              <option value={1}>1 line</option>
+              {[2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} lines at once</option>)}
+            </select>
             <label htmlFor="power-list" className="sr-only">Leads to call</label>
-            <select id="power-list" value={powerList} onChange={(e) => { setPowerList(e.target.value); setPowerError(null); }} className="field">
+            <select id="power-list" value={powerList} disabled={lines > 1} title={lines > 1 ? 'Several lines call your queue in priority order' : undefined} onChange={(e) => { setPowerList(e.target.value); setPowerError(null); }} className="field">
               {POWER_LISTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
-            <button type="button" className="btn btn-primary" onClick={() => void startPower()} disabled={powerLoading || live || state.line !== 'ready'}>
+            <button type="button" className="btn btn-primary" onClick={startDialing} disabled={powerLoading || live || state.line !== 'ready'}>
               <Phone size={15} aria-hidden="true" />{powerLoading ? 'Loading leads…' : 'Start dialing'}<kbd>P</kbd>
             </button>
           </>
@@ -489,7 +621,22 @@ export default function DialerPage() {
             </div>
           )}
 
-          {session && waitingToConnect ? (
+          {par && (par.note || par.paused) && (
+            <div role="status" className="rounded-lg bg-[var(--soft)] px-3 py-2 text-[13px]" style={{ color: par.note && !par.finished ? 'var(--bad)' : 'var(--ink)' }}>
+              {par.note ?? 'Paused. No new calls start until you resume.'}
+            </div>
+          )}
+          {par && (!session || waitingToConnect) ? (
+            par.finished ? null : batchLegs.length > 0 ? (
+              <>
+                <RingingLines
+                  incoming={false}
+                  lanes={batchLegs.map((l) => ({ key: l.id, name: l.lead_name ?? l.phone, sub: l.lead_name ? l.phone : '', time: '', state: LEG_TEXT[l.status] ?? 'Calling', over: !LEG_OPEN.has(l.status) }))}
+                />
+                <div className="text-[13px] text-[var(--mute)]">The first person who picks up is connected to you. The other lines stop.</div>
+              </>
+            ) : <div className="text-[var(--mute)]">Starting the calls…</div>
+          ) : session && waitingToConnect ? (
             <>
               <RingingLines
                 incoming={session.phase === 'ringing'}
@@ -673,8 +820,8 @@ export default function DialerPage() {
           <div>
             <h2 className="m-0 mb-1 text-sm font-semibold" style={{ fontFamily: 'inherit' }}>This session</h2>
             <dl className="kv">
-              <div><dt>Dials</dt><dd className="num">{stats.dials}</dd></div>
-              <div><dt>People reached</dt><dd className="num">{stats.reached}</dd></div>
+              <div><dt>Dials</dt><dd className="num">{stats.dials + (par?.dialed ?? 0)}</dd></div>
+              <div><dt>People reached</dt><dd className="num">{par ? Math.max(stats.reached, par.connects) : stats.reached}</dd></div>
               <div><dt>Meetings booked</dt><dd className="num">{stats.meetings}</dd></div>
             </dl>
           </div>

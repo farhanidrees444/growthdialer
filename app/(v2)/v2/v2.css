@@ -311,3 +311,6 @@
 .v2 .panel .page-in > div:not(.fit) { gap: 0 !important; }
 .v2 .panel .page-in > div:not(.fit) > * + * { margin-top: 0; }
 .v2 .panel .page-in > div:not(.fit) > :not(.topbar):not(.card) { margin-top: 16px; }
+
+.v2 .lane[data-over] { color: var(--mute); } .v2 .lane[data-over] .lane-name { font-weight: 600; color: var(--mute); }
+.v2 .wires path[data-over] { stroke: var(--line2); animation: none; stroke-dasharray: 2 9; }

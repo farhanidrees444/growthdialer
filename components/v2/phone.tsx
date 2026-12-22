@@ -50,6 +50,8 @@ interface PhoneApi {
   waiting: { number: string } | null;
   /** The saved record id of the current or last call (for notes and the call result). */
   findCallRecord: () => Promise<string | null>;
+  /** While on, an incoming call is answered at once. Used when the server connects a picked-up call to you. */
+  setAutoAnswer: (on: boolean) => void;
 }
 
 const PhoneContext = createContext<PhoneApi | null>(null);
@@ -125,6 +127,9 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   const acceptedRef = useRef(false);
   const noiseAskedRef = useRef<string | null>(null);
   const [waiting, setWaiting] = useState<{ number: string } | null>(null);
+  const autoAnswerRef = useRef(false);
+  const answerRef = useRef<() => void>(() => undefined);
+  const setAutoAnswer = useCallback((on: boolean) => { autoAnswerRef.current = on; }, []);
   const waitingRef = useRef<{ call: Call; timer: number } | null>(null);
   // What we know about the current or last call's saved record.
   const recordRef = useRef<{ dbId: string | null; ids: string[] }>({ dbId: null, ids: [] });
@@ -234,6 +239,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       localActionRef.current = null;
       recordRef.current = { dbId: null, ids: call.telnyxIDs?.telnyxCallControlId ? [call.telnyxIDs.telnyxCallControlId] : [] };
       dispatch({ type: 'INCOMING', id: call.id, number: callerNumber(call), name: /[a-z]/i.test(call.options?.remoteCallerName ?? '') ? call.options?.remoteCallerName ?? null : null, at: now });
+      // Answer once the ringing state has been recorded; try twice in case the first is too early.
+      if (autoAnswerRef.current) { window.setTimeout(() => answerRef.current(), 120); window.setTimeout(() => answerRef.current(), 600); return; }
       playInboundRingtone();
       return;
     }
@@ -498,6 +505,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       void call.hangup().catch(() => undefined);
     });
   }, [attachAudio]);
+  useEffect(() => { answerRef.current = answer; }, [answer]);
 
   const end = useCallback((action: 'decline' | 'hangup') => {
     const call = callRef.current;
@@ -546,8 +554,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const api = useMemo<PhoneApi>(() => ({
-    state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting,
-  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting]);
+    state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer,
+  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer]);
 
   return (
     <PhoneContext.Provider value={api}>
