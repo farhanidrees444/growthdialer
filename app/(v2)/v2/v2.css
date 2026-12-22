@@ -314,3 +314,8 @@
 
 .v2 .lane[data-over] { color: var(--mute); } .v2 .lane[data-over] .lane-name { font-weight: 600; color: var(--mute); }
 .v2 .wires path[data-over] { stroke: var(--line2); animation: none; stroke-dasharray: 2 9; }
+
+.v2 .use { padding: 8px 0; }
+.v2 .use > div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 6px; }
+.v2 .use i { display: block; height: 4px; border-radius: 2px; background: #e3e3ea; overflow: hidden; }
+.v2 .use u { display: block; height: 100%; border-radius: 2px; background: var(--violet); }

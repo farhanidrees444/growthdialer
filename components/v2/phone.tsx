@@ -50,6 +50,8 @@ interface PhoneApi {
   waiting: { number: string } | null;
   /** The saved record id of the current or last call (for notes and the call result). */
   findCallRecord: () => Promise<string | null>;
+  /** The number the current or last outgoing call was placed from. */
+  callerId: string | null;
   /** While on, an incoming call is answered at once. Used when the server connects a picked-up call to you. */
   setAutoAnswer: (on: boolean) => void;
 }
@@ -127,6 +129,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   const acceptedRef = useRef(false);
   const noiseAskedRef = useRef<string | null>(null);
   const [waiting, setWaiting] = useState<{ number: string } | null>(null);
+  const [callerId, setCallerId] = useState<string | null>(null);
   const autoAnswerRef = useRef(false);
   const answerRef = useRef<() => void>(() => undefined);
   const setAutoAnswer = useCallback((on: boolean) => { autoAnswerRef.current = on; }, []);
@@ -434,6 +437,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       return { ok: false, error: 'We could not reach the server. Check your connection.' };
     }
     if (!from) return { ok: false, error: 'No active phone number to call from. Add one in Settings.' };
+    setCallerId(from);
 
     try {
       const call = client.newCall({ destinationNumber: to, callerNumber: from, audio: { ...MIC }, video: false, preferred_codecs: opusFirst() as never });
@@ -554,8 +558,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const api = useMemo<PhoneApi>(() => ({
-    state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer,
-  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer]);
+    state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer, callerId,
+  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer, callerId]);
 
   return (
     <PhoneContext.Provider value={api}>

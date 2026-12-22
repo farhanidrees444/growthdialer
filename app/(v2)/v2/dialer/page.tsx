@@ -110,7 +110,7 @@ function RingingLines({ lanes, incoming }: { lanes: Array<{ key: string; name: s
 }
 
 export default function DialerPage() {
-  const { state, dial, findCallRecord, answer, decline, hangup, toggleMute, toggleHold, sendDigit, setAutoAnswer } = usePhone();
+  const { state, dial, findCallRecord, answer, decline, hangup, toggleMute, toggleHold, sendDigit, setAutoAnswer, callerId } = usePhone();
   const call = state.call;
   const { calls: allCalls } = useCalls(14);
   const { openKeys } = useNav();
@@ -142,6 +142,18 @@ export default function DialerPage() {
   const [powerError, setPowerError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [stats, setStats] = useState({ dials: 0, reached: 0, meetings: 0 });
+  // Your numbers and how much of today's limit each has used. Read again whenever a call ends.
+  const [myNumbers, setMyNumbers] = useState<Array<{ id: string; phone: string; today: number; cap: number; main: boolean }> | null>(null);
+  const loadNumbers = useCallback(async () => {
+    try {
+      const res = await fetch('/api/numbers/list', { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const json = (await res.json()) as { numbers?: Array<{ id: string; phone_number: string; is_default?: boolean; status?: string; stats?: { calls_today?: number; daily_cap?: number } }> };
+      setMyNumbers((json.numbers ?? []).filter((n) => !n.status || n.status === 'active').map((n) => ({
+        id: n.id, phone: n.phone_number, today: n.stats?.calls_today ?? 0, cap: n.stats?.daily_cap ?? 100, main: Boolean(n.is_default),
+      })));
+    } catch { /* the block stays as it was */ }
+  }, []);
   // Calling several people at once: the server places the calls and connects the first person who picks up.
   const [lines, setLines] = useState(1);
   const [par, setPar] = useState<Parallel | null>(null);
@@ -523,6 +535,8 @@ export default function DialerPage() {
   const rangFor = call && waitingToConnect ? formatDuration(Math.max(0, Math.floor(((now || call.startedAt) - call.startedAt) / 1000))) : '';
 
   const ended = session?.phase === 'ended';
+  const refreshKey = `${session?.key ?? 0}-${ended ? 1 : 0}-${par?.dialed ?? 0}`;
+  useEffect(() => { queueMicrotask(() => void loadNumbers()); }, [loadNumbers, refreshKey]);
   const closeCall = () => { if (session) setDismissed(session.key); setSession(null); };
 
   // One key for each action. Keys are ignored while typing.
@@ -834,11 +848,35 @@ export default function DialerPage() {
                   {p.title && <div><dt>Role</dt><dd>{p.title}</dd></div>}
                   {p.company && <div><dt>Company</dt><dd>{p.company}</dd></div>}
                   {p.phone && <div><dt>Phone</dt><dd className="num">{p.phone}</dd></div>}
+                  {session && session.direction === 'outgoing' && callerId && !par && <div><dt>Calling from</dt><dd className="num">{callerId}</dd></div>}
                   <div><dt>Status</dt><dd><Badge>{p.status === 'queued' ? 'new' : p.status.replace(/_/g, ' ')}</Badge></dd></div>
                 </dl>
               </div>
             );
           })()}
+          {myNumbers && (
+            <div>
+              <h2 className="m-0 mb-1 text-sm font-semibold" style={{ fontFamily: 'inherit' }}>Your numbers today</h2>
+              {myNumbers.length === 0 ? (
+                <NextStep text="You need a phone number to call."><Link href="/v2/numbers" className="btn no-underline">Get a number</Link></NextStep>
+              ) : (
+                <>
+                  {myNumbers.map((n) => {
+                    const full = n.today >= n.cap;
+                    return (
+                      <div key={n.id} className="use">
+                        <div><span className="num">{n.phone}</span><span className="num text-[var(--mute)]">{full ? 'Resting' : `${n.today} of ${n.cap}`}</span></div>
+                        <i><u style={{ width: `${Math.min(100, Math.round((n.today / Math.max(1, n.cap)) * 100))}%`, background: full ? 'var(--wait)' : undefined }} /></i>
+                      </div>
+                    );
+                  })}
+                  <p className="m-0 mt-1 text-[13px] text-[var(--mute)]">
+                    A number rests for the day at {myNumbers[0].cap} calls, so it keeps getting answered.{myNumbers.length > 1 ? ' Calls move to your next number by themselves.' : ''}
+                  </p>
+                </>
+              )}
+            </div>
+          )}
           {history.length > 0 && (
             <div>
               <h2 className="m-0 mb-1 text-sm font-semibold" style={{ fontFamily: 'inherit' }}>Earlier calls</h2>
