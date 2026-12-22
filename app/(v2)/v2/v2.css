@@ -30,7 +30,7 @@
 .v2 .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; }
 .v2 table { width: 100%; border-collapse: collapse; }
 .v2 th, .v2 td { padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--line); font-size: 14px; }
-.v2 th { font-size: 13px; font-weight: 500; color: var(--mute); white-space: nowrap; background: #fff; position: sticky; top: 58px; z-index: 1; }
+.v2 th { font-size: 13px; font-weight: 500; color: var(--mute); white-space: nowrap; background: #fff; }
 .v2 tbody tr:last-child td { border-bottom: 0; }
 .v2 tbody tr { transition: background-color .12s ease; }
 .v2 tbody tr.row:hover { background: #f7f8f8; }

@@ -11,3 +11,7 @@ Before large changes, read **`PROJECT_STATUS.md`** — what's shipped, what was 
 ## Vendor confidentiality
 
 Never expose infrastructure vendors or internal APIs to end users (marketing copy, UI labels, toasts, or API error messages shown in the app). Use generic product language instead — e.g. "voice service", "billing portal", "call analysis". Partner integrations users connect to (HubSpot, Salesforce, Zapier) are fine to name. Internal code, logs, and admin-only routes may reference vendors.
+
+## Design
+
+The app design follows `docs/DESIGN.md` (owner reference). Read it before any change to the look of `/v2` pages.

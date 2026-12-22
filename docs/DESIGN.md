@@ -1,0 +1,34 @@
+# GrowthDialer design
+
+`demo.html` is the reference. Open it and play the whole loop first: P, someone answers, N, Esc, Space, 1-8, then open Calls. Where this file and the demo differ, the demo wins.
+
+## Rules for the codebase
+- Change the look only. Keep all calling, billing, consent, DNC, calling-hours and number-cap logic.
+- Real data only. If something in the demo has no data source (openers, "why call", summary, next steps, cost per conversation), hide it and list it for the owner.
+- Never show vendor names.
+
+## Three ideas that hold the product together
+1. **Orange means a real person is on the line.** Never use it for anything else decorative.
+2. **A live call looks like the call record.** Same two tracks (you in ink, them in orange) and same transcript on the Dialer and on Calls. Build them once, as shared components.
+3. **One key to the next call.** Saving an outcome dials the next people; Undo is available for 5 seconds.
+
+## Tokens
+bg #F3F4F4, panel #FFFFFF, ink #15181A, muted #5E6669, line #E3E6E7, strong line #CFD4D6, soft #F0F2F2, orange #FF5A1F, after-call tint #FFF0EA, end call red #D9363E.
+Hanken Grotesk, tabular numbers, Lucide icons. Primary button is ink black. Radius: panel 12, call card 14, button 8. No gradients, glow or emoji.
+
+## Layout
+Sidebar 212px, one white panel, a 58px top bar with the title and page actions.
+- Dialer: working area + 292px context column.
+- Calls: 340px list + detail (name, track card, transcript, summary and next steps).
+- Lists are rows with hairlines, not cards.
+
+## Adding a feature
+- Action on the live call: button in the control row, with a shortcut. End call stays last and red.
+- Information about the person: row in the right column.
+- Something learned from a call: in the call record, under Summary / Next steps.
+- A whole new area: a sidebar item and a page with the same top bar, using list + detail or a table.
+No floating widgets and no modals over a live call.
+
+## Build order
+1. Tokens, font, sidebar and panel. 2. Track and transcript components. 3. Dialer: ready, ringing, live. Stop and show screenshots.
+4. Outcome and Calls. 5. Home, Leads, Numbers, Coaching.
