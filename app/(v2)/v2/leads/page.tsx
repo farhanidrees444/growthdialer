@@ -169,8 +169,8 @@ export default function LeadsPage() {
             <thead>
               <tr>
                 <th className="w-10"><input type="checkbox" aria-label="Select all leads on this page" checked={allPicked} onChange={toggleAll} className="h-4 w-4" /></th>
-                <th><button type="button" className="inline-flex items-center gap-1 font-[inherit] uppercase tracking-[inherit]" onClick={() => sortBy('name_az', 'name_za')}>Lead {arrow('name_az', 'name_za')}</button></th>
-                <th className="hidden xl:table-cell"><button type="button" className="inline-flex items-center gap-1 font-[inherit] uppercase tracking-[inherit]" onClick={() => sortBy('company_az', 'newest')}>Company {arrow('company_az', '')}</button></th>
+                <th><button type="button" className="inline-flex items-center gap-1 font-[inherit]" onClick={() => sortBy('name_az', 'name_za')}>Lead {arrow('name_az', 'name_za')}</button></th>
+                <th className="hidden xl:table-cell"><button type="button" className="inline-flex items-center gap-1 font-[inherit]" onClick={() => sortBy('company_az', 'newest')}>Company {arrow('company_az', '')}</button></th>
                 <th>Phone</th><th>Status</th><th>Calls</th>
                 <th><span className="sr-only">Actions</span></th>
               </tr>

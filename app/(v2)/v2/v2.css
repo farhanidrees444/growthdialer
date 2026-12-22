@@ -30,7 +30,8 @@
 .v2 .nav-item[aria-current] .nav-count { color: var(--violet); }
 .v2 .panel { flex: 1; min-width: 0; margin: 8px; background: #fff; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; overflow: hidden; }
 @media (min-width: 768px) { .v2 .panel { margin-left: 0; } }
-.v2 .panel .page-in { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+/* position: relative makes this the box that clips hidden screen-reader labels, so they cannot stretch the page. */
+.v2 .panel .page-in { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; position: relative; }
 .v2 .panel .page-in > div { padding: 0 24px 28px; min-height: 100%; }
 .v2 .topbar { margin: 0 -24px; position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); }
 .v2 .topbar-row { min-height: 56px; padding: 9px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -44,7 +45,7 @@
 .v2 .tabs a:hover { color: var(--ink); }
 .v2 .tabs a[aria-current] { color: var(--ink); font-weight: 600; }
 .v2 .tabs a[aria-current]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--violet); border-radius: 2px 2px 0 0; }
-.v2 .only-mobile { display: inline-flex; } @media (min-width: 768px) { .v2 .only-mobile { display: none; } }
+@media (min-width: 768px) { .v2 .btn.only-mobile, .v2 .only-mobile { display: none; } }
 
 /* Mobile: the same places as a bottom bar. */
 .v2 .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; background: #fff; border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
@@ -57,6 +58,10 @@
   .v2 .panel .page-in > div { padding: 0 14px 20px; }
   .v2 .topbar { margin: 0 -14px; } .v2 .topbar-row { padding: 8px 14px; } .v2 .tabs { padding: 0 14px; }
   .v2 .topbar .sub { display: none; }
+  /* One primary button per screen on a phone. Other page actions are in search. */
+  .v2 .topbar-row > .btn:not(.btn-primary):not(.only-mobile), .v2 .topbar-row > select { display: none; }
+  .v2 .topbar-row > .only-mobile { margin-left: 0; }
+  .v2 .topbar-row > .crumbs, .v2 .topbar-row > h1 { margin-right: auto; }
 }
 
 /* Search (Ctrl/Cmd+K) and the shortcut sheet. */
