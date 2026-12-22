@@ -10,7 +10,7 @@ import {
 
 interface Data {
   available: boolean; status: string; started: boolean; business: Business; useCase: UseCase;
-  businessDone: boolean; useCaseDone: boolean; reason: string | null; submittedAt: string | null;
+  businessDone: boolean; useCaseDone: boolean; canSubmit: boolean; reason: string | null; submittedAt: string | null;
 }
 
 const STATUS: Record<string, { label: string; text: string; color: string }> = {
@@ -23,6 +23,7 @@ const STATUS: Record<string, { label: string; text: string; color: string }> = {
   rejected: { label: 'Not approved', text: 'The carriers did not approve this use case. Fix it below and submit again.', color: 'var(--bad)' },
 };
 const LOCKED = new Set(['brand_pending', 'campaign_pending', 'approved']);
+const SENDABLE = new Set(['ready', 'brand_failed', 'rejected']);
 const FIELD = 'min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm font-normal disabled:opacity-60';
 const AREA = 'w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-sm font-normal disabled:opacity-60';
 
@@ -83,6 +84,21 @@ export default function MessagingPage() {
     }
   };
 
+  const submit = async () => {
+    setSaving('submit'); setNote(null);
+    try {
+      const res = await fetch('/api/v2/messaging/submit', { method: 'POST', credentials: 'same-origin' });
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; reason?: string | null };
+      if (!res.ok) setNote({ part: 'submit', ok: false, text: json.error ?? 'Could not send. Try again.' });
+      else if (json.ok) setNote({ part: 'submit', ok: true, text: 'Sent for review.' });
+      await load(false);
+    } catch {
+      setNote({ part: 'submit', ok: false, text: 'No connection. Check your internet and try again.' });
+    } finally {
+      setSaving(null);
+    }
+  };
+
   const b = (key: keyof Business) => ({
     value: business[key], disabled: locked,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setBusiness({ ...business, [key]: e.target.value }),
@@ -128,11 +144,17 @@ export default function MessagingPage() {
                 ))}
               </ol>
             </div>
-            {data.status === 'ready' && (
+            {SENDABLE.has(data.status) && data.businessDone && data.useCaseDone && (data.canSubmit ? (
+              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-4 py-3 text-sm">
+                <span className="min-w-0 flex-1 basis-64">Check both parts below, then send them to the carriers. You cannot edit while it is in review.</span>
+                <button type="button" className="btn btn-primary" disabled={saving !== null} onClick={() => void submit()}>{saving === 'submit' ? 'Sending…' : 'Submit for review'}</button>
+              </div>
+            ) : (
               <div className="mt-4 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-4 py-3 text-sm">
                 Your details are saved. Submitting for review opens soon; we will let you know here. You do not need to enter anything again.
               </div>
-            )}
+            ))}
+            {note?.part === 'submit' && <div role={note.ok ? 'status' : 'alert'} className="mt-2 text-[13px]" style={{ color: note.ok ? 'var(--ok)' : 'var(--bad)' }}>{note.text}</div>}
           </Card>
 
           <Card className="p-5" delay={0.05}>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
+import { canSubmitRegistration, refreshRegistration } from '@/lib/v2/texting-provider';
 import { businessProblems, cleanBusiness, cleanUseCase, problemsInUseCase } from '@/lib/v2/messaging-form';
 
 const EDITABLE = new Set(['draft', 'ready', 'brand_failed', 'rejected']);
@@ -21,11 +22,30 @@ export async function GET(request: NextRequest) {
   const ctx = await signedIn(request);
   if ('fail' in ctx) return ctx.fail;
 
-  const { data, error } = await ctx.supabase
+  const first = await ctx.supabase
     .from('messaging_registrations')
     .select('status, business, use_case, status_reason, submitted_at, approved_at')
     .eq('user_id', ctx.userId)
     .maybeSingle();
+  const error = first.error;
+  let data = first.data;
+
+  // While in review, ask where it stands and store any change.
+  if (data && (data.status === 'brand_pending' || data.status === 'campaign_pending')) {
+    const service = createServiceClient();
+    const { data: full } = service
+      ? await service.from('messaging_registrations').select('user_id, status, business, use_case, provider_brand_id, provider_campaign_id').eq('user_id', ctx.userId).maybeSingle()
+      : { data: null };
+    if (service && full) {
+      const next = await refreshRegistration(full as never, cleanBusiness(full.business), cleanUseCase(full.use_case), service);
+      if (next) {
+        await service.from('messaging_registrations')
+          .update({ status: next.status, status_reason: next.reason, updated_at: new Date().toISOString(), ...(next.patch ?? {}) })
+          .eq('user_id', ctx.userId);
+        data = { ...data, status: next.status, status_reason: next.reason };
+      }
+    }
+  }
   if (error) {
     if (missingTable(error.code)) return NextResponse.json({ available: false });
     console.error('[v2/messaging] load failed:', error.message);
@@ -41,6 +61,7 @@ export async function GET(request: NextRequest) {
     business, useCase,
     businessDone: Boolean(data) && Object.keys(businessProblems(business)).length === 0,
     useCaseDone: Boolean(data) && Object.keys(problemsInUseCase(useCase)).length === 0,
+    canSubmit: canSubmitRegistration(ctx.userId),
     reason: (data?.status_reason as string | null | undefined) ?? null,
     submittedAt: (data?.submitted_at as string | null | undefined) ?? null,
   });
