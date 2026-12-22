@@ -82,6 +82,20 @@ const SORTS = [{ value: 'newest', label: 'Newest first' }, { value: 'oldest', la
 type TabId = 'all' | 'callbacks' | 'new' | 'tried';
 const GAP_SECONDS = 4;
 
+const sameNumber = (a: string | null | undefined, b: string) => { const x = (a ?? '').replace(/\D/g, ''), y = b.replace(/\D/g, ''); return x.length >= 10 && (x === y || x === `1${y}`); };
+
+/** The lead that already has this number, if any. Gives up after two seconds so a call is never held back. */
+async function leadWithNumber(digits: string): Promise<Lead | null> {
+  if (digits.length < 10) return null;
+  try {
+    const res = await fetch(`/api/v2/leads?page=0&q=${digits.slice(-10)}`, { credentials: 'same-origin', signal: AbortSignal.timeout(2000) });
+    const data = res.ok ? ((await res.json()) as { leads?: Lead[] }) : null;
+    return data?.leads?.find((l) => sameNumber(l.phone, digits)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export default function DialerPage() {
   const { state, dial, findCallRecord, answer, decline, hangup, toggleMute, toggleHold, sendDigit, setAutoAnswer, callerId } = usePhone();
   const call = state.call;
@@ -241,10 +255,20 @@ export default function DialerPage() {
 
   const live = Boolean(call && call.phase !== 'ended');
 
-  const callNow = async (to: string, who: Lead | null) => {
+  // A typed number may already belong to a lead: show their name, and keep the call on them.
+  const typedDigits = number.replace(/\D/g, '');
+  useEffect(() => {
+    if (!oneOpen || lead || typedDigits.length < 10) return undefined;
+    let alive = true;
+    const timer = window.setTimeout(() => { void leadWithNumber(typedDigits).then((found) => { if (alive && found) setLead(found); }); }, 250);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [oneOpen, lead, typedDigits]);
+
+  const callNow = async (to: string, known: Lead | null) => {
     if (!to || busy || live) return;
     setBusy(true);
     setDialError(null);
+    const who = known ?? await leadWithNumber(to.replace(/\D/g, ''));
     setLead(who);
     setNumber(to);
     const outcome = await dial(to, who?.id ?? null);
@@ -256,7 +280,7 @@ export default function DialerPage() {
   const startCall = (e: React.FormEvent) => {
     e.preventDefault();
     const to = number.replace(/[^\d+]/g, '');
-    void callNow(to, lead && lead.phone === to ? lead : null);
+    void callNow(to, sameNumber(lead?.phone, to) ? lead : null);
   };
   const callLead = (l: Lead) => { if (l.phone) void callNow(l.phone, l); };
 
@@ -872,7 +896,7 @@ export default function DialerPage() {
           {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={lines === n} aria-label={n === 1 ? '1 line' : `${n} lines`} title={n === 1 ? 'Call one person at a time' : `Call ${n} people at once. Your ready leads are called in priority order.`} onClick={() => setLines(n)}>{n}</button>)}
         </div>
         <Pop
-          label="Call one number" width={340} triggerClass="btn btn-lg keep" open={oneOpen} onOpenChange={(o) => { setOneOpen(o); setDialError(null); }}
+          label="Call one number" focusId="dialer-number" width={340} triggerClass="btn btn-lg keep" open={oneOpen} onOpenChange={(o) => { setOneOpen(o); setDialError(null); }}
           trigger={<><Hash size={15} aria-hidden="true" />Call one number</>}
         >
           <form onSubmit={startCall} className="flex flex-col gap-3.5 p-[18px]">
@@ -886,7 +910,7 @@ export default function DialerPage() {
               <input id="dialer-number" type="tel" inputMode="tel" autoComplete="off" value={number} placeholder="+1 415 555 0100" onChange={(e) => { setNumber(e.target.value); setLead(null); setDialError(null); }} className="num" style={{ fontSize: 18, fontWeight: 500 }} />
               {number && <button type="button" className="copy-btn" aria-label="Clear number" title="Clear" onClick={() => { setNumber(''); setLead(null); }}><X size={16} aria-hidden="true" /></button>}
             </div>
-            <div className="mute flex min-h-5 items-center gap-2">{lead?.phone === typed && lead?.name ? <b className="font-semibold text-[var(--ink)]">{lead.name}</b> : null}{typedInfo.place && <><MapPin size={14} aria-hidden="true" />{typedInfo.place}{typedTime && `, ${typedTime} there`}</>}</div>
+            <div className="mute flex min-h-5 items-center gap-2">{lead?.name && sameNumber(lead.phone, typed) ? <b className="font-semibold text-[var(--ink)]">{lead.name}</b> : null}{typedInfo.place && <><MapPin size={14} aria-hidden="true" />{typedInfo.place}{typedTime && `, ${typedTime} there`}</>}</div>
             <Keypad onKey={(k) => { setNumber((v) => v + k); setLead(null); setDialError(null); }} />
             {dialError && <div role="alert" className="text-[var(--bad)]">{dialError}</div>}
             {state.line !== 'ready' && !dialError && <div className="mute">Your line is connecting. You can call in a moment.</div>}

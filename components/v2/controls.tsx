@@ -43,9 +43,11 @@ export function Select({ value, onChange, options, label, placeholder, icon, cap
 }
 
 /** A panel that opens from a button. */
-export function Pop({ trigger, triggerClass = 'btn', label, children, width = 320, align = 'end', side = 'bottom', open, onOpenChange, disabled }: {
+export function Pop({ trigger, triggerClass = 'btn', label, children, width = 320, align = 'end', side = 'bottom', open, onOpenChange, disabled, focusId }: {
   trigger: ReactNode; triggerClass?: string; label: string; children: ReactNode; width?: number; align?: 'start' | 'center' | 'end';
   side?: 'top' | 'bottom'; open?: boolean; onOpenChange?: (open: boolean) => void; disabled?: boolean;
+  /** The field that gets the cursor when the panel opens. */
+  focusId?: string;
 }) {
   const layer = useContext(LayerContext);
   return (
@@ -53,7 +55,7 @@ export function Pop({ trigger, triggerClass = 'btn', label, children, width = 32
       <BasePopover.Trigger className={triggerClass} aria-label={label} title={label} disabled={disabled}>{trigger}</BasePopover.Trigger>
       <BasePopover.Portal container={layer}>
         <BasePopover.Positioner sideOffset={6} align={align} side={side} className="layer">
-          <BasePopover.Popup className="pop" style={{ width }} aria-label={label} data-v2-modal>{children}</BasePopover.Popup>
+          <BasePopover.Popup className="pop" style={{ width }} aria-label={label} data-v2-modal initialFocus={focusId ? () => document.getElementById(focusId) : undefined}>{children}</BasePopover.Popup>
         </BasePopover.Positioner>
       </BasePopover.Portal>
     </BasePopover.Root>

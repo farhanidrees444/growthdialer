@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronUp, Clock, Phone } from 'lucide-react';
 import { Avatar, dayTime } from '@/components/v2/ui';
@@ -21,7 +21,7 @@ export interface QueueData {
 
 export type ColumnId = 'place' | 'time' | 'tries' | 'last';
 export const COLUMNS: Array<{ id: ColumnId; label: string; width: number }> = [
-  { id: 'place', label: 'Location', width: 15 }, { id: 'time', label: 'Their time', width: 11 }, { id: 'tries', label: 'Tries', width: 11 }, { id: 'last', label: 'Last result', width: 18 },
+  { id: 'place', label: 'Location', width: 150 }, { id: 'time', label: 'Their time', width: 124 }, { id: 'tries', label: 'Tries', width: 100 }, { id: 'last', label: 'Last result', width: 210 },
 ];
 
 const shortDay = (iso: string) => {
@@ -38,6 +38,10 @@ function Tries({ n }: { n: number }) {
   );
 }
 
+/** On a narrow window the place gives way, so names and numbers stay whole. */
+const NARROW = '(max-width: 1360px)';
+const watchWidth = (changed: () => void) => { const m = window.matchMedia(NARROW); m.addEventListener('change', changed); return () => m.removeEventListener('change', changed); };
+
 /** The queue as one full-width table: promised calls first, then everyone inside calling hours, then who waits. */
 export function QueueTable({ data, failed, retry, hidden, filtered, clear, picked, toggle, setAll, cursorId, open, call, canCall }: {
   data: QueueData | null; failed: boolean; retry: () => void; hidden: Set<ColumnId>; filtered: boolean; clear: () => void;
@@ -48,8 +52,8 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
   const [showBooked, setShowBooked] = useState(false);
   useEffect(() => { document.querySelector('.q [data-cursor=true]')?.scrollIntoView({ block: 'nearest' }); }, [cursorId]);
 
-  const cols = COLUMNS.filter((c) => !hidden.has(c.id));
-  const spare = 100 - 4 - 5 - 17 - cols.reduce((sum, c) => sum + c.width, 0);
+  const narrow = useSyncExternalStore(watchWidth, () => window.matchMedia(NARROW).matches, () => false);
+  const cols = (COLUMNS.filter((c) => !hidden.has(c.id))).filter((c) => !(narrow && c.id === 'place'));
   const span = cols.length + 4;
   const callableIds = data ? [...data.groups.due.leads, ...data.groups.ready.leads].map((l) => l.id) : [];
   const all = callableIds.length > 0 && callableIds.every((id) => picked.has(id));
@@ -113,11 +117,11 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
       <table className="q">
         <thead>
           <tr>
-            <th scope="col" className="c-pick" style={{ width: '4%' }}><input type="checkbox" aria-label="Select everyone who can be called now" checked={all} onChange={() => setAll(all ? [] : callableIds)} /></th>
-            <th scope="col" className="c-who" style={{ width: `${spare}%` }}>Lead</th>
-            <th scope="col" className="c-phone" style={{ width: '17%' }}>Phone</th>
-            {cols.map((c) => <th key={c.id} scope="col" className={`c-${c.id}`} style={{ width: `${c.width}%` }}>{c.label}</th>)}
-            <th scope="col" style={{ width: '5%' }}><span className="sr-only">Call</span></th>
+            <th scope="col" className="c-pick" style={{ width: 48 }}><input type="checkbox" aria-label="Select everyone who can be called now" checked={all} onChange={() => setAll(all ? [] : callableIds)} /></th>
+            <th scope="col" className="c-who" >Lead</th>
+            <th scope="col" className="c-phone" style={{ width: 196 }}>Phone</th>
+            {cols.map((c) => <th key={c.id} scope="col" className={`c-${c.id}`} style={{ width: c.width }}>{c.label}</th>)}
+            <th scope="col" style={{ width: 68 }}><span className="sr-only">Call</span></th>
           </tr>
         </thead>
         <tbody>

@@ -95,7 +95,7 @@ export default function CallsPage() {
                 </div>
               ) : (
                 <table className="q q-calls">
-                  <thead><tr><th scope="col" className="c-who" style={{ width: '40%' }}>Who</th><th scope="col" className="c-res" style={{ width: '27%' }}>Result</th><th scope="col" className="c-len" style={{ width: '12%' }}>Length</th><th scope="col" style={{ width: '21%' }}>When</th></tr></thead>
+                  <thead><tr><th scope="col" className="c-who">Who</th><th scope="col" className="c-res" style={{ width: '26%' }}>Result</th><th scope="col" className="c-len" style={{ width: 70 }}>Length</th><th scope="col" style={{ width: 124 }}>When</th></tr></thead>
                   <tbody>
                     {!calls ? Array.from({ length: 12 }, (_, i) => <tr key={i} aria-hidden="true"><th className="c-who"><div className="who"><span className="skel" style={{ width: 28, height: 28, borderRadius: '50%' }} /><span className="skel" style={{ width: 90 + ((i * 37) % 60), height: 12 }} /></div></th><td className="c-res"><span className="skel" style={{ width: '70%', height: 12 }} /></td><td className="c-len" /><td /></tr>)
                       : shownRows.map((c, i) => {
@@ -107,7 +107,7 @@ export default function CallsPage() {
                           <Fragment key={c.id}>
                             {head && <tr className="grp"><td colSpan={4}><div>{day}<span className="num">{perDay.get(day)}</span></div></td></tr>}
                             <tr data-lead data-on={current?.id === c.id} data-cursor={i === cursor} onClick={() => { setCursor(i); setOpen(c.id); setOnPhone(true); }}>
-                              <th scope="row" className="c-who"><div className="who" style={{ gap: 12 }}><Way size={15} color={missed ? 'var(--bad)' : '#7a7a88'} aria-label={c.direction === 'incoming' ? 'Incoming' : 'Outgoing'} /><Avatar name={c.contact} size={28} /><div className="min-w-0"><b className="block truncate">{isNumber(c.contact) ? <PhoneNumber value={c.contact} /> : c.contact}</b><small className="c-mobile"><Result value={resultOf(c)} /></small></div></div></th>
+                              <th scope="row" className="c-who"><div className="who" data-number={isNumber(c.contact)} style={{ gap: 12 }}><Way size={15} color={missed ? 'var(--bad)' : '#7a7a88'} aria-label={c.direction === 'incoming' ? 'Incoming' : 'Outgoing'} /><Avatar name={c.contact} size={28} /><div className="min-w-0"><b className="block truncate">{isNumber(c.contact) ? <PhoneNumber value={c.contact} /> : c.contact}</b><small className="c-mobile"><Result value={resultOf(c)} /></small></div></div></th>
                               <td className="c-res"><Result value={resultOf(c)} /></td>
                               <td className="c-len num">{c.seconds > 0 && !missed ? formatDuration(c.seconds) : ''}</td>
                               <td><span className="flex items-center gap-2 mute num">{time(c.at)}<span className="flex-1" />{c.hasRecording && <Play size={14} color="var(--violet)" aria-label="Has a recording" />}</span></td>
@@ -149,7 +149,7 @@ function CallDetail({ call, back }: { call: CallItem; back: () => void }) {
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><Result value={value} />{!hidden && <PhoneNumber value={call.number} copy />}</div>
       {call.hasRecording ? <Player callId={call.id} seconds={call.seconds} label={`the call with ${call.contact}`} />
-        : <p className="mute m-0">{call.result === 'connected' ? 'No recording. Recorded calls longer than 30 seconds are kept.' : 'Nobody spoke, so there is nothing to play.'}</p>}
+        : <p className="mute m-0">{call.result === 'connected' ? <>This call was not recorded. Calls over 30 seconds are kept when recording is on. <Link href="/v2/settings" className="link">Recording settings</Link></> : 'Nobody spoke, so there is nothing to play.'}</p>}
       {call.summary && <div><h3 className="h15">Summary</h3><p className="d-text">{call.summary}</p></div>}
       {call.notes && <div><h3 className="h15">Your notes</h3><p className="d-text whitespace-pre-line">{call.notes}</p></div>}
       {lines.length > 0 && (

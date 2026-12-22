@@ -137,13 +137,13 @@ export default function LeadsPage() {
           <table className="q">
             <thead>
               <tr>
-                <th scope="col" className="c-pick" style={{ width: '4%' }}><input type="checkbox" aria-label="Select every lead on this page" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(leads.map((l) => l.id)))} /></th>
-                <th scope="col" className="c-who" style={{ width: '27%' }}>Lead</th>
-                <th scope="col" className="c-phone" style={{ width: '18%' }}>Phone</th>
-                <th scope="col" className="c-place" style={{ width: '14%' }}>Location</th>
-                <th scope="col" className="c-status" style={{ width: '14%' }}>Status</th>
-                <th scope="col" className="c-last" style={{ width: '18%' }}>Last result</th>
-                <th scope="col" style={{ width: '5%' }}><span className="sr-only">Call</span></th>
+                <th scope="col" className="c-pick" style={{ width: 48 }}><input type="checkbox" aria-label="Select every lead on this page" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(leads.map((l) => l.id)))} /></th>
+                <th scope="col" className="c-who">Lead</th>
+                <th scope="col" className="c-phone" style={{ width: 196 }}>Phone</th>
+                <th scope="col" className="c-place" style={{ width: 150 }}>Location</th>
+                <th scope="col" className="c-status" style={{ width: 140 }}>Status</th>
+                <th scope="col" className="c-last" style={{ width: 210 }}>Last result</th>
+                <th scope="col" style={{ width: 68 }}><span className="sr-only">Call</span></th>
               </tr>
             </thead>
             <tbody>
