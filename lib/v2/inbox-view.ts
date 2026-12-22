@@ -17,6 +17,8 @@ export interface InboxThread<T extends InboxCall> {
   count: number;
   /** A connected call with this caller happened after their latest missed call or voicemail. */
   returned: boolean;
+  /** You can still do something for them: call back, or listen to the message. A missed call from a hidden number leaves nothing to do. */
+  waiting: boolean;
 }
 
 /** `calls` newest first. Callers who hide their number each get their own line. */
@@ -28,11 +30,12 @@ export function inboxThreads<T extends InboxCall>(calls: T[]): Array<InboxThread
     const existing = map.get(key);
     if (existing) { existing.count += 1; continue; }
     const returned = calls.some((o) => o.number === c.number && o.result === 'connected' && new Date(o.at) > new Date(c.at));
-    map.set(key, { key, latest: c, count: 1, returned });
+    const hidden = c.contact === 'Hidden number' || !c.number;
+    map.set(key, { key, latest: c, count: 1, returned, waiting: !returned && !(hidden && c.result === 'missed') });
   }
   return [...map.values()];
 }
 
 export function waitingCount(calls: InboxCall[]): number {
-  return inboxThreads(calls).filter((t) => !t.returned).length;
+  return inboxThreads(calls).filter((t) => t.waiting).length;
 }

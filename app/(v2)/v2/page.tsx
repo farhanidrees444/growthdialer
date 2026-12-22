@@ -15,6 +15,7 @@ interface HomeData {
   summary: DaySummary;
   recent: Array<{ id: string; contact: string; company: string | null; direction: string; result: string; disposition: string | null; seconds: number; at: string }>;
   needsReply: Array<{ id: string; contact: string; type: string; at: string }>;
+  waiting?: number;
   callbacks: Array<{ id: string; name: string; company: string | null; due: string }>;
   setup?: SetupState;
 }
@@ -80,7 +81,7 @@ export default function HomePage() {
   while (to - from < 7) { if (to < 23) to += 1; else from -= 1; }
   const hours = all.filter((h) => h.hour >= from && h.hour <= to);
   const peak = Math.max(1, ...hours.map((h) => h.calls));
-  const [line1, line2] = s && data ? homeHeadline(s, data.needsReply.length, data.callbacks.length) : ['', ''];
+  const [line1, line2] = s && data ? homeHeadline(s, data.waiting ?? data.needsReply.length, data.callbacks.length) : ['', ''];
 
   const header = (
     <PageHeader title="Home" sub={today}>
@@ -140,7 +141,7 @@ export default function HomePage() {
               </div>
             ))}
       </Block>
-      <Block title="Waiting in Inbox" note={data.needsReply.length > 0 ? String(data.needsReply.length) : undefined} action={data.needsReply.length > 0 ? <Link href="/v2/inbox">Open Inbox</Link> : undefined}>
+      <Block title="Waiting in Inbox" note={data.needsReply.length > 0 ? String(data.waiting ?? data.needsReply.length) : undefined} action={data.needsReply.length > 0 ? <Link href="/v2/inbox">Open Inbox</Link> : undefined}>
         {data.needsReply.length === 0
           ? <p className="mute m-0">Nobody is waiting. Missed calls and voicemail show here.</p>
           : data.needsReply.map((n) => (

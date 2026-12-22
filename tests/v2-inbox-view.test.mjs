@@ -26,3 +26,10 @@ test('a caller you reached afterwards is not waiting', () => {
   assert.equal(waitingCount(calls), 3);
   assert.equal(waitingCount([]), 0);
 });
+
+test('a missed call from a hidden number is listed but nobody waits for it', () => {
+  const hidden = [{ id: 'h1', contact: 'Hidden number', number: null, direction: 'incoming', result: 'missed', at: '2026-12-21T10:00:00Z' }];
+  assert.equal(inboxThreads(hidden).length, 1);
+  assert.equal(waitingCount(hidden), 0);
+  assert.equal(waitingCount([{ ...hidden[0], result: 'voicemail' }]), 1);
+});

@@ -32,12 +32,12 @@ export default function InboxPage() {
   // One line per caller: their latest missed call or voicemail, and whether
   // a connected call with them happened afterwards.
   const threads = useMemo(() => inboxThreads(calls ?? []), [calls]);
-  const waiting = threads.filter((t) => !t.returned).length;
+  const waiting = threads.filter((t) => t.waiting).length;
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = threads.filter((t) => {
-      if (filter === 'waiting' && t.returned) return false;
+      if (filter === 'waiting' && !t.waiting) return false;
       if (filter === 'done' && !t.returned) return false;
       if ((filter === 'missed' || filter === 'voicemail') && t.latest.result !== filter) return false;
       if (!q) return true;
@@ -97,7 +97,7 @@ export default function InboxPage() {
                   { value: 'waiting', label: 'Waiting', count: waiting },
                   { value: 'voicemail', label: 'Voicemail' },
                   { value: 'missed', label: 'Missed' },
-                  { value: 'done', label: 'Called back' },
+                  { value: 'done', label: 'Done' },
                   { value: 'all', label: 'All' },
                 ]}
               />

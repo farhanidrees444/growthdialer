@@ -526,3 +526,5 @@
 .v2 .heat span { white-space: nowrap; font-size: 11.5px; } .v2 .giveup { align-items: center; } .v2 .giveup > span { flex-basis: 100%; }
 @media (max-width: 767px) { .v2 .q-numbers tbody th, .v2 .q-numbers tbody td { height: auto !important; } .v2 .imp-look > h2 { padding: 0 14px 12px; } .v2 .imp-look .q { min-width: 0; } .v2 .imp-look .q td:nth-child(2) { display: none; } .v2 .imp-look .q tbody tr { min-height: 60px; gap: 10px; } .v2 .imp-look .q tbody th { flex: 1; min-width: 0; } .v2 .imp-look .q th, .v2 .imp-look .q td { width: auto !important; } }
 @media (min-width: 768px) and (max-width: 1360px) { .v2 .q .c-place { display: none; } .v2 .q-calls .who[data-number=true] .avatar { display: none; } .v2 .lc-head kbd { display: none; } .v2 .lc-head .btn { padding: 0 12px; } .v2 .split-list .q-tools .seg button { padding: 0 9px; } }
+.v2 * { scrollbar-width: thin; scrollbar-color: #cfcfd9 transparent; } .v2 .tabs, .v2 .seg { scrollbar-width: none; }
+@media (min-width: 768px) and (max-width: 1360px) { .v2 .q-numbers { min-width: 0; } .v2 .q-numbers th:nth-child(2), .v2 .q-numbers td:nth-child(2) { display: none; } }

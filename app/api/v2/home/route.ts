@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { waitingCallers } from '@/lib/v2/waiting-callers';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import {
   callResult, contactLabel, localDayHour, summarizeDay, type CallRowLite,
@@ -58,23 +59,16 @@ export async function GET(request: NextRequest) {
     at: row.started_at ?? row.created_at,
   }));
 
-  // Missed calls and voicemail from the last 48 hours, newest first, one per caller.
-  const seen = new Set<string>();
-  const needsReply = rows
-    .filter((row) => row.direction === 'inbound' && callResult(row) !== 'connected')
-    .filter((row) => {
-      const key = row.from_number ?? row.id;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, 6)
-    .map((row) => ({
-      id: row.id,
-      contact: contactLabel(row),
-      type: callResult(row) === 'voicemail' ? 'Voicemail' : 'Missed call',
-      at: row.started_at ?? row.created_at,
-    }));
+  // The same callers as in the Inbox and its badge. Home still works without them.
+  const waiters = await waitingCallers(supabase, user.id);
+  if ('error' in waiters) console.warn('[v2/home] waiting callers skipped:', waiters.error);
+  const waitingList = 'error' in waiters ? [] : waiters.list;
+  const needsReply = waitingList.slice(0, 5).map((t) => ({
+    id: t.latest.id,
+    contact: t.latest.contact,
+    type: t.latest.result === 'voicemail' ? 'Voicemail' : 'Missed call',
+    at: t.latest.at,
+  }));
 
   // Callbacks due up to the end of today. A missing column must not break Home.
   const endOfWindow = new Date(now.getTime() + 24 * 3600_000).toISOString();
@@ -106,5 +100,5 @@ export async function GET(request: NextRequest) {
   ]);
   const setup = { hasNumber: (numbers.count ?? 0) > 0, hasLeads: (leadCount.count ?? 0) > 0, hasCalled: (firstCall.count ?? 0) > 0 };
 
-  return NextResponse.json({ timeZone, today, summary, recent, needsReply, callbacks, setup });
+  return NextResponse.json({ timeZone, today, summary, recent, needsReply, waiting: waitingList.length, callbacks, setup });
 }
