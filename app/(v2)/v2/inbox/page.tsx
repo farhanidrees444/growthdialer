@@ -131,7 +131,8 @@ export default function InboxPage() {
                   <div className="min-w-0">
                     <div className="cell font-semibold">{c.contact}</div>
                     <div className="cell text-[13px] text-[var(--mute)]">
-                      {c.result === 'voicemail' ? 'Voicemail' : 'Missed call'}, {ago(c.at).toLowerCase()}{t.count > 1 ? `, ${t.count} attempts` : ''}
+                      <span className="only-narrow">{c.result === 'voicemail' ? 'Voicemail' : 'Missed call'}, {ago(c.at).toLowerCase()}{t.count > 1 ? ', ' : ''}</span>
+                      {t.count > 1 ? `${t.count} attempts` : <span className="only-wide">First attempt</span>}
                     </div>
                   </div>
                 </div>
@@ -148,9 +149,9 @@ export default function InboxPage() {
                     {c.hasRecording && (
                       playing?.id === c.id
                         ? <audio controls autoPlay src={playing.url} aria-label={`Voicemail from ${c.contact}`} style={{ height: 34, maxWidth: 220 }} />
-                        : <button type="button" className="btn btn-sm" onClick={() => void play(c)}><Play size={14} aria-hidden="true" />Play</button>
+                        : <button type="button" className="btn btn-sm" aria-label={`Play the voicemail from ${c.contact}`} onClick={() => void play(c)}><Play size={14} aria-hidden="true" /><span className="only-wide">Play</span></button>
                     )}
-                    {reachable && <button type="button" className="btn btn-sm" onClick={() => callBack(c)}><Phone size={14} aria-hidden="true" />Call back</button>}
+                    {reachable && <button type="button" className="btn btn-sm" aria-label={`Call back ${c.contact}`} onClick={() => callBack(c)}><Phone size={14} aria-hidden="true" /><span className="only-wide">Call back</span></button>}
                   </div>
                   {audioError === c.id && <div className="mt-1 text-right text-[13px] text-[var(--bad)]">The voicemail could not be loaded.</div>}
                 </div>

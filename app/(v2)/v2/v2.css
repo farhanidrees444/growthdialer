@@ -300,3 +300,14 @@
 }
 .v2 .seg { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
 .v2 .seg button { white-space: nowrap; flex: none; }
+
+.v2 .only-narrow { display: none; }
+@media (max-width: 900px) { .v2 .only-narrow { display: inline; } .v2 .only-wide { display: none; } }
+
+/* Settings template (and any page made of sections): flat sections with dividers, not stacked cards. */
+.v2 .panel .page-in > div > .card { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); padding-left: 0 !important; padding-right: 0 !important; max-width: 820px; background: transparent; }
+.v2 .panel .page-in > div > .card:last-child { border-bottom: 0; }
+.v2 .panel .page-in > div > .card h2 { font-size: 17px; }
+.v2 .panel .page-in > div:not(.fit) { gap: 0 !important; }
+.v2 .panel .page-in > div:not(.fit) > * + * { margin-top: 0; }
+.v2 .panel .page-in > div:not(.fit) > :not(.topbar):not(.card) { margin-top: 16px; }
