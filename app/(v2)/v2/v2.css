@@ -278,3 +278,11 @@
 .v2 .check { width: 16px; height: 16px; accent-color: var(--violet); }
 .v2 .formrow { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--mute); }
 .v2 .formrow .field { color: var(--ink); width: 100%; }
+
+/* People on a phone: the name gets the width; status moves under it. */
+.v2 .c-phone-status { display: none; }
+@media (max-width: 520px) {
+  .v2 .people-cols { grid-template-columns: 22px minmax(0, 1fr) 40px; }
+  .v2 .people-cols .c-status, .v2 .people-cols .c-sub { display: none; }
+  .v2 .people-cols .c-phone-status { display: block; }
+}

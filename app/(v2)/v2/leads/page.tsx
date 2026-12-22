@@ -192,7 +192,7 @@ export default function LeadsPage() {
             <button type="button" onClick={() => sortBy('name_az', 'name_za')}>Name {arrow('name_az', 'name_za')}</button>
             <button type="button" className="c-company" onClick={() => sortBy('company_az', 'newest')}>Company {arrow('company_az', '')}</button>
             <span className="c-phone">Phone</span>
-            <span>Status</span>
+            <span className="c-status">Status</span>
             <span className="c-last">Last call</span>
             <span />
           </div>
@@ -217,12 +217,13 @@ export default function LeadsPage() {
                 <Avatar name={l.name} />
                 <div className="min-w-0">
                   <div className="cell font-semibold">{l.name ?? l.phone ?? 'No name'}</div>
-                  {(l.title || !l.name) && <div className="cell text-[13px] text-[var(--mute)]">{l.title ?? 'No name yet'}</div>}
+                  {(l.title || !l.name) && <div className="cell c-sub text-[13px] text-[var(--mute)]">{l.title ?? 'No name yet'}</div>}
+                  <div className="cell c-phone-status text-[13px] text-[var(--mute)]">{STATUS[l.status] ?? 'New'}{l.lastCallAt ? `, called ${ago(l.lastCallAt).toLowerCase()}` : ''}</div>
                 </div>
               </div>
               <div className="cell c-company text-[var(--mute)]">{l.company ?? ''}</div>
               <div className="cell c-phone num">{l.name ? l.phone : ''}</div>
-              <div><Badge tone={STATUS_TONE[l.status] ?? 'mute'}>{STATUS[l.status] ?? 'New'}</Badge></div>
+              <div className="c-status"><Badge tone={STATUS_TONE[l.status] ?? 'mute'}>{STATUS[l.status] ?? 'New'}</Badge></div>
               <div className="cell c-last text-[13px] text-[var(--mute)]">
                 {l.lastCallAt ? `${l.lastCallAnswered ? 'Connected' : 'No answer'}, ${ago(l.lastCallAt).toLowerCase()}` : 'Not called yet'}
               </div>
