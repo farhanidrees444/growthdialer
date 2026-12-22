@@ -7,22 +7,22 @@ const competitors = [
   {
     name: "Orum",
     differentiator: "Superior AI voice technology with 40% higher conversion rates",
-    href: "/compare/vs-orum",
+    href: "/vs/orum",
   },
   {
     name: "Nooks",
     differentiator: "Advanced parallel dialing with intelligent lead scoring",
-    href: "/compare/vs-nooks",
+    href: "/vs/nooks",
   },
   {
     name: "KrispCall",
     differentiator: "Crystal-clear voice quality with noise cancellation",
-    href: "/compare/vs-krispcall",
+    href: "/vs/krispcall",
   },
   {
     name: "PhoneBurner",
     differentiator: "Enterprise-grade reliability with 99.9% uptime",
-    href: "/compare/vs-phoneburner",
+    href: "/vs/phoneburner",
   },
 ];
 

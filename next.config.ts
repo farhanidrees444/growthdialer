@@ -42,6 +42,8 @@ const nextConfig: NextConfig = {
       { source: "/inbound", destination: "/incoming", permanent: false },
       { source: "/live-floor", destination: "/incoming", permanent: false },
       { source: "/calls", destination: "/incoming", permanent: false },
+      // One URL per competitor: the old /compare/vs-<slug> pages live at /vs/<slug>
+      { source: "/compare/vs-:slug", destination: "/vs/:slug", permanent: true },
     ]
   },
 };

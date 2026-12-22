@@ -37,7 +37,7 @@ export default async function VsCompetitorPage({ params }: PageProps) {
       {jsonLd.map((schema) => (
         <JsonLd key={schema['@type'] as string} data={schema} />
       ))}
-      <CompareVsTemplate competitor={competitor} basePath="vs" />
+      <CompareVsTemplate competitor={competitor} />
     </>
   );
 }

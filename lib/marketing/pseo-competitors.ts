@@ -36,6 +36,23 @@ export type PseoCompetitor = {
   knownFor: string;
   featureOverrides?: Partial<Record<FeatureKey, boolean | string>>;
   sitemapPriority?: number;
+  /** Hand-written verdict; the page template writes one from the category otherwise */
+  verdict?: { pickThem: string; pickUs: string };
+};
+
+/**
+ * The one URL for each comparison. Old /compare/vs-<slug> addresses
+ * redirect here (next.config.ts), and /compare is the hub listing them all.
+ */
+export function comparePath(slug: string): string {
+  return `/vs/${slug}`;
+}
+
+export const COMPETITOR_CATEGORY_LABELS: Record<CompetitorCategory, string> = {
+  'parallel-dialer': 'Parallel dialers',
+  'power-dialer': 'Power dialers and sales engagement',
+  voip: 'Business phone systems',
+  'conversation-intelligence': 'Conversation intelligence',
 };
 
 /** GrowthDialer's lowest monthly per-seat price — from the billing catalog. */
@@ -180,6 +197,12 @@ export const PSEO_COMPETITORS: PseoCompetitor[] = [
     priceModel: 'per-seat',
     positioning: 'Legacy power dialer for insurance and B2C outbound teams.',
     knownFor: 'high-volume outbound dialing',
+    verdict: {
+      pickThem:
+        'PowerDialer has served insurance and B2C outbound teams for years. If your team is settled on its workflows and your numbers are healthy, churning for churn\u2019s sake is a bad trade.',
+      pickUs:
+        'Pick GrowthDialer if you want the same power-dial motion with AI summaries, pre-call briefs, and a live coaching floor included — 7-day free trial, no credit card, monthly billing.',
+    },
   },
   {
     slug: 'ringdna',

@@ -16,12 +16,12 @@ const navLinks = [
     label: "Compare",
     href: "#",
     children: [
-      { label: "GrowthDialer vs Orum", href: "/compare/vs-orum" },
-      { label: "GrowthDialer vs Nooks", href: "/compare/vs-nooks" },
-      { label: "GrowthDialer vs KrispCall", href: "/compare/vs-krispcall" },
-      { label: "GrowthDialer vs PhoneBurner", href: "/compare/vs-phoneburner" },
-      { label: "GrowthDialer vs DandyDialer", href: "/compare/vs-dandydialer" },
-      { label: "GrowthDialer vs PowerDialer", href: "/compare/vs-powerdialer" },
+      { label: "GrowthDialer vs Orum", href: "/vs/orum" },
+      { label: "GrowthDialer vs Nooks", href: "/vs/nooks" },
+      { label: "GrowthDialer vs KrispCall", href: "/vs/krispcall" },
+      { label: "GrowthDialer vs PhoneBurner", href: "/vs/phoneburner" },
+      { label: "GrowthDialer vs DandyDialer", href: "/vs/dandydialer" },
+      { label: "GrowthDialer vs PowerDialer", href: "/vs/powerdialer" },
     ],
   },
   {

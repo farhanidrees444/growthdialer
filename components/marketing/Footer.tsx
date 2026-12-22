@@ -39,12 +39,12 @@ const footerLinks = {
     { label: "Enterprise", href: "/contact-sales" },
   ],
   Compare: [
-    { label: "vs Orum", href: "/compare/vs-orum" },
-    { label: "vs Nooks", href: "/compare/vs-nooks" },
-    { label: "vs KrispCall", href: "/compare/vs-krispcall" },
-    { label: "vs PhoneBurner", href: "/compare/vs-phoneburner" },
-    { label: "vs DandyDialer", href: "/compare/vs-dandydialer" },
-    { label: "vs PowerDialer", href: "/compare/vs-powerdialer" },
+    { label: "vs Orum", href: "/vs/orum" },
+    { label: "vs Nooks", href: "/vs/nooks" },
+    { label: "vs KrispCall", href: "/vs/krispcall" },
+    { label: "vs PhoneBurner", href: "/vs/phoneburner" },
+    { label: "vs DandyDialer", href: "/vs/dandydialer" },
+    { label: "vs PowerDialer", href: "/vs/powerdialer" },
   ],
   Resources: [
     { label: "Documentation", href: "/docs" },

@@ -471,7 +471,7 @@ export default function ReplaceSDRTeamWithAI() {
             ))}
           </div>
           <p className="pm-small mt-6">On the roadmap (not live): {ROADMAP_NOT_LIVE.join(' · ')}</p>
-          <Link href="/compare/vs-orum" className="pm-btn pm-btn-secondary mt-6">
+          <Link href="/vs/orum" className="pm-btn pm-btn-secondary mt-6">
             See how GrowthDialer compares <ArrowRight className="h-4 w-4" />
           </Link>
         </section>

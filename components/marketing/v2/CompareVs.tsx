@@ -12,6 +12,7 @@ import type { PseoCompetitor } from '@/lib/marketing/pseo-competitors';
 import {
   GROWTHDIALER_PRICE,
   GROWTHDIALER_PRICE_ANNUAL,
+  comparePath,
   getFeatureRows,
   getRelatedCompetitors,
   parsePriceNumber,
@@ -100,6 +101,12 @@ function Breadcrumb({ competitorName }: { competitorName: string }) {
       <span aria-hidden className="text-zinc-300">
         /
       </span>
+      <Link href="/compare" className="hover:text-violet-700">
+        Compare
+      </Link>
+      <span aria-hidden className="text-zinc-300">
+        /
+      </span>
       <span className="text-zinc-700">vs {competitorName}</span>
     </nav>
   );
@@ -109,16 +116,14 @@ function Breadcrumb({ competitorName }: { competitorName: string }) {
 
 export function CompareVsTemplate({
   competitor,
-  basePath,
   verdict,
 }: {
   competitor: PseoCompetitor;
-  basePath: 'compare' | 'vs';
   verdict?: CompareVerdict;
 }) {
   const rows = getFeatureRows(competitor);
   const related = getRelatedCompetitors(competitor);
-  const v = verdict ?? defaultVerdict(competitor);
+  const v = verdict ?? competitor.verdict ?? defaultVerdict(competitor);
 
   const faqs = [
     ...buildVsFaqs(competitor).map((f) => ({ q: f.question, a: f.answer })),
@@ -365,12 +370,18 @@ export function CompareVsTemplate({
                   {related.map((r) => (
                     <Link
                       key={r.slug}
-                      href={basePath === 'compare' ? `/compare/vs-${r.slug}` : `/vs/${r.slug}`}
+                      href={comparePath(r.slug)}
                       className="pm-chip transition hover:border-violet-600/40 hover:text-violet-700"
                     >
                       vs {r.name}
                     </Link>
                   ))}
+                  <Link
+                    href="/compare"
+                    className="pm-chip transition hover:border-violet-600/40 hover:text-violet-700"
+                  >
+                    All comparisons
+                  </Link>
                 </div>
               </Reveal>
             </div>

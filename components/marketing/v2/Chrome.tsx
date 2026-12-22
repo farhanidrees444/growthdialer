@@ -175,6 +175,13 @@ function SocialIcon({ label }: { label: string }) {
   );
 }
 
+/** At most 6 links per footer column; an "All …" hub link always stays, last. */
+function footerLinks<T extends { label: string; href: string }>(links: T[]): T[] {
+  const hubs = links.filter((l) => l.label.startsWith('All '));
+  const rest = links.filter((l) => !l.label.startsWith('All '));
+  return [...rest.slice(0, 6 - hubs.length), ...hubs];
+}
+
 export function Footer({ signupLabel = "Start free trial" }: { signupLabel?: string } = {}) {
   // GoHighLevel is the founder's named competitor: surface it first in the
   // Compare column (the column renders its first 6 links).
@@ -182,7 +189,7 @@ export function Footer({ signupLabel = "Start free trial" }: { signupLabel?: str
     col.heading === 'Compare'
       ? {
           ...col,
-          links: [{ label: 'vs GoHighLevel', href: '/compare/vs-gohighlevel' }, ...col.links],
+          links: [{ label: 'vs GoHighLevel', href: '/vs/gohighlevel' }, ...col.links],
         }
       : col
   );
@@ -222,7 +229,7 @@ export function Footer({ signupLabel = "Start free trial" }: { signupLabel?: str
                   {col.heading}
                 </p>
                 <ul className="space-y-2.5">
-                  {col.links.slice(0, 6).map((l) => (
+                  {footerLinks(col.links).map((l) => (
                     <li key={l.label}>
                       <Link
                         href={l.href}

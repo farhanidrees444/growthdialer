@@ -6,7 +6,7 @@ export type SitemapEntry = {
   changeFrequency: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
 };
 
-/** Every public marketing route — keep in sync with app/(marketing) */
+/** Every public marketing route — keep in sync with app/(marketing). Comparison pages (/vs/<slug>) are added by app/sitemap.ts from the competitor catalog. */
 export const MARKETING_ROUTES: SitemapEntry[] = [
   { path: '/', priority: 1.0, changeFrequency: 'weekly' },
   { path: '/pricing', priority: 0.9, changeFrequency: 'monthly' },
@@ -35,22 +35,13 @@ export const MARKETING_ROUTES: SitemapEntry[] = [
   { path: '/press-kit', priority: 0.45, changeFrequency: 'monthly' },
   { path: '/privacy', priority: 0.3, changeFrequency: 'yearly' },
   { path: '/terms', priority: 0.3, changeFrequency: 'yearly' },
+  { path: '/solutions', priority: 0.75, changeFrequency: 'monthly' },
+  { path: '/compare', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/solutions/sdr-teams', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/solutions/ae-teams', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/solutions/revenue-ops', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/solutions/agencies', priority: 0.65, changeFrequency: 'monthly' },
   { path: '/solutions/enterprise', priority: 0.65, changeFrequency: 'monthly' },
-  { path: '/compare/vs-orum', priority: 0.75, changeFrequency: 'monthly' },
-  { path: '/compare/vs-nooks', priority: 0.75, changeFrequency: 'monthly' },
-  { path: '/compare/vs-ringdna', priority: 0.75, changeFrequency: 'monthly' },
-  { path: '/compare/vs-phoneburner', priority: 0.75, changeFrequency: 'monthly' },
-  { path: '/compare/vs-kixie', priority: 0.75, changeFrequency: 'monthly' },
-  { path: '/compare/vs-powerdialer', priority: 0.75, changeFrequency: 'monthly' },
-  { path: '/compare/vs-krispcall', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/compare/vs-dandydialer', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/compare/vs-readymode', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/compare/vs-ringcentral', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/compare/vs-gohighlevel', priority: 0.7, changeFrequency: 'monthly' },
 ];
 
 export function marketingUrl(path: string) {
