@@ -246,3 +246,10 @@
   .v2 .dash-main > .callcard { flex: 1; min-height: 0; }
   .v2 .callcard > .cc-body { min-height: 0; overflow-y: auto; }
 }
+
+/* Call card fit: controls stay on one row and result names do not wrap at laptop widths. */
+.v2 .callctl { padding: 12px 20px; }
+.v2 .callctl .btn-lg { padding: 0 11px; }
+.v2 .og button { font-size: 14px; padding: 0 10px 0 12px; white-space: nowrap; gap: 8px; }
+@media (min-width: 768px) { .v2 .callcard > .cc-body { grid-template-columns: minmax(0, 1fr) minmax(318px, 1.25fr); } }
+@media (max-width: 420px) { .v2 .og { grid-template-columns: 1fr; } .v2 .callhead h2, .v2 .callhead .t { font-size: 24px; } .v2 .callhead { padding: 16px; min-height: 80px; } .v2 .callctl { padding: 10px 14px; } .v2 .callctl kbd { display: none; } }
