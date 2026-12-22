@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Grid3x3, Mic, MicOff, Pause, Phone, PhoneOff, Play, SkipForward, X } from 'lucide-react';
 import { Badge, PageHeader, SearchField, SkeletonRows } from '@/components/v2/ui';
 import { usePhone } from '@/components/v2/phone';
+import { keysBlocked } from '@/components/v2/nav-context';
 import { endText, talkSeconds } from '@/lib/v2/engine/machine';
 import { formatDuration } from '@/lib/v2/call-view';
 
@@ -363,6 +364,7 @@ export default function DialerPage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (typing(e.target)) { if (e.key === 'Escape') (e.target as HTMLElement).blur(); return; }
+      if (keysBlocked() || e.key.toLowerCase() === 'g') return;
       const k = e.key.toLowerCase();
       if (talking) {
         if (k === 'm') { e.preventDefault(); toggleMute(); }

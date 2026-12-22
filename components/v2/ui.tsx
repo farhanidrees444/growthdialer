@@ -3,6 +3,10 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Search, User, X } from 'lucide-react';
 import { useEffect } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { crumbsFor, tabsFor } from '@/lib/nav';
+import { useNav } from '@/components/v2/nav-context';
 import type { ReactNode } from 'react';
 
 export const RESULT_STYLE: Record<string, { label: string; color: string }> = {
@@ -35,13 +39,34 @@ export function ago(iso: string): string {
   return hr < 24 ? `${hr} hr ago` : `${Math.round(hr / 24)} d ago`;
 }
 
-/** The 58px bar at the top of the panel: page title, one line of context, page actions on the right. */
+/**
+ * The bar at the top of the panel. The title, the breadcrumb and the tab row come from the
+ * page registry (lib/nav.ts), so a page only gives its one line of context and its actions.
+ */
 export function PageHeader({ title, sub, children }: { title: string; sub: string; children?: ReactNode }) {
+  const pathname = usePathname();
+  const { role, openSearch } = useNav();
+  const crumbs = crumbsFor(pathname);
+  const tabs = crumbs && !crumbs.page.parent ? tabsFor(crumbs.place.id, role) : [];
   return (
     <header className="topbar">
-      <h1>{title}</h1>
-      <div className="sub">{sub}</div>
-      {children}
+      <div className="topbar-row">
+        {crumbs ? (
+          <div className="crumbs">
+            {crumbs.parent ? (
+              <><Link href={crumbs.parent.href}>{crumbs.place.label}</Link><span className="sep" aria-hidden="true">/</span><h1>{crumbs.page.label}</h1></>
+            ) : <h1>{crumbs.place.label}</h1>}
+          </div>
+        ) : <h1>{title}</h1>}
+        <div className="sub">{sub}</div>
+        {children}
+        <button type="button" className="btn btn-icon btn-ghost only-mobile" aria-label="Search" onClick={openSearch}><Search size={17} aria-hidden="true" /></button>
+      </div>
+      {tabs.length > 1 && (
+        <nav className="tabs" aria-label={`${crumbs!.place.label} pages`}>
+          {tabs.map((t) => <Link key={t.href} href={t.href} aria-current={t.href === crumbs!.page.href ? 'page' : undefined}>{t.label}</Link>)}
+        </nav>
+      )}
     </header>
   );
 }

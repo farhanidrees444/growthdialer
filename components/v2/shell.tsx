@@ -1,44 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import {
-  ChartColumn, Hash, History, House, Inbox, ListChecks, LogOut, Phone, Settings, Users, type LucideIcon,
-} from 'lucide-react';
+import { LogOut, Search } from 'lucide-react';
+import { useHotkeys } from 'react-hotkeys-hook';
+import { pagesFor, placesFor, findPage, type Role } from '@/lib/nav';
+import { NavContext, isTyping, markSequence, sequencePending } from '@/components/v2/nav-context';
+import { CommandMenu, ShortcutSheet } from '@/components/v2/command-menu';
 import { PhoneProvider, usePhone } from '@/components/v2/phone';
 import { CallBar, LineStatus } from '@/components/v2/call-bar';
 import { createClient } from '@/lib/supabase/client';
 import { resetAnalytics } from '@/lib/analytics/client';
 import { useSupabaseSession } from '@/lib/supabase/hooks';
-
-interface NavItem { label: string; href: string | null; icon: LucideIcon; badge?: 'inbox' }
-
-/**
- * The menu follows the menu map in the product playbook: the product is
- * multi-channel (calls, SMS, WhatsApp, email), so names are not call-only.
- * `href: null` = planned, not built yet. Pages not rebuilt yet open the current version.
- */
-const GROUPS: Array<{ title: string; items: NavItem[] }> = [
-  { title: 'Work', items: [
-    { label: 'Home', href: '/v2', icon: House },
-    { label: 'Dialer', href: '/v2/dialer', icon: Phone },
-    { label: 'Inbox', href: '/v2/inbox', icon: Inbox, badge: 'inbox' },
-  ] },
-  { title: 'People', items: [
-    { label: 'Leads', href: '/v2/leads', icon: Users },
-    { label: 'Sequences', href: null, icon: ListChecks },
-  ] },
-  { title: 'Results', items: [
-    { label: 'Activity', href: '/v2/calls', icon: History },
-    { label: 'Reports', href: '/v2/reports', icon: ChartColumn },
-  ] },
-  { title: 'Setup', items: [
-    { label: 'Numbers', href: '/v2/numbers', icon: Hash },
-    { label: 'Settings', href: '/v2/settings', icon: Settings },
-  ] },
-];
 
 function initials(name: string): string {
   const parts = name.trim().split(/[\s@._-]+/).filter(Boolean);
@@ -63,7 +38,7 @@ function useInboxWaiting(): number {
   return waiting;
 }
 
-function Account() {
+function Account({ onRole }: { onRole: (role: Role) => void }) {
   const session = useSupabaseSession();
   const [leaving, setLeaving] = useState(false);
   const [plan, setPlan] = useState<string | null>(null);
@@ -73,6 +48,8 @@ function Account() {
       .then((res) => (res.ok ? res.json() : null))
       .then((d: { active?: boolean; canManage?: boolean; plan?: string; accessGrandfathered?: boolean; billingEnabled?: boolean } | null) => {
         if (!alive || !d) return;
+        // Admins see billing and members. Until roles for managers exist, everyone else is a rep.
+        if (d.canManage || d.accessGrandfathered || d.billingEnabled === false) onRole('admin');
         // Say what is true: a paid plan by name, free early access, or no plan.
         if (d.active && d.canManage && d.plan) setPlan(`${d.plan.charAt(0).toUpperCase()}${d.plan.slice(1)} plan`);
         else if (d.accessGrandfathered || d.billingEnabled === false) setPlan('Early access');
@@ -80,7 +57,7 @@ function Account() {
       })
       .catch(() => undefined);
     return () => { alive = false; };
-  }, []);
+  }, [onRole]);
   const email = session?.user?.email ?? '';
   const name = (session?.user?.user_metadata?.full_name as string | undefined)?.trim() || email;
 
@@ -123,9 +100,9 @@ function LogoMark() {
   const onCall = state.call?.phase === 'active' || state.call?.phase === 'held';
   return (
     <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style={{ strokeWidth: 0 }}>
-      <rect width="26" height="26" rx="7" fill="#15181a" />
+      <rect width="26" height="26" rx="7" fill="#6d28d9" />
       <rect x="6" y="7" width="8" height="2.6" rx="1.3" fill="#fff" />
-      <rect x="6" y="11.7" width="14" height="2.6" rx="1.3" fill={onCall ? '#ff5a1f' : '#fff'} style={{ transition: 'fill .2s' }} />
+      <rect x="6" y="11.7" width="14" height="2.6" rx="1.3" fill={onCall ? '#c4b5fd' : '#fff'} style={{ transition: 'fill .2s' }} />
       <rect x="6" y="16.4" width="5" height="2.6" rx="1.3" fill="#fff" />
     </svg>
   );
@@ -133,62 +110,89 @@ function LogoMark() {
 
 export function V2Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const waiting = useInboxWaiting();
+  const [role, setRole] = useState<Role>('rep');
+  const [search, setSearch] = useState(false);
+  const [keys, setKeys] = useState(false);
+
+  const places = placesFor(role);
+  const here = findPage(pathname)?.place ?? null;
+
+  useHotkeys('mod+k', (e) => { e.preventDefault(); setKeys(false); setSearch((v) => !v); }, { enableOnFormTags: true });
+  useHotkeys('shift+slash', () => { if (!search) setKeys((v) => !v); }, { useKey: true });
+
+  // Two-key page shortcuts from the registry: G, then the page's letter.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target) || document.querySelector('[data-v2-modal]')) return;
+      const k = e.key.toLowerCase();
+      if (sequencePending()) {
+        markSequence(false);
+        // The second key belongs to the shortcut, so no page-level key (mute, end call) fires from it.
+        e.stopImmediatePropagation();
+        const page = pagesFor(role).find((p) => p.shortcut?.[0] === 'g' && p.shortcut[1] === k);
+        if (page) { e.preventDefault(); router.push(page.href); }
+        return;
+      }
+      if (k === 'g') markSequence(true);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [role, router]);
+
+  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true) };
+  const top = places.filter((p) => !p.bottom);
+  const bottom = places.filter((p) => p.bottom);
+  const item = (p: (typeof places)[number]) => {
+    const active = here === p.id;
+    const count = p.id === 'inbox' ? waiting : 0;
+    return (
+      <li key={p.id}>
+        <Link href={p.href} aria-current={active ? 'page' : undefined} className="nav-item">
+          {active && <motion.span layoutId="v2-nav-active" aria-hidden="true" className="nav-on" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+          <p.icon size={17} aria-hidden="true" className="relative" />
+          <span className="relative">{p.label}</span>
+          {count > 0 && <span className="num nav-count" aria-label={`${count} waiting for a call back`}>{count > 99 ? '99+' : count}</span>}
+        </Link>
+      </li>
+    );
+  };
+
   return (
     <PhoneProvider>
-    <div className="v2 flex flex-wrap">
-      <nav aria-label="Main" className="side-nav flex w-full flex-col md:sticky md:top-0 md:h-screen md:w-[212px] md:self-start md:overflow-y-auto">
-        <div className="flex items-center gap-2.5 px-2 pb-4 pt-1 text-[15px] font-[650]">
-          <LogoMark />
-          GrowthDialer
-        </div>
+      <NavContext.Provider value={nav}>
+        <div className="v2">
+          <nav aria-label="Main" className="side-nav">
+            <div className="brand"><LogoMark />GrowthDialer</div>
+            <button type="button" className="find" onClick={() => setSearch(true)}>
+              <Search size={15} aria-hidden="true" />Search<kbd>Ctrl K</kbd>
+            </button>
+            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">{top.map(item)}</ul>
+            <div className="mt-auto pt-4">
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0 pb-2">{bottom.map(item)}</ul>
+              <div className="border-t border-[var(--line)] pt-1"><LineStatus /></div>
+              <div className="border-t border-[var(--line)]"><Account onRole={setRole} /></div>
+            </div>
+          </nav>
 
-        {GROUPS.map((group, gi) => (
-          <div key={group.title} className={gi === 0 ? '' : 'mt-4'}>
-            {gi > 0 && <div className="px-2.5 pb-1.5 text-[13px] text-[var(--mute)]">{group.title}</div>}
-            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                if (!item.href) {
-                  return (
-                    <li key={item.label}>
-                      <span aria-disabled="true" className="nav-item" style={{ color: 'var(--mute)' }}>
-                        <Icon size={17} aria-hidden="true" />
-                        <span>{item.label}</span>
-                        <span className="nav-count">Soon</span>
-                      </span>
-                    </li>
-                  );
-                }
-                const active = item.href === '/v2' ? pathname === '/v2' : pathname.startsWith(item.href);
-                const count = item.badge === 'inbox' ? waiting : 0;
-                return (
-                  <li key={item.label}>
-                    <Link href={item.href} aria-current={active ? 'page' : undefined} className="nav-item">
-                      {active && <motion.span layoutId="v2-nav-active" aria-hidden="true" className="nav-on" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
-                      <Icon size={17} aria-hidden="true" className="relative" />
-                      <span className="relative">{item.label}</span>
-                      {count > 0 && <span className="num nav-count" aria-label={`${count} waiting for a call back`}>{count > 99 ? '99+' : count}</span>}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+          <main className="panel"><div key={pathname} className="page-in">{children}</div></main>
 
-        <div className="mt-auto pt-4">
-          <div className="border-t border-[var(--line)] pt-2">
-            <LineStatus />
-          </div>
-          <div className="border-t border-[var(--line)]">
-            <Account />
-          </div>
+          <nav aria-label="Main" className="bottom-nav">
+            {places.map((p) => (
+              <Link key={p.id} href={p.href} aria-current={here === p.id ? 'page' : undefined}>
+                <p.icon size={19} aria-hidden="true" />
+                {p.label}
+                {p.id === 'inbox' && waiting > 0 && <span className="dot num" aria-label={`${waiting} waiting`}>{waiting > 99 ? '99+' : waiting}</span>}
+              </Link>
+            ))}
+          </nav>
+
+          {pathname !== '/v2/dialer' && <CallBar />}
+          <CommandMenu open={search} onClose={() => setSearch(false)} role={role} showKeys={() => setKeys(true)} />
+          <ShortcutSheet open={keys} onClose={() => setKeys(false)} role={role} />
         </div>
-      </nav>
-      <main className="panel min-w-0 flex-1 basis-[560px]"><div key={pathname} className="page-in">{children}</div></main>
-      {pathname !== '/v2/dialer' && <CallBar />}
-    </div>
+      </NavContext.Provider>
     </PhoneProvider>
   );
 }

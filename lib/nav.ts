@@ -1,0 +1,132 @@
+/**
+ * The one list of every page in the app.
+ *
+ * The sidebar, the tabs under a page title, the breadcrumb, Ctrl/Cmd+K search,
+ * the shortcut sheet and the mobile menu are all built from this file.
+ * Adding a feature = one entry here plus one page file.
+ *
+ * Rules:
+ * - Places are fixed (see PLACES). A new feature is a tab, a column, a filter,
+ *   a drawer or a setting. It is never a new sidebar item.
+ * - At most 5 tabs in a place. Settings is the only exception.
+ * - `status: 'soon'` keeps a page out of every menu until it has real data.
+ */
+import {
+  ChartColumn, Hash, History, House, Inbox, ListChecks, MessageSquareText, Phone, CreditCard,
+  Settings, Upload, Users, UsersRound, type LucideIcon,
+} from 'lucide-react';
+
+export type Role = 'rep' | 'manager' | 'admin';
+export type PlaceId = 'home' | 'dialer' | 'inbox' | 'people' | 'calls' | 'team' | 'settings';
+
+export interface Place { id: PlaceId; label: string; icon: LucideIcon; bottom?: boolean }
+
+export interface NavPage {
+  place: PlaceId;
+  /** Name in the tab row and in search. */
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  /** Lowest role that sees it. Reps see what they need to call; managers also see Team; admins also see billing and members. */
+  role: Role;
+  /** 'live' is in menus. 'soon' is planned and hidden everywhere. */
+  status: 'live' | 'soon';
+  /** Keys pressed one after another, e.g. ['g', 'h']. */
+  shortcut?: [string, string];
+  /** A page reached from another page (not a tab). The breadcrumb shows the parent. */
+  parent?: string;
+  /** Extra words for search. */
+  keywords?: string;
+}
+
+export const PLACES: Place[] = [
+  { id: 'home', label: 'Home', icon: House },
+  { id: 'dialer', label: 'Dialer', icon: Phone },
+  { id: 'inbox', label: 'Inbox', icon: Inbox },
+  { id: 'people', label: 'People', icon: Users },
+  { id: 'calls', label: 'Calls', icon: History },
+  { id: 'team', label: 'Team', icon: UsersRound },
+  { id: 'settings', label: 'Settings', icon: Settings, bottom: true },
+];
+
+export const PAGES: NavPage[] = [
+  { place: 'home', label: 'Home', href: '/v2', icon: House, role: 'rep', status: 'live', shortcut: ['g', 'h'], keywords: 'today dashboard' },
+  { place: 'dialer', label: 'Dialer', href: '/v2/dialer', icon: Phone, role: 'rep', status: 'live', shortcut: ['g', 'd'], keywords: 'call power dial keypad' },
+  { place: 'inbox', label: 'Inbox', href: '/v2/inbox', icon: Inbox, role: 'rep', status: 'live', shortcut: ['g', 'i'], keywords: 'missed voicemail call back' },
+
+  { place: 'people', label: 'Leads', href: '/v2/leads', icon: Users, role: 'rep', status: 'live', shortcut: ['g', 'p'], keywords: 'contacts people list' },
+  { place: 'people', label: 'Sequences', href: '/v2/sequences', icon: ListChecks, role: 'rep', status: 'soon' },
+  { place: 'people', label: 'Import leads', href: '/v2/leads/import', icon: Upload, role: 'rep', status: 'live', parent: '/v2/leads', keywords: 'csv upload spreadsheet' },
+
+  { place: 'calls', label: 'Activity', href: '/v2/calls', icon: History, role: 'rep', status: 'live', shortcut: ['g', 'c'], keywords: 'history recordings calls' },
+  { place: 'calls', label: 'Reports', href: '/v2/reports', icon: ChartColumn, role: 'rep', status: 'live', shortcut: ['g', 'r'], keywords: 'analytics numbers results' },
+
+  { place: 'team', label: 'Coaching', href: '/v2/team', icon: UsersRound, role: 'manager', status: 'soon' },
+
+  { place: 'settings', label: 'General', href: '/v2/settings', icon: Settings, role: 'rep', status: 'live', shortcut: ['g', 's'], keywords: 'profile recording forwarding noise' },
+  { place: 'settings', label: 'Numbers', href: '/v2/numbers', icon: Hash, role: 'rep', status: 'live', keywords: 'phone number buy caller id' },
+  { place: 'settings', label: 'Texting', href: '/v2/settings/texting', icon: MessageSquareText, role: 'rep', status: 'live', keywords: 'sms registration 10dlc messaging' },
+  { place: 'settings', label: 'Plan and billing', href: '/v2/billing', icon: CreditCard, role: 'admin', status: 'live', keywords: 'subscription invoice payment' },
+];
+
+const RANK: Record<Role, number> = { rep: 0, manager: 1, admin: 2 };
+
+/** Pages this role can open and that are ready. */
+export function pagesFor(role: Role): NavPage[] {
+  return PAGES.filter((p) => p.status === 'live' && RANK[role] >= RANK[p.role]);
+}
+
+/** The tab row of a place: its ready pages that are not sub-pages. */
+export function tabsFor(place: PlaceId, role: Role): NavPage[] {
+  return pagesFor(role).filter((p) => p.place === place && !p.parent);
+}
+
+/** Sidebar entries: a place appears only when it has at least one ready page. It opens its first tab. */
+export function placesFor(role: Role): Array<Place & { href: string }> {
+  return PLACES.flatMap((place) => {
+    const first = tabsFor(place.id, role)[0];
+    return first ? [{ ...place, href: first.href }] : [];
+  });
+}
+
+/** The registry entry for an address: exact match first, then the longest page it sits under. */
+export function findPage(pathname: string): NavPage | null {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const exact = PAGES.find((p) => p.href === path);
+  if (exact) return exact;
+  return PAGES
+    .filter((p) => p.href !== '/v2' && path.startsWith(`${p.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0] ?? null;
+}
+
+/** Title parts for the top bar: the place, then the parent page when the page is a sub-page. */
+export function crumbsFor(pathname: string): { place: Place; parent: NavPage | null; page: NavPage } | null {
+  const page = findPage(pathname);
+  if (!page) return null;
+  const place = PLACES.find((p) => p.id === page.place)!;
+  const parent = page.parent ? PAGES.find((p) => p.href === page.parent) ?? null : null;
+  return { place, parent, page };
+}
+
+/** Problems in the registry itself. Empty when it follows the rules above. Checked by a test. */
+export function registryProblems(): string[] {
+  const problems: string[] = [];
+  const hrefs = new Set<string>();
+  const keys = new Set<string>();
+  for (const p of PAGES) {
+    if (hrefs.has(p.href)) problems.push(`Two pages share ${p.href}`);
+    hrefs.add(p.href);
+    if (!PLACES.some((pl) => pl.id === p.place)) problems.push(`${p.href} is in an unknown place`);
+    if (p.parent && !PAGES.some((q) => q.href === p.parent)) problems.push(`${p.href} has a missing parent`);
+    if (p.shortcut) {
+      const k = p.shortcut.join(' ');
+      if (keys.has(k)) problems.push(`Two pages share the shortcut ${k}`);
+      keys.add(k);
+    }
+  }
+  for (const place of PLACES) {
+    const tabs = PAGES.filter((p) => p.place === place.id && !p.parent);
+    if (place.id !== 'settings' && tabs.length > 5) problems.push(`${place.label} has more than 5 tabs`);
+  }
+  return problems;
+}
