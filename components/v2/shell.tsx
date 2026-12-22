@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 import {
   ChartColumn, Hash, History, House, Inbox, ListChecks, LogOut, Phone, Settings, Users, type LucideIcon,
 } from 'lucide-react';
-import { PhoneProvider } from '@/components/v2/phone';
+import { PhoneProvider, usePhone } from '@/components/v2/phone';
 import { CallBar, LineStatus } from '@/components/v2/call-bar';
 import { createClient } from '@/lib/supabase/client';
 import { resetAnalytics } from '@/lib/analytics/client';
@@ -117,34 +117,45 @@ function Account() {
   );
 }
 
+/** The middle bar of the mark turns orange while a person is on the line. */
+function LogoMark() {
+  const { state } = usePhone();
+  const onCall = state.call?.phase === 'active' || state.call?.phase === 'held';
+  return (
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style={{ strokeWidth: 0 }}>
+      <rect width="26" height="26" rx="7" fill="#15181a" />
+      <rect x="6" y="7" width="8" height="2.6" rx="1.3" fill="#fff" />
+      <rect x="6" y="11.7" width="14" height="2.6" rx="1.3" fill={onCall ? '#ff5a1f' : '#fff'} style={{ transition: 'fill .2s' }} />
+      <rect x="6" y="16.4" width="5" height="2.6" rx="1.3" fill="#fff" />
+    </svg>
+  );
+}
+
 export function V2Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const waiting = useInboxWaiting();
   return (
     <PhoneProvider>
     <div className="v2 flex flex-wrap">
-      <nav
-        aria-label="Main"
-        className="flex w-full flex-col border-b border-[var(--line)] bg-white px-3 py-5 md:sticky md:top-0 md:h-screen md:w-60 md:self-start md:overflow-y-auto md:border-b-0 md:border-r"
-      >
-        <div className="flex items-center gap-2.5 px-3 pb-3">
-          <div aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent)] text-[15px] font-bold text-white">G</div>
-          <div className="text-base font-bold">GrowthDialer</div>
+      <nav aria-label="Main" className="side-nav flex w-full flex-col md:sticky md:top-0 md:h-screen md:w-[212px] md:self-start md:overflow-y-auto">
+        <div className="flex items-center gap-2.5 px-2 pb-4 pt-1 text-[15px] font-[650]">
+          <LogoMark />
+          GrowthDialer
         </div>
 
-        {GROUPS.map((group) => (
-          <div key={group.title} className="mt-3">
-            <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--mute)]">{group.title}</div>
+        {GROUPS.map((group, gi) => (
+          <div key={group.title} className={gi === 0 ? '' : 'mt-4'}>
+            {gi > 0 && <div className="px-2.5 pb-1.5 text-[13px] text-[var(--mute)]">{group.title}</div>}
             <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 if (!item.href) {
                   return (
                     <li key={item.label}>
-                      <span aria-disabled="true" className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-[var(--mute)]">
-                        <Icon size={18} aria-hidden="true" />
-                        <span className="flex-1">{item.label}</span>
-                        <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-[11px] font-semibold">Soon</span>
+                      <span aria-disabled="true" className="nav-item" style={{ color: 'var(--mute)' }}>
+                        <Icon size={17} aria-hidden="true" />
+                        <span>{item.label}</span>
+                        <span className="nav-count">Soon</span>
                       </span>
                     </li>
                   );
@@ -153,21 +164,11 @@ export function V2Shell({ children }: { children: ReactNode }) {
                 const count = item.badge === 'inbox' ? waiting : 0;
                 return (
                   <li key={item.label}>
-                    <Link
-                      href={item.href}
-                      aria-current={active ? 'page' : undefined}
-                      className={`relative flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm no-underline transition-colors ${
-                        active ? 'font-semibold text-[var(--accent)]' : 'font-medium text-[var(--ink)] hover:bg-[var(--bg)]'
-                      }`}
-                    >
-                      {active && <motion.span layoutId="v2-nav-active" aria-hidden="true" className="absolute inset-0 rounded-lg bg-[var(--accent-soft)]" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
-                      <Icon size={18} aria-hidden="true" className="relative" />
-                      <span className="relative flex-1">{item.label}</span>
-                      {count > 0 && (
-                        <span className="num relative rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] font-bold text-white" aria-label={`${count} waiting for a call back`}>
-                          {count > 99 ? '99+' : count}
-                        </span>
-                      )}
+                    <Link href={item.href} aria-current={active ? 'page' : undefined} className="nav-item">
+                      {active && <motion.span layoutId="v2-nav-active" aria-hidden="true" className="nav-on" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+                      <Icon size={17} aria-hidden="true" className="relative" />
+                      <span className="relative">{item.label}</span>
+                      {count > 0 && <span className="num nav-count" aria-label={`${count} waiting for a call back`}>{count > 99 ? '99+' : count}</span>}
                     </Link>
                   </li>
                 );
@@ -185,8 +186,8 @@ export function V2Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </nav>
-      <main className="min-w-0 flex-1 basis-[560px] px-5 py-7 md:px-9"><div key={pathname} className="page-in">{children}</div></main>
-      <CallBar />
+      <main className="panel min-w-0 flex-1 basis-[560px]"><div key={pathname} className="page-in">{children}</div></main>
+      {pathname !== '/v2/dialer' && <CallBar />}
     </div>
     </PhoneProvider>
   );

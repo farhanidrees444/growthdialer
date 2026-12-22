@@ -35,6 +35,13 @@ const inter = localFont({
   display: "swap",
 });
 
+const hanken = localFont({
+  src: "./fonts/hanken-grotesk.woff2",
+  variable: "--font-hanken",
+  weight: "100 900",
+  display: "swap",
+});
+
 const SITE_URL = "https://growthdialer.com";
 
 export const viewport: Viewport = {
@@ -149,7 +156,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bricolage.variable} ${dmSans.variable} ${jetbrainsMono.variable} ${inter.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${dmSans.variable} ${jetbrainsMono.variable} ${inter.variable} ${hanken.variable} h-full antialiased`}
     >
       <head>
         <script

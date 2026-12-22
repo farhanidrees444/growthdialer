@@ -35,13 +35,12 @@ export function ago(iso: string): string {
   return hr < 24 ? `${hr} hr ago` : `${Math.round(hr / 24)} d ago`;
 }
 
+/** The 58px bar at the top of the panel: page title, one line of context, page actions on the right. */
 export function PageHeader({ title, sub, children }: { title: string; sub: string; children?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-center gap-4">
-      <div className="min-w-0 flex-1 basis-72">
-        <h1 className="m-0 text-2xl font-bold">{title}</h1>
-        <div className="mt-1 text-sm text-[var(--mute)]">{sub}</div>
-      </div>
+    <header className="topbar">
+      <h1>{title}</h1>
+      <div className="sub">{sub}</div>
       {children}
     </header>
   );
@@ -65,17 +64,10 @@ export function Tabs<T extends string>({ value, onChange, options, label }: {
   value: T; onChange: (v: T) => void; options: Array<{ value: T; label: string; count?: number }>; label: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="flex flex-wrap overflow-hidden rounded-lg border border-[var(--line)] bg-white">
+    <div role="tablist" aria-label={label} className="seg">
       {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="tab"
-          aria-selected={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={`min-h-11 px-4 text-sm ${value === o.value ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent)]' : 'font-medium text-[var(--ink)] hover:bg-[var(--bg)]'}`}
-        >
-          {o.label}{typeof o.count === 'number' ? <span className="num ml-1.5 text-[var(--mute)]">{o.count}</span> : null}
+        <button key={o.value} type="button" role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}>
+          {o.label}{typeof o.count === 'number' ? <span className="num count">{o.count}</span> : null}
         </button>
       ))}
     </div>

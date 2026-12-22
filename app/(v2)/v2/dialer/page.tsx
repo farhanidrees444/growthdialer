@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Card, PageHeader } from '@/components/v2/ui';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Grid3x3, Mic, MicOff, Pause, Phone, PhoneOff, Play, SkipForward, X } from 'lucide-react';
+import { Badge, PageHeader, SearchField, SkeletonRows } from '@/components/v2/ui';
 import { usePhone } from '@/components/v2/phone';
 import { endText, talkSeconds } from '@/lib/v2/engine/machine';
 import { formatDuration } from '@/lib/v2/call-view';
@@ -19,7 +20,11 @@ interface Session {
   phase: 'ringing' | 'dialing' | 'active' | 'held' | 'ended';
   outcome: string | null;
   talked: number;
+  /** True once this call was counted as a conversation in the session totals. */
+  reached: boolean;
 }
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
+const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
 
 const RESULTS: Array<{ key: string; label: string }> = [
   { key: 'interested', label: 'Interested' },
@@ -54,12 +59,8 @@ const POWER_LISTS: Array<[string, string]> = [
 const NEVER_DIAL = new Set(['dnc', 'do_not_call', 'not_interested', 'wrong_number']);
 const GAP_SECONDS = 4;
 
-const PHASE_TEXT: Record<Session['phase'], string> = {
-  ringing: 'Incoming call', dialing: 'Calling…', active: 'Connected', held: 'On hold', ended: 'Call ended',
-};
-
 export default function DialerPage() {
-  const { state, dial, findCallRecord } = usePhone();
+  const { state, dial, findCallRecord, answer, decline, hangup, toggleMute, toggleHold, sendDigit } = usePhone();
   const call = state.call;
 
   const [number, setNumber] = useState('');
@@ -88,15 +89,22 @@ export default function DialerPage() {
   const [powerLoading, setPowerLoading] = useState(false);
   const [powerError, setPowerError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [stats, setStats] = useState({ dials: 0, reached: 0, meetings: 0 });
+  const [dismissed, setDismissed] = useState<number | null>(null);
+  const [keypad, setKeypad] = useState(false);
+  const [now, setNow] = useState(0);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
 
   // Follow the engine's call. A new call starts a fresh wrap-up; the same call updates it.
-  if (call && call.startedAt !== session?.key) {
+  if (call && call.startedAt !== session?.key && call.startedAt !== dismissed) {
     setSession({
       key: call.startedAt, number: call.number, direction: call.direction,
       leadName: call.direction === 'outgoing' && lead && lead.phone === number ? lead.name : call.name,
       known: Boolean(call.direction === 'outgoing' && lead && lead.phone === number),
-      phase: call.phase, outcome: null, talked: 0,
+      phase: call.phase, outcome: null, talked: 0, reached: call.phase === 'active',
     });
+    if (call.direction === 'outgoing') setStats((v) => ({ ...v, dials: v.dials + 1 }));
+    setKeypad(false);
     setNotes('');
     setResult(null);
     setCallbackAt('');
@@ -105,8 +113,10 @@ export default function DialerPage() {
     setNewCompany('');
     setLeadState(null);
   } else if (call && session && call.phase !== session.phase) {
+    if (call.phase === 'active' && !session.reached) setStats((v) => ({ ...v, reached: v.reached + 1 }));
     setSession({
       ...session,
+      reached: session.reached || call.phase === 'active',
       phase: call.phase,
       outcome: call.phase === 'ended' ? endText(call.endReason) : null,
       talked: call.phase === 'ended' ? talkSeconds(call, call.endedAt ?? call.startedAt) : 0,
@@ -328,6 +338,7 @@ export default function DialerPage() {
           });
       if (!res.ok) throw new Error(String(res.status));
       setSaveState({ ok: true, text: result ? 'Saved. Notes and call result are on this call.' : 'Notes saved. Pick a call result when the call ends.' });
+      if (result === 'meeting_booked') setStats((v) => ({ ...v, meetings: v.meetings + 1 }));
     } catch {
       setSaveState({ ok: false, text: 'We could not save this yet. Check your connection and try again.' });
     } finally {
@@ -335,242 +346,268 @@ export default function DialerPage() {
     }
   };
 
+  // The call timer ticks only while someone is on the line.
+  const talking = session?.phase === 'active' || session?.phase === 'held';
+  useEffect(() => {
+    if (!talking) return undefined;
+    queueMicrotask(() => setNow(Date.now()));
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [talking]);
+
+  const ended = session?.phase === 'ended';
+  const closeCall = () => { if (session) setDismissed(session.key); setSession(null); };
+
+  // One key for each action. Keys are ignored while typing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (typing(e.target)) { if (e.key === 'Escape') (e.target as HTMLElement).blur(); return; }
+      const k = e.key.toLowerCase();
+      if (talking) {
+        if (k === 'm') { e.preventDefault(); toggleMute(); }
+        else if (k === 'o') { e.preventDefault(); toggleHold(); }
+        else if (k === 'k') { e.preventDefault(); setKeypad((v) => !v); }
+        else if (k === ' ') { e.preventDefault(); hangup(); }
+        else if (k === 'n') { e.preventDefault(); notesRef.current?.focus(); }
+      } else if (ended) {
+        const idx = Number(k) - 1;
+        if (idx >= 0 && idx < RESULTS.length) { e.preventDefault(); setResult(RESULTS[idx].key); setSaveState(null); }
+        else if (k === 'n') { e.preventDefault(); notesRef.current?.focus(); }
+        else if (k === 'enter' && (result || notes.trim())) { e.preventDefault(); void save(); }
+      } else if (!session && !power && k === 'p') { e.preventDefault(); void startPower(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const cardName = session ? (session.leadName ?? session.number) : '';
+  const headLine = !session ? '' :
+    session.phase === 'ringing' ? 'Incoming call' :
+    session.phase === 'dialing' ? 'Ringing…' :
+    session.phase === 'held' ? 'On hold' :
+    session.phase === 'active' ? (session.leadName ? session.number : 'Connected') :
+    (session.outcome ?? 'Call ended');
+  const timer = !session || !call ? '' :
+    talking ? formatDuration(talkSeconds(call, now || call.answeredAt || call.startedAt)) :
+    ended && session.talked > 0 ? formatDuration(session.talked) : '';
+  const about = session?.known ? lead : (!session ? lead : null);
+  const current = power && !power.finished ? power.queue[power.index] : null;
+
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Dialer" sub="Call one person, or let power dialing call your list one after another. Write notes while you talk, then pick the call result." />
+    <div className="flex flex-col">
+      <PageHeader
+        title="Dialer"
+        sub={power ? (power.finished ? 'List finished' : `${Math.min(power.index + 1, power.queue.length)} of ${power.queue.length} in this list`) : 'Call one person, or call your list one after another.'}
+      >
+        {!power ? (
+          <>
+            <label htmlFor="power-list" className="sr-only">Leads to call</label>
+            <select id="power-list" value={powerList} onChange={(e) => { setPowerList(e.target.value); setPowerError(null); }} className="field">
+              {POWER_LISTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <button type="button" className="btn btn-primary" onClick={() => void startPower()} disabled={powerLoading || live || state.line !== 'ready'}>
+              <Phone size={15} aria-hidden="true" />{powerLoading ? 'Loading leads…' : 'Start dialing'}<kbd>P</kbd>
+            </button>
+          </>
+        ) : (
+          <>
+            {!power.finished && (power.paused
+              ? (power.retry
+                  ? <button type="button" className="btn" onClick={retryLead} disabled={live}>Try this lead again</button>
+                  : <button type="button" className="btn btn-primary" onClick={nextLead} disabled={live}><Play size={15} aria-hidden="true" />Resume</button>)
+              : <button type="button" className="btn btn-primary" onClick={() => { setCountdown(null); setPower({ ...power, paused: true }); }}><Pause size={15} aria-hidden="true" />{live ? 'Pause after this call' : 'Pause'}</button>)}
+            {!power.finished && <button type="button" className="btn" onClick={nextLead} disabled={live || (power.stage === 'dialing' && !power.paused)}><SkipForward size={15} aria-hidden="true" />Next lead</button>}
+            <button type="button" className="btn" onClick={() => { setCountdown(null); setPower(null); }}>{power.finished ? 'Close list' : 'Stop'}</button>
+          </>
+        )}
+      </PageHeader>
 
-      <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-1 basis-[340px] flex-col gap-6">
-          <Card className="p-5">
-            <h2 className="m-0 text-base font-semibold">Power dialing</h2>
-            {!power ? (
-              <>
-                <div className="mt-1 text-[13px] text-[var(--mute)]">
-                  Calls your leads one after another. If nobody picks up, the next lead is called. After a conversation, save the result and the next lead is called.
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <label htmlFor="power-list" className="sr-only">Leads to call</label>
-                  <select id="power-list" value={powerList} onChange={(e) => { setPowerList(e.target.value); setPowerError(null); }} className="min-h-11 rounded-lg border border-[var(--line)] bg-white px-3 text-sm">
-                    {POWER_LISTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                  <button type="button" className="btn btn-primary" onClick={() => void startPower()} disabled={powerLoading || live || state.line !== 'ready'}>
-                    {powerLoading ? 'Loading leads…' : 'Start power dialing'}
-                  </button>
-                </div>
-                {powerError && <div role="alert" className="mt-2 text-[13px] text-[var(--bad)]">{powerError}</div>}
-              </>
-            ) : (
-              <>
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <div className="min-w-0 flex-1 basis-40">
-                    <div className="font-semibold">
-                      {power.finished ? 'List finished' : <>Lead <span className="num">{Math.min(power.index + 1, power.queue.length)}</span> of <span className="num">{power.queue.length}</span></>}
-                    </div>
-                    {!power.finished && power.queue[power.index] && (
-                      <div className="truncate text-[13px] text-[var(--mute)]">{power.queue[power.index].name ?? power.queue[power.index].phone}</div>
-                    )}
-                  </div>
-                </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--line)]" aria-hidden>
-                  <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${Math.round((Math.min(power.index + (power.finished ? 0 : 1), power.queue.length) / power.queue.length) * 100)}%` }} />
-                </div>
-                <div role="status" className="mt-2 text-[13px]" style={{ color: power.note ? 'var(--bad)' : 'var(--mute)' }}>
-                  {power.finished ? 'Every lead in this list was called. Start again to call another list.'
-                    : power.note ? power.note
-                    : power.paused ? 'Paused. No new call starts until you resume.'
-                    : readyForNext ? `Next call in ${countdown ?? GAP_SECONDS}…`
-                    : live ? (session?.direction === 'incoming' ? 'An incoming call is on. Power dialing waits.' : 'On a call.')
-                    : powerEnded ? 'Save the call result and the next lead is called.'
-                    : power.stage === 'dialing' ? 'Starting the call…'
-                    : 'Waiting. Press Next lead to carry on.'}
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2.5">
-                  {!power.finished && (power.paused
-                    ? (power.retry
-                        ? <button type="button" className="btn" onClick={retryLead} disabled={live}>Try this lead again</button>
-                        : <button type="button" className="btn btn-primary" onClick={nextLead} disabled={live}>Resume</button>)
-                    : <button type="button" className="btn" onClick={() => { setCountdown(null); setPower({ ...power, paused: true }); }}>Pause</button>)}
-                  {!power.finished && <button type="button" className="btn" onClick={nextLead} disabled={live || power.stage === 'dialing' && !power.paused}>Next lead</button>}
-                  <button type="button" className="btn" onClick={() => { setCountdown(null); setPower(null); }}>{power.finished ? 'Close' : 'Stop'}</button>
-                </div>
-              </>
-            )}
-          </Card>
-
-          <Card className="p-5">
-            <h2 className="m-0 text-base font-semibold">Who are you calling?</h2>
-            <form onSubmit={startCall} className="mt-3 flex flex-wrap items-start gap-3">
-              <div className="min-w-0 flex-1 basis-52">
-                <label htmlFor="dialer-number" className="sr-only">Phone number</label>
-                <input
-                  id="dialer-number"
-                  type="tel"
-                  inputMode="tel"
-                  value={number}
-                  onChange={(e) => { setNumber(e.target.value); setDialError(null); }}
-                  placeholder="+1 555 123 4567"
-                  className="num min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
-                />
-                {lead && lead.phone === number && (
-                  <div className="mt-1.5 text-[13px] text-[var(--mute)]">
-                    {lead.name ?? 'No name'}{lead.company ? ` · ${lead.company}` : ''}
-                  </div>
-                )}
-              </div>
-              <button type="submit" className="btn btn-primary" disabled={busy || live || state.line !== 'ready' || !number.trim()}>
-                {busy ? 'Checking…' : 'Call'}
-              </button>
-            </form>
-            {dialError && <div role="alert" className="mt-2 text-[13px] text-[var(--bad)]">{dialError}</div>}
-            {state.line !== 'ready' && !dialError && (
-              <div className="mt-2 text-[13px] text-[var(--mute)]">Your line is connecting. You can call in a moment.</div>
-            )}
-          </Card>
-
-          <Card className="overflow-hidden" delay={0.05}>
-            <div className="flex flex-wrap items-center gap-3 px-5 pt-5">
-              <h2 className="m-0 flex-1 text-base font-semibold">Your leads</h2>
-              <label htmlFor="dialer-search" className="sr-only">Search leads</label>
-              <input
-                id="dialer-search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name, company or number"
-                className="min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
-              />
-            </div>
-            {leadsFailed && !leads ? (
-              <div role="alert" className="flex flex-wrap items-center gap-3 px-5 py-5 text-sm">
-                <span className="flex-1">We could not load your leads.</span>
-                <button type="button" className="btn" onClick={() => void loadLeads()}>Try again</button>
-              </div>
-            ) : leads && leads.length === 0 ? (
-              <div className="px-5 py-8 text-sm text-[var(--mute)]">
-                {q ? 'No lead matches your search.' : 'No leads with a phone number yet. You can still type a number above.'}
-              </div>
-            ) : (
-              <ul className="m-0 mt-3 max-h-[420px] list-none overflow-y-auto p-0">
-                {(leads ?? []).map((l) => {
-                  const chosen = lead?.id === l.id && number === l.phone;
-                  return (
-                    <li key={l.id} className="border-t border-[var(--line)]">
-                      <button
-                        type="button"
-                        onClick={() => pick(l)}
-                        aria-pressed={chosen}
-                        className={`flex min-h-14 w-full flex-wrap items-center gap-x-3 px-5 py-2.5 text-left text-sm ${chosen ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg)]'}`}
-                      >
-                        <span className="min-w-0 flex-1 basis-40">
-                          <span className="block truncate font-semibold">{l.name ?? 'No name'}</span>
-                          {l.company && <span className="block truncate text-[13px] text-[var(--mute)]">{l.company}</span>}
-                        </span>
-                        <span className="num text-[var(--mute)]">{l.phone}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-        </div>
-
-        <Card className="min-w-0 flex-1 basis-[340px] p-5" delay={0.1}>
-          <h2 className="m-0 text-base font-semibold">This call</h2>
-          {!session ? (
-            <div className="mt-3 text-sm text-[var(--mute)]">
-              Start a call and this is where you write notes and pick the call result. Incoming calls show here too.
-            </div>
-          ) : (
-            <div className="mt-3 flex flex-col gap-4">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <div className="min-w-0 flex-1 basis-40">
-                  <div className="truncate font-semibold">{session.leadName ?? session.number}</div>
-                  {session.leadName && <div className="num text-[13px] text-[var(--mute)]">{session.number}</div>}
-                </div>
-                <div role="status" className="text-sm font-semibold" style={{ color: session.phase === 'active' ? 'var(--ok)' : 'var(--mute)' }}>
-                  {session.phase === 'ended'
-                    ? `${session.outcome ?? 'Call ended'}${session.talked > 0 ? ` · ${formatDuration(session.talked)}` : ''}`
-                    : PHASE_TEXT[session.phase]}
-                </div>
-              </div>
-
-              {!session.known && /^\+\d{7,15}$/.test(session.number) && (
-                <form onSubmit={saveLead} className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3.5">
-                  <div className="text-[13px] font-semibold">This number is not in your leads</div>
-                  <div className="mt-2 flex flex-wrap gap-2.5">
-                    <div className="min-w-0 flex-1 basis-36">
-                      <label htmlFor="new-lead-name" className="sr-only">Name</label>
-                      <input id="new-lead-name" value={newName} onChange={(e) => { setNewName(e.target.value); setLeadState(null); }} placeholder="Name" autoComplete="off" className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm" />
-                    </div>
-                    <div className="min-w-0 flex-1 basis-36">
-                      <label htmlFor="new-lead-company" className="sr-only">Company (optional)</label>
-                      <input id="new-lead-company" value={newCompany} onChange={(e) => setNewCompany(e.target.value)} placeholder="Company (optional)" autoComplete="off" className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm" />
-                    </div>
-                    <button type="submit" className="btn" disabled={leadSaving || !newName.trim()}>{leadSaving ? 'Saving…' : 'Save as lead'}</button>
-                  </div>
-                  {leadState && !leadState.ok && <div role="alert" className="mt-2 text-[13px] text-[var(--bad)]">{leadState.text}</div>}
-                </form>
-              )}
-              {leadState?.ok && <div role="status" className="text-[13px] text-[var(--ok)]">{leadState.text}</div>}
-
-              <div>
-                <label htmlFor="dialer-notes" className="text-[13px] font-semibold">Notes</label>
-                <textarea
-                  id="dialer-notes"
-                  value={notes}
-                  onChange={(e) => { setNotes(e.target.value.slice(0, 5000)); setSaveState(null); }}
-                  rows={6}
-                  placeholder="What did they say? What is the next step?"
-                  className="mt-1.5 w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-sm"
-                />
-              </div>
-
-              <fieldset className="m-0 border-0 p-0" disabled={session.phase !== 'ended'}>
-                <legend className="p-0 text-[13px] font-semibold">Call result</legend>
-                {session.phase !== 'ended' && (
-                  <div className="mt-1 text-[13px] text-[var(--mute)]">You can pick the result when the call ends.</div>
-                )}
-                <div className="mt-1.5 flex flex-wrap gap-2">
-                  {RESULTS.map((r) => (
-                    <button
-                      key={r.key}
-                      type="button"
-                      aria-pressed={result === r.key}
-                      onClick={() => { setResult(result === r.key ? null : r.key); setSaveState(null); }}
-                      className={`min-h-11 rounded-lg border px-3.5 text-sm ${result === r.key ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]' : 'border-[var(--line)] bg-white font-medium hover:bg-[var(--bg)]'} disabled:opacity-50`}
-                    >
-                      {r.label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-
-              {result === 'callback' && (
-                <div>
-                  <label htmlFor="dialer-callback" className="text-[13px] font-semibold">Call back on</label>
-                  <input
-                    id="dialer-callback"
-                    type="datetime-local"
-                    value={callbackAt}
-                    onChange={(e) => { setCallbackAt(e.target.value); setSaveState(null); }}
-                    className="mt-1.5 min-h-11 w-full max-w-xs rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
-                  />
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-3">
-                <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={saving || (!result && !notes.trim())}>
-                  {saving ? 'Saving…' : result ? 'Save notes and result' : 'Save notes'}
-                </button>
-                {saveState && (
-                  <div role={saveState.ok ? 'status' : 'alert'} className="text-[13px]" style={{ color: saveState.ok ? 'var(--ok)' : 'var(--bad)' }}>
-                    {saveState.text}
-                  </div>
-                )}
-              </div>
+      <div className="-mx-6 grid min-h-[calc(100vh-76px)] grid-cols-1 lg:grid-cols-[minmax(0,1fr)_292px]">
+        <section className="flex min-w-0 flex-col gap-4 px-6 py-5">
+          {(powerError || (power && (power.note || power.paused || readyForNext || power.finished))) && (
+            <div role="status" className="rounded-lg bg-[var(--soft)] px-3 py-2 text-[13px]" style={{ color: powerError || power?.note ? 'var(--bad)' : 'var(--ink)' }}>
+              {powerError ?? (power!.finished ? 'Every lead in this list was called.'
+                : power!.note ? power!.note
+                : power!.paused ? 'Paused. No new call starts until you resume.'
+                : `Next call in ${countdown ?? GAP_SECONDS}…`)}
             </div>
           )}
-        </Card>
+
+          {session ? (
+            <div className={`callcard ${talking ? 'live' : ended && session.talked > 0 ? 'after' : ''}`}>
+              <div className="callhead" aria-live="polite">
+                <div className="min-w-0">
+                  <h2 className="truncate">{cardName}</h2>
+                  <p className={talking ? '' : 'text-[var(--mute)]'}>{headLine}</p>
+                </div>
+                {timer && <div className="t num">{timer}</div>}
+                {ended && <button type="button" className="btn btn-icon btn-ghost" style={{ marginLeft: timer ? 0 : 'auto' }} aria-label="Close this call" title="Close" onClick={closeCall}><X size={17} aria-hidden="true" /></button>}
+              </div>
+
+              {session.phase === 'dialing' && (
+                <div className="callctl items-center">
+                  <div className="ringbar min-w-0 flex-1" aria-hidden="true"><u /></div>
+                  <button type="button" className="btn btn-lg btn-end push" onClick={hangup}><PhoneOff size={16} aria-hidden="true" />Cancel call</button>
+                </div>
+              )}
+              {session.phase === 'ringing' && (
+                <div className="callctl">
+                  <button type="button" className="btn btn-lg" onClick={decline}>Decline</button>
+                  <button type="button" className="btn btn-lg btn-primary push" onClick={answer}><Phone size={16} aria-hidden="true" />Accept</button>
+                </div>
+              )}
+              {talking && call && (
+                <div className="callctl">
+                  <button type="button" className="btn btn-lg" aria-pressed={call.muted} onClick={toggleMute}>{call.muted ? <MicOff size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}{call.muted ? 'Unmute' : 'Mute'}<kbd>M</kbd></button>
+                  <button type="button" className="btn btn-lg" aria-pressed={session.phase === 'held'} onClick={toggleHold}><Pause size={16} aria-hidden="true" />{session.phase === 'held' ? 'Resume' : 'Hold'}<kbd>O</kbd></button>
+                  <button type="button" className="btn btn-lg" aria-pressed={keypad} onClick={() => setKeypad((v) => !v)}><Grid3x3 size={16} aria-hidden="true" />Keypad<kbd>K</kbd></button>
+                  <button type="button" className="btn btn-lg btn-end push" onClick={hangup}><PhoneOff size={16} aria-hidden="true" />End call<kbd>Space</kbd></button>
+                  {keypad && (
+                    <div className="grid w-full max-w-[200px] grid-cols-3 gap-1.5">
+                      {KEYS.map((k) => <button key={k} type="button" className="btn btn-lg num" onClick={() => sendDigit(k)}>{k}</button>)}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid flex-1 grid-cols-1 md:grid-cols-[1.15fr_1fr]">
+                <div className="flex flex-col px-6 py-5">
+                  <label htmlFor="dialer-notes" className="text-[13px] text-[var(--mute)]">Notes</label>
+                  <textarea
+                    id="dialer-notes"
+                    ref={notesRef}
+                    value={notes}
+                    onChange={(e) => { setNotes(e.target.value.slice(0, 5000)); setSaveState(null); }}
+                    placeholder="Press N and type"
+                    className="mt-2 min-h-[170px] w-full flex-1 resize-none border-0 bg-transparent p-0 text-base leading-relaxed"
+                    style={{ border: 0, boxShadow: 'none' }}
+                  />
+                  {!session.known && /^\+\d{7,15}$/.test(session.number) && (
+                    <form onSubmit={saveLead} className="mt-3 border-t border-[var(--line)] pt-4">
+                      <div className="text-[13px] font-semibold">This number is not in your leads</div>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <label htmlFor="new-lead-name" className="sr-only">Name</label>
+                        <input id="new-lead-name" value={newName} onChange={(e) => { setNewName(e.target.value); setLeadState(null); }} placeholder="Name" autoComplete="off" className="field min-w-0 flex-1 basis-32" />
+                        <label htmlFor="new-lead-company" className="sr-only">Company (optional)</label>
+                        <input id="new-lead-company" value={newCompany} onChange={(e) => setNewCompany(e.target.value)} placeholder="Company (optional)" autoComplete="off" className="field min-w-0 flex-1 basis-32" />
+                        <button type="submit" className="btn" disabled={leadSaving || !newName.trim()}>{leadSaving ? 'Saving…' : 'Save as lead'}</button>
+                      </div>
+                      {leadState && !leadState.ok && <div role="alert" className="mt-2 text-[13px] text-[var(--bad)]">{leadState.text}</div>}
+                    </form>
+                  )}
+                  {leadState?.ok && <div role="status" className="mt-2 text-[13px] text-[var(--ok)]">{leadState.text}</div>}
+                </div>
+
+                <div className="flex flex-col gap-3 border-t border-[var(--line)] px-6 py-5 md:border-l md:border-t-0">
+                  <div className="text-[13px] text-[var(--mute)]">{ended ? 'What happened?' : 'You can pick the result when the call ends.'}</div>
+                  <div className="og">
+                    {RESULTS.map((r, i) => (
+                      <button key={r.key} type="button" disabled={!ended} aria-pressed={result === r.key} onClick={() => { setResult(result === r.key ? null : r.key); setSaveState(null); }}>
+                        {r.label}<kbd>{i + 1}</kbd>
+                      </button>
+                    ))}
+                  </div>
+                  {result === 'callback' && (
+                    <div>
+                      <label htmlFor="dialer-callback" className="text-[13px] font-semibold">Call back on</label>
+                      <input id="dialer-callback" type="datetime-local" value={callbackAt} onChange={(e) => { setCallbackAt(e.target.value); setSaveState(null); }} className="field mt-1.5 w-full max-w-xs" />
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button type="button" className="btn btn-lg btn-primary" onClick={() => void save()} disabled={saving || (!result && !notes.trim())}>
+                      {saving ? 'Saving…' : result ? (power && !power.paused ? 'Save and call next' : 'Save') : 'Save notes'}{ended && <kbd>Enter</kbd>}
+                    </button>
+                    {saveState && <div role={saveState.ok ? 'status' : 'alert'} className="text-[13px]" style={{ color: saveState.ok ? 'var(--ok)' : 'var(--bad)' }}>{saveState.text}</div>}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              <form onSubmit={startCall} className="flex flex-wrap items-start gap-2">
+                <div className="min-w-0 flex-1 basis-52">
+                  <label htmlFor="dialer-number" className="sr-only">Phone number</label>
+                  <input
+                    id="dialer-number" type="tel" inputMode="tel" value={number}
+                    onChange={(e) => { setNumber(e.target.value); setDialError(null); }}
+                    placeholder="Type a number, or pick a lead below"
+                    className="field num w-full" style={{ minHeight: 44, fontSize: 16 }}
+                  />
+                </div>
+                <button type="submit" className="btn btn-lg btn-primary" disabled={busy || live || state.line !== 'ready' || !number.trim()}>
+                  <Phone size={16} aria-hidden="true" />{busy ? 'Checking…' : 'Call'}
+                </button>
+                {dialError && <div role="alert" className="basis-full text-[13px] text-[var(--bad)]">{dialError}</div>}
+                {state.line !== 'ready' && !dialError && <div className="basis-full text-[13px] text-[var(--mute)]">Your line is connecting. You can call in a moment.</div>}
+              </form>
+
+              <div>
+                <div className="flex flex-wrap items-center gap-3 pb-3 pt-2">
+                  <h2 className="m-0 flex-1 text-sm font-[650]">{power ? 'Up next' : 'Your leads'}</h2>
+                  {!power && <SearchField id="dialer-search" label="Search leads" value={search} onChange={setSearch} placeholder="Search name, company or number" />}
+                </div>
+                {power ? (
+                  power.queue.slice(power.index + (power.stage === 'on_call' || power.paused ? 1 : 0), power.index + 9).map((l) => (
+                    <div key={l.id} className="hrow">
+                      <span className="min-w-0 flex-1 basis-40 truncate font-semibold">{l.name ?? 'No name'}</span>
+                      <span className="hidden min-w-0 flex-1 basis-40 truncate text-[var(--mute)] sm:block">{[l.title, l.company].filter(Boolean).join(', ')}</span>
+                      <span className="num text-[var(--mute)]">{l.phone}</span>
+                    </div>
+                  ))
+                ) : leadsFailed && !leads ? (
+                  <div role="alert" className="flex flex-wrap items-center gap-3 border-t border-[var(--line)] py-4 text-sm">
+                    <span className="flex-1">We could not load your leads.</span>
+                    <button type="button" className="btn" onClick={() => void loadLeads()}>Try again</button>
+                  </div>
+                ) : !leads ? <SkeletonRows cols={3} /> : leads.length === 0 ? (
+                  <div className="border-t border-[var(--line)] py-8 text-sm text-[var(--mute)]">
+                    {q ? 'No lead matches your search.' : 'No leads with a phone number yet. You can still type a number above.'}
+                  </div>
+                ) : (
+                  leads.map((l) => {
+                    const chosen = lead?.id === l.id && number === l.phone;
+                    return (
+                      <button key={l.id} type="button" onClick={() => pick(l)} aria-pressed={chosen} className="hrow" style={chosen ? { background: 'var(--soft)' } : undefined}>
+                        <span className="min-w-0 flex-1 basis-40 truncate pl-2 font-semibold">{l.name ?? 'No name'}</span>
+                        <span className="hidden min-w-0 flex-1 basis-40 truncate text-[var(--mute)] sm:block">{[l.title, l.company].filter(Boolean).join(', ')}</span>
+                        <span className="num pr-2 text-[var(--mute)]">{l.phone}</span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </>
+          )}
+        </section>
+
+        <aside className="flex flex-col gap-6 border-t border-[var(--line)] px-5 py-5 lg:border-l lg:border-t-0">
+          <div>
+            <h2 className="m-0 mb-1 text-sm font-[650]">This session</h2>
+            <dl className="kv">
+              <div><dt>Dials</dt><dd className="num">{stats.dials}</dd></div>
+              <div><dt>People reached</dt><dd className="num">{stats.reached}</dd></div>
+              <div><dt>Meetings booked</dt><dd className="num">{stats.meetings}</dd></div>
+            </dl>
+          </div>
+          {(about ?? current) && (() => {
+            const p = (about ?? current)!;
+            return (
+              <div>
+                <h2 className="m-0 mb-1 text-sm font-[650]">About {p.name?.split(' ')[0] ?? 'this lead'}</h2>
+                <dl className="kv">
+                  {p.title && <div><dt>Role</dt><dd>{p.title}</dd></div>}
+                  {p.company && <div><dt>Company</dt><dd>{p.company}</dd></div>}
+                  {p.phone && <div><dt>Phone</dt><dd className="num">{p.phone}</dd></div>}
+                  <div><dt>Status</dt><dd><Badge>{p.status === 'queued' ? 'new' : p.status.replace(/_/g, ' ')}</Badge></dd></div>
+                </dl>
+              </div>
+            );
+          })()}
+          <div className="text-[13px] text-[var(--mute)]">
+            Keys: <kbd>P</kbd> start, <kbd>M</kbd> mute, <kbd>O</kbd> hold, <kbd>K</kbd> keypad, <kbd>Space</kbd> end, <kbd>N</kbd> notes, <kbd>1</kbd>–<kbd>8</kbd> result, <kbd>Enter</kbd> save.
+          </div>
+        </aside>
       </div>
     </div>
   );
