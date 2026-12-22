@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Phone, Trash2, X } from 'lucide-react';
-import { Card, EmptyState, LoadError, PageHeader, ago } from '@/components/v2/ui';
+import { Avatar, Badge, Card, EmptyState, LoadError, PageHeader, SearchField, SkeletonRows, ago, type Tone } from '@/components/v2/ui';
 
 interface Lead {
   id: string; name: string | null; company: string | null; title: string | null; phone: string | null;
@@ -26,7 +26,11 @@ const SET_STATUS: Array<[string, string]> = [
 const SORTS: Array<[string, string]> = [
   ['newest', 'Newest first'], ['oldest', 'Oldest first'], ['name_az', 'Name A to Z'], ['name_za', 'Name Z to A'], ['company_az', 'Company A to Z'],
 ];
-const FIELD = 'min-h-11 rounded-lg border border-[var(--line)] bg-white px-3 text-sm';
+const STATUS_TONE: Record<string, Tone> = {
+  contacted: 'accent', connected: 'accent', interested: 'ok', meeting_booked: 'ok', callback: 'wait',
+  not_interested: 'bad', dnc: 'bad', do_not_call: 'bad',
+};
+const FIELD = 'field';
 
 async function send(method: 'PATCH' | 'POST', body: unknown): Promise<{ ok: boolean; error?: string; affected?: number }> {
   try {
@@ -113,9 +117,8 @@ export default function LeadsPage() {
         <Link href="/v2/dialer" className="btn btn-primary no-underline">Start dialing</Link>
       </PageHeader>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="sr-only" htmlFor="lead-search">Search leads</label>
-        <input id="lead-search" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Search name, company or number" className={`${FIELD} w-full max-w-xs`} />
+      <div className="toolbar">
+        <SearchField id="lead-search" label="Search leads" value={input} onChange={setInput} placeholder="Search name, company or number" />
         <label className="sr-only" htmlFor="lead-status">Filter by status</label>
         <select id="lead-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }} className={FIELD}>
           {FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -124,7 +127,7 @@ export default function LeadsPage() {
         <select id="lead-sort" value={sort} onChange={(e) => { setSort(e.target.value); setPage(0); }} className={FIELD}>
           {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
-        {filtered && <button type="button" className="btn" onClick={() => { setInput(''); setStatus(''); setPage(0); }}>Clear filters</button>}
+        {filtered && <button type="button" className="btn btn-sm btn-ghost" onClick={() => { setInput(''); setStatus(''); setPage(0); }}>Clear filters</button>}
       </div>
 
       {notice && (
@@ -174,17 +177,22 @@ export default function LeadsPage() {
             </thead>
             <tbody>
               {leads.map((l) => (
-                <tr key={l.id} style={picked.has(l.id) ? { background: 'var(--accent-soft, rgba(99,102,241,.06))' } : undefined}>
+                <tr key={l.id} className={`row ${picked.has(l.id) ? 'row-on' : ''}`}>
                   <td><input type="checkbox" aria-label={`Select ${l.name ?? l.phone ?? 'lead'}`} checked={picked.has(l.id)} onChange={() => toggle(l.id)} className="h-4 w-4" /></td>
                   <td>
-                    <div className="font-semibold">{l.name ?? l.phone ?? 'No name'}</div>
-                    {l.title && <div className="text-[13px] text-[var(--mute)]">{l.title}</div>}
-                    {l.company && <div className="text-[13px] text-[var(--mute)] xl:hidden">{l.company}</div>}
-                    {!l.name && <button type="button" className="text-[13px] text-[var(--accent)] underline" onClick={() => setEditing(l)}>Add a name</button>}
+                    <div className="flex items-center gap-3">
+                      <Avatar name={l.name} />
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold">{l.name ?? l.phone ?? 'No name'}</div>
+                        {l.title && <div className="truncate text-[13px] text-[var(--mute)]">{l.title}</div>}
+                        {l.company && <div className="truncate text-[13px] text-[var(--mute)] xl:hidden">{l.company}</div>}
+                        {!l.name && <button type="button" className="text-[13px] font-medium text-[var(--accent)] hover:underline" onClick={() => setEditing(l)}>Add a name</button>}
+                      </div>
+                    </div>
                   </td>
                   <td className="hidden xl:table-cell">{l.company ?? '—'}</td>
                   <td className="num whitespace-nowrap">{l.phone ?? '—'}</td>
-                  <td className="font-semibold">{STATUS[l.status] ?? 'New'}</td>
+                  <td><Badge tone={STATUS_TONE[l.status] ?? 'mute'}>{STATUS[l.status] ?? 'New'}</Badge></td>
                   <td className="text-[13px]">
                     {l.lastCallAt ? (
                       <>
@@ -194,12 +202,12 @@ export default function LeadsPage() {
                     ) : <span className="whitespace-nowrap text-[var(--mute)]">Not called yet</span>}
                   </td>
                   <td>
-                    <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+                    <div className="row-actions">
                       {l.phone && l.status !== 'dnc' && l.status !== 'do_not_call' && (
-                        <Link href={`/v2/dialer?lead=${l.id}`} className="btn no-underline" style={{ padding: '0 12px' }} aria-label={`Call ${l.name ?? l.phone}`} title="Call"><Phone size={16} aria-hidden /></Link>
+                        <Link href={`/v2/dialer?lead=${l.id}`} className="btn btn-icon no-underline" aria-label={`Call ${l.name ?? l.phone}`} title="Call"><Phone size={16} aria-hidden /></Link>
                       )}
-                      <button type="button" className="btn" style={{ padding: '0 12px' }} aria-label={`Edit ${l.name ?? l.phone ?? 'lead'}`} title="Edit" onClick={() => setEditing(l)}><Pencil size={16} aria-hidden /></button>
-                      <button type="button" className="btn" style={{ padding: '0 12px', color: 'var(--bad)' }} aria-label={`Delete ${l.name ?? l.phone ?? 'lead'}`} title="Delete" onClick={() => setConfirmDelete([l.id])}><Trash2 size={16} aria-hidden /></button>
+                      <button type="button" className="btn btn-icon btn-ghost quiet" aria-label={`Edit ${l.name ?? l.phone ?? 'lead'}`} title="Edit" onClick={() => setEditing(l)}><Pencil size={16} aria-hidden /></button>
+                      <button type="button" className="btn btn-icon btn-ghost btn-danger-text quiet" aria-label={`Delete ${l.name ?? l.phone ?? 'lead'}`} title="Delete" onClick={() => setConfirmDelete([l.id])}><Trash2 size={16} aria-hidden /></button>
                     </div>
                   </td>
                 </tr>
@@ -207,7 +215,7 @@ export default function LeadsPage() {
             </tbody>
           </table>
         )}
-        {!data && !failed && <div className="px-5 py-10 text-center text-sm text-[var(--mute)]">Loading leads…</div>}
+        {!data && !failed && <SkeletonRows cols={5} />}
       </Card>
 
       {data && pages > 1 && (

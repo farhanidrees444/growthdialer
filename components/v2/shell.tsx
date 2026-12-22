@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
 import {
   ChartColumn, Hash, History, House, Inbox, ListChecks, LogOut, Phone, Settings, Users, type LucideIcon,
 } from 'lucide-react';
@@ -155,16 +156,15 @@ export function V2Shell({ children }: { children: ReactNode }) {
                     <Link
                       href={item.href}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm no-underline ${
-                        active
-                          ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
-                          : 'font-medium text-[var(--ink)] hover:bg-[var(--bg)]'
+                      className={`relative flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm no-underline transition-colors ${
+                        active ? 'font-semibold text-[var(--accent)]' : 'font-medium text-[var(--ink)] hover:bg-[var(--bg)]'
                       }`}
                     >
-                      <Icon size={18} aria-hidden="true" />
-                      <span className="flex-1">{item.label}</span>
+                      {active && <motion.span layoutId="v2-nav-active" aria-hidden="true" className="absolute inset-0 rounded-lg bg-[var(--accent-soft)]" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+                      <Icon size={18} aria-hidden="true" className="relative" />
+                      <span className="relative flex-1">{item.label}</span>
                       {count > 0 && (
-                        <span className="num rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] font-bold text-white" aria-label={`${count} waiting for a call back`}>
+                        <span className="num relative rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] font-bold text-white" aria-label={`${count} waiting for a call back`}>
                           {count > 99 ? '99+' : count}
                         </span>
                       )}
@@ -185,7 +185,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </nav>
-      <main className="min-w-0 flex-1 basis-[560px] px-5 py-7 md:px-9">{children}</main>
+      <main className="min-w-0 flex-1 basis-[560px] px-5 py-7 md:px-9"><div key={pathname} className="page-in">{children}</div></main>
       <CallBar />
     </div>
     </PhoneProvider>

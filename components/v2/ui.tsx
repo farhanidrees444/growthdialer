@@ -1,6 +1,8 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Search, User, X } from 'lucide-react';
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 
 export const RESULT_STYLE: Record<string, { label: string; color: string }> = {
@@ -96,5 +98,86 @@ export function EmptyState({ title, text, children }: { title: string; text: str
       <div className="max-w-md text-sm text-[var(--mute)]">{text}</div>
       {children}
     </div>
+  );
+}
+
+
+export type Tone = 'ok' | 'bad' | 'wait' | 'accent' | 'mute';
+/** A small coloured pill for a status. */
+export function Badge({ tone = 'mute', children }: { tone?: Tone; children: ReactNode }) {
+  return <span className={`badge ${tone === 'mute' ? '' : `badge-${tone}`}`}>{children}</span>;
+}
+
+/** Initials in a soft colour that stays the same for the same name. Numbers get a neutral icon. */
+export function Avatar({ name }: { name: string | null | undefined }) {
+  const clean = (name ?? '').trim();
+  const named = clean && !/^[+\d\s().-]+$/.test(clean) && !/^(hidden|unknown|no name)/i.test(clean);
+  if (!named) return <span className="avatar" style={{ background: 'var(--mute-soft)', color: 'var(--mute)' }} aria-hidden="true"><User size={16} /></span>;
+  const parts = clean.split(/\s+/);
+  const initials = `${parts[0][0] ?? ''}${parts.length > 1 ? parts[parts.length - 1][0] : ''}`.toUpperCase();
+  let hash = 0;
+  for (const ch of clean) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  return <span className="avatar" style={{ background: `hsl(${hash} 70% 93%)`, color: `hsl(${hash} 45% 32%)` }} aria-hidden="true">{initials}</span>;
+}
+
+export function SearchField({ id, value, onChange, placeholder, label }: { id: string; value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
+  return (
+    <div className="search w-full max-w-xs">
+      <label className="sr-only" htmlFor={id}>{label}</label>
+      <Search size={16} aria-hidden="true" />
+      <input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="field" />
+    </div>
+  );
+}
+
+/** Placeholder rows while a table loads. */
+export function SkeletonRows({ rows = 6, cols }: { rows?: number; cols: number }) {
+  return (
+    <table aria-hidden="true">
+      <tbody>
+        {Array.from({ length: rows }, (_, r) => (
+          <tr key={r}>
+            {Array.from({ length: cols }, (_, c) => (
+              <td key={c}><span className="skel" style={{ height: 14, width: `${c === 0 ? 70 : 40 + ((r + c) % 3) * 15}%` }} /></td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** A panel that slides in from the right for details, so the list stays in view. */
+export function Drawer({ open, onClose, title, sub, children }: { open: boolean; onClose: () => void; title: string; sub?: ReactNode; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+  return (
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-40 flex justify-end">
+          <motion.div className="absolute inset-0" style={{ background: 'rgba(15,23,42,.32)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} onClick={onClose} />
+          <motion.aside
+            role="dialog" aria-modal="true" aria-label={title}
+            className="relative flex h-full w-full max-w-md flex-col border-l border-[var(--line)] bg-white shadow-2xl"
+            initial={reduce ? { opacity: 0 } : { x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={reduce ? { opacity: 0 } : { x: 40, opacity: 0 }}
+            transition={{ duration: 0.24, ease: [0.2, 0.7, 0.2, 1] }}
+          >
+            <header className="flex items-start gap-3 border-b border-[var(--line)] px-5 py-4">
+              <div className="min-w-0 flex-1">
+                <h2 className="m-0 truncate text-base font-bold">{title}</h2>
+                {sub && <div className="mt-0.5 text-[13px] text-[var(--mute)]">{sub}</div>}
+              </div>
+              <button type="button" className="btn btn-icon btn-ghost" aria-label="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+          </motion.aside>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }
