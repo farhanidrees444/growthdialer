@@ -23,7 +23,7 @@ test('one line per caller, hidden callers separate, answered calls left out', ()
 
 test('a caller you reached afterwards is not waiting', () => {
   assert.equal(inboxThreads(calls).find((t) => t.key === '+15550001').returned, true);
-  assert.equal(waitingCount(calls), 3);
+  assert.equal(waitingCount(calls), 1); // the two hidden missed calls leave nothing to do
   assert.equal(waitingCount([]), 0);
 });
 
