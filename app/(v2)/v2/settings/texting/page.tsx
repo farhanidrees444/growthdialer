@@ -128,7 +128,7 @@ export default function MessagingPage() {
           <Card className="p-5">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <div className="min-w-0 flex-1 basis-64">
-                <div className="text-[13px] font-semibold uppercase tracking-wide text-[var(--mute)]">Registration status</div>
+                <div className="text-[13px] text-[var(--mute)]">Registration status</div>
                 <div className="mt-1 text-lg font-bold" style={{ color: status.color }}>{status.label}</div>
                 <div className="mt-1 text-sm text-[var(--mute)]">{status.text}</div>
                 {data.reason && <div role="alert" className="mt-2 text-sm text-[var(--bad)]">{data.reason}</div>}

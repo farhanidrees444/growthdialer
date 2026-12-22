@@ -286,3 +286,17 @@
   .v2 .people-cols .c-status, .v2 .people-cols .c-sub { display: none; }
   .v2 .people-cols .c-phone-status { display: block; }
 }
+
+/* Inbox and Calls rows */
+.v2 .inbox-cols { grid-template-columns: minmax(0, 1.6fr) 150px 110px 130px minmax(170px, auto); }
+.v2 .calls-cols { grid-template-columns: minmax(0, 1.6fr) 130px minmax(0, 1.2fr) 70px 150px; }
+@media (max-width: 900px) {
+  .v2 .inbox-cols { grid-template-columns: minmax(0, 1fr) 120px auto; } .v2 .inbox-cols .c-type, .v2 .inbox-cols .c-when { display: none; }
+  .v2 .calls-cols { grid-template-columns: minmax(0, 1fr) auto 110px; } .v2 .calls-cols .c-dir, .v2 .calls-cols .c-len { display: none; }
+}
+@media (max-width: 520px) {
+  .v2 .inbox-cols { grid-template-columns: minmax(0, 1fr) auto; } .v2 .inbox-cols .c-status { display: none; }
+  .v2 .calls-cols { grid-template-columns: minmax(0, 1fr) auto; } .v2 .calls-cols .c-when { display: none; }
+}
+.v2 .seg { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+.v2 .seg button { white-space: nowrap; flex: none; }

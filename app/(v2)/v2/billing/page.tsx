@@ -175,7 +175,7 @@ export default function BillingPage() {
 
       {data && (
         <Card className="px-6 py-5">
-          <div className="text-[13px] font-semibold uppercase tracking-wider text-[var(--mute)]">Your plan</div>
+          <div className="text-[13px] text-[var(--mute)]">Your plan</div>
           {paid && planInfo ? (
             <>
               <div className="mt-1 flex flex-wrap items-baseline gap-3">

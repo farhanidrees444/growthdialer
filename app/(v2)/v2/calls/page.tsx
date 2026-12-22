@@ -1,13 +1,15 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Phone, PhoneIncoming, PhoneOutgoing, Play } from 'lucide-react';
 import { formatDuration } from '@/lib/v2/call-view';
 import { useCalls, type CallItem } from '@/components/v2/use-calls';
 import {
-  Avatar, Badge, Card, Drawer, EmptyState, LoadError, PageHeader, RESULT_STYLE, SearchField, SkeletonRows, Tabs, dayTime, dispositionLabel, type Tone,
+  Avatar, Badge, Drawer, LoadError, PageHeader, RESULT_STYLE, SearchField, Tabs, dayTime, dispositionLabel, type Tone,
 } from '@/components/v2/ui';
+import { ListPage, NextStep } from '@/components/v2/templates';
+import { isTyping, keysBlocked } from '@/components/v2/nav-context';
 
 type Filter = 'all' | 'incoming' | 'outgoing' | 'connected' | 'recorded';
 type Sort = 'newest' | 'oldest' | 'longest';
@@ -70,6 +72,7 @@ export default function CallsPage() {
   const [sort, setSort] = useState<Sort>('newest');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  const [cursor, setCursor] = useState(0);
 
   const counts = useMemo(() => {
     const list = calls ?? [];
@@ -99,110 +102,116 @@ export default function CallsPage() {
 
   const current = open ? (calls ?? []).find((c) => c.id === open) ?? null : null;
 
+  // Keys: / search, J and K move, Enter opens the call.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target) || keysBlocked() || open) return;
+      const k = e.key.toLowerCase();
+      if (k === '/') { e.preventDefault(); document.getElementById('call-search')?.focus(); }
+      else if (k === 'j' || k === 'arrowdown') { e.preventDefault(); setCursor((c) => Math.min(Math.min(shown.length, 200) - 1, c + 1)); }
+      else if (k === 'k' || k === 'arrowup') { e.preventDefault(); setCursor((c) => Math.max(0, c - 1)); }
+      else if (k === 'enter' && shown[cursor]) { e.preventDefault(); setOpen(shown[cursor].id); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  useEffect(() => { document.querySelector('[data-cursor=true]')?.scrollIntoView({ block: 'nearest' }); }, [cursor]);
+
+  const header = <PageHeader title="Calls" sub="Every call from the last 14 days, with its recording and summary" />;
+  const toolbar = (
+    <>
+      <Tabs
+        label="Filter calls" value={filter} onChange={(v) => { setFilter(v); setCursor(0); }}
+        options={[
+          { value: 'all', label: 'All', count: counts.all },
+          { value: 'incoming', label: 'Incoming', count: counts.incoming },
+          { value: 'outgoing', label: 'Outgoing', count: counts.outgoing },
+          { value: 'connected', label: 'Connected', count: counts.connected },
+          { value: 'recorded', label: 'With recording', count: counts.recorded },
+        ]}
+      />
+      <div className="flex-1" />
+      <SearchField id="call-search" label="Search calls" value={query} onChange={setQuery} placeholder="Search name, company or number" />
+      <label className="sr-only" htmlFor="call-sort">Sort calls</label>
+      <select id="call-sort" className="field" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="longest">Longest first</option>
+      </select>
+    </>
+  );
+
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader title="Activity" sub="Every call from the last 14 days, once, with its recording and summary." />
-
-      <div className="toolbar">
-        <Tabs
-          label="Filter calls"
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: 'all', label: 'All', count: counts.all },
-            { value: 'incoming', label: 'Incoming', count: counts.incoming },
-            { value: 'outgoing', label: 'Outgoing', count: counts.outgoing },
-            { value: 'connected', label: 'Connected', count: counts.connected },
-            { value: 'recorded', label: 'With recording', count: counts.recorded },
-          ]}
-        />
-        <div className="flex-1" />
-        <SearchField id="call-search" label="Search calls" value={query} onChange={setQuery} placeholder="Search name, company or number" />
-        <label className="sr-only" htmlFor="call-sort">Sort calls</label>
-        <select id="call-sort" className="field" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
-          <option value="longest">Longest first</option>
-        </select>
-      </div>
-
-      {failed && !calls && <LoadError retry={() => void reload()} />}
-
-      <Card className="overflow-x-auto">
-        {!calls && !failed ? <SkeletonRows cols={5} /> : calls && shown.length === 0 ? (
-          <EmptyState title="No calls here yet" text={query ? 'No call matches your search.' : 'Calls you make and receive appear here as soon as they end.'} />
-        ) : (
-          <table>
-            <thead><tr><th>Contact</th><th>Direction</th><th>Result</th><th>Length</th><th>When</th><th><span className="sr-only">Details</span></th></tr></thead>
-            <tbody>
-              {shown.slice(0, 200).map((c) => {
-                const disp = dispositionLabel(c.disposition);
-                return (
-                  <tr key={c.id} className={`row row-click ${open === c.id ? 'row-on' : ''}`} onClick={() => setOpen(c.id)}>
-                    <td>
-                      <div className="flex items-center gap-3">
-                        <Avatar name={c.contact} />
-                        <div className="min-w-0">
-                          <div className="truncate font-semibold">{c.contact}</div>
-                          {c.company && <div className="truncate text-[13px] text-[var(--mute)]">{c.company}</div>}
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <span className="inline-flex items-center gap-2 whitespace-nowrap text-[var(--mute)]">
-                        {c.direction === 'incoming' ? <PhoneIncoming size={16} aria-hidden="true" /> : <PhoneOutgoing size={16} aria-hidden="true" />}
-                        {c.direction === 'incoming' ? 'Incoming' : 'Outgoing'}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge tone={RESULT_TONE[c.result] ?? 'mute'}>{RESULT_STYLE[c.result].label}</Badge>
-                        {disp && <Badge tone="accent">{disp}</Badge>}
-                      </div>
-                    </td>
-                    <td className="num">{c.result === 'connected' ? formatDuration(c.seconds) : '—'}</td>
-                    <td className="num whitespace-nowrap text-[var(--mute)]">{dayTime(c.at)}</td>
-                    <td>
-                      <div className="row-actions">
-                        <button type="button" className="btn btn-sm quiet" onClick={(e) => { e.stopPropagation(); setOpen(c.id); }}>
-                          {c.hasRecording ? <><Play size={14} aria-hidden="true" />Listen</> : 'Details'}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </Card>
+    <ListPage header={header} toolbar={toolbar}>
+      {failed && !calls ? <div className="bleed-pad py-4"><LoadError retry={() => void reload()} /></div> : (
+        <>
+          <div className="grow-row grow-head calls-cols" role="row">
+            <span>Contact</span><span className="c-dir">Direction</span><span>Result</span><span className="c-len">Length</span><span className="c-when">When</span>
+          </div>
+          {!calls ? Array.from({ length: 9 }, (_, i) => (
+            <div key={i} className="grow-row calls-cols"><span className="skel" style={{ height: 14, width: `${45 + (i % 3) * 15}%` }} /><span className="c-dir" /><span className="skel" style={{ height: 14, width: '60%' }} /><span className="c-len" /><span className="c-when" /></div>
+          )) : shown.length === 0 ? (
+            <div className="bleed-pad">
+              <NextStep text={query ? 'No call matches. Try another name or number.' : 'No calls here yet. They appear as soon as a call ends.'}>
+                {query ? <button type="button" className="btn" onClick={() => setQuery('')}>Clear search</button> : <Link href="/v2/dialer" className="btn btn-primary no-underline">Open the Dialer</Link>}
+              </NextStep>
+            </div>
+          ) : shown.slice(0, 200).map((c, i) => {
+            const disp = dispositionLabel(c.disposition);
+            return (
+              <div key={c.id} role="row" className="grow-row grow-item calls-cols" data-on={open === c.id} data-cursor={i === cursor} onClick={() => { setCursor(i); setOpen(c.id); }}>
+                <div className="flex min-w-0 items-center gap-3 py-2">
+                  <Avatar name={c.contact} />
+                  <div className="min-w-0">
+                    <div className="cell font-semibold">{c.contact}</div>
+                    {c.company && <div className="cell text-[13px] text-[var(--mute)]">{c.company}</div>}
+                  </div>
+                </div>
+                <div className="c-dir cell text-[var(--mute)]">
+                  <span className="inline-flex items-center gap-2">
+                    {c.direction === 'incoming' ? <PhoneIncoming size={16} aria-hidden="true" /> : <PhoneOutgoing size={16} aria-hidden="true" />}
+                    {c.direction === 'incoming' ? 'Incoming' : 'Outgoing'}
+                  </span>
+                </div>
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <Badge tone={RESULT_TONE[c.result] ?? 'mute'}>{RESULT_STYLE[c.result].label}</Badge>
+                  {disp && <Badge tone="accent">{disp}</Badge>}
+                  {c.hasRecording && <Play size={14} aria-label="Has a recording" className="text-[var(--mute)]" />}
+                </div>
+                <div className="c-len num">{c.result === 'connected' ? formatDuration(c.seconds) : ''}</div>
+                <div className="c-when cell num text-[var(--mute)]">{dayTime(c.at)}</div>
+              </div>
+            );
+          })}
+        </>
+      )}
 
       <Drawer
         open={Boolean(current)}
         onClose={() => setOpen(null)}
         title={current?.contact ?? ''}
-        sub={current ? `${current.direction === 'incoming' ? 'Incoming' : 'Outgoing'} · ${dayTime(current.at)}${current.result === 'connected' ? ` · ${formatDuration(current.seconds)}` : ''}` : undefined}
+        sub={current ? `${current.direction === 'incoming' ? 'Incoming' : 'Outgoing'}, ${dayTime(current.at)}${current.result === 'connected' ? `, ${formatDuration(current.seconds)}` : ''}` : undefined}
       >
         {current && (
           <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center gap-2">
+              {current.number && current.contact !== 'Hidden number' && (
+                <Link
+                  href="/v2/dialer"
+                  className="btn btn-primary no-underline"
+                  onClick={() => { try { sessionStorage.setItem('gd_v2_dial_number', current.number ?? ''); } catch { /* the Dialer opens empty */ } }}
+                >
+                  <Phone size={15} aria-hidden="true" />Call {current.direction === 'incoming' ? 'back' : 'again'}
+                </Link>
+              )}
               <Badge tone={RESULT_TONE[current.result] ?? 'mute'}>{RESULT_STYLE[current.result].label}</Badge>
               {dispositionLabel(current.disposition) && <Badge tone="accent">{dispositionLabel(current.disposition)}</Badge>}
-              {current.number && <span className="num text-sm text-[var(--mute)]">{current.number}</span>}
+              {current.number && <span className="num text-[var(--mute)]">{current.number}</span>}
             </div>
-            {current.number && current.contact !== 'Hidden number' && (
-              <Link
-                href="/v2/dialer"
-                className="btn btn-sm btn-primary w-fit no-underline"
-                onClick={() => { try { sessionStorage.setItem('gd_v2_dial_number', current.number ?? ''); } catch { /* the Dialer opens empty */ } }}
-              >
-                <Phone size={14} aria-hidden="true" />Call {current.direction === 'incoming' ? 'back' : 'again'}
-              </Link>
-            )}
             <Detail key={current.id} call={current} />
           </div>
         )}
       </Drawer>
-    </div>
+    </ListPage>
   );
 }
