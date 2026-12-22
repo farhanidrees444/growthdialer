@@ -40,3 +40,18 @@ export function NextStep({ text, children }: { text: string; children?: ReactNod
     </div>
   );
 }
+
+/**
+ * List: a toolbar, rows that scroll inside the page, and a footer for paging or bulk actions.
+ * On a desktop only the rows scroll. Rows are grid lines with hairlines, never cards.
+ */
+export function ListPage({ header, toolbar, footer, children }: { header: ReactNode; toolbar?: ReactNode; footer?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="fit">
+      {header}
+      {toolbar && <div className="list-tools">{toolbar}</div>}
+      <div className="list-scroll bleed">{children}</div>
+      {footer && <div className="list-foot bleed bleed-pad">{footer}</div>}
+    </div>
+  );
+}

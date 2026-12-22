@@ -255,3 +255,26 @@
 .v2 .og button { font-size: 13.5px; padding: 0 8px 0 11px; white-space: nowrap; gap: 6px; min-width: 0; }
 @media (min-width: 768px) { .v2 .callcard > .cc-body { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); } }
 @media (max-width: 420px) { .v2 .callhead h2, .v2 .callhead .t { font-size: 24px; } .v2 .callhead { padding: 16px; min-height: 80px; } .v2 .callctl { padding: 10px 14px; } .v2 .callctl kbd { display: none; } }
+
+/* List template */
+.v2 .list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; }
+.v2 .list-scroll { border-top: 1px solid var(--line); }
+.v2 .list-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 52px; padding-top: 8px; padding-bottom: 8px; border-top: 1px solid var(--line); background: #fff; }
+@media (min-width: 1024px) { .v2 .fit > .list-scroll { flex: 1; min-height: 0; overflow-y: auto; } }
+@media (max-width: 1023px) { .v2 .list-foot { position: sticky; bottom: 0; } }
+.v2 .grow-row { display: grid; align-items: center; gap: 0 14px; padding: 0 24px; min-height: 52px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; }
+.v2 .grow-head { min-height: 36px; position: sticky; top: 0; z-index: 2; background: #fff; color: var(--mute); font-size: 13px; }
+.v2 .grow-head button { display: inline-flex; align-items: center; gap: 4px; color: inherit; font: inherit; }
+.v2 .grow-head button:hover { color: var(--ink); }
+.v2 .grow-item { cursor: pointer; transition: background-color .1s ease; }
+.v2 .grow-item:hover { background: #fafafb; }
+.v2 .grow-item[data-on=true] { background: var(--tint); }
+.v2 .grow-item[data-cursor=true] { box-shadow: inset 2px 0 0 var(--violet); }
+.v2 .cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2 .people-cols { grid-template-columns: 22px minmax(0, 1.5fr) minmax(0, 1fr) 138px 136px minmax(0, 150px) 76px; }
+@media (max-width: 1180px) { .v2 .people-cols { grid-template-columns: 22px minmax(0, 1.5fr) 138px 136px minmax(0, 150px) 76px; } .v2 .people-cols .c-company { display: none; } }
+@media (max-width: 860px) { .v2 .people-cols { grid-template-columns: 22px minmax(0, 1fr) 128px 40px; } .v2 .people-cols .c-phone, .v2 .people-cols .c-last, .v2 .people-cols .c-more { display: none; } }
+@media (max-width: 767px) { .v2 .grow-row { padding: 0 14px; gap: 0 10px; } }
+.v2 .check { width: 16px; height: 16px; accent-color: var(--violet); }
+.v2 .formrow { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--mute); }
+.v2 .formrow .field { color: var(--ink); width: 100%; }
