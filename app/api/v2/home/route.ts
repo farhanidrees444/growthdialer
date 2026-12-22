@@ -99,11 +99,12 @@ export async function GET(request: NextRequest) {
     }));
 
   // What a new account still has to do before it can call.
-  const [numbers, leadCount] = await Promise.all([
+  const [numbers, leadCount, firstCall] = await Promise.all([
     supabase.from('purchased_numbers').select('id', { count: 'exact', head: true }).eq('user_id', user.id).neq('status', 'released'),
     supabase.from('leads').select('id', { count: 'exact', head: true }).eq('user_id', user.id).is('deleted_at', null),
+    supabase.from('calls').select('id', { count: 'exact', head: true }).eq('user_id', user.id).neq('direction', 'inbound'),
   ]);
-  const setup = { hasNumber: (numbers.count ?? 0) > 0, hasLeads: (leadCount.count ?? 0) > 0 };
+  const setup = { hasNumber: (numbers.count ?? 0) > 0, hasLeads: (leadCount.count ?? 0) > 0, hasCalled: (firstCall.count ?? 0) > 0 };
 
   return NextResponse.json({ timeZone, today, summary, recent, needsReply, callbacks, setup });
 }
