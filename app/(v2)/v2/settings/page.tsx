@@ -253,6 +253,12 @@ export default function SettingsPage() {
         <Message msg={recMsg} />
       </Card>
 
+      <Card className="px-6 py-5" delay={0.12}>
+        <h2 className="m-0 text-base font-semibold">Texting registration</h2>
+        <p className="m-0 mt-1 text-sm text-[var(--mute)]">US carriers ask every business to register before it can text from its numbers. You do this once.</p>
+        <Link href="/v2/settings/texting" className="btn mt-4 w-fit no-underline">Open texting registration</Link>
+      </Card>
+
       <Card className="px-6 py-5" delay={0.15}>
         <h2 className="m-0 text-base font-semibold">Plan and billing</h2>
         <p className="m-0 mt-1 text-sm text-[var(--mute)]">See your plan, change it, or download invoices.</p>

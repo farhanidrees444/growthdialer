@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { Card, LoadError, PageHeader } from '@/components/v2/ui';
@@ -97,11 +98,13 @@ export default function MessagingPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Messaging" sub="Register your business once so you can text from your numbers. US carriers require this from every business." />
+      <PageHeader title="Texting registration" sub="Register your business once so you can text from your numbers. US carriers require this from every business.">
+        <Link href="/v2/settings" className="btn no-underline">Back to Settings</Link>
+      </PageHeader>
 
       {failed && !data && <LoadError retry={() => void load(true)} />}
       {data && !data.available && (
-        <Card className="p-5"><div className="text-sm text-[var(--mute)]">Messaging setup is opening soon. Calling is not affected.</div></Card>
+        <Card className="p-5"><div className="text-sm text-[var(--mute)]">Texting registration is opening soon. Calling is not affected.</div></Card>
       )}
 
       {data?.available && (

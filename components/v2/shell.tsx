@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  ChartColumn, Hash, History, House, Inbox, ListChecks, LogOut, MessageSquareText, Phone, Settings, Users, type LucideIcon,
+  ChartColumn, Hash, History, House, Inbox, ListChecks, LogOut, Phone, Settings, Users, type LucideIcon,
 } from 'lucide-react';
 import { PhoneProvider } from '@/components/v2/phone';
 import { CallBar, LineStatus } from '@/components/v2/call-bar';
@@ -35,7 +35,6 @@ const GROUPS: Array<{ title: string; items: NavItem[] }> = [
   ] },
   { title: 'Setup', items: [
     { label: 'Numbers', href: '/v2/numbers', icon: Hash },
-    { label: 'Messaging', href: '/v2/messaging', icon: MessageSquareText },
     { label: 'Settings', href: '/v2/settings', icon: Settings },
   ] },
 ];

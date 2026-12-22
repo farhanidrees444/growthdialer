@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, EmptyState, LoadError, PageHeader } from '@/components/v2/ui';
 
@@ -259,6 +260,10 @@ export default function NumbersPage() {
           </table>
         )}
       </Card>
+
+      <div className="text-sm text-[var(--mute)]">
+        To text from these numbers, your business must be registered with the carriers. <Link href="/v2/settings/texting" className="font-semibold text-[var(--accent)]">Open texting registration</Link>
+      </div>
 
       <Card className="px-6 py-5" delay={0.05}>
         <h2 className="m-0 text-base font-semibold">Get a number</h2>
