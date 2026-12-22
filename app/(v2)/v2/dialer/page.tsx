@@ -425,8 +425,8 @@ export default function DialerPage() {
         )}
       </PageHeader>
 
-      <div className="-mx-6 grid min-h-[calc(100vh-76px)] grid-cols-1 lg:grid-cols-[minmax(0,1fr)_292px]">
-        <section className="flex min-w-0 flex-col gap-4 px-6 py-5">
+      <div className="bleed grid grid-cols-1 lg:min-h-[calc(100dvh-74px)] lg:grid-cols-[minmax(0,1fr)_292px]">
+        <section className="bleed-pad flex min-w-0 flex-col gap-4 py-5">
           {(powerError || (power && (power.note || power.paused || readyForNext || power.finished))) && (
             <div role="status" className="rounded-lg bg-[var(--soft)] px-3 py-2 text-[13px]" style={{ color: powerError || power?.note ? 'var(--bad)' : 'var(--ink)' }}>
               {powerError ?? (power!.finished ? 'Every lead in this list was called.'
