@@ -23,3 +23,11 @@ test('nothing on offer and nothing asked reads as such', () => {
   assert.deepEqual(readCountryFacts('ZZ', { data: [] }, null), { country: 'ZZ', available: false, monthly: null, calls: false, texts: false, needs: [] });
   assert.equal(readCountryFacts('US', { data: [{ features: ['voice'] }] }, { data: [] }).texts, false);
 });
+
+test('needs are also read from the number itself', () => {
+  const numbers = { data: [{ features: [{ name: 'voice' }], regulatory_requirements: [{ label: 'Address', field_type: 'address' }, { label: 'ID copy', field_type: 'document' }, { label: 'Contact name', field_type: 'textual' }] }] };
+  const groups = { data: [{ action: 'ordering', phone_number_type: 'local', regulatory_requirements: [{ label: 'ID copy', field_type: 'document' }] }] };
+  assert.deepEqual(readCountryFacts('GB', numbers, groups).needs, [
+    { label: 'ID copy', kind: 'document' }, { label: 'Address', kind: 'address' }, { label: 'Contact name', kind: 'details' },
+  ]);
+});

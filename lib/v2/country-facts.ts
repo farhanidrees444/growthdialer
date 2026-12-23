@@ -35,16 +35,20 @@ export function readCountryFacts(country: string, numbers: unknown, requirements
 
   const groups = Array.isArray((requirements as { data?: unknown[] } | null)?.data) ? (requirements as { data: Array<Record<string, unknown>> }).data : [];
   const needs: CountryNeed[] = [];
+  const add = (t: Record<string, unknown>) => {
+    const label = [t.label, t.name].find((v): v is string => typeof v === 'string' && v.trim().length > 0)?.trim() ?? '';
+    if (!label || needs.some((n) => n.label.toLowerCase() === label.toLowerCase())) return;
+    const type = String(t.field_type ?? t.type ?? '').toLowerCase();
+    needs.push({ label, kind: type === 'address' ? 'address' : type === 'document' ? 'document' : 'details' });
+  };
+  const listOf = (v: unknown) => (Array.isArray(v) ? (v as Array<Record<string, unknown>>) : []);
+  // The service lists what is asked per country, and repeats it on each number it offers.
   for (const g of groups) {
     if (g.action && g.action !== 'ordering') continue;
     if (g.phone_number_type && g.phone_number_type !== 'local') continue;
-    for (const t of (Array.isArray(g.requirements_types) ? g.requirements_types : []) as Array<Record<string, unknown>>) {
-      const label = typeof t.name === 'string' ? t.name.trim() : '';
-      if (!label || needs.some((n) => n.label.toLowerCase() === label.toLowerCase())) continue;
-      const type = String(t.type ?? '').toLowerCase();
-      needs.push({ label, kind: type === 'address' ? 'address' : type === 'document' ? 'document' : 'details' });
-    }
+    for (const t of [...listOf(g.requirements_types), ...listOf(g.regulatory_requirements)]) add(t);
   }
+  for (const t of listOf(first?.regulatory_requirements)) add(t);
   return {
     country, available: list.length > 0,
     monthly: Number.isFinite(cost) && cost > 0 ? calculateRetailPrice(cost) : null,
@@ -69,7 +73,7 @@ export async function countryFacts(countryCode: string): Promise<CountryFacts | 
   try {
     const [numbers, requirements] = await Promise.all([
       get(`/available_phone_numbers?filter[country_code]=${country}&filter[phone_number_type]=local&filter[limit]=1`),
-      get(`/requirements?filter[country_code]=${country}&filter[phone_number_type]=local&filter[action]=ordering`),
+      get(`/regulatory_requirements?filter[country_code]=${country}&filter[phone_number_type]=local&filter[action]=ordering`),
     ]);
     if (numbers === null && requirements === null) return null;
     const facts = readCountryFacts(country, numbers, requirements);
