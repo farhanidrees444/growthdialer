@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Check, CheckCheck, CircleAlert, Send } from 'lucide-react';
 import type { TextRow, TextThread } from '@/lib/v2/texting-rules';
 import { MAX_TEXT_LENGTH } from '@/lib/v2/texting-rules';
@@ -116,7 +117,7 @@ export function Conversation({ number, name, onSent }: { number: string; name: s
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }}
           />
           <div className="flex items-center gap-3">
-            {error ? <span role="alert" className="flex-1 text-[var(--bad)]">{error}</span>
+            {error ? <span role="alert" className="flex-1 text-[var(--bad)]">{error}{/Settings, Texting/.test(error) && <> <Link href="/v2/settings/texting" className="link">Open Texting settings</Link></>}</span>
               : <span className="mute flex-1 num">{draft.length > 160 ? `${draft.length} characters, sent as ${Math.ceil(draft.length / 153)} texts` : 'Enter sends, Shift and Enter starts a new line'}</span>}
             <button type="submit" className="btn btn-primary" disabled={sending || !draft.trim()}><Send size={15} aria-hidden="true" />{sending ? 'Sending…' : 'Send'}</button>
           </div>

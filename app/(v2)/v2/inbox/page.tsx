@@ -89,7 +89,7 @@ export default function InboxPage() {
 
   return (
     <div className="fit">
-      <PageHeader title="Inbox" sub={calls ? (waiting === 0 ? 'Nobody is waiting' : `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting for a call back`) : ''}>
+      <PageHeader title="Inbox" sub={kind === 'texts' ? (texts.unread === 0 ? 'No new texts' : `${texts.unread} new ${texts.unread === 1 ? 'text' : 'texts'}`) : calls ? (waiting === 0 ? 'Nobody is waiting' : `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting for a call back`) : ''}>
         {texts.available && <Tabs label="Calls or texts" value={kind} onChange={setKind} options={[{ value: 'calls', label: 'Calls', count: waiting }, { value: 'texts', label: 'Texts', count: texts.unread }]} />}
         {first && kind === 'calls' && <button type="button" className="btn btn-lg btn-primary" onClick={() => callBack(first)}><Phone size={16} aria-hidden="true" />Call back the first</button>}
       </PageHeader>
@@ -153,8 +153,12 @@ export default function InboxPage() {
                     {place && <div className="mute">{place}</div>}
                     {reachable && <PhoneNumber value={c.number} copy />}
                   </div>
-                  {reachable && texts.available && <button type="button" className="btn btn-lg" onClick={() => { setTextWith(c.number); setKind('texts'); }}><MessageSquare size={16} aria-hidden="true" />Text</button>}
-                  {reachable && <button type="button" className="btn btn-lg btn-primary" onClick={() => callBack(c)}><Phone size={16} aria-hidden="true" />Call back<kbd>C</kbd></button>}
+                  {reachable && (
+                    <div className="flex gap-2">
+                      {texts.available && <button type="button" className="btn btn-lg" onClick={() => { setTextWith(c.number); setKind('texts'); }}><MessageSquare size={16} aria-hidden="true" />Text</button>}
+                      <button type="button" className="btn btn-lg btn-primary" onClick={() => callBack(c)}><Phone size={16} aria-hidden="true" />Call back<kbd>C</kbd></button>
+                    </div>
+                  )}
                 </div>
                 <div className="boxed">
                   <div className="flex flex-wrap items-center gap-2.5">
