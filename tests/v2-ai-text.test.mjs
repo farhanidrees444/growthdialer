@@ -15,3 +15,9 @@ test('speakers get names by the side that was recorded first', () => {
   assert.equal(nameSpeakers(t, 'them', '+14155550100'), 'Them: Hi.\nYou: Hello.');
   assert.equal(nameSpeakers(t, null, 'Dev'), t);
 });
+
+test('the recording notice is not put in anyone\'s mouth', () => {
+  const t = 'Speaker 1: This call may be recorded for quality purposes. Hi there.\nSpeaker 2: Hello.';
+  assert.equal(nameSpeakers(t, 'you', 'Dev'), 'Notice: This call may be recorded for quality purposes.\nYou: Hi there.\nDev: Hello.');
+  assert.equal(nameSpeakers('Speaker 1: this call may be recorded for quality purposes', null, 'Dev'), 'Notice: this call may be recorded for quality purposes');
+});

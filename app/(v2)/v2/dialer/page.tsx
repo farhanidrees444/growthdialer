@@ -654,6 +654,7 @@ export default function DialerPage() {
   const callName = par && winner ? winner.lead_name : session?.leadName ?? null;
   const callInfo = phoneInfo(callNumber);
   const callPlace = [callInfo.place, timeThere(callInfo.timeZone)].filter(Boolean).join(', ');
+  const hiddenCaller = callNumber === 'Hidden number';
   const timer = !session || !call ? '' :
     talking ? formatDuration(talkSeconds(call, now || call.answeredAt || call.startedAt)) :
     ended && session.talked > 0 ? formatDuration(session.talked) : '';
@@ -756,7 +757,10 @@ export default function DialerPage() {
           <Avatar name={callName} size={56} />
           <div className="min-w-0">
             <h1 className="truncate">{callName ?? callInfo.text}</h1>
-            <div className="lc-sub"><Flag code={callInfo.country} width={18} /><span>{[person?.company, callPlace].filter(Boolean).join(', ') || callInfo.text}</span></div>
+            <div className="lc-sub">
+              {hiddenCaller ? <span>They called you at {new Date(session.key).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+                : <><Flag code={callInfo.country} width={18} /><span>{[person?.company, callPlace].filter(Boolean).join(', ') || (callName ? callInfo.text : '')}</span></>}
+            </div>
           </div>
           <div className="lc-time num"><b>{timer}</b><span>{phaseText}</span></div>
           {talking && call && (
@@ -784,7 +788,7 @@ export default function DialerPage() {
               {person && <button type="button" className="btn btn-sm btn-ghost" style={{ marginLeft: 'auto', color: 'var(--violet)' }} onClick={() => setOpenLead(person)}><Pencil size={14} aria-hidden="true" />Edit</button>}
             </div>
             <dl className="facts">
-              <div><dt>Phone</dt><dd><PhoneNumber value={callNumber} copy /></dd></div>
+              <div><dt>Phone</dt><dd>{hiddenCaller ? 'Not shown by the caller' : <PhoneNumber value={callNumber} copy />}</dd></div>
               {person && (
                 <>
                   <div><dt>Company</dt><dd>{person.company ?? <button type="button" className="link" onClick={() => setOpenLead(person)}>Add company</button>}</dd></div>
