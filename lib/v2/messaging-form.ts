@@ -91,3 +91,59 @@ export function problemsInUseCase(u: UseCase): Record<string, string> {
   else if (u.sample2.toLowerCase() === u.sample1.toLowerCase()) p.sample2 = 'The two example messages must be different.';
   return p;
 }
+
+const PURPOSE: Record<string, string> = {
+  CUSTOMER_CARE: 'follow-ups after a call, answers to questions and meeting details',
+  MARKETING: 'offers and news from us',
+  ACCOUNT_NOTIFICATION: 'appointment and account reminders',
+  MIXED: 'follow-ups, reminders and occasional offers',
+};
+
+/** A first draft of the use case in the business's own name. The user edits it; nothing is sent by this. */
+export function draftUseCase(b: Business, useCase: string): Pick<UseCase, 'description' | 'optIn' | 'sample1' | 'sample2'> {
+  const name = b.brandName.trim() || b.legalName.trim() || 'our business';
+  const purpose = PURPOSE[useCase] ?? PURPOSE.CUSTOMER_CARE;
+  const marketing = useCase === 'MARKETING';
+  return {
+    description: marketing
+      ? `${name} texts customers and prospects who signed up to hear from us. We send ${purpose}. Every text names ${name} and tells people how to stop.`
+      : `${name} texts people our team has spoken with by phone. We send ${purpose}. Every text names ${name} and tells people how to stop.`,
+    optIn: marketing
+      ? `People enter their mobile number in the form on our website and tick a box that says they agree to receive texts from ${name}. The form states that message frequency varies, message and data rates may apply, and that they can reply STOP to opt out or HELP for help.`
+      : `During a phone call we ask the person if we may text them the details. We only text people who say yes, and we note their agreement in our records. Our website privacy policy also explains this. They can reply STOP at any time to opt out, or HELP for help.`,
+    sample1: marketing
+      ? `${name}: this week only, 15% off your next order. Reply STOP to opt out.`
+      : `Hi Sam, this is Ana from ${name}. Confirming our call tomorrow at 3 PM. Reply STOP to opt out.`,
+    sample2: marketing
+      ? `${name}: our new season is here. Reply YES for details, or STOP to opt out.`
+      : `Hi Sam, Ana from ${name} again. Here are the details you asked for on our call. Reply STOP to opt out.`,
+  };
+}
+
+export interface ReviewCheck { ok: boolean; text: string; fix?: string }
+
+/** What carrier reviewers look at first, checked before anything is sent. */
+export function reviewChecks(b: Business, u: UseCase): ReviewCheck[] {
+  const name = b.brandName.trim().toLowerCase();
+  const samples = [u.sample1, u.sample2].map((s) => s.toLowerCase());
+  const written = samples.every((s) => s.trim().length > 0);
+  const site = b.website.replace(/^https?:\/\/(www\.)?/i, '').split(/[/?#]/)[0].toLowerCase();
+  const mail = b.email.split('@')[1]?.toLowerCase() ?? '';
+  const freeMail = /^(gmail|yahoo|outlook|hotmail|icloud|aol|proton|protonmail)\./.test(mail);
+  return [
+    { ok: written && name.length > 1 && samples.every((s) => s.includes(name)), text: 'Your business name is in both examples', fix: 'Put your brand name in each example message.' },
+    { ok: written && samples.every((s) => /\bstop\b/.test(s)), text: 'Both examples say how to stop', fix: 'End each example with "Reply STOP to opt out."' },
+    { ok: written && !samples.some((s) => /\b(bit\.ly|tinyurl\.com|t\.co|goo\.gl|ow\.ly|is\.gd|rebrand\.ly|cutt\.ly)\b/.test(s)), text: 'No shortened links in the examples', fix: 'Use your full website address. Carriers block link shorteners.' },
+    { ok: Boolean(site) && Boolean(mail) && !freeMail && (mail === site || mail.endsWith(`.${site}`) || site.endsWith(`.${mail}`)), text: 'Your business email is on your website’s domain', fix: site ? `Use an address that ends in @${site}. Free mail addresses are often refused.` : 'Add your website first.' },
+    { ok: /\b(yes|agree|consent|opt in|opts in|sign up|signed up|tick|check)\b/i.test(u.optIn) && /\bstop\b/i.test(u.optIn), text: 'You explain how people agree and how they stop', fix: 'Say how a person says yes to your texts, and that they can reply STOP.' },
+  ];
+}
+
+/** The two sentences carriers look for on the business's own website. */
+export function websiteWording(b: Business, useCase: string): { consent: string; privacy: string } {
+  const name = b.brandName.trim() || b.legalName.trim() || 'us';
+  return {
+    consent: `By giving us your phone number, you agree to receive text messages from ${name} about ${PURPOSE[useCase] ?? PURPOSE.CUSTOMER_CARE}. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help.`,
+    privacy: `${name} does not sell or share mobile phone numbers or text messaging consent with third parties or affiliates for marketing purposes.`,
+  };
+}

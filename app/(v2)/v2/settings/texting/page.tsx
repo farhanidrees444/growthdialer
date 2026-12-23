@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, CircleAlert, Copy, Sparkles } from 'lucide-react';
 import { LoadError, PageHeader } from '@/components/v2/ui';
 import { Select } from '@/components/v2/controls';
 import {
-  EMPTY_BUSINESS, EMPTY_USE_CASE, ENTITY_TYPES, INDUSTRIES, USE_CASES, type Business, type UseCase,
+  EMPTY_BUSINESS, EMPTY_USE_CASE, ENTITY_TYPES, INDUSTRIES, USE_CASES, draftUseCase, reviewChecks, websiteWording, type Business, type UseCase,
 } from '@/lib/v2/messaging-form';
 
 interface Data {
@@ -123,6 +123,13 @@ export default function MessagingPage() {
     { title: 'Carrier review', text: review ? 'In review now' : '5 to 10 business days', state: approved ? 'done' : review ? 'now' : 'next' },
     { title: 'Start texting', text: 'From your own numbers', state: approved ? 'done' : 'next' },
   ];
+  const checks = reviewChecks(business, useCase);
+  const wording = websiteWording(business, useCase.useCase);
+  const hasName = (business.brandName || business.legalName).trim().length > 1;
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = (key: string, value: string) => {
+    void navigator.clipboard?.writeText(value).then(() => { setCopied(key); window.setTimeout(() => setCopied(null), 1800); }).catch(() => undefined);
+  };
   const sample = useCase.sample1.trim() || 'Hi Sam, this is Ana from Northwind. Confirming our call tomorrow at 3 PM. Reply STOP to opt out.';
 
   return (
@@ -196,6 +203,13 @@ export default function MessagingPage() {
                       </label>
                     ))}
                   </fieldset>
+ 
+                  {!locked && (
+                    <div className="flex basis-full flex-wrap items-center gap-3 rounded-lg border border-[var(--line)] px-4 py-3">
+                      <span className="min-w-0 flex-1 basis-60"><b className="block font-semibold">Short on time?</b><span className="text-[13px] text-[var(--mute)]">{hasName ? 'We write the four answers below in your business name. You can change every word.' : 'Add your brand name in “Your business” first, then we can write these for you.'}</span></span>
+                      <button type="button" className="btn" disabled={!hasName} onClick={() => { setUseCase({ ...useCase, ...draftUseCase(business, useCase.useCase) }); setNote(null); setProblems({}); }}><Sparkles size={15} color="var(--violet)" aria-hidden="true" />Write these for me</button>
+                    </div>
+                  )}
                   <Field label="Who do you text, and why?" hint="Example: We text business owners we spoke to on a call, to confirm the meeting time and send the details they asked for." error={problems.description} wide>
                     <textarea {...u('description')} rows={3} className={AREA} />
                   </Field>
@@ -222,7 +236,27 @@ export default function MessagingPage() {
             </section>
             <aside>
               <div><h3 className="h15">How it will look to them</h3><div className="sms"><span className="mute">{business.brandName || 'Your number'}</span><p>{sample}</p></div></div>
-              <div><h3 className="h15">What gets approved</h3><ul className="ticks">{['Your business name is in every example', 'You say how people can stop the texts', 'Your website matches your business name'].map((x) => <li key={x}><Check size={16} color="var(--ok)" strokeWidth={2.25} aria-hidden="true" />{x}</li>)}</ul></div>
+              <div>
+                <h3 className="h15">Checked before you send</h3>
+                <ul className="ticks">
+                  {checks.map((c) => (
+                    <li key={c.text} style={{ alignItems: 'flex-start' }}>
+                      {c.ok ? <Check size={16} color="var(--ok)" strokeWidth={2.25} aria-hidden="true" /> : <CircleAlert size={16} color="var(--wait)" aria-hidden="true" />}
+                      <span>{c.text}{!c.ok && c.fix && <small className="mute block">{c.fix}</small>}<span className="sr-only">{c.ok ? ' (done)' : ' (to fix)'}</span></span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="h15">Put these two lines on your website</h3>
+                <p className="mute m-0 mt-1">Reviewers open your site and look for them. The first goes next to any form that asks for a phone number, the second in your privacy policy.</p>
+                {([['consent', 'Next to your form', wording.consent], ['privacy', 'In your privacy policy', wording.privacy]] as const).map(([key, title, value]) => (
+                  <div key={key} className="mt-3 rounded-lg border border-[var(--line)] p-3">
+                    <div className="mb-1 flex items-center gap-2"><b className="flex-1 text-[13px] font-semibold">{title}</b><button type="button" className="btn btn-sm" onClick={() => copy(key, value)}>{copied === key ? <Check size={14} color="var(--ok)" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}{copied === key ? 'Copied' : 'Copy'}</button></div>
+                    <p className="m-0 text-[13px] leading-relaxed">{value}</p>
+                  </div>
+                ))}
+              </div>
               <div><h3 className="h15">What it costs</h3><p className="mute m-0 mt-1">{COST}</p></div>
             </aside>
           </div>
