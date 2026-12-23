@@ -141,9 +141,10 @@ export function reviewChecks(b: Business, u: UseCase): ReviewCheck[] {
 
 /** The two sentences carriers look for on the business's own website. */
 export function websiteWording(b: Business, useCase: string): { consent: string; privacy: string } {
-  const name = b.brandName.trim() || b.legalName.trim() || 'us';
+  const known = b.brandName.trim() || b.legalName.trim();
+  const name = known || 'us';
   return {
     consent: `By giving us your phone number, you agree to receive text messages from ${name} about ${PURPOSE[useCase] ?? PURPOSE.CUSTOMER_CARE}. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help.`,
-    privacy: `${name} does not sell or share mobile phone numbers or text messaging consent with third parties or affiliates for marketing purposes.`,
+    privacy: `${known ? `${known} does` : 'We do'} not sell or share mobile phone numbers or text messaging consent with third parties or affiliates for marketing purposes.`,
   };
 }

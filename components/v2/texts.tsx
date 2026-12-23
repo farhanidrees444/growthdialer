@@ -92,7 +92,8 @@ export function Conversation({ number, name, calls, onSent }: { number: string; 
   }, [load]);
   // Stay at the newest message when one arrives.
   useEffect(() => {
-    const n = messages?.length ?? 0;
+    if (!messages) return; // nothing is on screen yet
+    const n = messages.length;
     const n2 = n + calls.length;
     if (n2 !== count.current) { count.current = n2; end.current?.scrollIntoView({ block: 'end' }); }
   }, [messages, calls.length]);

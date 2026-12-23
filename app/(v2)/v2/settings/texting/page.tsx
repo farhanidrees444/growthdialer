@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Check, CircleAlert, Copy, Sparkles } from 'lucide-react';
+import { Check, Circle, CircleAlert, Copy, Sparkles } from 'lucide-react';
 import { LoadError, PageHeader } from '@/components/v2/ui';
 import { Select } from '@/components/v2/controls';
 import {
@@ -125,6 +125,8 @@ export default function MessagingPage() {
   ];
   const checks = reviewChecks(business, useCase);
   const wording = websiteWording(business, useCase.useCase);
+  // Nothing is flagged until the user has written something: an empty form is not a mistake.
+  const begun = Boolean(useCase.sample1.trim() || useCase.sample2.trim() || useCase.optIn.trim());
   const hasName = (business.brandName || business.legalName).trim().length > 1;
   const [copied, setCopied] = useState<string | null>(null);
   const copy = (key: string, value: string) => {
@@ -241,8 +243,8 @@ export default function MessagingPage() {
                 <ul className="ticks">
                   {checks.map((c) => (
                     <li key={c.text} style={{ alignItems: 'flex-start' }}>
-                      {c.ok ? <Check size={16} color="var(--ok)" strokeWidth={2.25} aria-hidden="true" /> : <CircleAlert size={16} color="var(--wait)" aria-hidden="true" />}
-                      <span>{c.text}{!c.ok && c.fix && <small className="mute block">{c.fix}</small>}<span className="sr-only">{c.ok ? ' (done)' : ' (to fix)'}</span></span>
+                      {c.ok ? <Check size={16} color="var(--ok)" strokeWidth={2.25} aria-hidden="true" /> : begun ? <CircleAlert size={16} color="var(--wait)" aria-hidden="true" /> : <Circle size={16} color="var(--line2)" aria-hidden="true" />}
+                      <span className={c.ok || begun ? undefined : 'mute'}>{c.text}{!c.ok && begun && c.fix && <small className="mute block">{c.fix}</small>}<span className="sr-only">{c.ok ? ' (done)' : ' (to do)'}</span></span>
                     </li>
                   ))}
                 </ul>

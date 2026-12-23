@@ -29,3 +29,7 @@ test('website wording names the business and the purpose', () => {
   assert.match(w.consent, /Reply STOP to opt out or HELP for help/);
   assert.match(w.privacy, /^Northwind does not sell or share/);
 });
+
+test('website wording reads well before a name is entered', () => {
+  assert.match(websiteWording(EMPTY_BUSINESS, 'MIXED').privacy, /^We do not sell or share/);
+});
