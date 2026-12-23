@@ -610,3 +610,18 @@
 /* Live words. */
 .v2 .heard { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 24px; background: var(--tint); border-bottom: 1px solid #e6dcfb; font-size: 17px; font-weight: 500; line-height: 1.35; } .v2 .heard i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); } .v2 .heard span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .v2 .words { display: flex; flex-direction: column; gap: 12px; } .v2 .words p { margin: 0; line-height: 1.5; } .v2 .words b { display: block; font-size: 12px; font-weight: 600; } .v2 .words p[data-who=you] { color: var(--mute); } .v2 .words p[data-who=them] b { color: var(--violet); }
+
+/* Home: everyone who needs you, one row each, one action each. */
+.v2 .todo { display: flex; align-items: center; gap: 14px; min-height: 66px; padding: 8px 0; border-bottom: 1px solid var(--line1); line-height: 1.35; }
+.v2 .todo > .grow { flex: 1; min-width: 0; } .v2 .todo b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2 .todo small { display: block; font-size: 13px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2 .todo .when { color: var(--mute); white-space: nowrap; font-size: 13px; }
+.v2 .todo-pic { width: 38px; height: 38px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #f1f1f5; color: #4f4f5c; }
+.v2 .todo[data-kind=message] .todo-pic { background: var(--tint); color: var(--violet); }
+.v2 .todo[data-kind=callback] .todo-pic, .v2 .todo[data-kind=voicemail] .todo-pic { background: var(--wait-soft); color: var(--wait); }
+.v2 .todo[data-kind=missed] .todo-pic { background: var(--bad-soft); color: var(--bad); }
+.v2 .start-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+.v2 .start-row > .grow { flex: 1 1 220px; min-width: 0; } .v2 .start-row b { display: block; font-weight: 600; } .v2 .start-row small { font-size: 13px; color: var(--mute); }
+.v2 .today4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.v2 .today4 > div { background: #fff; padding: 12px 14px; min-height: 78px; } .v2 .today4 b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 28px; } .v2 .today4 span { display: block; color: var(--mute); } .v2 .today4 small { font-size: 12px; color: var(--mute); }
+@media (max-width: 767px) { .v2 .start-row .btn { display: none; } .v2 .todo .when { display: none; } }

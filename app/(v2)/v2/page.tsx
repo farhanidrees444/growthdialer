@@ -2,22 +2,24 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Phone, PhoneCall } from 'lucide-react';
+import { Bot, Check, Clock, MessageSquare, Phone, PhoneCall, PhoneMissed, Voicemail, type LucideIcon } from 'lucide-react';
 import { formatDuration, type DaySummary } from '@/lib/v2/call-view';
-import { homeHeadline, hourName, setupSteps, type SetupState } from '@/lib/v2/home-view';
-import { Avatar, LoadError, PageHeader } from '@/components/v2/ui';
+import { setupSteps, todayHeadline, todayList, type SetupState, type Todo, type TodoKind } from '@/lib/v2/home-view';
+import { LoadError, PageHeader } from '@/components/v2/ui';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { Result, resultOf } from '@/components/v2/lead';
-import { Block, Dashboard, NextStep } from '@/components/v2/templates';
+import { Block, Dashboard } from '@/components/v2/templates';
+import { useTexts } from '@/components/v2/texts';
 
 interface HomeData {
   timeZone: string;
   summary: DaySummary;
-  recent: Array<{ id: string; contact: string; company: string | null; direction: string; result: string; disposition: string | null; seconds: number; at: string }>;
-  needsReply: Array<{ id: string; contact: string; type: string; at: string; note?: string | null }>;
+  recent: Array<{ id: string; contact: string; company: string | null; direction: string; result: string; disposition: string | null; seconds: number; at: string; message?: boolean }>;
+  needsReply: Array<{ id: string; contact: string; type: string; at: string; note?: string | null; number?: string | null }>;
   waiting?: number;
   callbacks: Array<{ id: string; name: string; company: string | null; due: string }>;
   setup?: SetupState;
+  leads?: number;
 }
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -32,11 +34,42 @@ function ago(iso: string): string {
   return hr < 24 ? `${hr} hr ago` : `${Math.round(hr / 24)} d ago`;
 }
 
+const KIND: Record<TodoKind, { icon: LucideIcon; label: string }> = {
+  message: { icon: Bot, label: 'Left a message with your receptionist' },
+  callback: { icon: Clock, label: 'You promised a call' },
+  voicemail: { icon: Voicemail, label: 'Left a voicemail' },
+  missed: { icon: PhoneMissed, label: 'Called and got no answer' },
+  text: { icon: MessageSquare, label: 'Sent you a text' },
+};
+const hand = (key: string, value: string) => { try { sessionStorage.setItem(key, value); } catch { /* the page opens empty */ } };
+
+/** One person who needs you: what happened, when, and the one thing to do about it. */
+function TodoRow({ t, now }: { t: Todo; now: number }) {
+  const { icon: Icon, label } = KIND[t.kind];
+  const late = t.kind === 'callback' && new Date(t.at).getTime() < now;
+  const what = t.kind === 'callback' ? [t.company, late ? 'Call back is overdue' : 'Call back due'].filter(Boolean).join(', ')
+    : t.kind === 'text' ? `${t.unread > 1 ? `${t.unread} new texts. ` : ''}${t.note ?? ''}`
+    : t.note ?? label;
+  const callBack = t.number ? <Link href="/v2/dialer" className="btn btn-sm no-underline" onClick={() => hand('gd_v2_dial_number', t.number!)}><Phone size={15} color="var(--violet)" aria-hidden="true" />Call back</Link> : null;
+  return (
+    <div className="todo" data-kind={t.kind}>
+      <span className="todo-pic" aria-hidden="true"><Icon size={17} /></span>
+      <div className="grow"><b><Who name={t.who} /></b><small title={t.note ?? undefined}>{what}</small></div>
+      <span className="when num" style={late ? { color: '#b3232b', fontWeight: 600 } : undefined}>{t.kind === 'callback' ? timeOf(t.at) : ago(t.at)}</span>
+      {t.kind === 'callback' ? <Link href={`/v2/dialer?lead=${t.leadId}`} className="btn btn-sm no-underline"><Phone size={15} color="var(--violet)" aria-hidden="true" />Call</Link>
+        : t.kind === 'text' ? <Link href="/v2/texts" className="btn btn-sm no-underline" onClick={() => hand('gd_v2_text_number', t.number!)}>Reply</Link>
+        : t.kind === 'voicemail' ? <Link href="/v2/inbox" className="btn btn-sm no-underline">Listen</Link>
+        : callBack ?? <Link href="/v2/inbox" className="btn btn-sm no-underline">Open</Link>}
+    </div>
+  );
+}
+
 export default function HomePage() {
   const [data, setData] = useState<HomeData | null>(null);
   const [failed, setFailed] = useState(false);
   // The date depends on the viewer's clock, so it renders after mount.
   const [today, setToday] = useState('');
+  const texts = useTexts();
   useEffect(() => { queueMicrotask(() => setToday(new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }))); }, []);
 
   const load = useCallback(async () => {
@@ -66,26 +99,24 @@ export default function HomePage() {
       .catch(() => undefined);
     return () => { alive = false; };
   }, []);
-  const callBack = (number: string) => { try { sessionStorage.setItem('gd_v2_dial_number', number); } catch { /* the Dialer opens empty */ } };
   const now = new Date().getTime();
 
   const s = data?.summary;
   const setup = data?.setup ? setupSteps(data.setup) : null;
   const firstRun = Boolean(setup?.next);
 
-  // Show the hours that had calls, with an hour either side, and never fewer than eight bars.
-  const all = s?.byHour ?? [];
-  const active = all.filter((h) => h.calls > 0).map((h) => h.hour);
-  let from = active.length ? Math.max(0, Math.min(...active) - 1) : 9;
-  let to = active.length ? Math.min(23, Math.max(...active) + 1) : 17;
-  while (to - from < 7) { if (to < 23) to += 1; else from -= 1; }
-  const hours = all.filter((h) => h.hour >= from && h.hour <= to);
-  const peak = Math.max(1, ...hours.map((h) => h.calls));
-  const [line1, line2] = s && data ? homeHeadline(s, data.waiting ?? data.needsReply.length, data.callbacks.length) : ['', ''];
+  const todo = data ? todayList({
+    waiting: data.needsReply, callbacks: data.callbacks,
+    texts: (texts.threads ?? []).map((t) => ({ number: t.number, body: t.last.body, at: t.last.created_at, unread: t.unread })),
+  }) : [];
+  // Callers beyond the ones listed are still counted, and reached from the last row.
+  const more = Math.max(0, (data?.waiting ?? 0) - (data?.needsReply.length ?? 0));
+  const [line1, line2] = s ? todayHeadline(todo.length + more, s) : ['', ''];
+  const resting = (numbers ?? []).filter((n) => (n.stats?.calls_today ?? 0) >= (n.stats?.daily_cap ?? 100));
 
   const header = (
     <PageHeader title="Home" sub={today}>
-      {!firstRun && <Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline"><PhoneCall size={16} aria-hidden="true" />Start dialing</Link>}
+      {!firstRun && <Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline only-mobile"><PhoneCall size={16} aria-hidden="true" />Start dialing</Link>}
     </PageHeader>
   );
 
@@ -129,42 +160,28 @@ export default function HomePage() {
 
   const side = (
     <>
-      <Block title="Call back today" note={data.callbacks.length > 0 ? `${data.callbacks.length} due` : undefined}>
-        {data.callbacks.length === 0
-          ? <p className="mute m-0">Nobody is due. Mark a call as Call back and it shows here on its day.</p>
-          : data.callbacks.map((c) => (
-              <div key={c.id} className="prow prow-tall">
-                <Avatar name={c.name} size={34} />
-                <div className="grow"><b><Who name={c.name} /></b>{c.company && <small>{c.company}</small>}</div>
-                <span className="font-medium" style={new Date(c.due).getTime() < now ? { color: '#b3232b' } : undefined}>{timeOf(c.due)}</span>
-                <Link href={`/v2/dialer?lead=${c.id}`} className="btn btn-icon no-underline" aria-label={`Call ${c.name}`} title="Call back"><Phone size={15} color="var(--violet)" aria-hidden="true" /></Link>
-              </div>
-            ))}
+      {s && (
+        <Block title="Today so far">
+          <div className="today4">
+            <div><b className="num">{s.calls}</b><span>Calls</span></div>
+            <div><b className="num">{s.connected}</b><span>Conversations</span>{s.calls > 0 && <small>{s.connectRate}% picked up</small>}</div>
+            <div><b className="num">{formatDuration(s.talkSeconds)}</b><span>Talk time</span>{s.connected > 0 && <small>{formatDuration(s.avgTalkSeconds)} average</small>}</div>
+            <div><b className="num">{s.meetings}</b><span>Meetings booked</span></div>
+          </div>
+        </Block>
+      )}
+      <Block title="Latest calls" action={data.recent.length > 0 ? <Link href="/v2/calls">All calls</Link> : undefined}>
+        {data.recent.length === 0 ? <p className="mute m-0">No calls in the last two days.</p>
+          : data.recent.slice(0, 6).map((r) => (
+            <div key={r.id} className="prow prow-tall">
+              <div className="grow"><b><Who name={r.contact} /></b><small><Result value={r.message ? 'message_taken' : resultOf({ ...r, direction: r.direction.toLowerCase() })} /></small></div>
+              <div className="when num">{timeOf(r.at)}</div>
+            </div>
+          ))}
       </Block>
-      <Block title="Waiting in Inbox" note={data.needsReply.length > 0 ? String(data.waiting ?? data.needsReply.length) : undefined} action={data.needsReply.length > 0 ? <Link href="/v2/inbox">Open Inbox</Link> : undefined}>
-        {data.needsReply.length === 0
-          ? <p className="mute m-0">Nobody is waiting. Missed calls and voicemail show here.</p>
-          : data.needsReply.map((n) => (
-              <div key={n.id} className="prow prow-tall">
-                <Avatar name={n.contact} size={34} />
-                <div className="grow"><b><Who name={n.contact} /></b><small className="block truncate" title={n.note ?? undefined}>{n.note ?? `${n.type === 'Voicemail' ? 'Voicemail' : n.type === 'Message' ? 'Message taken' : 'Missed call'}, ${ago(n.at)}`}</small></div>
-                {isNumber(n.contact)
-                  ? <Link href="/v2/dialer" className="btn btn-icon no-underline" onClick={() => callBack(n.contact)} aria-label={`Call ${n.contact}`} title="Call back"><Phone size={15} color="var(--violet)" aria-hidden="true" /></Link>
-                  : <Link href="/v2/inbox" className="btn btn-sm no-underline" aria-label={`Open ${n.contact} in Inbox`}>Open</Link>}
-              </div>
-            ))}
-      </Block>
-      {numbers && numbers.length > 0 && (
-        <Block title="Your numbers today">
-          {numbers.map((n) => {
-            const used = n.stats?.calls_today ?? 0, cap = n.stats?.daily_cap ?? 100;
-            return (
-              <div key={n.id} className="use">
-                <div><span title={n.label ?? undefined}><PhoneNumber value={n.phone_number} /></span><span className="num mute whitespace-nowrap">{used >= cap ? 'Resting' : `${used} of ${cap} calls`}</span></div>
-                <i><u style={{ width: `${Math.min(100, (used / Math.max(1, cap)) * 100)}%`, background: used >= cap ? 'var(--wait)' : undefined }} /></i>
-              </div>
-            );
-          })}
+      {resting.length > 0 && (
+        <Block title="Resting numbers">
+          {resting.map((n) => <p key={n.id} className="mute m-0"><PhoneNumber value={n.phone_number} /> reached its calls for today. It is back tomorrow.</p>)}
         </Block>
       )}
     </>
@@ -172,52 +189,18 @@ export default function HomePage() {
 
   return (
     <Dashboard header={header} side={side}>
-      <h2 className="lead-line">{line1}{line2 && <><br />{line2}</>}</h2>
+      <h2 className="lead-line">{line1}<span>{line2}</span></h2>
 
-      {s && (
-        <div className="stats">
-          <div><div className="n num">{s.calls}</div><div className="l">Calls today</div></div>
-          <div><div className="n num">{s.connected}</div><div className="l">Conversations</div>{s.calls > 0 && <small>{s.connectRate}% picked up</small>}</div>
-          <div><div className="n num">{formatDuration(s.talkSeconds)}</div><div className="l">Talk time</div>{s.connected > 0 && <small>{formatDuration(s.avgTalkSeconds)} average</small>}</div>
-          <div><div className="n num">{s.meetings}</div><div className="l">Meetings booked</div></div>
-        </div>
-      )}
-
-      {s && s.calls > 0 && (
-        <Block title="Pickups by hour" action={<span className="flex gap-4"><span className="key v">Picked up</span><span className="key">No pickup</span></span>}>
-          <div className="hours" role="img" aria-label={`Calls per hour today. ${s.calls} calls, ${s.connected} picked up.`}>
-            {hours.map((h) => (
-              <div key={h.hour} className="col" title={`${hourName(h.hour)}: ${h.calls} calls, ${h.connected} picked up`}>
-                {h.calls > 0 && hours.length <= 16 && <div className="cap num">{h.calls}</div>}
-                <div className="bar" data-none={h.calls === 0} style={{ height: `${h.calls ? Math.max(6, (h.calls / peak) * 82) : 0}%` }}>
-                  <i style={{ height: `${h.calls ? (h.connected / h.calls) * 100 : 0}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="hours-x" aria-hidden="true">
-            {hours.map((h, i) => <span key={h.hour}>{hours.length <= 12 || i % 2 === 0 ? hourName(h.hour).toUpperCase() : ''}</span>)}
-          </div>
-        </Block>
-      )}
-
-      <Block title="Latest calls" scroll action={data.recent.length > 0 ? <Link href="/v2/calls">All calls</Link> : undefined}>
-        {data.recent.length === 0 ? (
-          <NextStep text="No calls in the last two days.">
-            <Link href="/v2/dialer" className="link">Open the Dialer</Link>
-          </NextStep>
-        ) : data.recent.map((r) => {
-          return (
-            <div key={r.id} className="prow">
-              <Avatar name={r.contact} size={28} />
-              <div className="grow"><b><Who name={r.contact} /></b></div>
-              <div className="w-[150px] max-sm:w-auto"><Result value={resultOf({ ...r, direction: r.direction.toLowerCase() })} /></div>
-              <div className="num hidden w-12 sm:block">{r.seconds > 0 && r.result !== 'missed' ? formatDuration(r.seconds) : ''}</div>
-              <div className="when num">{timeOf(r.at)}</div>
-            </div>
-          );
-        })}
+      <Block title="Needs you" note={todo.length + more > 0 ? String(todo.length + more) : undefined} scroll>
+        {todo.length === 0 ? <p className="mute m-0" style={{ padding: '14px 0' }}>Nobody is waiting. Messages, call backs, missed calls and new texts show here.</p>
+          : todo.map((t) => <TodoRow key={t.key} t={t} now={now} />)}
+        {more > 0 && <div className="todo"><div className="grow mute">And {more} more waiting for a call back.</div><Link href="/v2/inbox" className="btn btn-sm no-underline">Open Inbox</Link></div>}
       </Block>
+
+      <div className="start-row">
+        <div className="grow"><b>{todo.length > 0 ? 'Then work your list' : 'Work your list'}</b><small>{data.leads ? `${data.leads.toLocaleString()} ${data.leads === 1 ? 'lead' : 'leads'}. People inside calling hours are called first.` : 'People inside calling hours are called first.'}</small></div>
+        <Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline"><PhoneCall size={16} aria-hidden="true" />Start dialing</Link>
+      </div>
     </Dashboard>
   );
 }

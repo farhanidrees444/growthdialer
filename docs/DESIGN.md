@@ -13,6 +13,7 @@ https://claude.ai/artifact/FYWrHAu8PfTVN8oqkZvoJ3
 - During a call or a dialing session the menu folds itself and Upgrade is hidden (`useFocusMode`). Nothing may compete with the call.
 - One violet button per screen. The account line shows the plan ("Trial"); the phone line is a dot and speaks only when something is wrong.
 - AI features get their own pages under the "AI" group in the menu (Receptionist first; the AI Caller and the rest join it when they work). They are not rows in Settings.
+- Home is "Today": everyone who needs you in one list (messages, promised calls, missed calls, new texts), one action per row, then Start dialing. Charts live in Reports, not on Home.
 - Repeated actions in rows ("Add name") appear on hover, not on every row.
 
 Everything below is the earlier reference. It is kept for history; where it differs, the notes above win.

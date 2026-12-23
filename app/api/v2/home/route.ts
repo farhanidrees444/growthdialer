@@ -65,19 +65,21 @@ export async function GET(request: NextRequest) {
   const waiters = await waitingCallers(supabase, user.id);
   if ('error' in waiters) console.warn('[v2/home] waiting callers skipped:', waiters.error);
   const waitingList = 'error' in waiters ? [] : waiters.list;
-  const firstWaiting = waitingList.slice(0, 5);
+  const firstWaiting = waitingList.slice(0, 8);
   // Messages the receptionist took say what the caller wanted, so Home can show it.
   const { data: texts } = firstWaiting.length
-    ? await supabase.from('calls').select('id, transcript, ai_summary').in('id', firstWaiting.map((t) => t.latest.id))
-    : { data: [] };
+    ? await supabase.from('calls').select('id, transcript, ai_summary').in('id', [...firstWaiting.map((t) => t.latest.id), ...recent.map((r) => r.id)])
+    : recent.length ? await supabase.from('calls').select('id, transcript, ai_summary').in('id', recent.map((r) => r.id)) : { data: [] };
   const taken = new Map((texts ?? []).filter((r) => isDeskMessage(r.transcript as string | null)).map((r) => [r.id as string, summaryText(r.ai_summary)]));
   const needsReply = firstWaiting.map((t) => ({
     id: t.latest.id,
     contact: t.latest.contact,
     type: taken.has(t.latest.id) ? 'Message' : t.latest.result === 'voicemail' ? 'Voicemail' : 'Missed call',
     note: taken.get(t.latest.id) ?? null,
+    number: t.latest.contact !== 'Hidden number' ? t.latest.number : null,
     at: t.latest.at,
   }));
+  const latest = recent.map((r) => ({ ...r, message: taken.has(r.id) }));
 
   // Callbacks due up to the end of today. A missing column must not break Home.
   const endOfWindow = new Date(now.getTime() + 24 * 3600_000).toISOString();
@@ -109,5 +111,5 @@ export async function GET(request: NextRequest) {
   ]);
   const setup = { hasNumber: (numbers.count ?? 0) > 0, hasLeads: (leadCount.count ?? 0) > 0, hasCalled: (firstCall.count ?? 0) > 0 };
 
-  return NextResponse.json({ timeZone, today, summary, recent, needsReply, waiting: waitingList.length, callbacks, setup });
+  return NextResponse.json({ timeZone, today, summary, recent: latest, needsReply, waiting: waitingList.length, callbacks, setup, leads: leadCount.count ?? 0 });
 }
