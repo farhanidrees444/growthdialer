@@ -1,13 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { triggerProcessCallAsync } from '@/lib/ai/trigger-process-call';
 import { shouldSkipRecordingAiQueue } from '@/lib/ai/pipeline-status';
-import { triggerMirrorRecordingAsync } from '@/lib/recordings/trigger-mirror';
-import { MIN_PLAYABLE_RECORDING_SECONDS } from '@/lib/recordings/eligibility';
+import { mirrorRecording } from '@/lib/recordings/trigger-mirror';
+import { MIN_PLAYABLE_RECORDING_SECONDS, savedRecordingSeconds } from '@/lib/recordings/eligibility';
 
 export interface RecordingSavedPayload {
   public_recording_urls?: { mp3?: string; wav?: string };
   recording_urls?: { mp3?: string; wav?: string };
   recording_duration_millis?: number;
+  recording_started_at?: string;
+  recording_ended_at?: string;
 }
 
 export interface RecordingSavedCallRow {
@@ -70,9 +72,7 @@ export async function handleCallRecordingSaved(
     return;
   }
 
-  const payloadDuration = payload.recording_duration_millis
-    ? Math.round(payload.recording_duration_millis / 1000)
-    : null;
+  const payloadDuration = savedRecordingSeconds(payload);
   const dur = payloadDuration ?? callRow.duration_seconds ?? 0;
 
   console.log(
@@ -129,7 +129,8 @@ export async function handleCallRecordingSaved(
 
   console.log('[REC-C] recording_url saved to DB for call:', callRow.id);
 
-  triggerMirrorRecordingAsync(
+  // The link from the voice service dies after ten minutes, so the copy must be finished before this ends.
+  await mirrorRecording(
     callRow.id,
     callRow.user_id,
     recordingUrl,

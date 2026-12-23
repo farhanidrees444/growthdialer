@@ -990,6 +990,15 @@ async function processTelnyxWebhookBackground(
         return;
       }
 
+      // The message is over: end the call, or a silent caller keeps the line open and paid for.
+      if (callRow.direction === 'inbound' && callControlId) {
+        const { data: now } = await supabase.from('calls').select('status').eq('id', callRow.id).maybeSingle();
+        if (now?.status === 'voicemail') {
+          const { hangupProviderCall } = await import('@/lib/telephony/telnyx/outbound');
+          await hangupProviderCall(callControlId).catch(() => undefined);
+        }
+      }
+
       await handleCallRecordingSaved(supabase, callRow, payload, recordingUrl);
     }
 

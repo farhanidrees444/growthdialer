@@ -40,6 +40,7 @@ async function loadRecordingSettings(
       consentMode: parseRecordingConsentMode(full.data?.recording_consent_mode),
     };
   }
+  console.error('[REC-A] recording settings could not be read:', full.error.message);
   const legacy = await supabase
     .from('user_settings')
     .select('recording_mode')
@@ -84,6 +85,21 @@ export async function resolveRecordingConsent(
 }
 
 /**
+ * Take the right to record this call. Several events can ask at once; only one may start,
+ * otherwise the call is recorded (and the notice spoken) twice.
+ */
+export async function claimRecording(supabase: SupabaseClient, callId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('calls')
+    .update({ recording_status: 'recording' })
+    .eq('id', callId)
+    .or('recording_status.is.null,recording_status.in.(idle,failed)')
+    .select('id');
+  if (error) console.error('[REC-A] could not claim recording:', callId, error.message);
+  return Boolean(data?.length);
+}
+
+/**
  * Start media-fork recording when user settings allow it.
  * Idempotent while `recording_status=recording` on the same call row.
  */
@@ -99,6 +115,7 @@ export async function maybeAutoStartRecording(
   const consent = await resolveRecordingConsent(supabase, callRow);
   // Auto-start only in "always" mode; "manual" records from the in-call button.
   if (consent.recordingMode !== 'always') {
+    console.log('[REC-A] Not recording, mode is', consent.recordingMode, '| call:', callRow.id);
     return false;
   }
   if (!consent.record) {
@@ -119,6 +136,8 @@ export async function maybeAutoStartRecording(
     return false;
   }
 
+  if (!(await claimRecording(supabase, callRow.id))) return true;
+
   if (consent.announce) {
     // Consent notice on the answered prospect leg, before recording starts.
     await speakOnCall(controlId, RECORDING_NOTICE_TEXT);
@@ -133,6 +152,7 @@ export async function maybeAutoStartRecording(
     return true;
   } catch (err) {
     console.error('[REC-A] startRecording failed | call:', callRow.id, err);
+    await supabase.from('calls').update({ recording_status: 'failed' }).eq('id', callRow.id);
     return false;
   }
 }

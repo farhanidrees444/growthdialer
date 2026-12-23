@@ -8,6 +8,7 @@ import {
 interface CallRowFull extends CallRowLite {
   recording_url: string | null;
   recording_supabase_path: string | null;
+  recording_duration_seconds: number | null;
   transcript: string | null;
   ai_summary: unknown;
   notes: string | null;
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
     .from('calls')
     .select(`id, direction, status, disposition, answered_at, duration_seconds,
       from_number, to_number, created_at, started_at, lead_id, notes,
-      recording_url, recording_supabase_path, transcript, ai_summary,
+      recording_url, recording_supabase_path, recording_duration_seconds, transcript, ai_summary,
       leads:lead_id (name, company)`)
     .eq('user_id', user.id)
     .gte('created_at', since)
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
 
   const calls = mergeLegs((data ?? []) as unknown as CallRowFull[]).map((row) => {
     const result = callResult(row);
-    const seconds = row.duration_seconds ?? 0;
+    const seconds = (result === 'voicemail' ? row.recording_duration_seconds ?? row.duration_seconds : row.duration_seconds) ?? 0;
     const summary = Array.isArray(row.ai_summary)
       ? (row.ai_summary as unknown[]).filter((x) => typeof x === 'string').join(' ')
       : typeof row.ai_summary === 'string' ? row.ai_summary : null;

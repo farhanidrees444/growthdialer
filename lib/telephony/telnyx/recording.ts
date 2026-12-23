@@ -8,6 +8,10 @@ export interface StartRecordingOptions {
   format?: CallRecordingFormat;
   channels?: CallRecordingChannels;
   playBeep?: boolean;
+  /** Stop by itself after this many seconds. */
+  maxSeconds?: number;
+  /** Stop by itself after this many seconds of silence. */
+  silenceSeconds?: number;
 }
 
 export interface RecordableCallLegs {
@@ -35,7 +39,7 @@ export async function startCallRecording(
   callControlId: string,
   options: StartRecordingOptions = {},
 ): Promise<boolean> {
-  const { format = 'mp3', channels = 'dual', playBeep = false } = options;
+  const { format = 'mp3', channels = 'dual', playBeep = false, maxSeconds, silenceSeconds } = options;
 
   try {
     await telephonyRequest(
@@ -46,6 +50,8 @@ export async function startCallRecording(
           format,
           channels,
           play_beep: playBeep,
+          ...(maxSeconds ? { max_length: maxSeconds } : {}),
+          ...(silenceSeconds ? { timeout_secs: silenceSeconds } : {}),
         }),
       },
     );

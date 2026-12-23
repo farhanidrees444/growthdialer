@@ -41,7 +41,7 @@ export async function GET(
 
     const { data: row } = await supabase
       .from('calls')
-      .select('recording_url, recording_supabase_path, recording_duration_seconds, duration_seconds')
+      .select('status, recording_url, recording_supabase_path, recording_duration_seconds, duration_seconds')
       .eq('id', id)
       .maybeSingle();
 
@@ -50,7 +50,8 @@ export async function GET(
     }
 
     const duration = row.recording_duration_seconds ?? row.duration_seconds;
-    if (!isPlayableRecordingDuration(duration)) {
+    // A voicemail can be shorter than a kept call, and older ones have no length saved.
+    if (row.status !== 'voicemail' && !isPlayableRecordingDuration(duration)) {
       return NextResponse.json({ error: 'Recording unavailable' }, { status: 404 });
     }
 

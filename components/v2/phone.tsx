@@ -122,6 +122,16 @@ function startNoiseCancellation(call: Call, attempt = 0): void {
   }).catch(() => undefined);
 }
 
+/** Ask the server to record a connected call. The server decides (user switch, state rules) and records only once. */
+function startRecording(call: Call, attempt = 0): void {
+  void fetch('/api/v2/record', {
+    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ call_id: call.telnyxIDs?.telnyxCallControlId ?? call.id }),
+  }).then((res) => {
+    if (res.status === 404 && attempt < 5 && call.state === 'active') window.setTimeout(() => startRecording(call, attempt + 1), 1500);
+  }).catch(() => undefined);
+}
+
 function tabId(): string {
   try {
     const existing = sessionStorage.getItem('gd_v2_tab');
@@ -283,6 +293,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
         if (noiseAskedRef.current !== call.id) {
           noiseAskedRef.current = call.id;
           startNoiseCancellation(call);
+          startRecording(call);
         }
         attachAudio(call);
         dispatch({ type: 'RESUMED', id });
@@ -518,7 +529,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     if (call.state === 'active') {
       // Already joined by the voice service: just open the audio.
       attachAudio(call);
-      if (noiseAskedRef.current !== call.id) { noiseAskedRef.current = call.id; startNoiseCancellation(call); }
+      if (noiseAskedRef.current !== call.id) { noiseAskedRef.current = call.id; startNoiseCancellation(call); startRecording(call); }
       dispatch({ type: 'ANSWERED', id: stateRef.current.call?.id ?? call.id, at: Date.now() });
       return;
     }

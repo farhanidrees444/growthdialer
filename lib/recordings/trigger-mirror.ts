@@ -1,15 +1,14 @@
 import { createServiceClient } from '@/lib/supabase/service';
 import { mirrorCallRecordingToStorage } from '@/lib/recordings/storage';
 
-/** Fire-and-forget — mirror Telnyx recording into Supabase Storage after webhook save. */
-export function triggerMirrorRecordingAsync(
+/** Copies a recording into our own storage. Waits for the copy: work left running after the reply is cut off. */
+export async function mirrorRecording(
   callId: string,
   userId: string,
   recordingUrl: string,
   existingPath?: string | null,
   logPrefix = '[REC-STORAGE]',
-): void {
-  void (async () => {
+): Promise<void> {
     const supabase = createServiceClient();
     if (!supabase) {
       console.error(`${logPrefix} Service client unavailable — cannot mirror call ${callId}`);
@@ -30,5 +29,4 @@ export function triggerMirrorRecordingAsync(
     if (!result.skipped) {
       console.log(`${logPrefix} Mirror complete for call ${callId} → ${result.path}`);
     }
-  })();
 }

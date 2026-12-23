@@ -8,6 +8,7 @@ import {
   bridgeCalls,
   hangupProviderCall,
 } from '@/lib/telephony/telnyx/outbound';
+import { claimRecording } from '@/lib/recordings/auto-start';
 import { startCallRecording } from '@/lib/telephony/telnyx/recording';
 import { resolveAgentSipUri } from '@/lib/telephony/telnyx/agent-sip';
 import { listRingableAgents } from '@/lib/telephony/telnyx/inbound';
@@ -333,6 +334,11 @@ export async function routeToVoicemail(
   reason: string,
   opts?: { alreadyAnswered?: boolean },
 ): Promise<void> {
+  // Two events can send the same caller here; the second one would talk over the first and record twice.
+  if (ctx.callsRowId && !(await claimRecording(supabase, ctx.callsRowId))) {
+    console.log('[INBOUND-ROUTE] voicemail already running', { reason, session: ctx.callSessionId });
+    return;
+  }
   console.log('[INBOUND-ROUTE] voicemail', { reason, session: ctx.callSessionId });
 
   // In the cloud-first hunt the caller leg is already answered in the cloud —
@@ -364,7 +370,9 @@ export async function routeToVoicemail(
   await startCallRecording(ctx.providerCallId, {
     format: 'mp3',
     channels: routing.inbound_mode === 'voicemail' ? 'single' : 'dual',
-    playBeep: routing.inbound_mode === 'voicemail',
+    playBeep: true,
+    maxSeconds: 180,
+    silenceSeconds: 8,
   });
   await setCallStatus(supabase, ctx.callsRowId, {
     status: 'voicemail',
@@ -784,7 +792,7 @@ export async function onHuntLegAnswered(
         ownerId,
         (numRow?.id as string | undefined) ?? undefined,
       );
-      if (huntRouting.recording_enabled) {
+      if (huntRouting.recording_enabled && await claimRecording(supabase, row.id)) {
         await startCallRecording(callerLegId, {
           format: 'mp3',
           channels: 'dual',
