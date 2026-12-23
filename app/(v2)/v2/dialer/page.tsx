@@ -397,14 +397,16 @@ export default function DialerPage() {
     setPowerLoading(true); setPowerError(null);
     try {
       setAutoAnswer(true);
-      const r = await parCall('start', { lines_count: lines, amd_enabled: true, vm_drop_enabled: true, queue_config: { tab: 'queue', sort: 'priority' } });
+      const onlyIds = picked.size > 0 ? [...picked] : undefined;
+      const r = await parCall('start', { lines_count: lines, amd_enabled: true, vm_drop_enabled: true, queue_config: { tab: 'queue', sort: 'priority', onlyIds } });
       if (!r.ok || !r.json.session) {
         setAutoAnswer(false);
         setPowerError(r.status === 429 && r.json.error ? r.json.error : r.status === 402 || r.status === 403 ? 'Your plan does not allow calling several lines right now.' : 'We could not start calling. Try again in a moment.');
         return;
       }
       parAdvanced.current = '';
-      setPar({ id: r.json.session.id, status: r.json.session.status, dialed: r.json.session.total_dialed ?? 0, connects: 0, legs: r.json.legs ?? [], paused: false, finished: (r.json.legs ?? []).length === 0, note: (r.json.legs ?? []).length === 0 ? 'There is nobody to call in your queue.' : null });
+      setPicked(new Set());
+      setPar({ id: r.json.session.id, status: r.json.session.status, dialed: r.json.session.total_dialed ?? 0, connects: 0, legs: r.json.legs ?? [], paused: false, finished: (r.json.legs ?? []).length === 0, note: (r.json.legs ?? []).length === 0 ? (onlyIds ? 'None of the people you picked can be called right now.' : 'There is nobody to call in your queue.') : null });
     } catch {
       setAutoAnswer(false);
       setPowerError('We could not start calling. Check your connection and try again.');
@@ -419,7 +421,7 @@ export default function DialerPage() {
       const res = await fetch(`/api/dialer/parallel-session/${id}/batch`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exclude_lead_ids: exclude }) });
       const json = (await res.json().catch(() => ({}))) as { session?: { id: string; status: string; total_dialed?: number; total_connects?: number }; legs?: Leg[]; leads_dialed?: number; error?: string };
       if (!res.ok) { setPar((p) => (p ? { ...p, paused: true, note: res.status === 429 && json.error ? json.error : 'The next calls could not start. Press Resume to try again.' } : p)); return; }
-      if ((json.leads_dialed ?? 0) === 0) { setPar((p) => (p ? { ...p, finished: true, note: 'Everyone in your queue was called.' } : p)); return; }
+      if ((json.leads_dialed ?? 0) === 0) { setPar((p) => (p ? { ...p, finished: true, note: 'Everyone on the list was called.' } : p)); return; }
       setPar((p) => (p && json.session ? { ...p, status: json.session.status, dialed: json.session.total_dialed ?? p.dialed, connects: json.session.total_connects ?? p.connects, legs: [...(json.legs ?? []), ...p.legs], note: null } : p));
     } catch {
       setPar((p) => (p ? { ...p, paused: true, note: 'The next calls could not start. Check your connection, then press Resume.' } : p));
@@ -478,8 +480,8 @@ export default function DialerPage() {
     return () => window.clearTimeout(timer);
   }, [parNextKey, parId, nextBatch, par, session]);
 
-  // Leads you ticked are called one by one. Otherwise the number of lines decides.
-  const startDialing = () => { if (lines > 1 && picked.size === 0) void startParallel(); else void startPower(); };
+  // With several lines, ticked leads (or else your queue) are called together. One ticked lead is a plain call.
+  const startDialing = () => { if (lines > 1 && picked.size !== 1) void startParallel(); else void startPower(); };
 
   // When the server connects a picked-up line, load who that is.
   const winnerLead = winner?.lead_id ?? null;
@@ -924,7 +926,7 @@ export default function DialerPage() {
           </form>
         </Pop>
         <button type="button" className="btn btn-lg btn-primary" onClick={startDialing} disabled={powerLoading || live || state.line !== 'ready'}>
-          <PhoneCall size={16} aria-hidden="true" />{powerLoading ? 'Starting…' : picked.size > 0 ? `Call ${picked.size} selected` : 'Start dialing'}<kbd>P</kbd>
+          <PhoneCall size={16} aria-hidden="true" />{powerLoading ? 'Starting…' : picked.size > 1 && lines > 1 ? `Call ${picked.size} selected, ${Math.min(lines, picked.size)} at a time` : picked.size > 0 ? `Call ${picked.size} selected` : 'Start dialing'}<kbd>P</kbd>
         </button>
       </PageHeader>
       <div className="bleed">{strip}</div>

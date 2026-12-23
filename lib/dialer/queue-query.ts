@@ -22,6 +22,8 @@ export interface DialerQueueConfig {
   search?: string;
   filters?: DialerQueueFilters;
   excludeIds?: string[];
+  /** Call only these leads. Set when the user ticked leads; an empty list means nobody. */
+  onlyIds?: string[];
   limit?: number;
   offset?: number;
 }
@@ -37,8 +39,9 @@ const TERMINAL_STATUSES = '("do_not_call","meeting_booked")';
 
 export function normalizeQueueConfig(config: DialerQueueConfig = {}): Required<
   Pick<DialerQueueConfig, 'tab' | 'sort' | 'search' | 'filters' | 'excludeIds' | 'limit' | 'offset'>
-> {
+> & Pick<DialerQueueConfig, 'onlyIds'> {
   return {
+    onlyIds: config.onlyIds,
     tab: config.tab ?? 'queue',
     sort: config.sort ?? 'priority',
     search: config.search ?? '',
@@ -54,7 +57,7 @@ export function buildDialerLeadsQuery(
   userId: string,
   rawConfig: DialerQueueConfig = {},
 ) {
-  const { tab, sort, search, filters, excludeIds, limit, offset } = normalizeQueueConfig(rawConfig);
+  const { tab, sort, search, filters, excludeIds, onlyIds, limit, offset } = normalizeQueueConfig(rawConfig);
 
   let query = supabase
     .from('leads')
@@ -93,6 +96,8 @@ export function buildDialerLeadsQuery(
     );
   }
 
+  if (onlyIds) query = query.in('id', onlyIds);
+
   if (excludeIds.length > 0) {
     query = query.not('id', 'in', `(${excludeIds.map((id) => `"${id}"`).join(',')})`);
   }
@@ -118,7 +123,7 @@ export function buildDialerQueueCountQuery(
   userId: string,
   rawConfig: DialerQueueConfig = {},
 ) {
-  const { tab, search, filters, excludeIds } = normalizeQueueConfig({ ...rawConfig, limit: 1, offset: 0 });
+  const { tab, search, filters, excludeIds, onlyIds } = normalizeQueueConfig({ ...rawConfig, limit: 1, offset: 0 });
 
   let query = supabase
     .from('leads')
@@ -156,6 +161,8 @@ export function buildDialerQueueCountQuery(
       `name.ilike.%${search}%,company.ilike.%${search}%,phone.ilike.%${search}%`,
     );
   }
+
+  if (onlyIds) query = query.in('id', onlyIds);
 
   if (excludeIds.length > 0) {
     query = query.not('id', 'in', `(${excludeIds.map((id) => `"${id}"`).join(',')})`);

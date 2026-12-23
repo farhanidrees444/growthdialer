@@ -29,6 +29,13 @@ export async function POST(request: NextRequest) {
 
     const lines_count = clampParallelLines(body.lines_count);
 
+    // A picked list must never fall back to the whole queue.
+    const onlyIds: unknown = body.queue_config?.onlyIds;
+    if (onlyIds !== undefined && !(Array.isArray(onlyIds) && onlyIds.length > 0 && onlyIds.length <= 500
+      && onlyIds.every((id) => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id)))) {
+      return NextResponse.json({ error: 'Pick the leads again, then start.' }, { status: 400 });
+    }
+
     const access = await requireWorkspaceFromRequest(request, supabase, user.id, { body });
     if (isWorkspaceError(access)) return access;
     if (!hasPermission(access.role, 'MAKE_CALLS')) {
