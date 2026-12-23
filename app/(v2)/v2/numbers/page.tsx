@@ -200,7 +200,7 @@ export default function NumbersPage() {
           <h2>You do not have a number yet</h2><p>Get one below. People see it when you call, and can call you back on it.</p>
         </div>
       ) : (
-        <div className="bleed overflow-x-auto">
+        <div className="bleed overflow-x-auto shrink-0">
           <table className="q q-numbers">
             <thead><tr><th scope="col" style={{ width: '25%' }}>Number</th><th scope="col" style={{ width: '17%' }}>Where</th><th scope="col" style={{ width: '18%' }}>Calls today</th><th scope="col" style={{ width: '13%' }}>Health</th><th scope="col" style={{ width: '16%' }}>Last 30 days</th><th scope="col" style={{ width: '11%', textAlign: 'left' }}>Each month</th></tr></thead>
             <tbody>
