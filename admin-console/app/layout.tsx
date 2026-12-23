@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 
 // Every page is per-request: the session check, the nonce CSP and live data
 // must never be prerendered at build time.
 export const dynamic = 'force-dynamic';
 
-const inter = Inter({ variable: '--font-inter', subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap' });
-const jetbrains = JetBrains_Mono({ variable: '--font-jetbrains', subsets: ['latin'], weight: ['400', '500'], display: 'swap' });
+// Fonts are files in app/fonts, so a build never depends on a font download.
+const inter = localFont({ src: './fonts/inter.woff2', variable: '--font-inter', weight: '100 900', display: 'swap' });
+const jetbrains = localFont({ src: './fonts/jetbrains-mono.woff2', variable: '--font-jetbrains', weight: '100 800', display: 'swap' });
 
 export const metadata: Metadata = {
   title: { default: 'Founder Console', template: '%s · Founder Console' },
