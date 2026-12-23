@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { greeting, instructions, summaryOf, transcriptOf, isDeskMessage, clean, MESSAGE_FIELDS, earlySummary, turnsIn, CUT_SHORT } from '../lib/v2/receptionist.ts';
+import { greeting, instructions, summaryOf, transcriptOf, isDeskMessage, clean, MESSAGE_FIELDS, earlySummary, turnsIn, CUT_SHORT, SILENT, unanswered } from '../lib/v2/receptionist.ts';
 
 test('the greeting names the business and says it is automated', () => {
   assert.match(greeting('Northwind'), /^Thanks for calling Northwind\./);
@@ -41,8 +41,16 @@ test('text is trimmed to its limit', () => {
 
 test('a message cut short keeps what the caller said', () => {
   assert.equal(earlySummary([{ role: 'assistant', content: 'Name?' }, { role: 'user', content: 'Dana from Whitlock.' }]), `${CUT_SHORT} The caller said: "Dana from Whitlock."`);
-  assert.equal(earlySummary([{ role: 'assistant', content: 'Name?' }]), `${CUT_SHORT} The caller did not say anything.`);
+  assert.equal(earlySummary([{ role: 'assistant', content: 'Name?' }]), SILENT);
   assert.ok(earlySummary([{ role: 'user', content: 'x'.repeat(400) }]).length < 290);
   assert.equal(turnsIn([{ role: 'system' }, { role: 'user' }, { role: 'assistant' }]), 2);
   assert.equal(turnsIn(null), 0);
+});
+
+test('a silent line is counted from the end of the conversation', () => {
+  const a = { role: 'assistant', content: 'Still there?' }, u = { role: 'user', content: 'Yes' };
+  assert.equal(unanswered([a, a, a]), 3);
+  assert.equal(unanswered([a, a, u, a]), 1);
+  assert.equal(unanswered([a, u]), 0);
+  assert.equal(unanswered(undefined), 0);
 });

@@ -2,7 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
 import { telephonyRequest, TelephonyHttpError } from '@/lib/telephony/telnyx/http';
-import { CUT_SHORT, GOODBYE, MAX_TURNS, MESSAGE_FIELDS, clean, earlySummary, greeting, instructions, summaryOf, transcriptOf, turnsIn, MAX_BUSINESS, MAX_NOTES, type Desk } from '@/lib/v2/receptionist';
+import { CUT_SHORT, GOODBYE, MAX_TURNS, MAX_UNANSWERED, SILENT, unanswered, MESSAGE_FIELDS, clean, earlySummary, greeting, instructions, summaryOf, transcriptOf, turnsIn, MAX_BUSINESS, MAX_NOTES, type Desk } from '@/lib/v2/receptionist';
 import { sendPushToUser } from '@/lib/push/send';
 import { escapeHtml, sendEmail } from '@/lib/email/send';
 
@@ -69,9 +69,15 @@ export async function saveReceptionist(eventType: string, controlId: string | nu
     const { data: now } = await service.from('calls').select('ai_summary').eq('id', callId).maybeSingle();
     const current = typeof now?.ai_summary === 'string' ? now.ai_summary : null;
     const patch: Record<string, unknown> = { transcript };
-    if (current === null || current.startsWith(CUT_SHORT)) patch.ai_summary = earlySummary(payload.message_history);
+    if (current === null || current.startsWith(CUT_SHORT) || current === SILENT) patch.ai_summary = earlySummary(payload.message_history);
     const { error } = await service.from('calls').update(patch).eq('id', callId);
     if (error) console.error('[receptionist] not saved:', error.message);
+    // Nobody is there: it has spoken several times with no answer. End the call instead of talking to an empty line.
+    if (unanswered(payload.message_history) >= MAX_UNANSWERED) {
+      console.log('[receptionist] nobody on the line, ending the call');
+      try { await action(controlId, 'hangup', {}); } catch { /* already ended */ }
+      return;
+    }
     if (turnsIn(payload.message_history) < MAX_TURNS) return;
     console.warn('[receptionist] too many turns, ending the call');
   } else {

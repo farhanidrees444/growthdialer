@@ -59,6 +59,9 @@ export function summaryOf(result: unknown): string {
 }
 
 export const CUT_SHORT = 'The message was cut short.';
+export const SILENT = 'The caller did not say anything.';
+/** After this many things said to a silent line, the call is ended. */
+export const MAX_UNANSWERED = 3;
 /** Calls longer than this many turns are ended politely: a real message never needs them. */
 export const MAX_TURNS = 30;
 
@@ -67,8 +70,16 @@ export function earlySummary(history: unknown): string {
   const said = ((Array.isArray(history) ? history : []) as Turn[])
     .filter((t) => t.role === 'user' && typeof t.content === 'string' && t.content.trim())
     .map((t) => String(t.content).replace(/\s+/g, ' ').trim()).join(' ');
-  if (!said) return `${CUT_SHORT} The caller did not say anything.`;
+  if (!said) return SILENT;
   return `${CUT_SHORT} The caller said: "${said.length > 240 ? `${said.slice(0, 237).trimEnd()}…` : said}"`;
+}
+
+/** How many times in a row the receptionist has spoken without an answer, counted from the end. */
+export function unanswered(history: unknown): number {
+  const turns = ((Array.isArray(history) ? history : []) as Turn[]).filter((t) => t.role === 'assistant' || t.role === 'user');
+  let n = 0;
+  for (let i = turns.length - 1; i >= 0 && turns[i].role === 'assistant'; i -= 1) n += 1;
+  return n;
 }
 
 /** How many times each side has spoken. */
