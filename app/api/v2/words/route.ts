@@ -20,6 +20,10 @@ export async function POST(request: NextRequest) {
   const { data: call } = await supabase.from('calls').select('id, status, telnyx_call_id, was_recorded').eq('id', id).eq('user_id', user.id).maybeSingle();
   if (!call) return NextResponse.json({ started: false, reason: 'no_call' }, { status: 404 });
   if (call.status === 'completed') return NextResponse.json({ started: false, reason: 'call_over' });
+  if (call.was_recorded !== true) {
+    const { data: settings } = await supabase.from('user_settings').select('recording_mode').eq('user_id', user.id).maybeSingle();
+    if (settings?.recording_mode !== 'always') return NextResponse.json({ started: false, reason: 'recording_off' });
+  }
   // The recording starts a moment after pickup, so the browser asks again.
   if (call.was_recorded !== true || !String(call.telnyx_call_id ?? '').startsWith('v3:')) {
     return NextResponse.json({ started: false, reason: 'not_recorded' }, { status: 409 });

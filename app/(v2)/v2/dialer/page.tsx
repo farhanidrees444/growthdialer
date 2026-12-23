@@ -593,7 +593,7 @@ export default function DialerPage() {
   // The call timer ticks only while someone is on the line.
   const talking = session?.phase === 'active' || session?.phase === 'held';
   const liveWords = useLiveWords(session?.key ?? null, talking, async () => (par ? winner?.call_id ?? null : findCallRecord()));
-  const sideNow = side === 'words' && !liveWords.on ? 'lead' : side;
+  const sideNow = side === 'words' && !liveWords.on && !liveWords.needsRecording ? 'lead' : side;
   const heard = [...liveWords.words].reverse().find((w) => w.who !== 'you') ?? null;
   const inProgress = Boolean(session && session.phase !== 'ended');
   useEffect(() => {
@@ -837,8 +837,8 @@ export default function DialerPage() {
         )}
         <div className="lc bleed">
           <section>
-            <div className="side-tabs"><Tabs label="Beside the call" value={sideNow} onChange={setSide} options={[{ value: 'lead' as const, label: 'Lead' }, { value: 'script' as const, label: 'Script' }, ...(liveWords.on ? [{ value: 'words' as const, label: 'Words' }] : [])]} /></div>
-            {sideNow === 'words' ? <WordList words={liveWords.words} them={callName?.split(' ')[0] ?? 'Them'} /> : sideNow === 'script' ? <ScriptCard name={callName} company={person?.company ?? null} /> : <>
+            <div className="side-tabs"><Tabs label="Beside the call" value={sideNow} onChange={setSide} options={[{ value: 'lead' as const, label: 'Lead' }, { value: 'script' as const, label: 'Script' }, ...(liveWords.on || liveWords.needsRecording ? [{ value: 'words' as const, label: 'Words' }] : [])]} /></div>
+            {sideNow === 'words' ? <WordList needsRecording={liveWords.needsRecording} words={liveWords.words} them={callName?.split(' ')[0] ?? 'Them'} /> : sideNow === 'script' ? <ScriptCard name={callName} company={person?.company ?? null} /> : <>
             {before[0] && <div className="lasttime"><b>Last time</b><span><Result value={resultOf(before[0])} note={ago(before[0].at).toLowerCase()} /></span>{(before[0].notes || before[0].summary) && <p>{before[0].notes || before[0].summary}</p>}</div>}
             <div className="h-line" style={{ alignItems: 'center' }}>
               <h2>Details</h2>
