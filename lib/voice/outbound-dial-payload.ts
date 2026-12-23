@@ -8,7 +8,7 @@ export interface OutboundDialPayloadInput {
   trust: WorkspaceOutboundTrustContext;
   clientState?: Record<string, unknown>;
   timeoutSecs?: number;
-  amd?: 'detect' | 'disabled';
+  amd?: 'detect' | 'premium' | 'disabled';
 }
 
 /**

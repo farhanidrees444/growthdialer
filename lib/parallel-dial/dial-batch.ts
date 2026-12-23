@@ -104,7 +104,8 @@ export async function dialParallelBatch(
     throw new Error('Voice webhook URL is not configured');
   }
 
-  const amd = session.amd_enabled ? 'detect' : 'disabled';
+  // The finer detection: it tells voicemail from a person far more reliably than the basic one.
+  const amd = session.amd_enabled ? 'premium' : 'disabled';
   const workspaceId = session.workspace_id ?? '';
   const trust = workspaceId
     ? await resolveWorkspaceOutboundTrust(supabase, workspaceId, numberCache.numbers[0]?.phone_number ?? '')

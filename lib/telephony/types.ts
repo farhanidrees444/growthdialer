@@ -2,7 +2,7 @@ import type { WorkspaceOutboundTrustContext } from '@/lib/compliance/ten-dlc-pro
 
 export type TelephonyConferenceMode = 'listen' | 'whisper' | 'barge' | 'takeover';
 
-export type AmdMode = 'detect' | 'disabled';
+export type AmdMode = 'detect' | 'premium' | 'disabled';
 
 export interface MakeCallParams {
   tenantId: string;
