@@ -12,7 +12,7 @@ import { CallTimeline, callsWith } from '@/components/v2/lead';
 import { Player } from '@/components/v2/player';
 import { formatDuration } from '@/lib/v2/call-view';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
-import { isTyping, keysBlocked } from '@/components/v2/nav-context';
+import { isTyping, keysBlocked, useNavAct } from '@/components/v2/nav-context';
 import { isDeskMessage } from '@/lib/v2/receptionist';
 
 type Filter = 'waiting' | 'all' | 'missed' | 'voicemail' | 'done';
@@ -29,6 +29,8 @@ export default function InboxPage() {
   const [cursor, setCursor] = useState(0);
   const [openOnPhone, setOpenOnPhone] = useState(false);
   const player = useRef<(() => void) | null>(null);
+
+  useNavAct('inbox', (what) => { if (what === 'waiting' || what === 'voicemail' || what === 'missed') { setFilter(what); setCursor(0); } });
 
   // One line per caller: their latest missed call or voicemail, and whether
   // a connected call with them happened afterwards.

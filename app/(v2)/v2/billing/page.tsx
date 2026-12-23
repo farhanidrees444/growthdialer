@@ -26,6 +26,8 @@ interface Status {
   billingEnabled?: boolean;
   accessGrandfathered?: boolean;
   sandbox?: boolean;
+  /** A payment that was started and not finished. Only this exact choice can be paid until it is done. */
+  pendingCheckout?: { plan: BillingPlan; cycle: BillingCycle; seats: number } | null;
 }
 interface Payment { id: string; date: string | null; amount: number | null; currency: string | null; status: string | null; paymentMethod: string | null }
 type Msg = { ok: boolean; text: string } | null;
@@ -59,7 +61,11 @@ export default function BillingPage() {
     try {
       const res = await fetch('/api/subscription/status', { credentials: 'same-origin', cache: 'no-store' });
       if (!res.ok) throw new Error(String(res.status));
-      setData((await res.json()) as Status);
+      const loaded = (await res.json()) as Status;
+      setData(loaded);
+      // Carry on with the payment that was started, so it does not block a new one.
+      const started = loaded.pendingCheckout;
+      if (started && started.plan in BILLING_CATALOG) { setPlan(started.plan); setCycle(started.cycle); setSeats(started.seats); }
       setFailed(false);
     } catch {
       setFailed(true);
@@ -77,6 +83,8 @@ export default function BillingPage() {
   }, []);
 
   const paid = Boolean(data?.active && data.canManage);
+  const started = data?.pendingCheckout && data.pendingCheckout.plan in BILLING_CATALOG ? data.pendingCheckout : null;
+  const sameAsStarted = Boolean(started && started.plan === plan && started.cycle === cycle && started.seats === seats);
   useEffect(() => {
     if (!paid) return;
     let alive = true;
@@ -132,6 +140,7 @@ export default function BillingPage() {
         body: JSON.stringify({ plan, cycle, seats }),
       });
       const j = (await res.json().catch(() => ({}))) as { sessionId?: string; intentId?: string };
+      if (res.status === 409) { setMsg({ ok: false, text: 'You started a payment for a different choice earlier. Go back to that choice to finish it, or ask us to clear it. You have not been charged.' }); return; }
       if (!res.ok || !j.sessionId || !j.intentId) throw new Error(String(res.status));
       setCheckout({ plan, sessionId: j.sessionId, intentId: j.intentId });
       window.setTimeout(() => checkoutRef.current?.scrollIntoView({ block: 'start' }), 50);
@@ -264,7 +273,8 @@ export default function BillingPage() {
               <div className="sum"><span>{BILLING_CATALOG[plan].name}, {seats} {seats === 1 ? 'seat' : 'seats'} {cycle === 'annual' ? 'for a year' : 'each month'}</span><b className="num">{usd(total)}</b></div>
               {numbers !== null && numbers > 0 && <div className="sum"><span>{numbers} phone {numbers === 1 ? 'number' : 'numbers'}, each month</span><b className="num">{usd(numbers * NUMBER_COST)}</b></div>}
               <div className="sum line"><span>That works out to</span><b className="num">{usd((cycle === 'annual' ? total / 12 : total) + (numbers ?? 0) * NUMBER_COST)} a month</b></div>
-              <button type="button" className="btn btn-lg btn-primary mt-5" style={{ minHeight: 48 }} disabled={busy !== null || waiting !== null} onClick={() => void choose(plan)}>{busy === plan ? 'Preparing…' : 'Continue to payment'}</button>
+              {started && !sameAsStarted && <p role="status" className="m-0 mt-4" style={{ color: 'var(--wait)' }}>You started paying for {BILLING_CATALOG[started.plan].name}, {started.seats} {started.seats === 1 ? 'seat' : 'seats'}, {started.cycle === 'annual' ? 'yearly' : 'monthly'}. Finish that one first. <button type="button" className="link" onClick={() => { setPlan(started.plan); setCycle(started.cycle); setSeats(started.seats); setCheckout(null); }}>Go back to it</button></p>}
+              <button type="button" className="btn btn-lg btn-primary mt-5" style={{ minHeight: 48 }} disabled={busy !== null || waiting !== null || Boolean(started && !sameAsStarted)} onClick={() => void choose(plan)}>{busy === plan ? 'Preparing…' : started && sameAsStarted ? 'Finish your payment' : 'Continue to payment'}</button>
               <p className="mute m-0 mt-2 text-center text-xs">You are charged only after you confirm on the payment form.</p>
             </aside>
           </div>

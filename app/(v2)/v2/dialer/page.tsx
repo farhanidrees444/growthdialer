@@ -18,7 +18,7 @@ import { ScriptCard } from '@/components/v2/script-card';
 import { WordList, useLiveWords } from '@/components/v2/live-words';
 import { Keypad } from '@/components/v2/call-bar';
 import { useCalls } from '@/components/v2/use-calls';
-import { keysBlocked, useFocusMode } from '@/components/v2/nav-context';
+import { keysBlocked, useFocusMode, useNavAct } from '@/components/v2/nav-context';
 import { LineBars, SoundPanel } from '@/components/v2/sound-panel';
 import { usePhone } from '@/components/v2/phone';
 import { endText, talkSeconds } from '@/lib/v2/engine/machine';
@@ -597,6 +597,13 @@ export default function DialerPage() {
   const heard = [...liveWords.words].reverse().find((w) => w.who !== 'you') ?? null;
   const inProgress = Boolean(session && session.phase !== 'ended');
   useFocusMode(Boolean(session || power || par));
+  // The side menu opens the Dialer in one of its three ways of calling.
+  useNavAct('dialer', (what) => {
+    if (session || power || par) return;
+    if (what === 'power') setLines(1);
+    else if (what === 'parallel') setLines((n) => (n > 1 ? n : 3));
+    else if (what === 'one') setOneOpen(true);
+  });
   useEffect(() => {
     if (!inProgress) return undefined;
     queueMicrotask(() => setNow(Date.now()));
@@ -955,9 +962,17 @@ export default function DialerPage() {
             {myNumbers && myNumbers.length > 0 && <p className="mute m-0 mt-2">{myNumbers.length > 1 ? 'The one closest to the lead is used for each call. ' : ''}A number rests for the day at {myNumbers[0].cap} calls, so people keep answering it.</p>}
           </div>
         </Pop>
-        <div className="linepick lead-in" role="radiogroup" aria-label="How many people to call at once">
-          <span>Lines</span>
-          {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={lines === n} aria-label={n === 1 ? '1 line' : `${n} lines`} title={n === 1 ? 'Call one person at a time' : `Call ${n} people at once. Your ready leads are called in priority order.`} onClick={() => setLines(n)}>{n}</button>)}
+        <div className="modepick lead-in">
+          <div className="seg" role="radiogroup" aria-label="How to dial">
+            <button type="button" role="radio" aria-checked={lines === 1} title="Power dialer: one person at a time. The next call starts by itself." onClick={() => setLines(1)}>Power</button>
+            <button type="button" role="radio" aria-checked={lines > 1} title="Parallel dialer: several people at once. You talk to the first one who picks up." onClick={() => setLines((n) => (n > 1 ? n : 3))}>Parallel</button>
+          </div>
+          {lines > 1 && (
+            <div className="linepick" role="radiogroup" aria-label="How many people to call at once">
+              <span>Lines</span>
+              {[2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={lines === n} aria-label={`${n} lines`} title={`Call ${n} people at once. Your ready leads are called in priority order.`} onClick={() => setLines(n)}>{n}</button>)}
+            </div>
+          )}
         </div>
         <Pop
           label="Call one number" focusId="dialer-number" width={340} triggerClass="btn btn-lg keep" open={oneOpen} onOpenChange={(o) => { setOneOpen(o); setDialError(null); }}

@@ -14,6 +14,8 @@ https://claude.ai/artifact/FYWrHAu8PfTVN8oqkZvoJ3
 - One violet button per screen. The account line shows the plan ("Trial"); the phone line is a dot and speaks only when something is wrong.
 - AI features get their own pages under the "AI" group in the menu (Receptionist first; the AI Caller and the rest join it when they work). They are not rows in Settings.
 - Home is "Today": everyone who needs you in one list (messages, promised calls, missed calls, new texts), one action per row, then Start dialing. Charts live in Reports, not on Home.
+- A place in the menu can list what is in it (`sub` in `lib/nav.ts`): pages, or the place opened with one thing done, such as the Dialer with the keypad open. The list shows while you are in that place; the arrow opens any other.
+- The Dialer names its two ways of calling: Power (one at a time) and Parallel (several lines).
 - Repeated actions in rows ("Add name") appear on hover, not on every row.
 
 Everything below is the earlier reference. It is kept for history; where it differs, the notes above win.
