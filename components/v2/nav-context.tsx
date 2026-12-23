@@ -1,11 +1,17 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import type { Role } from '@/lib/nav';
 
-export interface NavState { role: Role; openSearch: () => void; openKeys: () => void }
-export const NavContext = createContext<NavState>({ role: 'rep', openSearch: () => undefined, openKeys: () => undefined });
+export interface NavState { role: Role; openSearch: () => void; openKeys: () => void; setFocus: (on: boolean) => void }
+export const NavContext = createContext<NavState>({ role: 'rep', openSearch: () => undefined, openKeys: () => undefined, setFocus: () => undefined });
 export const useNav = () => useContext(NavContext);
+
+/** While `on`, the side menu folds itself away so only the call is in view. It comes back afterwards. */
+export function useFocusMode(on: boolean) {
+  const { setFocus } = useNav();
+  useEffect(() => { setFocus(on); return () => setFocus(false); }, [on, setFocus]);
+}
 
 let sequenceAt = 0;
 /** Called when the first key of a two-key shortcut (G, then a letter) is pressed. */

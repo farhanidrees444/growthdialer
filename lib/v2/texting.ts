@@ -53,7 +53,7 @@ export async function sendText(
     .from('purchased_numbers').select('phone_number, telnyx_number_id, is_default')
     .eq('user_id', userId).eq('status', 'active');
   const own = (numbers ?? []) as OwnNumber[];
-  if (own.length === 0) return { ok: false, status: 422, error: 'You need a phone number to text from. Get one in Settings, Numbers.' };
+  if (own.length === 0) return { ok: false, status: 422, error: 'You need a phone number to text from. Get one in Numbers.' };
   const from = pickNumber(own, input.to, input.from ?? null);
   if (!from) return { ok: false, status: 422, error: 'That is not one of your numbers.' };
   if (own.some((n) => n.phone_number === input.to)) return { ok: false, status: 422, error: 'This is one of your own numbers.' };

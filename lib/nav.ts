@@ -17,9 +17,12 @@ import {
 } from 'lucide-react';
 
 export type Role = 'rep' | 'manager' | 'admin';
-export type PlaceId = 'home' | 'dialer' | 'inbox' | 'people' | 'calls' | 'team' | 'settings';
+export type PlaceId = 'home' | 'dialer' | 'inbox' | 'people' | 'calls' | 'reports' | 'team' | 'numbers' | 'settings';
 
-export interface Place { id: PlaceId; label: string; icon: LucideIcon; bottom?: boolean }
+/** The headings in the side menu: what you do, what came of it, how it is set up. */
+export type Group = 'Calling' | 'Results' | 'Setup';
+/** `more` keeps a place out of the phone bar; it is under More there. */
+export interface Place { id: PlaceId; label: string; icon: LucideIcon; group?: Group; more?: boolean }
 
 export interface NavPage {
   place: PlaceId;
@@ -41,12 +44,14 @@ export interface NavPage {
 
 export const PLACES: Place[] = [
   { id: 'home', label: 'Home', icon: House },
-  { id: 'dialer', label: 'Dialer', icon: Phone },
-  { id: 'inbox', label: 'Inbox', icon: Inbox },
-  { id: 'people', label: 'People', icon: Users },
-  { id: 'calls', label: 'Calls', icon: History },
-  { id: 'team', label: 'Team', icon: UsersRound },
-  { id: 'settings', label: 'Settings', icon: Settings, bottom: true },
+  { id: 'dialer', label: 'Dialer', icon: Phone, group: 'Calling' },
+  { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'Calling' },
+  { id: 'people', label: 'Leads', icon: Users, group: 'Calling' },
+  { id: 'calls', label: 'Calls', icon: History, group: 'Results', more: true },
+  { id: 'reports', label: 'Reports', icon: ChartColumn, group: 'Results', more: true },
+  { id: 'team', label: 'Team', icon: UsersRound, group: 'Results', more: true },
+  { id: 'numbers', label: 'Numbers', icon: Hash, group: 'Setup', more: true },
+  { id: 'settings', label: 'Settings', icon: Settings, group: 'Setup', more: true },
 ];
 
 export const PAGES: NavPage[] = [
@@ -58,14 +63,14 @@ export const PAGES: NavPage[] = [
   { place: 'people', label: 'Sequences', href: '/v2/sequences', icon: ListChecks, role: 'rep', status: 'soon' },
   { place: 'people', label: 'Import leads', href: '/v2/leads/import', icon: Upload, role: 'rep', status: 'live', parent: '/v2/leads', keywords: 'csv upload spreadsheet' },
 
-  { place: 'calls', label: 'Activity', href: '/v2/calls', icon: History, role: 'rep', status: 'live', shortcut: ['g', 'c'], keywords: 'history recordings calls' },
-  { place: 'calls', label: 'Reports', href: '/v2/reports', icon: ChartColumn, role: 'rep', status: 'live', shortcut: ['g', 'r'], keywords: 'analytics numbers results' },
+  { place: 'calls', label: 'Calls', href: '/v2/calls', icon: History, role: 'rep', status: 'live', shortcut: ['g', 'c'], keywords: 'activity history recordings calls' },
+  { place: 'reports', label: 'Reports', href: '/v2/reports', icon: ChartColumn, role: 'rep', status: 'live', shortcut: ['g', 'r'], keywords: 'analytics numbers results' },
 
   { place: 'team', label: 'Coaching', href: '/v2/team', icon: UsersRound, role: 'manager', status: 'soon' },
 
   { place: 'settings', label: 'General', href: '/v2/settings', icon: Settings, role: 'rep', status: 'live', shortcut: ['g', 's'], keywords: 'profile recording forwarding noise' },
-  { place: 'settings', label: 'Numbers', href: '/v2/numbers', icon: Hash, role: 'rep', status: 'live', keywords: 'phone number buy caller id' },
-  { place: 'settings', label: 'Texting', href: '/v2/settings/texting', icon: MessageSquareText, role: 'rep', status: 'live', keywords: 'sms registration 10dlc messaging' },
+  { place: 'numbers', label: 'Numbers', href: '/v2/numbers', icon: Hash, role: 'rep', status: 'live', shortcut: ['g', 'n'], keywords: 'phone number buy caller id' },
+  { place: 'numbers', label: 'Texting', href: '/v2/settings/texting', icon: MessageSquareText, role: 'rep', status: 'live', keywords: 'sms registration 10dlc messaging' },
   { place: 'settings', label: 'Plan and billing', href: '/v2/billing', icon: CreditCard, role: 'admin', status: 'live', keywords: 'subscription invoice payment' },
 ];
 

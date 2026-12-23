@@ -103,6 +103,7 @@ export function ShortcutSheet({ open, onClose, role }: { open: boolean; onClose:
         <div className="v2-keys">
           <h3>Anywhere</h3>
           <div className="k"><span>Find a page, a lead or an action</span><span><kbd>Ctrl</kbd><kbd>K</kbd></span></div>
+          <div className="k"><span>Fold or open the menu</span><span><kbd>[</kbd></span></div>
           <div className="k"><span>Show this list</span><span><kbd>?</kbd></span></div>
           <h3>Go to a page</h3>
           {pagesFor(role).filter((p) => p.shortcut).map((p) => (

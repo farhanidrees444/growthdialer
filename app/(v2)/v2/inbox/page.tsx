@@ -98,7 +98,7 @@ export default function InboxPage() {
     <div className="fit">
       <PageHeader title="Inbox" sub={kind === 'texts' ? (texts.unread === 0 ? 'No new texts' : `${texts.unread} new ${texts.unread === 1 ? 'text' : 'texts'}`) : calls ? (waiting === 0 ? 'Nobody is waiting' : `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting for a call back`) : ''}>
         {texts.available && <Tabs label="Calls or texts" value={kind} onChange={setKind} options={[{ value: 'calls', label: 'Calls', count: waiting }, { value: 'texts', label: 'Texts', count: texts.unread }]} />}
-        {first && kind === 'calls' && <button type="button" className="btn btn-lg btn-primary" onClick={() => callBack(first)}><Phone size={16} aria-hidden="true" />Call back the first</button>}
+        {first && kind === 'calls' && <button type="button" className="btn btn-lg btn-primary only-mobile" onClick={() => callBack(first)}><Phone size={16} aria-hidden="true" />Call back the first</button>}
       </PageHeader>
       {kind === 'texts' ? (
         <TextsPane
@@ -156,9 +156,9 @@ export default function InboxPage() {
                 <div className="d-head">
                   <Avatar name={c.contact} size={56} />
                   <div className="grow">
-                    <h2>{isNumber(c.contact) ? phoneInfo(c.contact).text : c.contact}</h2>
+                    <h2>{isNumber(c.contact) ? <PhoneNumber value={c.contact} copy={reachable} /> : c.contact}</h2>
                     {place && <div className="mute">{place}</div>}
-                    {reachable && <PhoneNumber value={c.number} copy />}
+                    {reachable && !isNumber(c.contact) && <PhoneNumber value={c.number} copy />}
                   </div>
                   {reachable && (
                     <div className="flex gap-2">

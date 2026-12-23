@@ -6,8 +6,9 @@ test('the registry follows its own rules', () => {
   assert.deepEqual(registryProblems(), []);
 });
 
-test('a rep sees the calling places in the fixed order, with Settings last', () => {
-  assert.deepEqual(placesFor('rep').map((p) => p.label), ['Home', 'Dialer', 'Inbox', 'People', 'Calls', 'Settings']);
+test('a rep sees the calling places in the fixed order, under their headings', () => {
+  assert.deepEqual(placesFor('rep').map((p) => p.label), ['Home', 'Dialer', 'Inbox', 'Leads', 'Calls', 'Reports', 'Numbers', 'Settings']);
+  assert.deepEqual([...new Set(placesFor('rep').map((p) => p.group))], [undefined, 'Calling', 'Results', 'Setup']);
 });
 
 test('pages marked soon are in no menu, and a place with nothing ready is hidden', () => {
@@ -25,7 +26,7 @@ test('an address finds its page, and a sub-page names its parent', () => {
   assert.equal(findPage('/v2/settings/texting')?.label, 'Texting');
   assert.equal(findPage('/v2/leads/import/')?.label, 'Import leads');
   const crumbs = crumbsFor('/v2/leads/import');
-  assert.equal(crumbs?.place.label, 'People');
+  assert.equal(crumbs?.place.label, 'Leads');
   assert.equal(crumbs?.parent?.label, 'Leads');
   assert.equal(findPage('/v2/nowhere'), null);
 });

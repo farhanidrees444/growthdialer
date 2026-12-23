@@ -137,7 +137,7 @@ export default function HomePage() {
                 <Avatar name={c.name} size={34} />
                 <div className="grow"><b><Who name={c.name} /></b>{c.company && <small>{c.company}</small>}</div>
                 <span className="font-medium" style={new Date(c.due).getTime() < now ? { color: '#b3232b' } : undefined}>{timeOf(c.due)}</span>
-                <Link href={`/v2/dialer?lead=${c.id}`} className="btn btn-sm no-underline" aria-label={`Call ${c.name}`}><Phone size={15} color="var(--violet)" aria-hidden="true" />Call</Link>
+                <Link href={`/v2/dialer?lead=${c.id}`} className="btn btn-icon no-underline" aria-label={`Call ${c.name}`} title="Call back"><Phone size={15} color="var(--violet)" aria-hidden="true" /></Link>
               </div>
             ))}
       </Block>
@@ -149,7 +149,7 @@ export default function HomePage() {
                 <Avatar name={n.contact} size={34} />
                 <div className="grow"><b><Who name={n.contact} /></b><small>{n.type === 'Voicemail' ? 'Voicemail' : 'Missed call'}, {ago(n.at)}</small></div>
                 {isNumber(n.contact)
-                  ? <Link href="/v2/dialer" className="btn btn-sm no-underline" onClick={() => callBack(n.contact)} aria-label={`Call ${n.contact}`}><Phone size={15} color="var(--violet)" aria-hidden="true" />Call</Link>
+                  ? <Link href="/v2/dialer" className="btn btn-icon no-underline" onClick={() => callBack(n.contact)} aria-label={`Call ${n.contact}`} title="Call back"><Phone size={15} color="var(--violet)" aria-hidden="true" /></Link>
                   : <Link href="/v2/inbox" className="btn btn-sm no-underline" aria-label={`Open ${n.contact} in Inbox`}>Open</Link>}
               </div>
             ))}
@@ -160,7 +160,7 @@ export default function HomePage() {
             const used = n.stats?.calls_today ?? 0, cap = n.stats?.daily_cap ?? 100;
             return (
               <div key={n.id} className="use">
-                <div><span className="flex min-w-0 items-center gap-2"><PhoneNumber value={n.phone_number} />{n.label && <span className="mute truncate">{n.label}</span>}</span><span className="num mute whitespace-nowrap">{used >= cap ? 'Resting' : `${used} of ${cap} calls`}</span></div>
+                <div><span title={n.label ?? undefined}><PhoneNumber value={n.phone_number} /></span><span className="num mute whitespace-nowrap">{used >= cap ? 'Resting' : `${used} of ${cap} calls`}</span></div>
                 <i><u style={{ width: `${Math.min(100, (used / Math.max(1, cap)) * 100)}%`, background: used >= cap ? 'var(--wait)' : undefined }} /></i>
               </div>
             );

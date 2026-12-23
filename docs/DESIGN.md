@@ -9,6 +9,10 @@ https://claude.ai/artifact/FYWrHAu8PfTVN8oqkZvoJ3
 - Dropdowns, pop-ups and menus come from `components/v2/controls.tsx`, never the browser's own.
 - Status colours come from `StatusTag` and `Result` in `components/v2/lead.tsx`.
 - Never show a number, place or feature without real data behind it.
+- The menu is grouped (Calling, Results, Setup) from `lib/nav.ts`. It folds to a 62px strip and opens over the page on hover, so the page never moves.
+- During a call or a dialing session the menu folds itself and Upgrade is hidden (`useFocusMode`). Nothing may compete with the call.
+- One violet button per screen. The account line shows the plan ("Trial"); the phone line is a dot and speaks only when something is wrong.
+- Repeated actions in rows ("Add name") appear on hover, not on every row.
 
 Everything below is the earlier reference. It is kept for history; where it differs, the notes above win.
 

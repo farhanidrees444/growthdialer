@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ChevronDown, ChevronUp, Clock, Phone } from 'lucide-react';
 import { Avatar, dayTime } from '@/components/v2/ui';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
-import { Result } from '@/components/v2/lead';
+import { LeadName, Result } from '@/components/v2/lead';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
 import { whyCall } from '@/lib/v2/queue-view';
 
@@ -73,7 +73,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
           <div className="who">
             <Avatar name={l.name} />
             <div className="min-w-0">
-              {l.name ? <b>{l.name}</b> : <span className="link">Add name</span>}
+              <LeadName name={l.name} place={info.place} />
               {(why || l.company) && <small className="who-line">{why && <span className={`tag tag-${why.tone} why`}>{why.label}</span>}{l.company && !(why && narrow) && <span className="truncate">{l.company}</span>}</small>}
               <small className="c-mobile"><Flag code={info.country} width={16} />{l.name ? [info.place, time].filter(Boolean).join(', ') : info.text}</small>
             </div>

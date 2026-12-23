@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowUpDown, Phone, Trash2, Upload, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, LoadError, PageHeader, SearchField, ago } from '@/components/v2/ui';
-import { LeadDrawer, Result, SET_STATUS, STATUS, StatusTag, canCall, sendLead } from '@/components/v2/lead';
+import { LeadDrawer, LeadName, Result, SET_STATUS, STATUS, StatusTag, canCall, sendLead } from '@/components/v2/lead';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { Select } from '@/components/v2/controls';
@@ -163,7 +163,7 @@ export default function LeadsPage() {
                       <div className="who">
                         <Avatar name={l.name} />
                         <div className="min-w-0">
-                          {l.name ? <b>{l.name}</b> : <span className="link">Add name</span>}
+                          <LeadName name={l.name} place={info.place} />
                           {(l.company || l.title) && <small>{[l.title, l.company].filter(Boolean).join(', ')}</small>}
                           <small className="c-mobile"><Flag code={info.country} width={16} />{l.name ? l.company ?? info.place : info.text}</small>
                         </div>

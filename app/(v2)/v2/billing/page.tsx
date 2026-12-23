@@ -228,7 +228,7 @@ export default function BillingPage() {
       {data && !paid && (
         <>
           <div className="plan-now bleed">
-            <div className="grow"><h2 className="h15">{free ? 'You are on early access' : 'You do not have a plan yet'}</h2><p className="mute m-0">{free ? 'Everything is open and no card is on file. Choose a plan when you are ready.' : 'Choose a plan to keep calling.'}</p></div>
+            <div className="grow"><h2 className="h15">{free ? 'You are on the free trial' : 'You do not have a plan yet'}</h2><p className="mute m-0">{free ? 'Everything is open and no card is on file. Choose a plan when you are ready.' : 'Choose a plan to keep calling.'}</p></div>
             <Tabs label="How often you pay" value={cycle} onChange={(v) => { setCycle(v); setCheckout(null); }} options={[{ value: 'monthly', label: 'Monthly' }, { value: 'annual', label: 'Yearly, save 20%' }]} />
           </div>
           <fieldset className="plans bleed">

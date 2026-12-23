@@ -171,3 +171,9 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
     </form>
   );
 }
+
+/** A lead's name. Without one, the place says more than 700 rows of "Add name"; the action shows on hover. */
+export function LeadName({ name, place }: { name: string | null | undefined; place?: string | null }) {
+  if (name) return <b>{name}</b>;
+  return <span className="anon"><span className="anon-place">{place || 'No name'}</span><span className="anon-none">No name</span><span className="anon-add link">Add name</span></span>;
+}

@@ -16,24 +16,48 @@
 .v2 h1, .v2 h2, .v2 .display { font-family: var(--display); letter-spacing: -.015em; }
 
 /* Shell. The page itself never scrolls; the panel body does. */
-.v2 .side-nav { width: 220px; flex: none; padding: 16px 12px 12px; display: none; flex-direction: column; overflow-y: auto; background: #111118; color: #b6b6c6; }
-@media (min-width: 768px) { .v2 .side-nav { display: flex; } }
-.v2 .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 16px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; color: #fff; }
-.v2 .find { display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 10px; margin-bottom: 16px; border-radius: 8px; border: 1px solid #2c2c3a; background: #191922; color: #b6b6c6; width: 100%; text-align: left; }
+/* The menu. Folded it is a 62px strip; pointing at it opens it over the page, so the page never moves. */
+.v2 .side { position: relative; width: 220px; flex: none; display: none; }
+.v2 .side[data-folded=true] { width: 62px; }
+@media (min-width: 768px) { .v2 .side { display: block; } }
+.v2 .side-nav { position: absolute; inset: 0 auto 0 0; z-index: 40; width: 220px; padding: 14px 12px 10px; display: flex; flex-direction: column; overflow: hidden; background: #111118; color: #b6b6c6; }
+.v2 .side[data-folded=true] .side-nav { width: 62px; }
+.v2 .side[data-folded=true] .side-nav:is(:hover, :has(:focus-visible), :has([data-popup-open])) { width: 220px; box-shadow: 18px 0 40px -12px rgba(11,11,15,.38); transition-delay: .09s; }
+.v2 .side[data-ready=true], .v2 .side[data-ready=true] .side-nav { transition: width .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s; }
+.v2 .side .fold { white-space: nowrap; }
+.v2 .side[data-ready=true] .fold { transition: opacity .14s; }
+.v2 .side[data-folded=true] .side-nav:not(:hover, :has(:focus-visible), :has([data-popup-open])) .fold { opacity: 0; }
+.v2 .brand { display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 0 0 6px; margin-bottom: 12px; flex: none; font-weight: 600; font-size: 15px; letter-spacing: -.01em; color: #fff; }
+.v2 .menu-btn { margin-left: auto; width: 32px; height: 32px; flex: none; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #8e8ea0; } .v2 .menu-btn:hover { background: #1d1d28; color: #fff; }
+.v2 .find { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 10px; flex: none; border-radius: 8px; border: 1px solid #2c2c3a; background: #191922; color: #b6b6c6; width: 100%; overflow: hidden; text-align: left; }
 .v2 .find:hover { border-color: #44445a; color: #fff; }
 .v2 .find kbd { margin-left: auto; background: #2a2a3a; color: #c9c9d6; }
-.v2 .nav-item { display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 10px; border-radius: 8px; color: #b6b6c6; font-weight: 500; position: relative; text-decoration: none; }
+.v2 .side-list { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; padding-top: 10px; } .v2 .side-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.v2 .side-group { position: relative; height: 30px; margin: 0; padding: 11px 10px 0; font: 500 12px/16px var(--font-inter), sans-serif; letter-spacing: 0; color: #85859a; overflow: hidden; }
+.v2 .side-group::after { content: ''; position: absolute; left: 11px; width: 16px; top: 17px; height: 1px; background: #3a3a4c; opacity: 0; transition: opacity .14s; }
+.v2 .side[data-folded=true] .side-nav:not(:hover, :has(:focus-visible), :has([data-popup-open])) .side-group::after { opacity: 1; }
+.v2 .nav-item { display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 10px; border-radius: 8px; color: #b6b6c6; font-weight: 500; position: relative; text-decoration: none; overflow: hidden; }
 .v2 .nav-item:hover { background: #1d1d28; color: #fff; }
-.v2 .nav-item[aria-current] { color: #fff; }
+.v2 .nav-item[aria-current] { color: #fff; } .v2 .nav-item[aria-current] svg { color: #c4b5fd; }
 .v2 .nav-on { position: absolute; inset: 0; border-radius: 8px; background: #2a2a3a; }
-.v2 .nav-count { margin-left: auto; font-weight: 600; font-size: 11.5px; line-height: 17px; padding: 0 7px; border-radius: 10px; background: var(--violet); color: #fff; position: relative; }
-.v2 .side-foot { border-top: 1px solid #2a2a36; padding-top: 8px; }
-.v2 .account { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 8px; border-radius: 8px; text-align: left; color: #8e8ea0; }
+.v2 .nav-count { position: absolute; right: 10px; top: 8px; font-weight: 600; font-size: 11.5px; line-height: 18px; min-width: 18px; padding: 0 5px; text-align: center; border-radius: 9px; background: var(--violet); color: #fff; }
+.v2 .side[data-folded=true] .side-nav:not(:hover, :has(:focus-visible), :has([data-popup-open])) .nav-count { right: 3px; top: 2px; font-size: 10px; line-height: 15px; min-width: 15px; padding: 0 4px; }
+/* The shortcut shows only while you point at a page, so people learn it without looking for it. */
+.v2 .nav-key { position: relative; margin-left: auto; font-size: 11px; color: #9a9aae; white-space: nowrap; opacity: 0; } .v2 .nav-item:hover .nav-key { opacity: 1; transition: opacity .15s .35s; }
+.v2 .side-foot { flex: none; border-top: 1px solid #2a2a36; padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.v2 .upgrade { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 10px; border-radius: 8px; overflow: hidden; background: #241b3f; color: #d9ccff; font-weight: 600; text-decoration: none; transition: background .16s, color .16s; }
+.v2 .upgrade svg { transition: transform .22s cubic-bezier(.2,.8,.2,1); } .v2 .upgrade:hover { background: var(--violet); color: #fff; } .v2 .upgrade:hover svg { transform: translateY(-2px); }
+.v2 .account { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 48px; padding: 0 8px 0 3px; border-radius: 8px; text-align: left; color: #8e8ea0; overflow: hidden; }
 .v2 .account:hover, .v2 .account[data-popup-open] { background: #1d1d28; }
-.v2 .account-pic { width: 32px; height: 32px; flex: none; border-radius: 50%; background: #2a2a3a; color: #fff; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.v2 .account-pic { position: relative; width: 32px; height: 32px; flex: none; border-radius: 50%; background: #2a2a3a; color: #fff; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.v2 .account-pic i { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #111118; transition: background .2s; }
 .v2 .account-name { display: block; color: #fff; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.v2 .account-line { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #b6b6c6; white-space: nowrap; }
-.v2 .account-line i { width: 7px; height: 7px; border-radius: 50%; }
+.v2 .account-line { display: block; min-height: 17px; font-size: 12px; color: #b6b6c6; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .v2 .side, .v2 .side-nav, .v2 .side .fold, .v2 .upgrade svg { transition: none !important; } }
+/* A lead with no name shows its place; "Add name" appears on the row you point at. */
+.v2 .anon { color: var(--mute); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .v2 .anon-add { display: none; }
+@media (min-width: 1361px) { .v2 .anon-place { display: none; } } @media (max-width: 1360px) { .v2 .anon-none { display: none; } }
+@media (hover: hover) { .v2 tr:hover .anon-place, .v2 tr:hover .anon-none { display: none; } .v2 tr:hover .anon-add { display: inline; } }
 .v2 .side-nav :focus-visible { outline-color: #a78bfa; }
 .v2 .panel { flex: 1; min-width: 0; background: #fff; display: flex; flex-direction: column; overflow: hidden; }
 /* position: relative makes this the box that clips hidden screen-reader labels, so they cannot stretch the page. */
@@ -57,7 +81,7 @@
 
 /* Mobile: the same places as a bottom bar. */
 .v2 .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; background: #fff; border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
-.v2 .bottom-nav a { flex: 1; min-width: 0; height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 8px; font-size: 11px; font-weight: 500; color: var(--mute); text-decoration: none; position: relative; }
+.v2 .bottom-nav a, .v2 .bottom-nav .more { flex: 1; min-width: 0; height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 8px; font-size: 11px; font-weight: 500; color: var(--mute); text-decoration: none; position: relative; }
 .v2 .bottom-nav a[aria-current] { color: var(--violet); font-weight: 600; }
 .v2 .bottom-nav .dot { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--violet); color: #fff; font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 @media (min-width: 768px) { .v2 .bottom-nav { display: none; } }

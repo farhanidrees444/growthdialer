@@ -18,7 +18,7 @@ import { ScriptCard } from '@/components/v2/script-card';
 import { WordList, useLiveWords } from '@/components/v2/live-words';
 import { Keypad } from '@/components/v2/call-bar';
 import { useCalls } from '@/components/v2/use-calls';
-import { keysBlocked } from '@/components/v2/nav-context';
+import { keysBlocked, useFocusMode } from '@/components/v2/nav-context';
 import { LineBars, SoundPanel } from '@/components/v2/sound-panel';
 import { usePhone } from '@/components/v2/phone';
 import { endText, talkSeconds } from '@/lib/v2/engine/machine';
@@ -596,6 +596,7 @@ export default function DialerPage() {
   const sideNow = side === 'words' && !liveWords.on && !liveWords.needsRecording ? 'lead' : side;
   const heard = [...liveWords.words].reverse().find((w) => w.who !== 'you') ?? null;
   const inProgress = Boolean(session && session.phase !== 'ended');
+  useFocusMode(Boolean(session || power || par));
   useEffect(() => {
     if (!inProgress) return undefined;
     queueMicrotask(() => setNow(Date.now()));
@@ -945,7 +946,7 @@ export default function DialerPage() {
         >
           <div className="p-4">
             <div className="h15">Your numbers today</div>
-            {myNumbers?.length === 0 ? <p className="mute m-0 mt-2">You need a phone number to call. Get one in Settings, Numbers.</p> : myNumbers?.map((n) => (
+            {myNumbers?.length === 0 ? <p className="mute m-0 mt-2">You need a phone number to call. Get one in Numbers.</p> : myNumbers?.map((n) => (
               <div key={n.id} className="use">
                 <div><PhoneNumber value={n.phone} /><span className="num mute">{resting(n) ? 'Resting' : `${n.today} of ${n.cap} calls`}</span></div>
                 <i><u style={{ width: `${Math.min(100, Math.round((n.today / Math.max(1, n.cap)) * 100))}%`, background: resting(n) ? 'var(--wait)' : undefined }} /></i>
@@ -981,7 +982,7 @@ export default function DialerPage() {
           </form>
         </Pop>
         <button type="button" className="btn btn-lg btn-primary" onClick={startDialing} disabled={powerLoading || live || state.line !== 'ready'}>
-          <PhoneCall size={16} aria-hidden="true" />{powerLoading ? 'Starting…' : picked.size > 1 && lines > 1 ? `Call ${picked.size} selected, ${Math.min(lines, picked.size)} at a time` : picked.size > 0 ? `Call ${picked.size} selected` : 'Start dialing'}<kbd>P</kbd>
+          <PhoneCall size={16} aria-hidden="true" />{powerLoading ? 'Starting…' : state.line !== 'ready' ? 'Connecting…' : picked.size > 1 && lines > 1 ? `Call ${picked.size} selected, ${Math.min(lines, picked.size)} at a time` : picked.size > 0 ? `Call ${picked.size} selected` : 'Start dialing'}<kbd>P</kbd>
         </button>
       </PageHeader>
       <div className="bleed">{strip}</div>

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, ChevronsUpDown, CreditCard, Keyboard, LogOut, RefreshCw, Search, UserRound } from 'lucide-react';
+import { Bell, ChevronsUpDown, CircleArrowUp, CreditCard, Ellipsis, Keyboard, LogOut, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, UserRound } from 'lucide-react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { pagesFor, placesFor, findPage, type Role } from '@/lib/nav';
 import { NavContext, isTyping, markSequence, sequencePending } from '@/components/v2/nav-context';
@@ -40,29 +40,46 @@ function useInboxWaiting(): number {
   return waiting;
 }
 
-function Account({ onRole, role, openKeys }: { onRole: (role: Role) => void; role: Role; openKeys: () => void }) {
-  const router = useRouter();
-  const { state, reconnect } = usePhone();
-  const session = useSupabaseSession();
-  const [leaving, setLeaving] = useState(false);
-  const alerts = useCallAlerts();
-  const [plan, setPlan] = useState<string | null>(null);
+interface Plan { text: string; paid: boolean; admin: boolean }
+
+/** What the account is on, in words that are true: a paid plan by name, the free trial, or no plan. Read again after Billing. */
+function usePlan(onBilling: boolean): Plan | null {
+  const [plan, setPlan] = useState<Plan | null>(null);
   useEffect(() => {
     let alive = true;
     void fetch('/api/subscription/status', { credentials: 'same-origin', cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((d: { active?: boolean; canManage?: boolean; plan?: string; accessGrandfathered?: boolean; billingEnabled?: boolean } | null) => {
         if (!alive || !d) return;
-        // Admins see billing and members. Until roles for managers exist, everyone else is a rep.
-        if (d.canManage || d.accessGrandfathered || d.billingEnabled === false) onRole('admin');
-        // Say what is true: a paid plan by name, free early access, or no plan.
-        if (d.active && d.canManage && d.plan) setPlan(`${d.plan.charAt(0).toUpperCase()}${d.plan.slice(1)} plan`);
-        else if (d.accessGrandfathered || d.billingEnabled === false) setPlan('Early access');
-        else setPlan('No plan yet');
+        const free = Boolean(d.accessGrandfathered || d.billingEnabled === false);
+        const paid = Boolean(d.active && d.canManage && d.plan);
+        setPlan({
+          paid,
+          text: paid ? `${d.plan!.charAt(0).toUpperCase()}${d.plan!.slice(1)} plan` : free ? 'Trial' : 'No plan yet',
+          // Admins see billing and members. Until roles for managers exist, everyone else is a rep.
+          admin: Boolean(d.canManage || free),
+        });
       })
       .catch(() => undefined);
     return () => { alive = false; };
-  }, [onRole]);
+  }, [onBilling]);
+  return plan;
+}
+
+function Account({ plan, role, openKeys }: { plan: Plan | null; role: Role; openKeys: () => void }) {
+  const router = useRouter();
+  const { state, reconnect } = usePhone();
+  const session = useSupabaseSession();
+  const [leaving, setLeaving] = useState(false);
+  const alerts = useCallAlerts();
+  // A line that connects in a few seconds is not news. One that does not, is.
+  const [slow, setSlow] = useState(false);
+  const down = state.line !== 'ready';
+  useEffect(() => {
+    if (!down) return undefined;
+    const timer = window.setTimeout(() => setSlow(true), 8000);
+    return () => { window.clearTimeout(timer); setSlow(false); };
+  }, [down]);
   const email = session?.user?.email ?? '';
   const name = (session?.user?.user_metadata?.full_name as string | undefined)?.trim() || email;
 
@@ -79,26 +96,26 @@ function Account({ onRole, role, openKeys }: { onRole: (role: Role) => void; rol
   const phase = state.call?.phase;
   const line = phase === 'active' || phase === 'held' ? { text: 'On a call', color: '#c4b5fd' }
     : phase === 'dialing' || phase === 'ringing' ? { text: phase === 'ringing' ? 'Someone is calling' : 'Dialing', color: '#c4b5fd' }
-      : state.line === 'ready' ? { text: 'Line ready', color: '#34d399' } : { text: 'Connecting your line', color: '#f2b25c' };
+      : !down ? { text: null, color: '#34d399' } : { text: slow ? 'Connecting your line' : null, color: '#f2b25c' };
 
   return (
     <Menu
       label="Your account" side="top" align="start" width={272} triggerClass="account"
       trigger={(
         <>
-          <span className="account-pic" aria-hidden="true">{name ? initials(name) : ''}</span>
-          <span className="min-w-0 flex-1">
+          <span className="account-pic" aria-hidden="true">{name ? initials(name) : ''}<i style={{ background: line.color }} /></span>
+          <span className="fold min-w-0 flex-1">
             <span className="account-name">{name || 'Your account'}</span>
-            <span className="account-line" role="status"><i style={{ background: line.color }} aria-hidden="true" />{line.text}</span>
+            <span className="account-line" role="status">{line.text ?? plan?.text ?? ''}<span className="sr-only">{down ? '' : ', phone line ready'}</span></span>
           </span>
-          <ChevronsUpDown size={15} aria-hidden="true" />
+          <ChevronsUpDown size={15} aria-hidden="true" className="fold" />
         </>
       )}
     >
       <div className="menu-head"><b>{name || 'Your account'}</b>{email && name !== email && <span>{email}</span>}</div>
       <div className="menu-part">
         <MenuItem className="mi" onClick={() => router.push('/v2/settings')}><UserRound size={17} aria-hidden="true" />Your profile</MenuItem>
-        {role === 'admin' && <MenuItem className="mi" onClick={() => router.push('/v2/billing')}><CreditCard size={17} aria-hidden="true" />Plan and billing<span className="hint">{plan ?? ''}</span></MenuItem>}
+        {role === 'admin' && <MenuItem className="mi" onClick={() => router.push('/v2/billing')}><CreditCard size={17} aria-hidden="true" />Plan and billing<span className="hint">{plan?.text ?? ''}</span></MenuItem>}
         {alerts.permission !== 'unsupported' && <MenuItem className="mi" onClick={() => { if (alerts.permission === 'default') void alerts.ask(); else router.push('/v2/settings'); }}><Bell size={17} aria-hidden="true" />Call notifications<span className="hint">{alerts.permission === 'granted' ? 'On' : 'Off'}</span></MenuItem>}
         {state.line !== 'ready' && <MenuItem className="mi" onClick={reconnect}><RefreshCw size={17} aria-hidden="true" />Reconnect my line</MenuItem>}
       </div>
@@ -130,7 +147,11 @@ export function V2Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const waiting = useInboxWaiting();
-  const [role, setRole] = useState<Role>('rep');
+  const plan = usePlan(pathname === '/v2/billing');
+  const role: Role = plan?.admin ? 'admin' : 'rep';
+  const [open, setOpen] = useState(true);
+  const [ready, setReady] = useState(false);
+  const [focus, setFocus] = useState(false);
   const [search, setSearch] = useState(false);
   const [keys, setKeys] = useState(false);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
@@ -138,6 +159,20 @@ export function V2Shell({ children }: { children: ReactNode }) {
   const places = placesFor(role);
   const here = findPage(pathname)?.place ?? null;
 
+  const folded = focus || !open;
+
+  // The menu stays the way you left it.
+  useEffect(() => {
+    queueMicrotask(() => {
+      try { if (localStorage.getItem('gd_v2_menu') === 'folded') setOpen(false); } catch { /* starts open */ }
+      window.setTimeout(() => setReady(true), 60);
+    });
+  }, []);
+  const toggleMenu = () => setOpen((v) => {
+    try { localStorage.setItem('gd_v2_menu', v ? 'folded' : 'open'); } catch { /* not remembered */ }
+    return !v;
+  });
+  useHotkeys('bracketleft', () => { if (!focus && !document.querySelector('[data-v2-modal]')) toggleMenu(); });
   useHotkeys('mod+k', (e) => { e.preventDefault(); setKeys(false); setSearch((v) => !v); }, { enableOnFormTags: true });
   useHotkeys('shift+slash', () => { if (!search) setKeys((v) => !v); }, { useKey: true });
 
@@ -160,9 +195,13 @@ export function V2Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [role, router]);
 
-  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true) };
-  const top = places.filter((p) => !p.bottom);
-  const bottom = places.filter((p) => p.bottom);
+  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), setFocus };
+  const groups = places.reduce<Array<{ name?: string; places: typeof places }>>((all, p) => {
+    const last = all[all.length - 1];
+    if (last && last.name === p.group) last.places.push(p); else all.push({ name: p.group, places: [p] });
+    return all;
+  }, []);
+  const keyOf = (href: string) => pagesFor(role).find((p) => p.href === href)?.shortcut;
   const item = (p: (typeof places)[number]) => {
     const active = here === p.id;
     const count = p.id === 'inbox' ? waiting : 0;
@@ -171,8 +210,10 @@ export function V2Shell({ children }: { children: ReactNode }) {
         <Link href={p.href} aria-current={active ? 'page' : undefined} className="nav-item">
           {active && <motion.span layoutId="v2-nav-active" aria-hidden="true" className="nav-on" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
           <p.icon size={17} aria-hidden="true" className="relative" />
-          <span className="relative">{p.label}</span>
-          {count > 0 && <span className="num nav-count" aria-label={`${count} waiting for a call back`}>{count > 99 ? '99+' : count}</span>}
+          <span className="fold relative">{p.label}</span>
+          {count > 0
+            ? <span className="num nav-count" aria-label={`${count} waiting for a call back`}>{count > 99 ? '99+' : count}</span>
+            : keyOf(p.href) && <span className="nav-key" aria-hidden="true">{keyOf(p.href)!.join(' ').toUpperCase()}</span>}
         </Link>
       </li>
     );
@@ -183,28 +224,52 @@ export function V2Shell({ children }: { children: ReactNode }) {
       <NavContext.Provider value={nav}>
         <LayerContext.Provider value={layer}>
         <div className="v2" ref={setLayer}>
-          <nav aria-label="Main" className="side-nav">
-            <div className="brand"><LogoMark />GrowthDialer</div>
-            <button type="button" className="find" onClick={() => setSearch(true)}>
-              <Search size={15} aria-hidden="true" />Search<kbd>Ctrl K</kbd>
-            </button>
-            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">{top.map(item)}</ul>
-            <div className="mt-auto pt-4">
-              <ul className="m-0 flex list-none flex-col gap-0.5 p-0 pb-2">{bottom.map(item)}</ul>
-              <div className="side-foot"><Account onRole={setRole} role={role} openKeys={() => setKeys(true)} /></div>
-            </div>
-          </nav>
+          <div className="side" data-folded={folded} data-ready={ready}>
+            <nav aria-label="Main" className="side-nav">
+              <div className="brand">
+                <LogoMark /><span className="fold">GrowthDialer</span>
+                {!focus && (
+                  <button type="button" className="fold menu-btn" onClick={toggleMenu} aria-label={open ? 'Fold the menu' : 'Keep the menu open'} title={open ? 'Fold the menu  [' : 'Keep the menu open  ['}>
+                    {open ? <PanelLeftClose size={17} aria-hidden="true" /> : <PanelLeftOpen size={17} aria-hidden="true" />}
+                  </button>
+                )}
+              </div>
+              <button type="button" className="find" onClick={() => setSearch(true)} aria-label="Search">
+                <Search size={16} aria-hidden="true" /><span className="fold">Search</span><kbd className="fold">Ctrl K</kbd>
+              </button>
+              <div className="side-list">
+                {groups.map((g) => (
+                  <section key={g.name ?? 'top'} aria-label={g.name}>
+                    {g.name && <h2 className="side-group"><span className="fold">{g.name}</span></h2>}
+                    <ul>{g.places.map(item)}</ul>
+                  </section>
+                ))}
+              </div>
+              <div className="side-foot">
+                {plan && !plan.paid && !focus && (
+                  <Link href="/v2/billing" className="upgrade" aria-current={pathname === '/v2/billing' ? 'page' : undefined}>
+                    <CircleArrowUp size={17} aria-hidden="true" /><span className="fold">{plan.text === 'Trial' ? 'Upgrade' : 'Choose a plan'}</span>
+                  </Link>
+                )}
+                <Account plan={plan} role={role} openKeys={() => setKeys(true)} />
+              </div>
+            </nav>
+          </div>
 
           <main className="panel"><div key={pathname} className="page-in">{children}</div></main>
 
           <nav aria-label="Main" className="bottom-nav">
-            {places.map((p) => (
+            {places.filter((p) => !p.more).map((p) => (
               <Link key={p.id} href={p.href} aria-current={here === p.id ? 'page' : undefined}>
                 <p.icon size={19} aria-hidden="true" />
                 {p.label}
                 {p.id === 'inbox' && waiting > 0 && <span className="dot num" aria-label={`${waiting} waiting`}>{waiting > 99 ? '99+' : waiting}</span>}
               </Link>
             ))}
+            <Menu label="More pages" side="top" align="end" width={220} triggerClass="more" trigger={<><Ellipsis size={19} aria-hidden="true" />More</>}>
+              {places.filter((p) => p.more).map((p) => <MenuItem key={p.id} className="mi" onClick={() => router.push(p.href)}><p.icon size={17} aria-hidden="true" />{p.label}</MenuItem>)}
+              {plan && !plan.paid && <MenuItem className="mi" onClick={() => router.push('/v2/billing')}><CircleArrowUp size={17} aria-hidden="true" />{plan.text === 'Trial' ? 'Upgrade' : 'Choose a plan'}<span className="hint">{plan.text}</span></MenuItem>}
+            </Menu>
           </nav>
 
           <CallAlert />
