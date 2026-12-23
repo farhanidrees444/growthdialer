@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { nameSpeakers, summaryText } from '@/lib/v2/ai-text';
+import { planOf } from '@/lib/v2/plan-server';
+import { isDeskMessage } from '@/lib/v2/receptionist';
 import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import {
@@ -46,6 +48,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Could not load your calls' }, { status: 500 });
   }
 
+  // Transcripts and summaries are part of the bigger plans. A message the receptionist took is always shown.
+  const { limits } = await planOf(supabase, user.id);
   const calls = mergeLegs((data ?? []) as unknown as CallRowFull[]).map((row) => {
     const result = callResult(row);
     const seconds = (result === 'voicemail' ? row.recording_duration_seconds ?? row.duration_seconds : row.duration_seconds) ?? 0;
@@ -66,13 +70,13 @@ export async function GET(request: NextRequest) {
       hasRecording:
         Boolean(row.recording_url || row.recording_supabase_path)
         && (result === 'voicemail' || seconds > MIN_RECORDING_SECONDS),
-      summary: summaryText(row.ai_summary),
-      transcript: nameSpeakers(row.transcript, firstSide, contactLabel(row)),
+      summary: limits.transcripts || isDeskMessage(row.transcript) ? summaryText(row.ai_summary) : null,
+      transcript: limits.transcripts || isDeskMessage(row.transcript) ? nameSpeakers(row.transcript, firstSide, contactLabel(row)) : null,
       notes: row.notes,
       handled: Boolean(row.handled_at),
     };
   });
 
   // `capped` tells the page the oldest calls of a long range may be missing.
-  return NextResponse.json({ calls, days, capped: (data ?? []).length >= 1500 });
+  return NextResponse.json({ calls, days, capped: (data ?? []).length >= 1500, transcriptsLocked: !limits.transcripts });
 }

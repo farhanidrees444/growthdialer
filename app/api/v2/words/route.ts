@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { telephonyRequest, TelephonyHttpError } from '@/lib/telephony/telnyx/http';
 import { liveWordsOn, wordsChannel } from '@/lib/v2/live-words-server';
+import { planOf } from '@/lib/v2/plan-server';
 
 /**
  * Start live words on the user's own connected call.
@@ -12,6 +13,7 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   if (!liveWordsOn(user.id)) return NextResponse.json({ started: false, reason: 'off' });
+  if (!(await planOf(supabase, user.id)).limits.transcripts) return NextResponse.json({ started: false, reason: 'plan' });
 
   const body = (await request.json().catch(() => ({}))) as { call?: unknown };
   const id = typeof body.call === 'string' ? body.call : '';

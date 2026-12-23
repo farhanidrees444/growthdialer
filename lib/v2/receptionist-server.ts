@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { telephonyRequest, TelephonyHttpError } from '@/lib/telephony/telnyx/http';
 import { CUT_SHORT, GOODBYE, MAX_TURNS, MAX_UNANSWERED, SILENT, unanswered, MESSAGE_FIELDS, clean, earlySummary, greeting, instructions, summaryOf, transcriptOf, turnsIn, MAX_BUSINESS, MAX_NOTES, type Desk } from '@/lib/v2/receptionist';
 import { sendPushToUser } from '@/lib/push/send';
+import { planOf } from '@/lib/v2/plan-server';
 import { escapeHtml, sendEmail } from '@/lib/email/send';
 
 /** It costs money per minute: on for the owner's account first, or whoever the server settings name. */
@@ -14,8 +15,15 @@ export function receptionistAllowed(userId: string): boolean {
 }
 
 /** This user's receptionist, or null when it is off, not allowed or not set up in the database yet. */
+/** Paying accounts get it with their plan. On the trial it is open for the first accounts only, because every minute costs money. */
+export async function receptionistAccess(supabase: SupabaseClient, userId: string): Promise<'open' | 'locked' | 'none'> {
+  const { plan, limits } = await planOf(supabase, userId);
+  if (plan === 'trial') return receptionistAllowed(userId) ? 'open' : 'none';
+  return limits.receptionist ? 'open' : 'locked';
+}
+
 export async function deskFor(supabase: SupabaseClient, userId: string): Promise<Desk | null> {
-  if (!receptionistAllowed(userId)) return null;
+  if ((await receptionistAccess(supabase, userId)) !== 'open') return null;
   const { data } = await supabase.from('user_settings').select('*').eq('user_id', userId).maybeSingle();
   const row = data as Record<string, unknown> | null;
   if (row?.receptionist_enabled !== true) return null;

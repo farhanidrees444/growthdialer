@@ -1,5 +1,6 @@
 'use client';
 
+import { useNav } from '@/components/v2/nav-context';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Check, CircleAlert, Ellipsis, FileText, Hash, MessageSquare, Search, X } from 'lucide-react';
@@ -35,9 +36,6 @@ interface Facts { country: string; available: boolean; monthly: number | null; c
 const dial = (code: string) => { try { return `+${getCountryCallingCode(code as CountryCode)}`; } catch { return ''; } };
 
 const pretty = (phone: string) => phoneInfo(phone).text;
-function money(n: number | null | undefined): string {
-  return typeof n === 'number' ? `$${n.toFixed(2)}` : '';
-}
 /** What the carriers' view of a number means, in plain words. */
 function health(n: OwnedNumber): { color: string; label: string } {
   const tier = n.presentation_tier;
@@ -55,6 +53,8 @@ function homeCountry(): string {
 
 export default function NumbersPage() {
   const [numbers, setNumbers] = useState<OwnedNumber[] | null>(null);
+  const { limits } = useNav();
+  const full = Boolean(numbers && numbers.length >= limits.numbers);
   const [failed, setFailed] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(null);
@@ -182,7 +182,7 @@ export default function NumbersPage() {
           data.code === 'NUMBER_UNAVAILABLE' ? 'That number was just taken. Pick another one.'
             : data.code === 'PURCHASE_UNAVAILABLE' ? 'Getting a number is not available right now. Try again later.'
               : data.error && res.status < 500 ? data.error
-                : 'We could not get this number. You were not charged. Try again.',
+                : 'We could not get this number. Try again.',
         );
         return;
       }
@@ -220,7 +220,7 @@ export default function NumbersPage() {
       ) : (
         <div className="bleed overflow-x-auto shrink-0">
           <table className="q q-numbers">
-            <thead><tr><th scope="col" style={{ width: '25%' }}>Number</th><th scope="col" style={{ width: '17%' }}>Where</th><th scope="col" style={{ width: '18%' }}>Calls today</th><th scope="col" style={{ width: '13%' }}>Health</th><th scope="col" style={{ width: '16%' }}>Last 30 days</th><th scope="col" style={{ width: '11%', textAlign: 'left' }}>Each month</th></tr></thead>
+            <thead><tr><th scope="col" style={{ width: '25%' }}>Number</th><th scope="col" style={{ width: '17%' }}>Where</th><th scope="col" style={{ width: '18%' }}>Calls today</th><th scope="col" style={{ width: '13%' }}>Health</th><th scope="col" style={{ width: '16%' }}>Last 30 days</th><th scope="col" style={{ width: '11%', textAlign: 'left' }}><span className="sr-only">More</span></th></tr></thead>
             <tbody>
               {!numbers && !failed && [0, 1].map((i) => <tr key={i} aria-hidden="true"><th><span className="skel" style={{ width: 160, height: 14 }} /></th><td><span className="skel" style={{ width: 90, height: 12 }} /></td><td><span className="skel" style={{ width: 120, height: 12 }} /></td><td /><td /><td /></tr>)}
               {numbers?.map((n) => {
@@ -253,7 +253,7 @@ export default function NumbersPage() {
                       {releasing === n.id ? (
                         <div className="giveup"><span>Give up this number? This cannot be undone.</span><button type="button" className="btn btn-sm btn-end" disabled={busyId === n.id} onClick={() => void release(n)}>{busyId === n.id ? 'Working…' : 'Give it up'}</button><button type="button" className="btn btn-sm" onClick={() => setReleasing(null)}>Keep it</button></div>
                       ) : (
-                        <div className="flex items-center"><span className="num">{money(n.monthly_cost)}</span><span className="flex-1" />
+                        <div className="flex items-center"><span className="flex-1" />
                           <Menu label={`More for ${pretty(n.phone_number)}`} triggerClass="btn btn-icon" trigger={<Ellipsis size={16} aria-hidden="true" />} width={190}>
                             <MenuItem className="mi" onClick={() => setEditing({ id: n.id, value: n.label ?? '' })}>Rename</MenuItem>
                             {!n.is_default && <MenuItem className="mi" onClick={() => void makeMain(n)}>Make it my main number</MenuItem>}
@@ -271,7 +271,7 @@ export default function NumbersPage() {
       )}
 
       <section style={{ padding: '30px 0 40px' }}>
-        <div className="block-head"><h2>Get {numbers && numbers.length > 0 ? 'another' : 'a'} number<span className="mute">Pick an area code your leads know. You are charged only when you confirm.</span></h2></div>
+        <div className="block-head"><h2>Get {numbers && numbers.length > 0 ? 'another' : 'a'} number<span className="mute">{full ? <>Your plan holds {limits.numbers} {limits.numbers === 1 ? 'number' : 'numbers'} and you have {numbers?.length}. <Link href="/v2/billing" className="link">See plans</Link></> : `Pick an area code your leads know. Numbers are part of your plan: you have ${numbers?.length ?? 0} of ${limits.numbers}.`}</span></h2></div>
         <form onSubmit={search} className="flex flex-wrap items-end gap-3 pb-5 pt-2">
           <div className="formrow">Country
             <Select label="Country" value={country} onChange={(v) => { setCountry(v); setResults(null); }} className="w-[240px] btn-40" options={[...COUNTRIES].sort((a, b) => Number(b.code === here) - Number(a.code === here)).map((c) => ({ value: c.code, label: c.name, icon: <Flag code={c.code} width={22} />, hint: dial(c.code) }))} />
@@ -284,7 +284,6 @@ export default function NumbersPage() {
             <div className="cfacts-row">
               <Flag code={country} width={22} />
               <b>{COUNTRIES.find((c) => c.code === country)?.name}</b>
-              {facts.monthly !== null && <span className="num">{money(facts.monthly)} a month</span>}
               <span className="cfact" data-on={facts.calls}>{facts.calls ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}Calls</span>
               <span className="cfact" data-on={facts.texts}>{facts.texts ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}Texts{facts.texts ? '' : ' not on these numbers'}</span>
             </div>
@@ -305,8 +304,8 @@ export default function NumbersPage() {
                 <Flag code={phoneInfo(x.phoneNumber).country} width={24} />
                 <span className="min-w-0 flex-1" style={{ lineHeight: 1.4 }}><b className="num block font-semibold">{pretty(x.phoneNumber)}</b><small className="mute block truncate text-xs">{[x.city, x.state].filter(Boolean).join(', ') || phoneInfo(x.phoneNumber).place}</small></span>
                 {confirmBuy === x.phoneNumber ? (
-                  <><button type="button" className="btn btn-sm btn-primary" disabled={buying === x.phoneNumber} onClick={() => void buy(x)}>{buying === x.phoneNumber ? 'Getting it…' : `Confirm ${money(x.monthlyCost)} a month`}</button><button type="button" className="btn btn-sm" onClick={() => setConfirmBuy(null)}>Cancel</button></>
-                ) : <button type="button" className="btn btn-sm" onClick={() => setConfirmBuy(x.phoneNumber)}>Get for {money(x.monthlyCost)}</button>}
+                  <><button type="button" className="btn btn-sm btn-primary" disabled={buying === x.phoneNumber} onClick={() => void buy(x)}>{buying === x.phoneNumber ? 'Getting it…' : 'Confirm'}</button><button type="button" className="btn btn-sm" onClick={() => setConfirmBuy(null)}>Cancel</button></>
+                ) : <button type="button" className="btn btn-sm" onClick={() => setConfirmBuy(x.phoneNumber)}>Get this number</button>}
               </li>
             ))}
           </ul>

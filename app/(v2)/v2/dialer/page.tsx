@@ -3,10 +3,11 @@
 import { useSaved } from '@/components/v2/saved';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpDown, Ban, CalendarCheck, CalendarClock, Columns3, Grip, Hash, ListFilter, MapPin, MessageSquare, Mic, MicOff, Pause, Pencil, Phone, PhoneCall,
+  ArrowUpDown, Ban, CalendarCheck, CalendarClock, Columns3, Grip, Hash, ListFilter, Lock, MapPin, MessageSquare, Mic, MicOff, Pause, Pencil, Phone, PhoneCall,
   PhoneOff, PhoneOutgoing, Play, ShieldCheck, SkipForward, Square, ThumbsUp, UserRoundX, Voicemail, X, type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import { Avatar, PageHeader, SearchField, Tabs, ago } from '@/components/v2/ui';
@@ -19,7 +20,8 @@ import { ScriptCard } from '@/components/v2/script-card';
 import { WordList, useLiveWords } from '@/components/v2/live-words';
 import { Keypad } from '@/components/v2/call-bar';
 import { useCalls } from '@/components/v2/use-calls';
-import { keysBlocked, useFocusMode, useNavAct } from '@/components/v2/nav-context';
+import { keysBlocked, useFocusMode, useNav, useNavAct } from '@/components/v2/nav-context';
+import { allows, plansWith } from '@/lib/v2/plan';
 import { LineBars, SoundPanel } from '@/components/v2/sound-panel';
 import { usePhone } from '@/components/v2/phone';
 import { endText, talkSeconds } from '@/lib/v2/engine/machine';
@@ -411,7 +413,7 @@ export default function DialerPage() {
       const r = await parCall('start', { lines_count: lines, amd_enabled: true, vm_drop_enabled: true, queue_config: { tab: 'queue', sort: 'priority', onlyIds } });
       if (!r.ok || !r.json.session) {
         setAutoAnswer(false);
-        setPowerError(r.status === 429 && r.json.error ? r.json.error : r.status === 402 || r.status === 403 ? 'Your plan does not allow calling several lines right now.' : 'We could not start calling. Try again in a moment.');
+        setPowerError(r.status === 429 && r.json.error ? r.json.error : r.status === 403 && r.json.code === 'PLAN' && r.json.error ? r.json.error : r.status === 402 || r.status === 403 ? 'Your plan does not allow calling several lines right now.' : 'We could not start calling. Try again in a moment.');
         return;
       }
       parAdvanced.current = '';
@@ -598,11 +600,18 @@ export default function DialerPage() {
   const heard = [...liveWords.words].reverse().find((w) => w.who !== 'you') ?? null;
   const inProgress = Boolean(session && session.phase !== 'ended');
   useFocusMode(Boolean(session || power || par));
+  const { limits } = useNav();
+  const router = useRouter();
+  /** Several lines at once, when the plan has it; otherwise say which plan does. */
+  const chooseParallel = () => {
+    if (allows(limits, 'parallel')) { setLines((n) => (n > 1 ? Math.min(n, limits.lines) : Math.min(3, limits.lines))); return; }
+    toast(`The parallel dialer is part of the ${plansWith('parallel')} plan.`, { action: { label: 'See plans', onClick: () => router.push('/v2/billing') } });
+  };
   // The side menu opens the Dialer in one of its three ways of calling.
   useNavAct('dialer', (what) => {
     if (session || power || par) return;
     if (what === 'power') setLines(1);
-    else if (what === 'parallel') setLines((n) => (n > 1 ? n : 3));
+    else if (what === 'parallel') chooseParallel();
     else if (what === 'one') setOneOpen(true);
   });
   useEffect(() => {
@@ -966,12 +975,12 @@ export default function DialerPage() {
         <div className="modepick lead-in">
           <div className="seg" role="radiogroup" aria-label="How to dial">
             <button type="button" role="radio" aria-checked={lines === 1} title="Power dialer: one person at a time. The next call starts by itself." onClick={() => setLines(1)}>Power</button>
-            <button type="button" role="radio" aria-checked={lines > 1} title="Parallel dialer: several people at once. You talk to the first one who picks up." onClick={() => setLines((n) => (n > 1 ? n : 3))}>Parallel</button>
+            <button type="button" role="radio" aria-checked={lines > 1} title="Parallel dialer: several people at once. You talk to the first one who picks up." onClick={chooseParallel}>{!allows(limits, 'parallel') && <Lock size={13} aria-hidden="true" />}Parallel</button>
           </div>
           {lines > 1 && (
             <div className="linepick" role="radiogroup" aria-label="How many people to call at once">
               <span>Lines</span>
-              {[2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={lines === n} aria-label={`${n} lines`} title={`Call ${n} people at once. Your ready leads are called in priority order.`} onClick={() => setLines(n)}>{n}</button>)}
+              {[2, 3, 4, 5].filter((n) => n <= limits.lines).map((n) => <button key={n} type="button" role="radio" aria-checked={lines === n} aria-label={`${n} lines`} title={`Call ${n} people at once. Your ready leads are called in priority order.`} onClick={() => setLines(n)}>{n}</button>)}
             </div>
           )}
         </div>

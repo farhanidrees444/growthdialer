@@ -635,8 +635,10 @@
 .v2 .today4 > div { background: #fff; padding: 12px 14px; min-height: 78px; } .v2 .today4 b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 28px; } .v2 .today4 span { display: block; color: var(--mute); } .v2 .today4 small { font-size: 12px; color: var(--mute); }
 @media (max-width: 767px) { .v2 .start-row .btn { display: none; } .v2 .todo .when { display: none; } }
 
-.v2 .modepick { display: inline-flex; align-items: center; gap: 8px; } .v2 .modepick .seg button { min-height: 38px; padding: 0 12px; }
+.v2 .modepick { display: inline-flex; align-items: center; gap: 8px; } .v2 .modepick .seg button { min-height: 38px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; }
 @media (min-width: 768px) and (max-width: 1360px) { .v2 .topbar-row > .btn.keep { font-size: 0; gap: 0; width: 44px; padding: 0; } }
 /* On a desktop the pages of a place are listed in the side menu, so the row of tabs is for phones. */
 @media (min-width: 768px) { .v2 .topbar .tabs { display: none; } }
 .v2 .todo-done { color: var(--mute); margin-left: -6px; } .v2 .todo-done:hover { color: var(--ok); background: var(--ok-soft); }
+/* Billing: what a plan opens, under its price. */
+.v2 .plan-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; } .v2 .plan-list li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; } .v2 .plan-list svg { color: var(--violet); margin-top: 2px; }

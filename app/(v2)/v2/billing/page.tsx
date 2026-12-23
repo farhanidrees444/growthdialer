@@ -3,10 +3,11 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Minus, Plus } from 'lucide-react';
+import { Check, Minus, Plus } from 'lucide-react';
 import { LoadError, PageHeader, Tabs } from '@/components/v2/ui';
 import { SetRow } from '@/components/v2/set';
 import { BILLING_CATALOG, purchaseTotal, type BillingCycle, type BillingPlan } from '@/lib/billing/catalog';
+import { FEATURES, LIMITS } from '@/lib/v2/plan';
 
 const SecureCheckout = dynamic(() => import('@/components/billing/secure-checkout').then((m) => m.SecureCheckout), {
   ssr: false,
@@ -191,7 +192,6 @@ export default function BillingPage() {
 
   const changeSeats = (n: number) => { setSeats(Math.min(500, Math.max(1, Math.round(n || 1)))); setCheckout(null); };
   const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-  const NUMBER_COST = 1.2;
   const total = purchaseTotal(plan, cycle, seats);
   const paymentList = (
     <div>
@@ -203,7 +203,7 @@ export default function BillingPage() {
           ))}
     </div>
   );
-  const numbersRow = <SetRow id="nums" title="Phone numbers" text={numbers === null ? `${usd(NUMBER_COST)} a month each.` : `${numbers} ${numbers === 1 ? 'number' : 'numbers'} at ${usd(NUMBER_COST)} a month each.`}><Link href="/v2/numbers" className="btn btn-40 no-underline">Manage numbers</Link></SetRow>;
+  const numbersRow = <SetRow id="nums" title="Phone numbers" text={numbers === null ? `${BILLING_CATALOG[plan].name} holds ${LIMITS[plan].numbers}.` : `You have ${numbers}. ${BILLING_CATALOG[plan].name} holds ${LIMITS[plan].numbers}${numbers > LIMITS[plan].numbers ? ', so you keep yours but cannot add more' : ''}.`}><Link href="/v2/numbers" className="btn btn-40 no-underline">Manage numbers</Link></SetRow>;
 
   return (
     <div className="fit" style={{ overflowY: 'auto' }}>
@@ -249,6 +249,7 @@ export default function BillingPage() {
                   <span className="name"><input type="radio" name="plan" checked={plan === key} onChange={() => { setPlan(key); setCheckout(null); }} />{p.name}</span>
                   <span className="price"><b className="num">${cycle === 'annual' ? p.annual : p.monthly}</b><span className="mute">per seat each month</span></span>
                   <span className="about">{p.description}</span>
+                  <ul className="plan-list">{FEATURES[key].map((f) => <li key={f}><Check size={15} aria-hidden="true" />{f}</li>)}</ul>
                   <small className="mute">{cycle === 'annual' ? `$${p.monthly} if you pay monthly` : `$${p.annual} if you pay for a year`}</small>
                 </label>
               );
@@ -271,8 +272,7 @@ export default function BillingPage() {
             <aside style={{ gap: 4 }}>
               <h2 className="h15 mb-2">Your total</h2>
               <div className="sum"><span>{BILLING_CATALOG[plan].name}, {seats} {seats === 1 ? 'seat' : 'seats'} {cycle === 'annual' ? 'for a year' : 'each month'}</span><b className="num">{usd(total)}</b></div>
-              {numbers !== null && numbers > 0 && <div className="sum"><span>{numbers} phone {numbers === 1 ? 'number' : 'numbers'}, each month</span><b className="num">{usd(numbers * NUMBER_COST)}</b></div>}
-              <div className="sum line"><span>That works out to</span><b className="num">{usd((cycle === 'annual' ? total / 12 : total) + (numbers ?? 0) * NUMBER_COST)} a month</b></div>
+              <div className="sum line"><span>That works out to</span><b className="num">{usd(cycle === 'annual' ? total / 12 : total)} a month</b></div>
               {started && !sameAsStarted && <p role="status" className="m-0 mt-4" style={{ color: 'var(--wait)' }}>You started paying for {BILLING_CATALOG[started.plan].name}, {started.seats} {started.seats === 1 ? 'seat' : 'seats'}, {started.cycle === 'annual' ? 'yearly' : 'monthly'}. Finish that one first. <button type="button" className="link" onClick={() => { setPlan(started.plan); setCycle(started.cycle); setSeats(started.seats); setCheckout(null); }}>Go back to it</button></p>}
               <button type="button" className="btn btn-lg btn-primary mt-5" style={{ minHeight: 48 }} disabled={busy !== null || waiting !== null || Boolean(started && !sameAsStarted)} onClick={() => void choose(plan)}>{busy === plan ? 'Preparing…' : started && sameAsStarted ? 'Finish your payment' : 'Continue to payment'}</button>
               <p className="mute m-0 mt-2 text-center text-xs">You are charged only after you confirm on the payment form.</p>

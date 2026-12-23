@@ -4,21 +4,21 @@ export const BILLING_CATALOG = {
     monthly: 49,
     annual: 39,
     annualBilled: 468,
-    description: "A focused calling workspace for independent sales reps.",
+    description: "The power dialer, your Inbox and texts, for one person who calls.",
   },
   growth: {
     name: "Growth",
     monthly: 79,
     annual: 63,
     annualBilled: 756,
-    description: "Call intelligence and coaching for a growing sales floor.",
+    description: "Adds transcripts, summaries and a receptionist that answers when you cannot.",
   },
   pro: {
     name: "Pro",
     monthly: 119,
     annual: 95,
     annualBilled: 1140,
-    description: "Advanced visibility and controls for high-volume teams.",
+    description: "Adds the parallel dialer, for people who call all day.",
   },
 } as const;
 export type BillingPlan = keyof typeof BILLING_CATALOG;

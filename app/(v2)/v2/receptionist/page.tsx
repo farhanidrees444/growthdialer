@@ -6,8 +6,9 @@ import { toast } from 'sonner';
 import { LoadError, PageHeader, ago } from '@/components/v2/ui';
 import { useCalls } from '@/components/v2/use-calls';
 import { GOODBYE, MAX_BUSINESS, MAX_NOTES, greeting, isDeskMessage } from '@/lib/v2/receptionist';
+import { plansWith } from '@/lib/v2/plan';
 
-interface Desk { on: boolean; business: string; notes: string }
+interface Desk { on: boolean; business: string; notes: string; locked?: boolean }
 
 export default function ReceptionistPage() {
   const [desk, setDesk] = useState<Desk | null | undefined>(undefined);
@@ -51,20 +52,27 @@ export default function ReceptionistPage() {
     }
   };
 
-  const on = desk?.on === true;
+  const on = desk?.on === true && !desk.locked;
   const named = business.trim().length > 0;
   const changed = Boolean(desk) && (business.trim() !== desk!.business || notes.trim() !== desk!.notes.trim());
   const taken = (calls ?? []).filter((c) => isDeskMessage(c.transcript)).slice(0, 5);
 
   return (
     <div className="fit" style={{ overflowY: 'auto' }}>
-      <PageHeader title="Receptionist" sub={desk === undefined ? '' : on ? 'On. It answers the calls you miss.' : 'Off. Missed calls go to voicemail.'}>
-        {desk && (on
+      <PageHeader title="Receptionist" sub={desk === undefined ? '' : desk?.locked ? 'Not in your plan' : on ? 'On. It answers the calls you miss.' : 'Off. Missed calls go to voicemail.'}>
+        {desk && !desk.locked && (on
           ? <button type="button" className="btn btn-lg" disabled={saving} onClick={() => void save(false, 'The receptionist is off. Missed calls go to voicemail.')}>Turn off</button>
           : <button type="button" className="btn btn-lg btn-primary" disabled={saving || !named} title={named ? undefined : 'Add your business name first'} onClick={() => void save(true, 'Your receptionist answers missed calls from now')}>Turn on</button>)}
       </PageHeader>
       {failed && desk === undefined ? <div className="py-4"><LoadError retry={() => void load()} /></div>
         : desk === null ? <p className="mute" style={{ padding: '24px 0' }}>The receptionist is not open for your account yet.</p>
+        : desk?.locked ? (
+          <div style={{ maxWidth: 620, padding: '32px 0' }}>
+            <h2 className="lead-line">Every missed call gets answered, and you get the message.</h2>
+            <p className="mute" style={{ margin: '10px 0 22px' }}>An automated assistant answers when you cannot, asks the caller&apos;s name, why they called and when to call back, and puts the message in your Inbox. It is part of the {plansWith('receptionist')} plans.</p>
+            <Link href="/v2/billing" className="btn btn-lg btn-primary no-underline">See plans</Link>
+          </div>
+        )
         : (
           <div className="with-aside bleed">
             <section>

@@ -2,9 +2,10 @@
 
 import { createContext, useContext, useEffect, useRef } from 'react';
 import type { Feature, Role } from '@/lib/nav';
+import { OPEN, type Limits } from '@/lib/v2/plan';
 
-export interface NavState { role: Role; features: readonly Feature[]; openSearch: () => void; openKeys: () => void; setFocus: (on: boolean) => void }
-export const NavContext = createContext<NavState>({ role: 'rep', features: [], openSearch: () => undefined, openKeys: () => undefined, setFocus: () => undefined });
+export interface NavState { role: Role; features: readonly Feature[]; /** What the account's plan opens. Open until it is known; the server checks every action anyway. */ limits: Limits; openSearch: () => void; openKeys: () => void; setFocus: (on: boolean) => void }
+export const NavContext = createContext<NavState>({ role: 'rep', features: [], limits: OPEN, openSearch: () => undefined, openKeys: () => undefined, setFocus: () => undefined });
 export const useNav = () => useContext(NavContext);
 
 /** While `on`, the side menu folds itself away so only the call is in view. It comes back afterwards. */

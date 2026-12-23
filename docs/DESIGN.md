@@ -18,6 +18,7 @@ https://claude.ai/artifact/FYWrHAu8PfTVN8oqkZvoJ3
 - The Dialer names its two ways of calling: Power (one at a time) and Parallel (several lines).
 - The user decides: a caller can be marked as done (Home, Inbox, key E) and brought back; sort orders are remembered per device (`useSaved`).
 - On a desktop the pages of a place are in the side menu, not in a row of tabs; the title names the page ("Settings / Plan and billing").
+- Plans: `lib/v2/plan.ts` is the one table of what each plan opens. The server refuses what a plan lacks; the app shows the feature with a lock and names the plan that has it. Never hide a locked feature, never show a price that is not charged.
 - Repeated actions in rows ("Add name") appear on hover, not on every row.
 
 Everything below is the earlier reference. It is kept for history; where it differs, the notes above win.

@@ -12,7 +12,8 @@ import { Player } from '@/components/v2/player';
 import { Result, resultOf } from '@/components/v2/lead';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { useSaved } from '@/components/v2/saved';
-import { isTyping, keysBlocked } from '@/components/v2/nav-context';
+import { isTyping, keysBlocked, useNav } from '@/components/v2/nav-context';
+import { plansWith } from '@/lib/v2/plan';
 
 type Filter = 'all' | 'incoming' | 'outgoing' | 'connected' | 'recorded';
 type Sort = 'newest' | 'oldest' | 'longest';
@@ -136,6 +137,7 @@ function CallDetail({ call, back }: { call: CallItem; back: () => void }) {
   const lines = useMemo(() => (call.transcript ?? '').split(/\n+/).map((t) => t.trim()).filter(Boolean), [call.transcript]);
   const hits = find.trim() ? lines.filter((l) => l.toLowerCase().includes(find.trim().toLowerCase())) : lines;
   const value = resultOf(call);
+  const { limits } = useNav();
   const hidden = call.contact === 'Hidden number' || !call.number;
   return (
     <>
@@ -151,6 +153,7 @@ function CallDetail({ call, back }: { call: CallItem; back: () => void }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><Result value={value} />{!hidden && <PhoneNumber value={call.number} copy />}</div>
       {call.hasRecording ? <Player callId={call.id} seconds={call.seconds} label={`the call with ${call.contact}`} />
         : <p className="mute m-0">{call.result === 'connected' ? <>This call was not recorded. Calls over 30 seconds are kept when recording is on. <Link href="/v2/settings" className="link">Recording settings</Link></> : value === 'message_taken' ? 'Your receptionist answered and took this message.' : 'Nobody spoke, so there is nothing to play.'}</p>}
+      {call.hasRecording && !call.transcript && !limits.transcripts && <p className="mute m-0">Transcripts and summaries are part of the {plansWith('transcripts')} plans. <Link href="/v2/billing" className="link">See plans</Link></p>}
       {call.summary && <div><h3 className="h15">Summary</h3><p className="d-text">{call.summary}</p></div>}
       {call.notes && <div><h3 className="h15">Your notes</h3><p className="d-text whitespace-pre-line">{call.notes}</p></div>}
       {lines.length > 0 && (

@@ -17,6 +17,7 @@ import { createClient } from '@/lib/supabase/client';
 import { resetAnalytics } from '@/lib/analytics/client';
 import { useSupabaseSession } from '@/lib/supabase/hooks';
 import { BrandMarkSvg, BrandWordmarkSvg } from '@/components/ui/brand-logo';
+import { OPEN, type Limits } from '@/lib/v2/plan';
 
 function initials(name: string): string {
   const parts = name.trim().split(/[\s@._-]+/).filter(Boolean);
@@ -146,6 +147,16 @@ export function V2Shell({ children }: { children: ReactNode }) {
       .catch(() => undefined);
     return () => { alive = false; };
   }, []);
+  const onBilling = pathname === '/v2/billing';
+  const [limits, setLimits] = useState<Limits>(OPEN);
+  useEffect(() => {
+    let alive = true;
+    void fetch('/api/v2/plan', { credentials: 'same-origin', cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d: { limits?: Limits } | null) => { if (alive && d?.limits) setLimits(d.limits); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [onBilling]);
   const [open, setOpen] = useState(true);
   const [ready, setReady] = useState(false);
   const [focus, setFocus] = useState(false);
@@ -197,7 +208,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [role, features, router]);
 
-  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), setFocus, features };
+  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), setFocus, features, limits };
   const groups = places.reduce<Array<{ name?: string; places: typeof places }>>((all, p) => {
     const last = all[all.length - 1];
     if (last && last.name === p.group) last.places.push(p); else all.push({ name: p.group, places: [p] });

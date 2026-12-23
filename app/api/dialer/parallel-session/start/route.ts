@@ -9,6 +9,8 @@ import { CallerIdCapError, dialParallelBatch } from '@/lib/parallel-dial/dial-ba
 import { clampParallelLines } from '@/lib/parallel-dial/architecture';
 import type { ParallelDialSession } from '@/lib/parallel-dial/types';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
+import { planOf } from '@/lib/v2/plan-server';
+import { allows, plansWith } from '@/lib/v2/plan';
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,7 +29,12 @@ export async function POST(request: NextRequest) {
       auto_dial?: boolean;
     };
 
-    const lines_count = clampParallelLines(body.lines_count);
+    // Several lines at once is the parallel dialer, which the plan must include.
+    const { limits } = await planOf(supabase, user.id);
+    if (clampParallelLines(body.lines_count) > 1 && !allows(limits, 'parallel')) {
+      return NextResponse.json({ error: `The parallel dialer is part of the ${plansWith('parallel')} plan.`, code: 'PLAN' }, { status: 403 });
+    }
+    const lines_count = Math.min(clampParallelLines(body.lines_count), limits.lines);
 
     // A picked list must never fall back to the whole queue.
     const onlyIds: unknown = body.queue_config?.onlyIds;

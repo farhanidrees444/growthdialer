@@ -9,6 +9,7 @@ import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { turnOnTexting } from '@/lib/v2/texting';
 import { countryFacts } from '@/lib/v2/country-facts';
 import { phoneInfo } from '@/lib/v2/phone-info';
+import { planOf } from '@/lib/v2/plan-server';
 
 export async function POST(request: NextRequest) {
   if (!isTelephonyConfigured()) {
@@ -32,6 +33,16 @@ export async function POST(request: NextRequest) {
       country?: string;
       numberType?: string;
     };
+
+    // A plan holds a set number of phone numbers.
+    const { limits } = await planOf(supabase, userId);
+    const { count: held } = await supabase.from('purchased_numbers').select('id', { count: 'exact', head: true }).eq('user_id', userId).neq('status', 'released');
+    if ((held ?? 0) >= limits.numbers) {
+      return NextResponse.json(
+        { error: `Your plan holds ${limits.numbers} phone ${limits.numbers === 1 ? 'number' : 'numbers'}. Choose a bigger plan to add another.`, code: 'PLAN_LIMIT' },
+        { status: 403 },
+      );
+    }
 
     const e164 = normalizeE164(phoneNumber);
     if (!e164) {
