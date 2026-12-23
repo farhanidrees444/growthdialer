@@ -78,6 +78,17 @@ export async function POST(request: NextRequest) {
       );
     }
     if (preflight) {
+      // Calling your own business number only rings yourself and ends in your own voicemail, at a cost.
+      const { data: own } = await supabase
+        .from('purchased_numbers').select('id')
+        .eq('user_id', userId).eq('phone_number', e164).neq('status', 'released')
+        .limit(1).maybeSingle();
+      if (own) {
+        return NextResponse.json(
+          { error: 'This is your own business number. Call it from another phone to test it.', code: 'DIAL_BLOCKED', reason: 'own_number' },
+          { status: 403 },
+        );
+      }
       // Caller-ID reputation: pick a number under today's cap (local presence
       // first, fewest calls today among equals) and hand it to the browser.
       const leadPhone = lead_id ? await fetchLeadPhone(supabase, userId, lead_id) : null;
