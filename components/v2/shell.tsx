@@ -16,6 +16,7 @@ import { LayerContext, Menu, MenuItem } from '@/components/v2/controls';
 import { createClient } from '@/lib/supabase/client';
 import { resetAnalytics } from '@/lib/analytics/client';
 import { useSupabaseSession } from '@/lib/supabase/hooks';
+import { BrandMarkSvg, BrandWordmarkSvg } from '@/components/ui/brand-logo';
 
 function initials(name: string): string {
   const parts = name.trim().split(/[\s@._-]+/).filter(Boolean);
@@ -129,20 +130,6 @@ function Account({ plan, role, openKeys }: { plan: Plan | null; role: Role; open
   );
 }
 
-/** The middle bar of the mark turns lavender while a person is on the line. */
-function LogoMark() {
-  const { state } = usePhone();
-  const onCall = state.call?.phase === 'active' || state.call?.phase === 'held';
-  return (
-    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style={{ strokeWidth: 0 }}>
-      <rect width="26" height="26" rx="7" fill="#6d28d9" />
-      <rect x="6" y="7" width="8" height="2.6" rx="1.3" fill="#fff" />
-      <rect x="6" y="11.7" width="14" height="2.6" rx="1.3" fill={onCall ? '#c4b5fd' : '#fff'} style={{ transition: 'fill .2s' }} />
-      <rect x="6" y="16.4" width="5" height="2.6" rx="1.3" fill="#fff" />
-    </svg>
-  );
-}
-
 export function V2Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -227,7 +214,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
           <div className="side" data-folded={folded} data-ready={ready}>
             <nav aria-label="Main" className="side-nav">
               <div className="brand">
-                <LogoMark /><span className="fold">GrowthDialer</span>
+                <BrandMarkSvg style={{ width: 28, height: 28 }} /><span className="fold"><BrandWordmarkSvg className="h-[15px]" /><span className="sr-only">GrowthDialer</span></span>
                 {!focus && (
                   <button type="button" className="fold menu-btn" onClick={toggleMenu} aria-label={open ? 'Fold the menu' : 'Keep the menu open'} title={open ? 'Fold the menu  [' : 'Keep the menu open  ['}>
                     {open ? <PanelLeftClose size={17} aria-hidden="true" /> : <PanelLeftOpen size={17} aria-hidden="true" />}

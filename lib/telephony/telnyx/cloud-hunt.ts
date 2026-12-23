@@ -17,6 +17,7 @@ import type { ResolvedNumberRouting } from '@/lib/voice/phone-number-settings';
 import type { InboundRoutingContext } from './inbound-router';
 import { sendInboundCallPush } from '@/lib/push/send';
 import { logInboundCallStep } from '@/lib/inbound/call-step-log';
+import { deskFor, startReceptionist } from '@/lib/v2/receptionist-server';
 
 // ─── Cloud-first inbound hunt ────────────────────────────────────────────────
 // Enterprise inbound design: the caller leg is answered in the cloud the moment
@@ -348,6 +349,14 @@ export async function routeToVoicemail(
   } else {
     // Cloud hunt: stop the hold-music bed before the voicemail greeting.
     await stopHoldAudio(ctx.providerCallId);
+  }
+
+  // With the receptionist on, it talks to the caller and takes the message. If it cannot start, voicemail as usual.
+  const desk = await deskFor(supabase, ctx.ownerUserId).catch(() => null);
+  if (desk && await startReceptionist(ctx.providerCallId, desk)) {
+    console.log('[INBOUND-ROUTE] receptionist', { session: ctx.callSessionId });
+    await setCallStatus(supabase, ctx.callsRowId, { status: 'voicemail', disposition: 'voicemail' });
+    return;
   }
 
   // Play the greeting first so the caller hears something human instead of

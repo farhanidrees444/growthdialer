@@ -13,6 +13,7 @@ import { Player } from '@/components/v2/player';
 import { formatDuration } from '@/lib/v2/call-view';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
 import { isTyping, keysBlocked } from '@/components/v2/nav-context';
+import { isDeskMessage } from '@/lib/v2/receptionist';
 
 type Filter = 'waiting' | 'all' | 'missed' | 'voicemail' | 'done';
 
@@ -122,7 +123,7 @@ export default function InboxPage() {
                       <b>{isNumber(t.latest.contact) ? <PhoneNumber value={t.latest.contact} /> : t.latest.contact}</b>
                       <small>
                         {t.returned ? <Check size={14} color="var(--ok)" aria-hidden="true" /> : t.latest.result === 'voicemail' ? <Voicemail size={14} color="var(--wait)" aria-hidden="true" /> : <PhoneMissed size={14} color="var(--bad)" aria-hidden="true" />}
-                        {t.latest.result === 'voicemail' ? `Voicemail${t.latest.seconds > 0 ? `, ${formatDuration(t.latest.seconds)}` : ''}` : 'Missed call'}{t.count > 1 ? `, ${t.count} tries` : ''}
+                        {isDeskMessage(t.latest.transcript) ? 'Message taken' : t.latest.result === 'voicemail' ? `Voicemail${t.latest.seconds > 0 ? `, ${formatDuration(t.latest.seconds)}` : ''}` : 'Missed call'}{t.count > 1 ? `, ${t.count} tries` : ''}
                       </small>
                     </span>
                     <small>{ago(t.latest.at)}</small>
@@ -151,11 +152,12 @@ export default function InboxPage() {
                 </div>
                 <div className="boxed">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className={`tag ${c.result === 'voicemail' ? 'tag-amber' : 'tag-red'}`} style={{ gap: 6 }}>{c.result === 'voicemail' ? <Voicemail size={14} aria-hidden="true" /> : <PhoneMissed size={14} aria-hidden="true" />}{c.result === 'voicemail' ? 'Voicemail' : 'Missed call'}</span>
+                    <span className={`tag ${c.result === 'voicemail' ? 'tag-amber' : 'tag-red'}`} style={{ gap: 6 }}>{c.result === 'voicemail' ? <Voicemail size={14} aria-hidden="true" /> : <PhoneMissed size={14} aria-hidden="true" />}{isDeskMessage(c.transcript) ? 'Message taken by your receptionist' : c.result === 'voicemail' ? 'Voicemail' : 'Missed call'}</span>
                     <span className="mute">{dayTime(c.at)}{current.count > 1 ? `, tried ${current.count} times` : ''}{current.returned ? '. You have spoken since.' : ''}</span>
                   </div>
                   {c.hasRecording ? <Player key={c.id} callId={c.id} seconds={c.seconds} label={`the voicemail from ${c.contact}`} onReady={holdPlayer} />
-                    : <p className="mute m-0">{c.result === 'voicemail' ? 'The recording is not ready yet.' : 'They did not leave a message.'}</p>}
+                    : isDeskMessage(c.transcript) ? (c.summary && <p className="m-0 font-semibold leading-relaxed">{c.summary}</p>)
+                      : <p className="mute m-0">{c.result === 'voicemail' ? 'The recording is not ready yet.' : 'They did not leave a message.'}</p>}
                   {c.transcript && <p className="m-0 whitespace-pre-line leading-relaxed">{c.transcript}</p>}
                 </div>
                 <div>

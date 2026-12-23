@@ -16,6 +16,7 @@ import {
 import { isExplicitOutboundTelnyxPayload } from '@/lib/telephony/telnyx/payload-utils';
 
 import { passWordsOn } from '@/lib/v2/live-words-server';
+import { saveReceptionist } from '@/lib/v2/receptionist-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -58,6 +59,12 @@ export async function POST(request: NextRequest) {
   // Words of a live call go straight to the screen. They are not logged and not stored.
   if (eventType === 'call.transcription') {
     waitUntil(passWordsOn(callControlId, payload).catch((err) => console.error('[live-words] failed:', err)));
+    return NextResponse.json({ received: true });
+  }
+
+  // The receptionist's conversation: saved on the call's record, then the call is ended.
+  if (eventType === 'call.ai_gather.ended' || eventType === 'call.ai_gather.message_history_updated' || eventType === 'call.ai_gather.partial_results') {
+    if (eventType !== 'call.ai_gather.partial_results') waitUntil(saveReceptionist(eventType, callControlId, payload).catch((err) => console.error('[receptionist] failed:', err)));
     return NextResponse.json({ received: true });
   }
 

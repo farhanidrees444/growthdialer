@@ -20,7 +20,9 @@ interface SettingsData {
   recordCalls: boolean;
   recordingNotice: Notice | null;
   ringSeconds: number;
+  receptionist: { on: boolean; business: string; notes: string } | null;
 }
+type Patch = Partial<SettingsData> & { receptionistOn?: boolean; receptionistBusiness?: string; receptionistNotes?: string };
 
 const NOTICE: Array<{ value: Notice; label: string; text: string }> = [
   { value: 'off', label: 'No announcement', text: 'Calls are recorded without telling the other person.' },
@@ -36,6 +38,7 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [forward, setForward] = useState('');
   const [editForward, setEditForward] = useState(false);
+  const [desk, setDesk] = useState({ business: '', notes: '' });
   const [name, setName] = useState<string | null>(null);
 
   const email = session?.user?.email ?? '';
@@ -49,6 +52,7 @@ export default function SettingsPage() {
       const loaded = (await res.json()) as SettingsData;
       setData(loaded);
       setForward(loaded.forwardNumber ?? '');
+      setDesk({ business: loaded.receptionist?.business ?? '', notes: loaded.receptionist?.notes ?? '' });
       setFailed(false);
     } catch {
       setFailed(true);
@@ -57,7 +61,7 @@ export default function SettingsPage() {
   useEffect(() => { queueMicrotask(() => void load()); }, [load]);
 
   /** Save one change. Every control on this page saves by itself. */
-  const save = async (patch: Partial<SettingsData>, done: (saved: SettingsData) => string) => {
+  const save = async (patch: Patch, done: (saved: SettingsData) => string) => {
     if (!data || saving) return;
     setSaving(true);
     try {
@@ -151,7 +155,26 @@ export default function SettingsPage() {
             </form>
           )}
         </SetRow>
-        <SetRow id="vm" title="Then take a voicemail" text="It lands in your Inbox. Calls you decline go here too."><span className="mute">Always on</span></SetRow>
+        {!data?.receptionist?.on && <SetRow id="vm" title="Then take a voicemail" text="It lands in your Inbox. Calls you decline go here too."><span className="mute">Always on</span></SetRow>}
+        {data?.receptionist && (
+          <>
+            <SetRow id="desk" title={data.receptionist.on ? 'Then the receptionist answers' : 'Let a receptionist answer instead'} text="An automated assistant says who it is, asks the caller's name, why they called and when to call back. The message lands in your Inbox as text. English only for now.">
+              <Switch id="desk" on={data.receptionist.on} disabled={off} onToggle={() => void save({ receptionistOn: !data.receptionist?.on, receptionistBusiness: desk.business }, (s) => (s.receptionist?.on ? 'The receptionist answers your missed calls from now' : 'The receptionist is off. Missed calls go to voicemail.'))} />
+            </SetRow>
+            <SetRow id="desk-name" title="Business name" text={`Callers hear: "Thanks for calling ${desk.business.trim() || 'your business'}."`}>
+              <form className="set-wide flex gap-2" onSubmit={(e) => { e.preventDefault(); void save({ receptionistBusiness: desk.business }, () => 'Saved'); }}>
+                <input aria-labelledby="desk-name-label" value={desk.business} maxLength={80} disabled={!data} onChange={(e) => setDesk({ ...desk, business: e.target.value })} placeholder="Northwind Dental" className="field min-w-0 flex-1" style={{ minHeight: 40 }} />
+                <button type="submit" className="btn btn-40" disabled={off || desk.business.trim() === data.receptionist.business}>Save</button>
+              </form>
+            </SetRow>
+            <SetRow id="desk-notes" title="What it may tell callers" text="Opening hours, your address, what you do. It answers simple questions from this and takes a message for the rest. It never quotes prices or books times.">
+              <form className="set-wide flex flex-col items-end gap-2" onSubmit={(e) => { e.preventDefault(); void save({ receptionistNotes: desk.notes }, () => 'Saved'); }}>
+                <textarea aria-labelledby="desk-notes-label" value={desk.notes} maxLength={1500} rows={4} disabled={!data} onChange={(e) => setDesk({ ...desk, notes: e.target.value })} placeholder="We are open Monday to Friday, 9 to 5 Pacific. We are at 1 Main Street, Portland." className="field w-full" style={{ padding: '10px 12px' }} />
+                <button type="submit" className="btn btn-40" disabled={off || desk.notes.trim() === data.receptionist.notes.trim()}>Save</button>
+              </form>
+            </SetRow>
+          </>
+        )}
       </SetPart>
 
       <SetPart title="Recording" text="Calls over 30 seconds are kept.">

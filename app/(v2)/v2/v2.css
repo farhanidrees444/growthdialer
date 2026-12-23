@@ -27,7 +27,7 @@
 .v2 .side .fold { white-space: nowrap; }
 .v2 .side[data-ready=true] .fold { transition: opacity .14s; }
 .v2 .side[data-folded=true] .side-nav:not(:hover, :has(:focus-visible), :has([data-popup-open])) .fold { opacity: 0; }
-.v2 .brand { display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 0 0 6px; margin-bottom: 12px; flex: none; font-weight: 600; font-size: 15px; letter-spacing: -.01em; color: #fff; }
+.v2 .brand { display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 0 0 5px; margin-bottom: 12px; flex: none; font-weight: 600; font-size: 15px; letter-spacing: -.01em; color: #fff; }
 .v2 .menu-btn { margin-left: auto; width: 32px; height: 32px; flex: none; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #8e8ea0; } .v2 .menu-btn:hover { background: #1d1d28; color: #fff; }
 .v2 .find { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 10px; flex: none; border-radius: 8px; border: 1px solid #2c2c3a; background: #191922; color: #b6b6c6; width: 100%; overflow: hidden; text-align: left; }
 .v2 .find:hover { border-color: #44445a; color: #fff; }

@@ -1,0 +1,62 @@
+/** The receptionist: what it says, what it asks for, and how its message reads in the Inbox. No network here. */
+
+export const MAX_BUSINESS = 80;
+export const MAX_NOTES = 1500;
+
+export interface Desk { business: string; notes: string }
+
+/** What the receptionist must come back with. Kept to three things so the call stays under a minute. */
+export const MESSAGE_FIELDS = {
+  type: 'object',
+  properties: {
+    caller_name: { type: 'string', description: "The caller's name." },
+    reason: { type: 'string', description: 'Why they are calling, in their own words. One or two sentences.' },
+    callback_time: { type: 'string', description: 'When they would like a call back. "Any time" if they do not mind.' },
+  },
+  required: ['caller_name', 'reason'],
+} as const;
+
+export const clean = (value: unknown, max: number): string => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+/** The first thing the caller hears. It says plainly that this is an automated assistant. */
+export function greeting(business: string): string {
+  const who = business ? `Thanks for calling ${business}.` : 'Thanks for calling.';
+  return `${who} Nobody can take your call right now. I am an automated assistant and I can take a message. May I have your name?`;
+}
+
+export const GOODBYE = 'Thank you. I will pass this on, and someone will call you back. Goodbye.';
+
+export function instructions(desk: Desk): string {
+  return [
+    `You answer the phone for ${desk.business || 'a small business'} when nobody is free. You are an automated assistant; say so if asked.`,
+    'Your only job is to take a message: the caller\'s name, why they are calling, and when they would like a call back.',
+    'Ask one short question at a time. Speak plainly and warmly. Never keep the caller longer than needed.',
+    'Do not make promises, quote prices, book times or give advice. If asked something you cannot answer from the notes below, say someone will call back with the answer.',
+    'If the caller does not want to leave a message, thank them and finish.',
+    desk.notes ? `Notes from the business, which you may use to answer simple questions:\n${desk.notes}` : '',
+  ].filter(Boolean).join('\n');
+}
+
+interface Turn { role?: unknown; content?: unknown }
+
+/** The conversation as lines the Inbox can show. */
+export function transcriptOf(history: unknown, opening: string): string {
+  const turns = (Array.isArray(history) ? history : []) as Turn[];
+  const lines = turns
+    .filter((t) => (t.role === 'assistant' || t.role === 'user') && typeof t.content === 'string' && t.content.trim())
+    .map((t) => `${t.role === 'assistant' ? 'Receptionist' : 'Caller'}: ${String(t.content).replace(/\s+/g, ' ').trim()}`);
+  if (!lines[0]?.startsWith('Receptionist:')) lines.unshift(`Receptionist: ${opening}`);
+  return lines.join('\n');
+}
+
+/** One or two sentences for the top of the message. */
+export function summaryOf(result: unknown): string {
+  const r = (result && typeof result === 'object' ? result : {}) as Record<string, unknown>;
+  const name = clean(r.caller_name, 80), reason = clean(r.reason, 400), when = clean(r.callback_time, 120);
+  if (!name && !reason) return 'The caller did not leave a message.';
+  const first = reason ? `${name || 'The caller'} called about: ${reason.replace(/[.!?]+$/, '')}.` : `${name} called and left no reason.`;
+  return when ? `${first} Call back: ${when.replace(/[.!?]+$/, '')}.` : first;
+}
+
+/** True for a transcript written by the receptionist, so the Inbox can label it. */
+export const isDeskMessage = (transcript: string | null | undefined): boolean => Boolean(transcript?.startsWith('Receptionist:'));
