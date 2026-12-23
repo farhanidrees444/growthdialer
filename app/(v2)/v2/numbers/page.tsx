@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { CircleAlert, Ellipsis, Hash, MessageSquare, Search } from 'lucide-react';
+import { Check, CircleAlert, Ellipsis, FileText, Hash, MessageSquare, Search, X } from 'lucide-react';
+import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import { toast } from 'sonner';
 import { LoadError, PageHeader } from '@/components/v2/ui';
 import { Menu, MenuItem, Select } from '@/components/v2/controls';
@@ -24,10 +25,14 @@ interface OwnedNumber {
 interface AvailableNumber { phoneNumber: string; city: string; state: string; monthlyCost: number }
 
 const COUNTRIES = [
-  { code: 'US', name: 'United States' },
-  { code: 'CA', name: 'Canada' },
-  { code: 'GB', name: 'United Kingdom' },
+  { code: 'US', name: 'United States' }, { code: 'CA', name: 'Canada' }, { code: 'GB', name: 'United Kingdom' },
+  { code: 'AU', name: 'Australia' }, { code: 'DE', name: 'Germany' }, { code: 'FR', name: 'France' },
+  { code: 'ES', name: 'Spain' }, { code: 'IT', name: 'Italy' }, { code: 'NL', name: 'Netherlands' },
+  { code: 'IE', name: 'Ireland' }, { code: 'SE', name: 'Sweden' }, { code: 'NZ', name: 'New Zealand' },
 ];
+/** What a number in a country costs, offers and asks for. */
+interface Facts { country: string; available: boolean; monthly: number | null; calls: boolean; texts: boolean; needs: Array<{ label: string; kind: string }> }
+const dial = (code: string) => { try { return `+${getCountryCallingCode(code as CountryCode)}`; } catch { return ''; } };
 
 const pretty = (phone: string) => phoneInfo(phone).text;
 function money(n: number | null | undefined): string {
@@ -56,6 +61,19 @@ export default function NumbersPage() {
   const [releasing, setReleasing] = useState<string | null>(null);
 
   const [country, setCountry] = useState('US');
+  const [facts, setFacts] = useState<Facts | null>(null);
+  // Each country has its own price and rules: ask for them when the country changes.
+  useEffect(() => {
+    let alive = true;
+    queueMicrotask(() => { if (alive) setFacts(null); });
+    void fetch(`/api/v2/countries?country=${country}`, { credentials: 'same-origin' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: Facts | null) => { if (alive && data?.country === country) setFacts(data); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [country]);
+  const blocked = Boolean(facts && (!facts.available || facts.needs.length > 0));
+  const nanp = country === 'US' || country === 'CA';
   const [areaCode, setAreaCode] = useState('');
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<AvailableNumber[] | null>(null);
@@ -256,11 +274,29 @@ export default function NumbersPage() {
         <div className="block-head"><h2>Get {numbers && numbers.length > 0 ? 'another' : 'a'} number<span className="mute">Pick an area code your leads know. You are charged only when you confirm.</span></h2></div>
         <form onSubmit={search} className="flex flex-wrap items-end gap-3 pb-5 pt-2">
           <div className="formrow">Country
-            <Select label="Country" value={country} onChange={(v) => { setCountry(v); setResults(null); }} className="w-[240px] btn-40" options={[...COUNTRIES].sort((a, b) => Number(b.code === here) - Number(a.code === here)).map((c) => ({ value: c.code, label: c.name, icon: <Flag code={c.code} width={22} />, hint: c.code === 'GB' ? '+44' : '+1' }))} />
+            <Select label="Country" value={country} onChange={(v) => { setCountry(v); setResults(null); }} className="w-[240px] btn-40" options={[...COUNTRIES].sort((a, b) => Number(b.code === here) - Number(a.code === here)).map((c) => ({ value: c.code, label: c.name, icon: <Flag code={c.code} width={22} />, hint: dial(c.code) }))} />
           </div>
-          <label className="formrow">Area code<input inputMode="numeric" value={areaCode} onChange={(e) => setAreaCode(e.target.value.replace(/[^\d]/g, '').slice(0, 5))} placeholder="415" className="field num" style={{ width: 160, minHeight: 40 }} /></label>
-          <button type="submit" className={`btn btn-40 ${numbers && numbers.length === 0 ? 'btn-primary' : ''}`} disabled={searching}><Search size={15} aria-hidden="true" />{searching ? 'Searching…' : 'Show numbers'}</button>
+          {nanp && <label className="formrow">Area code<input inputMode="numeric" value={areaCode} onChange={(e) => setAreaCode(e.target.value.replace(/[^\d]/g, '').slice(0, 5))} placeholder="415" className="field num" style={{ width: 160, minHeight: 40 }} /></label>}
+          <button type="submit" className={`btn btn-40 ${numbers && numbers.length === 0 ? 'btn-primary' : ''}`} disabled={searching || blocked}><Search size={15} aria-hidden="true" />{searching ? 'Searching…' : 'Show numbers'}</button>
         </form>
+        {facts && (
+          <div className="cfacts" role="status">
+            <div className="cfacts-row">
+              <Flag code={country} width={22} />
+              <b>{COUNTRIES.find((c) => c.code === country)?.name}</b>
+              {facts.monthly !== null && <span className="num">{money(facts.monthly)} a month</span>}
+              <span className="cfact" data-on={facts.calls}>{facts.calls ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}Calls</span>
+              <span className="cfact" data-on={facts.texts}>{facts.texts ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}Texts{facts.texts ? '' : ' not on these numbers'}</span>
+            </div>
+            {!facts.available ? <p className="mute m-0">No numbers are free there right now.</p>
+              : facts.needs.length > 0 && (
+                <>
+                  <p className="m-0"><b className="font-semibold">Numbers there need {facts.needs.length} {facts.needs.length === 1 ? 'thing' : 'things'} from you first.</b> <span className="mute">Handing them in from here opens soon. Until then you can call {COUNTRIES.find((c) => c.code === country)?.name} from the numbers you have.</span></p>
+                  <ul className="cneeds">{facts.needs.map((n) => <li key={n.label}><FileText size={14} color="var(--mute)" aria-hidden="true" />{n.label}</li>)}</ul>
+                </>
+              )}
+          </div>
+        )}
         {searchError && <div role="alert" className="pb-3 text-[var(--bad)]">{searchError}</div>}
         {results && results.length > 0 && (
           <ul className="avail">

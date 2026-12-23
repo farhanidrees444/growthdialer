@@ -7,6 +7,8 @@ import { calculateRetailPrice } from '@/lib/pricing/calculate-price';
 import { normalizeE164 } from '@/lib/inbound/phone';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { turnOnTexting } from '@/lib/v2/texting';
+import { countryFacts } from '@/lib/v2/country-facts';
+import { phoneInfo } from '@/lib/v2/phone-info';
 
 export async function POST(request: NextRequest) {
   if (!isTelephonyConfigured()) {
@@ -34,6 +36,17 @@ export async function POST(request: NextRequest) {
     const e164 = normalizeE164(phoneNumber);
     if (!e164) {
       return NextResponse.json({ error: 'Phone number is required' }, { status: 400 });
+    }
+
+    // Some countries ask for an address or documents before a number works. Those are not sold from here yet,
+    // so nobody pays for a number that cannot be switched on.
+    const numberCountry = phoneInfo(e164).country;
+    const facts = numberCountry ? await countryFacts(numberCountry) : null;
+    if (facts && facts.needs.length > 0) {
+      return NextResponse.json(
+        { error: 'Numbers in this country need documents first. Buying them here opens soon.', code: 'COUNTRY_NEEDS_DOCUMENTS' },
+        { status: 409 },
+      );
     }
 
     const failure: { reason: PurchaseFailureReason } = { reason: 'unknown' };
@@ -84,7 +97,8 @@ export async function POST(request: NextRequest) {
     const nextBillingDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     // Price is always decided on the server; a client-sent monthlyCost is ignored.
     void monthlyCost;
-    const retailCost = calculateRetailPrice(numberType === 'toll_free' ? 2.0 : 1.0);
+    // The country's real price when we know it; the US prices otherwise.
+    const retailCost = numberType !== 'toll_free' && facts?.monthly ? facts.monthly : calculateRetailPrice(numberType === 'toll_free' ? 2.0 : 1.0);
 
     const { error: insertError } = await supabase.from('purchased_numbers').insert({
       user_id: userId,
