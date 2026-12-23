@@ -1,11 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Headphones } from 'lucide-react';
 import { toast } from 'sonner';
 import { VoicemailMessage } from '@/components/v2/voicemail-message';
 import { LoadError, PageHeader } from '@/components/v2/ui';
-import { Select } from '@/components/v2/controls';
+import { Pop, Select } from '@/components/v2/controls';
+import { SoundPanel } from '@/components/v2/sound-panel';
+import { useCallAlerts } from '@/components/v2/call-alert';
 import { SetPart, SetRow, Switch } from '@/components/v2/set';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { createClient } from '@/lib/supabase/client';
@@ -30,6 +32,7 @@ export default function SettingsPage() {
   const session = useSupabaseSession();
   const [data, setData] = useState<SettingsData | null>(null);
   const [failed, setFailed] = useState(false);
+  const alerts = useCallAlerts();
   const [saving, setSaving] = useState(false);
   const [forward, setForward] = useState('');
   const [editForward, setEditForward] = useState(false);
@@ -115,6 +118,9 @@ export default function SettingsPage() {
       </SetPart>
 
       <SetPart title="Your voice" text="What the other person hears.">
+        <SetRow id="sound" title="Microphone and speaker" text="See that your microphone works, and pick what you talk and listen with.">
+          <Pop label="Test my sound" width={360} triggerClass="btn btn-40" trigger={<><Headphones size={15} aria-hidden="true" />Test my sound</>}><SoundPanel /></Pop>
+        </SetRow>
         <SetRow id="nc" title="Noise cancellation" text="Removes background noise before it reaches them. Applies from your next call.">
           <Switch id="nc" on={data?.noiseCancellation === true} disabled={off} onToggle={() => void save({ noiseCancellation: !data?.noiseCancellation }, (s) => (s.noiseCancellation ? 'Noise cancellation is on' : 'Noise cancellation is off'))} />
         </SetRow>
@@ -122,6 +128,11 @@ export default function SettingsPage() {
       </SetPart>
 
       <SetPart title="Incoming calls" text="What happens when someone calls you.">
+        {alerts.permission !== 'unsupported' && (
+          <SetRow id="alerts" title="Tell me when I am in another tab" text={alerts.permission === 'denied' ? 'Your browser blocks this. Click the icon beside the address, then allow notifications.' : 'A notification from your browser while someone is calling.'}>
+            {alerts.permission === 'default' ? <button type="button" className="btn btn-40" onClick={() => void alerts.ask().then((p) => { if (p === 'granted') toast('Call notifications are on'); })}>Turn on</button> : <span className="mute">{alerts.permission === 'granted' ? 'On' : 'Blocked'}</span>}
+          </SetRow>
+        )}
         <SetRow id="ring" title="Ring here first" text="Then the call moves on.">
           <Select
             label="How long a call rings here" value={String(ring)} disabled={off} className="btn-40 w-[190px]"

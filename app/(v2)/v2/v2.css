@@ -528,3 +528,6 @@
 @media (min-width: 768px) and (max-width: 1360px) { .v2 .q .c-place { display: none; } .v2 .q-calls .who[data-number=true] .avatar { display: none; } .v2 .lc-head kbd { display: none; } .v2 .lc-head .btn { padding: 0 12px; } .v2 .split-list .q-tools .seg button { padding: 0 9px; } }
 .v2 * { scrollbar-width: thin; scrollbar-color: #cfcfd9 transparent; } .v2 .tabs, .v2 .seg { scrollbar-width: none; }
 @media (min-width: 768px) and (max-width: 1360px) { .v2 .q-numbers { min-width: 0; } .v2 .q-numbers th:nth-child(2), .v2 .q-numbers td:nth-child(2) { display: none; } }
+.v2 .lbars { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; flex: none; } .v2 .lbars i { width: 3px; border-radius: 1px; background: #d5d5de; } .v2 .lc-btn .lbars i { background: rgba(255,255,255,.3); } .v2 .vlevel { flex: 1; display: flex; gap: 3px; } .v2 .vlevel i { flex: 1; height: 8px; border-radius: 2px; background: #ececf1; transition: background .08s; } .v2 .vlevel i[data-on=true] { background: var(--violet); }
+@media (min-width: 768px) and (max-width: 1360px) { .v2 .split-list .q-tools .seg { width: 100%; } .v2 .split-list .q-tools .seg button { padding: 0 7px; flex: 1 0 auto; } }
+@media (min-width: 768px) and (max-width: 1360px) { .v2 .lc-word { display: none; } }

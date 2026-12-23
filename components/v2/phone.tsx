@@ -10,6 +10,9 @@ import {
 } from '@/lib/v2/engine/machine';
 import { playInboundRingtone, stopInboundRingtone } from '@/lib/inbound/ringtone';
 
+import { lineQuality, readSample, type LineQuality, type LineSample } from '@/lib/v2/line-quality';
+import { playThrough, saveSoundChoice, soundChoice } from '@/lib/v2/sound-choice';
+
 const AUDIO_ID = 'v2-remote-audio';
 
 /** Microphone processing for every call: remove echo and background noise, level the voice. */
@@ -19,6 +22,12 @@ const MIC: MediaTrackConstraints = {
   autoGainControl: true,
   channelCount: 1,
 };
+
+/** With the microphone picked in the sound panel. If it was unplugged, the browser uses another one. */
+function micSettings(): MediaTrackConstraints {
+  const id = soundChoice('mic');
+  return id ? { ...MIC, deviceId: { ideal: id } } : { ...MIC };
+}
 
 /** Prefer the Opus codec: it copes best with packet loss on internet links. */
 type AudioCodecs = NonNullable<ReturnType<typeof RTCRtpReceiver.getCapabilities>>['codecs'];
@@ -54,6 +63,13 @@ interface PhoneApi {
   callerId: string | null;
   /** While on, an incoming call is answered at once. Used when the server connects a picked-up call to you. */
   setAutoAnswer: (on: boolean) => void;
+  /** How the current call travels. Null until it is known. */
+  quality: LineQuality | null;
+  /** The microphone sound of the current call. */
+  micStream: () => MediaStream | null;
+  /** Picks the microphone or speaker, also in the middle of a call. Empty means the computer's own. */
+  chooseMic: (id: string) => Promise<void>;
+  chooseSpeaker: (id: string) => void;
 }
 
 const PhoneContext = createContext<PhoneApi | null>(null);
@@ -150,6 +166,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     const stream = call.remoteStream;
     if (!el || !stream) return;
     if (el.srcObject !== stream) el.srcObject = stream;
+    const speaker = soundChoice('speaker');
+    if (speaker) void playThrough(el, speaker);
     void el.play().catch(() => undefined);
   }, []);
 
@@ -331,7 +349,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       const client = new Rtc({ login_token: token });
       client.remoteElement = AUDIO_ID;
       // Applies to answered (incoming) calls too; no microphone prompt happens here.
-      void client.setAudioSettings({ ...MIC }).catch(() => undefined);
+      void client.setAudioSettings(micSettings()).catch(() => undefined);
       clientRef.current = client;
       if (previous && !callRef.current) { try { previous.disconnect(); } catch { /* ignore */ } }
 
@@ -440,7 +458,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     setCallerId(from);
 
     try {
-      const call = client.newCall({ destinationNumber: to, callerNumber: from, audio: { ...MIC }, video: false, preferred_codecs: opusFirst() as never });
+      const call = client.newCall({ destinationNumber: to, callerNumber: from, audio: micSettings(), video: false, preferred_codecs: opusFirst() as never });
       callRef.current = call;
       localActionRef.current = null;
       const record = { dbId: null as string | null, ids: [call.id] };
@@ -552,14 +570,54 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     if (/^[0-9*#]$/.test(digit)) callRef.current?.dtmf(digit);
   }, []);
 
+  const micStream = useCallback(() => callRef.current?.localStream ?? null, []);
+  const chooseMic = useCallback(async (id: string) => {
+    saveSoundChoice('mic', id);
+    void clientRef.current?.setAudioSettings(micSettings()).catch(() => undefined);
+    const call = callRef.current;
+    const phase = stateRef.current.call?.phase;
+    if (call && (phase === 'active' || phase === 'held' || phase === 'dialing')) {
+      // Only a microphone that is really there: asking for a missing one would count as a line fault.
+      const mics = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === 'audioinput' && d.deviceId);
+      const target = mics.find((d) => d.deviceId === (id || 'default')) ?? (id ? undefined : mics[0]);
+      if (target && callRef.current === call) await call.setAudioInDevice(target.deviceId, stateRef.current.call?.muted ?? false).catch(() => undefined);
+    }
+  }, []);
+  const chooseSpeaker = useCallback((id: string) => {
+    saveSoundChoice('speaker', id);
+    void playThrough(document.getElementById(AUDIO_ID) as HTMLAudioElement | null, id);
+  }, []);
+
+  // Listen to how the call travels, every three seconds while someone is on the line.
+  const [quality, setQuality] = useState<LineQuality | null>(null);
+  const talkingId = state.call?.phase === 'active' ? state.call.id : null;
+  useEffect(() => {
+    if (!talkingId) return undefined;
+    let before: LineSample | null = null;
+    let alive = true;
+    const check = async () => {
+      try {
+        const report = await callRef.current?.peer?.instance?.getStats();
+        if (!report || !alive) return;
+        const now = readSample(report as unknown as Iterable<[string, Record<string, unknown>]>);
+        const next = lineQuality(before, now);
+        before = now;
+        if (next) setQuality(next);
+      } catch { /* the call is ending */ }
+    };
+    void check();
+    const timer = window.setInterval(() => void check(), 3000);
+    return () => { alive = false; window.clearInterval(timer); setQuality(null); };
+  }, [talkingId]);
+
   const reconnect = useCallback(() => {
     attemptRef.current = 0;
     void connectRef.current();
   }, []);
 
   const api = useMemo<PhoneApi>(() => ({
-    state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer, callerId,
-  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer, callerId]);
+    state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer, callerId, quality, micStream, chooseMic, chooseSpeaker,
+  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer, callerId, quality, micStream, chooseMic, chooseSpeaker]);
 
   return (
     <PhoneContext.Provider value={api}>

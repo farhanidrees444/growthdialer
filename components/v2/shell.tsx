@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronsUpDown, CreditCard, Keyboard, LogOut, RefreshCw, Search, UserRound } from 'lucide-react';
+import { Bell, ChevronsUpDown, CreditCard, Keyboard, LogOut, RefreshCw, Search, UserRound } from 'lucide-react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { pagesFor, placesFor, findPage, type Role } from '@/lib/nav';
 import { NavContext, isTyping, markSequence, sequencePending } from '@/components/v2/nav-context';
 import { CommandMenu, ShortcutSheet } from '@/components/v2/command-menu';
+import { CallAlert, useCallAlerts } from '@/components/v2/call-alert';
 import { PhoneProvider, usePhone } from '@/components/v2/phone';
 import { CallBar } from '@/components/v2/call-bar';
 import { LayerContext, Menu, MenuItem } from '@/components/v2/controls';
@@ -44,6 +45,7 @@ function Account({ onRole, role, openKeys }: { onRole: (role: Role) => void; rol
   const { state, reconnect } = usePhone();
   const session = useSupabaseSession();
   const [leaving, setLeaving] = useState(false);
+  const alerts = useCallAlerts();
   const [plan, setPlan] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
@@ -97,6 +99,7 @@ function Account({ onRole, role, openKeys }: { onRole: (role: Role) => void; rol
       <div className="menu-part">
         <MenuItem className="mi" onClick={() => router.push('/v2/settings')}><UserRound size={17} aria-hidden="true" />Your profile</MenuItem>
         {role === 'admin' && <MenuItem className="mi" onClick={() => router.push('/v2/billing')}><CreditCard size={17} aria-hidden="true" />Plan and billing<span className="hint">{plan ?? ''}</span></MenuItem>}
+        {alerts.permission !== 'unsupported' && <MenuItem className="mi" onClick={() => { if (alerts.permission === 'default') void alerts.ask(); else router.push('/v2/settings'); }}><Bell size={17} aria-hidden="true" />Call notifications<span className="hint">{alerts.permission === 'granted' ? 'On' : 'Off'}</span></MenuItem>}
         {state.line !== 'ready' && <MenuItem className="mi" onClick={reconnect}><RefreshCw size={17} aria-hidden="true" />Reconnect my line</MenuItem>}
       </div>
       <div className="menu-part">
@@ -204,6 +207,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
+          <CallAlert />
           {pathname !== '/v2/dialer' && <CallBar />}
           <CommandMenu open={search} onClose={() => setSearch(false)} role={role} showKeys={() => setKeys(true)} />
           <ShortcutSheet open={keys} onClose={() => setKeys(false)} role={role} />

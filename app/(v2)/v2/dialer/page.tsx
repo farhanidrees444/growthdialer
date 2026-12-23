@@ -16,6 +16,7 @@ import { ResultList, RingingStage, UpNext, type SessionCall, type StageLane } fr
 import { Keypad } from '@/components/v2/call-bar';
 import { useCalls } from '@/components/v2/use-calls';
 import { keysBlocked } from '@/components/v2/nav-context';
+import { LineBars, SoundPanel } from '@/components/v2/sound-panel';
 import { usePhone } from '@/components/v2/phone';
 import { endText, talkSeconds } from '@/lib/v2/engine/machine';
 import { formatDuration } from '@/lib/v2/call-view';
@@ -97,7 +98,7 @@ async function leadWithNumber(digits: string): Promise<Lead | null> {
 }
 
 export default function DialerPage() {
-  const { state, dial, findCallRecord, answer, decline, hangup, toggleMute, toggleHold, sendDigit, setAutoAnswer, callerId } = usePhone();
+  const { state, dial, findCallRecord, answer, decline, hangup, toggleMute, toggleHold, sendDigit, setAutoAnswer, callerId, quality } = usePhone();
   const call = state.call;
   const { calls: allCalls } = useCalls(14);
 
@@ -763,6 +764,7 @@ export default function DialerPage() {
               <button type="button" className="btn btn-lg lc-btn" aria-pressed={call.muted} onClick={toggleMute}>{call.muted ? <MicOff size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}{call.muted ? 'Unmute' : 'Mute'}<kbd>M</kbd></button>
               <button type="button" className="btn btn-lg lc-btn" aria-pressed={session.phase === 'held'} onClick={toggleHold}>{session.phase === 'held' ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}{session.phase === 'held' ? 'Resume' : 'Hold'}<kbd>O</kbd></button>
               <button type="button" className="btn btn-lg lc-btn" aria-pressed={keypad} onClick={() => setKeypad((v) => !v)}><Grip size={16} aria-hidden="true" />Keypad<kbd>K</kbd></button>
+              <Pop label="Sound and line" width={360} triggerClass="btn btn-lg lc-btn" trigger={<><LineBars quality={quality} dark /><span className="lc-word">Sound</span></>}><SoundPanel /></Pop>
               <button type="button" className="btn btn-lg lc-end" onClick={hangup}><PhoneOff size={16} aria-hidden="true" />End call<kbd>Space</kbd></button>
             </>
           )}
