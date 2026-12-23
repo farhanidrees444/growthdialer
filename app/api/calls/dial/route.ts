@@ -218,6 +218,38 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Both sides can write the call in the same instant. Give the voice service's event a moment,
+    // then keep its row (it carries the real call id) and drop ours, so one call stays one entry.
+    if (dbId && !insertError && !call_control_id.startsWith('v3:')) {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      const { data: twin } = await supabase
+        .from('calls')
+        .select('id, lead_id')
+        .eq('user_id', userId)
+        .eq('direction', 'outbound')
+        .eq('to_number', e164)
+        .like('telnyx_call_id', 'v3:%')
+        .is('telnyx_webrtc_leg_id', null)
+        .neq('id', dbId)
+        .gte('started_at', new Date(Date.now() - 15_000).toISOString())
+        .order('started_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (twin?.id) {
+        const { data: kept } = await supabase
+          .from('calls')
+          .update({ lead_id: lead_id ?? twin.lead_id ?? null, telnyx_webrtc_leg_id: call_control_id })
+          .eq('id', twin.id)
+          .is('telnyx_webrtc_leg_id', null)
+          .select('id');
+        if (kept?.length) {
+          // Ours is only a second copy if the event did not adopt it in the meantime.
+          await supabase.from('calls').delete().eq('id', dbId).eq('telnyx_call_id', call_control_id);
+          dbId = twin.id as string;
+        }
+      }
+    }
+
     return NextResponse.json({ call_control_id, db_id: dbId, to: e164, status: 'initiated' });
   } catch (error) {
     console.error('[dial] error:', error);
