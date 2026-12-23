@@ -100,21 +100,25 @@ export async function startMediaForkRecording(
 }
 
 /**
- * Speak a short TTS notice on a call leg via Call Control `speak`.
- * Used for the recording-consent announcement on the answered prospect leg.
+ * Speak the recording notice so that the other person hears it, not only the caller's own side.
+ * By default the service speaks to the leg it is told about, and on calls made in the browser
+ * that leg is our user. Before the two sides are joined there is only one leg, so that is the fallback.
  */
 export async function speakOnCall(callControlId: string, text: string): Promise<boolean> {
-  try {
-    await telephonyRequest(
-      `/calls/${encodeURIComponent(callControlId)}/actions/speak`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ payload: text, voice: 'female', language: 'en-US' }),
-      },
-    );
-    return true;
-  } catch (err) {
-    console.error('[REC] speak notice failed:', callControlId, err);
-    return false;
+  for (const legs of ['both', 'self'] as const) {
+    try {
+      await telephonyRequest(
+        `/calls/${encodeURIComponent(callControlId)}/actions/speak`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ payload: text, voice: 'female', language: 'en-US', target_legs: legs }),
+        },
+      );
+      console.log('[REC] notice spoken | legs:', legs);
+      return true;
+    } catch (err) {
+      console.error('[REC] speak notice failed:', legs, callControlId, err);
+    }
   }
+  return false;
 }

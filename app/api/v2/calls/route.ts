@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { nameSpeakers, summaryText } from '@/lib/v2/ai-text';
 import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import {
@@ -9,6 +10,7 @@ interface CallRowFull extends CallRowLite {
   recording_url: string | null;
   recording_supabase_path: string | null;
   recording_duration_seconds: number | null;
+  telnyx_webrtc_leg_id: string | null;
   transcript: string | null;
   ai_summary: unknown;
   notes: string | null;
@@ -31,7 +33,7 @@ export async function GET(request: NextRequest) {
     .from('calls')
     .select(`id, direction, status, disposition, answered_at, duration_seconds,
       from_number, to_number, created_at, started_at, lead_id, notes,
-      recording_url, recording_supabase_path, recording_duration_seconds, transcript, ai_summary,
+      recording_url, recording_supabase_path, recording_duration_seconds, telnyx_webrtc_leg_id, transcript, ai_summary,
       leads:lead_id (name, company)`)
     .eq('user_id', user.id)
     .gte('created_at', since)
@@ -46,9 +48,10 @@ export async function GET(request: NextRequest) {
   const calls = mergeLegs((data ?? []) as unknown as CallRowFull[]).map((row) => {
     const result = callResult(row);
     const seconds = (result === 'voicemail' ? row.recording_duration_seconds ?? row.duration_seconds : row.duration_seconds) ?? 0;
-    const summary = Array.isArray(row.ai_summary)
-      ? (row.ai_summary as unknown[]).filter((x) => typeof x === 'string').join(' ')
-      : typeof row.ai_summary === 'string' ? row.ai_summary : null;
+    // Calls made in the browser are recorded on our user's leg, incoming calls on the caller's.
+    const browserLeg = row.telnyx_webrtc_leg_id ?? '';
+    const firstSide = row.direction === 'inbound' ? (result === 'connected' ? 'them' : null)
+      : browserLeg && !browserLeg.startsWith('v3:') ? 'you' : null;
     return {
       id: row.id,
       contact: contactLabel(row),
@@ -62,8 +65,8 @@ export async function GET(request: NextRequest) {
       hasRecording:
         Boolean(row.recording_url || row.recording_supabase_path)
         && (result === 'voicemail' || seconds > MIN_RECORDING_SECONDS),
-      summary,
-      transcript: row.transcript,
+      summary: summaryText(row.ai_summary),
+      transcript: nameSpeakers(row.transcript, firstSide, contactLabel(row)),
       notes: row.notes,
     };
   });
