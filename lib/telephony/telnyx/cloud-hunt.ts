@@ -371,7 +371,8 @@ export async function routeToVoicemail(
     format: 'mp3',
     channels: routing.inbound_mode === 'voicemail' ? 'single' : 'dual',
     playBeep: true,
-    maxSeconds: 180,
+    // The silence timer only starts once the caller has spoken, so this is what ends a call from someone who never does.
+    maxSeconds: 120,
     silenceSeconds: 8,
   });
   await setCallStatus(supabase, ctx.callsRowId, {
