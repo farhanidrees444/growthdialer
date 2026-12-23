@@ -246,6 +246,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       pendingEndRef.current = null;
       callRef.current = call;
       twinsRef.current = [call];
+      if (autoAnswerRef.current) { window.setTimeout(() => answerRef.current(), 60); window.setTimeout(() => answerRef.current(), 700); }
       return;
     }
 
@@ -257,6 +258,9 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
         // call a second caller is left alone and reaches voicemail by timeout.
         if (current?.direction === 'incoming' && current.phase === 'ringing' && !twinsRef.current.includes(call)) {
           twinsRef.current.push(call);
+          // When the app answers by itself, the first handle is often withdrawn within a second.
+          // Answer the handle that replaces it, or the call is never picked up.
+          if (autoAnswerRef.current) { window.setTimeout(() => answerRef.current(), 60); window.setTimeout(() => answerRef.current(), 700); }
           return;
         }
         const sid = call.telnyxIDs?.telnyxCallControlId;
@@ -285,7 +289,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       recordRef.current = { dbId: null, ids: call.telnyxIDs?.telnyxCallControlId ? [call.telnyxIDs.telnyxCallControlId] : [] };
       dispatch({ type: 'INCOMING', id: call.id, number: callerNumber(call), name: /[a-z]/i.test(call.options?.remoteCallerName ?? '') ? call.options?.remoteCallerName ?? null : null, at: now });
       // Answer once the ringing state has been recorded; try twice in case the first is too early.
-      if (autoAnswerRef.current) { window.setTimeout(() => answerRef.current(), 120); window.setTimeout(() => answerRef.current(), 600); return; }
+      if (autoAnswerRef.current) { for (const ms of [120, 600, 1400]) window.setTimeout(() => answerRef.current(), ms); return; }
       playInboundRingtone();
       return;
     }
@@ -547,6 +551,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       dispatch({ type: 'ANSWERED', id: stateRef.current.call?.id ?? call.id, at: Date.now() });
       return;
     }
+    if (call.state === 'answering') return; // already being picked up
     void call.answer().catch(() => {
       localActionRef.current = null;
       void call.hangup().catch(() => undefined);
