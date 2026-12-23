@@ -56,28 +56,42 @@ export async function dialOutboundCall(
   }
 
   const nowIso = new Date().toISOString();
-  const { data: inserted, error } = await supabase
-    .from('calls')
-    .insert({
-      user_id: params.agentId,
-      workspace_id: params.tenantId,
-      lead_id: params.leadId ?? null,
-      direction: 'outbound',
-      to_number: params.to,
-      from_number: params.from,
-      telnyx_call_id: callControlId,
-      status: 'initiated',
-      started_at: nowIso,
-      created_at: nowIso,
-      parallel_dial_session_id: params.parallelSessionId ?? null,
-      parallel_dial_leg_id: params.parallelLegId ?? null,
-      power_dial_session_id: params.powerDialSessionId ?? null,
-    })
-    .select('id')
-    .single();
+  const row = {
+    user_id: params.agentId,
+    lead_id: params.leadId ?? null,
+    direction: 'outbound',
+    to_number: params.to,
+    from_number: params.from,
+    telnyx_call_id: callControlId,
+    status: 'initiated',
+    started_at: nowIso,
+    created_at: nowIso,
+    parallel_dial_session_id: params.parallelSessionId ?? null,
+    parallel_dial_leg_id: params.parallelLegId ?? null,
+    power_dial_session_id: params.powerDialSessionId ?? null,
+  };
+  let { data: inserted, error } = await supabase
+    .from('calls').insert({ ...row, workspace_id: params.tenantId }).select('id').single();
 
+  // Accounts without a workspace pass their own id here, which is not a workspace: save the call without one.
+  if (error?.code === '23503') {
+    ({ data: inserted, error } = await supabase.from('calls').insert(row).select('id').single());
+  }
+  // The first event of the call can save it before we do: then put the lead and the session on that entry.
   if (error) {
-    console.error('[telephony/outbound] call row insert failed:', error);
+    const { data: existing } = await supabase
+      .from('calls')
+      .update({
+        lead_id: row.lead_id,
+        parallel_dial_session_id: row.parallel_dial_session_id,
+        parallel_dial_leg_id: row.parallel_dial_leg_id,
+        power_dial_session_id: row.power_dial_session_id,
+      })
+      .eq('telnyx_call_id', callControlId)
+      .select('id')
+      .limit(1);
+    if (existing?.[0]) inserted = existing[0];
+    else console.error('[telephony/outbound] call row insert failed:', error);
   }
 
   return {
