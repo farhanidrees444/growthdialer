@@ -387,7 +387,8 @@ export default function DialerPage() {
   const applyPar = (json: { session?: { id: string; status: string; total_dialed?: number; total_connects?: number }; legs?: Leg[] }) => {
     if (!json.session) return;
     const sess = json.session;
-    setPar((p) => ({
+    // An answer that arrives after Stop must not bring the stopped session back.
+    setPar((p) => (!p || p.id !== sess.id ? p : {
       id: sess.id, status: sess.status, dialed: sess.total_dialed ?? p?.dialed ?? 0, connects: sess.total_connects ?? p?.connects ?? 0,
       legs: json.legs && json.legs.length ? json.legs : p?.legs ?? [], paused: p?.paused ?? false, finished: p?.finished ?? false, note: p?.note ?? null,
     }));
@@ -463,7 +464,9 @@ export default function DialerPage() {
   const batchNo = par?.legs.reduce((m, l) => Math.max(m, l.batch_number), 0) ?? 0;
   const batchLegs = par ? par.legs.filter((l) => l.batch_number === batchNo) : [];
   const winner = batchLegs.find((l) => l.is_winner) ?? null;
-  const batchOpen = batchLegs.some((l) => LEG_OPEN.has(l.status));
+  // The connected line stays "connected" in the records; the round is over once the server has let the session go.
+  const legOver = (l: Leg) => !LEG_OPEN.has(l.status) || (l.is_winner && l.status === 'connected' && par?.status === 'active');
+  const batchOpen = batchLegs.some((l) => !legOver(l));
   const resultSavedNow = Boolean(saveState?.ok && result);
   const sessionEnded = session?.phase === 'ended';
   // Start the next calls when this round is over: nobody picked up, or the result of the conversation was saved.
@@ -663,9 +666,10 @@ export default function DialerPage() {
   const phaseText = session?.phase === 'held' ? 'On hold' : session?.phase === 'active' ? 'Connected' : session?.outcome ?? 'Call ended';
   const before = callsWith(allCalls, callNumber).filter((c) => new Date(c.at).getTime() < (session?.key ?? 0) - 1000).slice(0, 6);
 
-  const finishedLegs: SessionCall[] = (par?.legs ?? []).filter((l) => !LEG_OPEN.has(l.status) && !l.is_winner)
-    .map((l) => ({ key: l.id, name: l.lead_name, phone: l.phone, result: l.status === 'voicemail' ? 'got_voicemail' : l.status === 'canceled' ? 'stopped' : 'no_answer', at: null }));
-  const sessionCalls = [...log, ...finishedLegs];
+  const finishedLegs: SessionCall[] = (par?.legs ?? []).filter(legOver)
+    .map((l) => ({ key: l.id, name: l.lead_name, phone: l.phone, result: l.is_winner ? 'connected' : l.status === 'voicemail' ? 'got_voicemail' : l.status === 'canceled' ? 'stopped' : 'no_answer', at: null }));
+  // With several lines the browser only sees the joining call from our own number, so the lines tell the story.
+  const sessionCalls = par ? finishedLegs : log;
   const upNext = power ? power.queue.slice(power.index + (power.stage === 'on_call' || session || power.paused ? 1 : 0), power.index + 14) : [];
 
   const today = new Date().toDateString();
@@ -722,7 +726,7 @@ export default function DialerPage() {
   const parWaiting = Boolean(par && !par.finished && (!session || waitingToConnect));
   if (parWaiting || (session && waitingToConnect)) {
     const lanes: StageLane[] = parWaiting
-      ? batchLegs.map((l) => ({ key: l.id, name: l.lead_name, phone: l.phone, company: null, state: LEG_TEXT[l.status] ?? 'Calling', kind: l.status === 'voicemail' ? 'voicemail' : 'ring', over: !LEG_OPEN.has(l.status), time: '' }))
+      ? batchLegs.map((l) => ({ key: l.id, name: l.lead_name, phone: l.phone, company: null, state: l.is_winner && legOver(l) ? 'Call ended' : LEG_TEXT[l.status] ?? 'Calling', kind: l.status === 'voicemail' ? 'voicemail' : 'ring', over: legOver(l), time: '' }))
       : [{ key: String(session!.key), name: session!.leadName, phone: session!.number, company: lead?.phone === session!.number ? lead.company : null, state: session!.phase === 'ringing' ? 'Calling you' : 'Ringing', kind: 'ring', over: false, time: rangFor }];
     const incoming = !parWaiting && session?.phase === 'ringing';
     return (

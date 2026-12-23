@@ -333,6 +333,12 @@ export async function handleParallelLegHangup(
       .from('calls').select('telnyx_webrtc_leg_id').eq('telnyx_call_id', callControlId).not('telnyx_webrtc_leg_id', 'is', null).limit(1);
     const userSide = rows?.[0]?.telnyx_webrtc_leg_id as string | undefined;
     if (userSide && userSide !== callControlId) await hangupLeg(userSide);
+    // The conversation is over: the session can start its next round.
+    await supabase
+      .from('parallel_dial_sessions')
+      .update({ status: 'active', updated_at: new Date().toISOString() })
+      .eq('id', leg.session_id)
+      .eq('status', 'connected');
     return;
   }
 
