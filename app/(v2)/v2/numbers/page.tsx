@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { useNavAct } from '@/components/v2/nav-context';
 import { Check, CircleAlert, Ellipsis, FileText, Hash, MessageSquare, Search, X } from 'lucide-react';
 import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import { toast } from 'sonner';
@@ -76,8 +75,6 @@ export default function NumbersPage() {
   const blocked = Boolean(facts && (!facts.available || facts.needs.length > 0));
   const nanp = country === 'US' || country === 'CA';
   const [areaCode, setAreaCode] = useState('');
-  // The side menu's "Get a number" brings you straight to the search.
-  useNavAct('numbers', (what) => { if (what === 'get') window.setTimeout(() => { const box = document.getElementById('number-area'); box?.scrollIntoView({ block: 'center' }); box?.focus(); }, 150); });
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<AvailableNumber[] | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -279,7 +276,7 @@ export default function NumbersPage() {
           <div className="formrow">Country
             <Select label="Country" value={country} onChange={(v) => { setCountry(v); setResults(null); }} className="w-[240px] btn-40" options={[...COUNTRIES].sort((a, b) => Number(b.code === here) - Number(a.code === here)).map((c) => ({ value: c.code, label: c.name, icon: <Flag code={c.code} width={22} />, hint: dial(c.code) }))} />
           </div>
-          {nanp && <label className="formrow">Area code<input id="number-area" inputMode="numeric" value={areaCode} onChange={(e) => setAreaCode(e.target.value.replace(/[^\d]/g, '').slice(0, 5))} placeholder="415" className="field num" style={{ width: 160, minHeight: 40 }} /></label>}
+          {nanp && <label className="formrow">Area code<input inputMode="numeric" value={areaCode} onChange={(e) => setAreaCode(e.target.value.replace(/[^\d]/g, '').slice(0, 5))} placeholder="415" className="field num" style={{ width: 160, minHeight: 40 }} /></label>}
           <button type="submit" className={`btn btn-40 ${numbers && numbers.length === 0 ? 'btn-primary' : ''}`} disabled={searching || blocked}><Search size={15} aria-hidden="true" />{searching ? 'Searching…' : 'Show numbers'}</button>
         </form>
         {facts && (

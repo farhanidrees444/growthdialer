@@ -23,7 +23,11 @@ export type PlaceId = 'home' | 'dialer' | 'inbox' | 'texts' | 'people' | 'recept
 /** The headings in the side menu: what you do, what works for you, what came of it, how it is set up. */
 export type Group = 'Calling' | 'AI' | 'Results' | 'Setup';
 /** `more` keeps a place out of the phone bar; it is under More there. */
-/** A line under a place in the side menu. It opens a page, or the place with one thing already done (`act`). */
+/**
+ * A line under a place in the side menu. Only where it saves a step: a place with more than one page, or the
+ * Dialer's ways of calling. A filter the page already shows (Inbox, Calls) is not repeated here.
+ * It opens a page, or the place with one thing already done (`act`).
+ */
 export interface SubLink { label: string; href: string; act?: string }
 export interface Place { id: PlaceId; label: string; icon: LucideIcon; group?: Group; more?: boolean; sub?: SubLink[] }
 
@@ -54,18 +58,14 @@ export const PLACES: Place[] = [
     { label: 'Parallel dialer', href: '/v2/dialer', act: 'dialer:parallel' },
     { label: 'Call one number', href: '/v2/dialer', act: 'dialer:one' },
   ] },
-  { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'Calling', sub: [
-    { label: 'Waiting for you', href: '/v2/inbox', act: 'inbox:waiting' },
-    { label: 'Voicemail', href: '/v2/inbox', act: 'inbox:voicemail' },
-    { label: 'Missed calls', href: '/v2/inbox', act: 'inbox:missed' },
-  ] },
+  { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'Calling' },
   { id: 'texts', label: 'Texts', icon: MessageSquareText, group: 'Calling', sub: [{ label: 'Conversations', href: '/v2/texts' }, { label: 'Setup', href: '/v2/settings/texting' }] },
   { id: 'people', label: 'Leads', icon: Users, group: 'Calling', sub: [{ label: 'All leads', href: '/v2/leads' }, { label: 'Import leads', href: '/v2/leads/import' }] },
   { id: 'receptionist', label: 'Receptionist', icon: Bot, group: 'AI', more: true },
-  { id: 'calls', label: 'Calls', icon: History, group: 'Results', more: true, sub: [{ label: 'All calls', href: '/v2/calls', act: 'calls:all' }, { label: 'Recordings', href: '/v2/calls', act: 'calls:recorded' }] },
+  { id: 'calls', label: 'Calls', icon: History, group: 'Results', more: true },
   { id: 'reports', label: 'Reports', icon: ChartColumn, group: 'Results', more: true },
   { id: 'team', label: 'Team', icon: UsersRound, group: 'Results', more: true },
-  { id: 'numbers', label: 'Numbers', icon: Hash, group: 'Setup', more: true, sub: [{ label: 'Your numbers', href: '/v2/numbers' }, { label: 'Get a number', href: '/v2/numbers', act: 'numbers:get' }] },
+  { id: 'numbers', label: 'Numbers', icon: Hash, group: 'Setup', more: true },
   { id: 'settings', label: 'Settings', icon: Settings, group: 'Setup', more: true, sub: [{ label: 'General', href: '/v2/settings' }, { label: 'Plan and billing', href: '/v2/billing' }] },
 ];
 
