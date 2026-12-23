@@ -80,6 +80,10 @@ export async function bridgeProspectToAgent(
 
     if (dialed.ok) {
       console.log('[PARALLEL] WebRTC bridge leg dialed:', dialed.call_control_id);
+      // Remember the user's side of the call, so it can be ended when the other person hangs up.
+      if (dialed.call_control_id) {
+        await supabase.from('calls').update({ telnyx_webrtc_leg_id: dialed.call_control_id }).eq('telnyx_call_id', prospectCallControlId);
+      }
       return true;
     }
     console.warn('[PARALLEL] WebRTC dial failed — falling back to SIP transfer');

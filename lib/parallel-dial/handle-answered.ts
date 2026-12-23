@@ -327,7 +327,14 @@ export async function handleParallelLegHangup(
     .maybeSingle();
 
   if (!leg) return;
-  if (leg.is_winner && leg.status === 'connected') return;
+  if (leg.is_winner && leg.status === 'connected') {
+    // The person hung up: end the user's side too, or their screen stays on a dead call.
+    const { data: rows } = await supabase
+      .from('calls').select('telnyx_webrtc_leg_id').eq('telnyx_call_id', callControlId).not('telnyx_webrtc_leg_id', 'is', null).limit(1);
+    const userSide = rows?.[0]?.telnyx_webrtc_leg_id as string | undefined;
+    if (userSide && userSide !== callControlId) await hangupLeg(userSide);
+    return;
+  }
 
   const closeLegCallRow = async () => {
     if (!leg.call_id) return;

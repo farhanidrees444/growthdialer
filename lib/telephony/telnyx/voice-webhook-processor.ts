@@ -645,6 +645,13 @@ async function processTelnyxWebhookBackground(
 
       const hangupBridgeState = decodeClientState(payload.client_state);
 
+      // The user's side of a several-lines call ended: end the other person's side too,
+      // so nobody is left on a silent line.
+      if (hangupBridgeState?.gd_parallel_bridge && hangupBridgeState.prospect_call_control_id) {
+        const { hangupCallControl } = await import('@/lib/parallel-dial/agent-bridge');
+        await hangupCallControl(String(hangupBridgeState.prospect_call_control_id));
+      }
+
       // Leg B (agent's SIP transfer target) hung up/rejected/unreachable — the
       // original PSTN leg is untouched by this (Telnyx keeps it live per the
       // transfer contract), so advance the ring group to the next agent instead
