@@ -87,13 +87,14 @@ export async function resolveRecordingConsent(
 /**
  * Take the right to record this call. Several events can ask at once; only one may start,
  * otherwise the call is recorded (and the notice spoken) twice.
+ * Decided by `was_recorded`: `recording_status` can already say "recording" on a brand-new row.
  */
 export async function claimRecording(supabase: SupabaseClient, callId: string): Promise<boolean> {
   const { data, error } = await supabase
     .from('calls')
-    .update({ recording_status: 'recording' })
+    .update({ was_recorded: true, recording_status: 'recording' })
     .eq('id', callId)
-    .or('recording_status.is.null,recording_status.in.(idle,failed)')
+    .or('was_recorded.is.null,was_recorded.is.false')
     .select('id');
   if (error) console.error('[REC-A] could not claim recording:', callId, error.message);
   return Boolean(data?.length);
@@ -101,14 +102,14 @@ export async function claimRecording(supabase: SupabaseClient, callId: string): 
 
 /**
  * Start media-fork recording when user settings allow it.
- * Idempotent while `recording_status=recording` on the same call row.
+ * Safe to call more than once for the same call row.
  */
 export async function maybeAutoStartRecording(
   supabase: SupabaseClient,
   callRow: AutoStartRecordingCallRow,
   webhookControlId: string,
 ): Promise<boolean> {
-  if (callRow.recording_status === 'recording') {
+  if (callRow.was_recorded === true) {
     return true;
   }
 
@@ -136,7 +137,10 @@ export async function maybeAutoStartRecording(
     return false;
   }
 
-  if (!(await claimRecording(supabase, callRow.id))) return true;
+  if (!(await claimRecording(supabase, callRow.id))) {
+    console.log('[REC-A] Already being recorded | call:', callRow.id);
+    return true;
+  }
 
   if (consent.announce) {
     // Consent notice on the answered prospect leg, before recording starts.
@@ -152,7 +156,7 @@ export async function maybeAutoStartRecording(
     return true;
   } catch (err) {
     console.error('[REC-A] startRecording failed | call:', callRow.id, err);
-    await supabase.from('calls').update({ recording_status: 'failed' }).eq('id', callRow.id);
+    await supabase.from('calls').update({ was_recorded: false, recording_status: 'failed' }).eq('id', callRow.id);
     return false;
   }
 }

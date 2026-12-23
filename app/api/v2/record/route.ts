@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   // Only the user's own call. The row is written a moment after dialing, so the browser asks again on 404.
   const { data: call } = await supabase
     .from('calls')
-    .select('id, user_id, direction, to_number, from_number, telnyx_call_id, telnyx_webrtc_leg_id, recording_status')
+    .select('id, user_id, direction, to_number, from_number, telnyx_call_id, telnyx_webrtc_leg_id, was_recorded, status')
     .eq('user_id', user.id)
     .or(`telnyx_call_id.eq.${callId},telnyx_webrtc_leg_id.eq.${callId}`)
     .order('created_at', { ascending: false })
@@ -28,6 +28,8 @@ export async function POST(request: NextRequest) {
     .maybeSingle();
   const mainId = (call?.telnyx_call_id as string | null | undefined) ?? '';
   if (!call || !mainId.startsWith('v3:')) return NextResponse.json({ recording: false, reason: 'call_not_ready' }, { status: 404 });
+
+  if (call.status === 'completed') return NextResponse.json({ recording: false, reason: 'call_over' });
 
   const recording = await maybeAutoStartRecording(supabase, call, mainId);
   return NextResponse.json({ recording });
