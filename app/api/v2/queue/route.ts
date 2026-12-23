@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import { buildQueue, type QueueRow, type QueueTab } from '@/lib/v2/queue-view';
-import { callResult, type CallRowLite } from '@/lib/v2/call-view';
+import { callResult, type CallRowLite, isConnected } from '@/lib/v2/call-view';
 
 const TABS = new Set(['all', 'callbacks', 'new', 'tried']);
 const SORTS: Record<string, { column: string; ascending: boolean }> = {
@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
 
   // Tries and the last result, only for the rows that are sent.
   const ids = Object.values(shown).flat().map((r) => r.id);
-  const history = new Map<string, { tries: number; at: string; result: string }>();
+  const history = new Map<string, { tries: number; at: string; result: string; pickedUp: boolean }>();
   for (let i = 0; i < ids.length; i += 100) {
     const { data: calls } = await supabase
       .from('calls')
@@ -77,14 +77,15 @@ export async function GET(request: NextRequest) {
       const key = c.lead_id as string;
       const out = c.direction !== 'inbound';
       const seen = history.get(key);
-      if (seen) { if (out) seen.tries += 1; } else history.set(key, { tries: out ? 1 : 0, at: c.created_at, result: c.disposition ?? callResult(c) });
+      const spoke = isConnected(c);
+      if (seen) { if (out) seen.tries += 1; if (spoke) seen.pickedUp = true; } else history.set(key, { tries: out ? 1 : 0, at: c.created_at, result: c.disposition ?? callResult(c), pickedUp: spoke });
     }
   }
   const lead = (r: QueueRow) => {
     const h = history.get(r.id);
     return {
       id: r.id, name: r.name, company: r.company, title: (r as QueueRow & { title?: string | null }).title ?? null, phone: r.phone,
-      status: r.status ?? 'new', callbackAt: r.callback_at, tries: h?.tries ?? 0, lastAt: h?.at ?? null, lastResult: h?.result ?? null,
+      status: r.status ?? 'new', callbackAt: r.callback_at, tries: h?.tries ?? 0, lastAt: h?.at ?? null, lastResult: h?.result ?? null, pickedUp: h?.pickedUp ?? false,
     };
   };
 

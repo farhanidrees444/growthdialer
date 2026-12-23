@@ -75,3 +75,16 @@ export function buildQueue(rows: QueueRow[], opts: { tab: QueueTab; q?: string; 
   out.booked.sort((a, b) => at(a) - at(b));
   return out;
 }
+
+export interface WhyCall { label: string; tone: 'violet' | 'green' | 'amber' }
+
+/**
+ * The one reason this lead stands out, from what we really know about them. No tag when nothing does.
+ * Order: a promise comes first, then proof they pick up, then a warning. A lead nobody called yet gets no tag: most of a fresh list is new.
+ */
+export function whyCall(lead: { status: string; callbackAt: string | null; tries: number; pickedUp: boolean }, now: Date = new Date()): WhyCall | null {
+  if (lead.status === 'callback' && (!lead.callbackAt || new Date(lead.callbackAt) <= now)) return { label: 'Call back due', tone: 'violet' };
+  if (lead.pickedUp) return { label: 'Picked up before', tone: 'green' };
+  if (lead.tries >= 4) return { label: `${lead.tries} tries, no pickup`, tone: 'amber' };
+  return null;
+}

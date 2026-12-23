@@ -7,10 +7,13 @@ import { Avatar, dayTime } from '@/components/v2/ui';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
 import { Result } from '@/components/v2/lead';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
+import { whyCall } from '@/lib/v2/queue-view';
 
 export interface QueueLead {
   id: string; name: string | null; company: string | null; title: string | null; phone: string | null; status: string;
   callbackAt: string | null; tries: number; lastAt: string | null; lastResult: string | null;
+  /** They answered at least one of our calls. Older answers may not send it. */
+  pickedUp?: boolean;
 }
 interface Group { count: number; leads: QueueLead[] }
 export interface QueueData {
@@ -61,6 +64,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
   const row = (l: QueueLead, wait = false) => {
     const info = phoneInfo(l.phone);
     const time = timeThere(info.timeZone);
+    const why = wait ? null : whyCall({ status: l.status, callbackAt: l.callbackAt, tries: l.tries, pickedUp: l.pickedUp === true });
     return (
       <tr key={l.id} data-lead data-on={picked.has(l.id)} data-cursor={l.id === cursorId} data-wait={wait} onClick={() => open(l)}>
         <td className="c-pick">{!wait && <input type="checkbox" aria-label={`Select ${l.name ?? info.text}`} checked={picked.has(l.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(l.id)} />}</td>
@@ -68,7 +72,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
           <div className="who">
             <Avatar name={l.name} />
             <div className="min-w-0">
-              {l.name ? <b>{l.name}</b> : <span className="link">Add name</span>}
+              <span className="who-line">{l.name ? <b>{l.name}</b> : <span className="link">Add name</span>}{why && <span className={`tag tag-${why.tone} why`}>{why.label}</span>}</span>
               {l.company && <small>{l.company}</small>}
               <small className="c-mobile"><Flag code={info.country} width={16} />{l.name ? [info.place, time].filter(Boolean).join(', ') : info.text}</small>
             </div>

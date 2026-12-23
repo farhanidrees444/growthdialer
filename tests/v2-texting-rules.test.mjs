@@ -39,3 +39,15 @@ test('the menu badge and the Dialer hand-over are wired to texts', async () => {
   assert.match(read('../app/(v2)/v2/dialer/page.tsx'), /gd_v2_text_number/);
   assert.match(read('../app/(v2)/v2/inbox/page.tsx'), /gd_v2_text_number/);
 });
+
+test('one honest reason to call, or none', async () => {
+  const { whyCall } = await import('../lib/v2/queue-view.ts');
+  const now = new Date('2026-12-24T10:00:00Z');
+  const base = { status: 'new', callbackAt: null, tries: 0, pickedUp: false };
+  assert.deepEqual(whyCall({ ...base, status: 'callback', callbackAt: '2026-12-24T09:00:00Z', pickedUp: true }, now), { label: 'Call back due', tone: 'violet' });
+  assert.deepEqual(whyCall({ ...base, tries: 3, pickedUp: true }, now), { label: 'Picked up before', tone: 'green' });
+  assert.equal(whyCall(base, now), null);
+  assert.deepEqual(whyCall({ ...base, tries: 5 }, now), { label: '5 tries, no pickup', tone: 'amber' });
+  assert.equal(whyCall({ ...base, tries: 2 }, now), null);
+  assert.equal(whyCall({ ...base, status: 'callback', callbackAt: '2026-12-25T09:00:00Z', tries: 2 }, now), null);
+});
