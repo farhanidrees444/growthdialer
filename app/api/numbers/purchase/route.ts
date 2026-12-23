@@ -6,6 +6,7 @@ import { resolveUserWorkspaceId } from '@/lib/inbound/resolve-workspace';
 import { calculateRetailPrice } from '@/lib/pricing/calculate-price';
 import { normalizeE164 } from '@/lib/inbound/phone';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
+import { turnOnTexting } from '@/lib/v2/texting';
 
 export async function POST(request: NextRequest) {
   if (!isTelephonyConfigured()) {
@@ -65,6 +66,10 @@ export async function POST(request: NextRequest) {
         error: 'Number was purchased but voice routing could not be configured. Contact support before using this number.',
       }, { status: 502 });
     }
+
+    // New numbers can text as well as call. If this fails the number still works for calls,
+    // and texting is turned on again with the first text sent from it.
+    await turnOnTexting(purchased.providerId ?? null);
 
     const workspaceId = await resolveUserWorkspaceId(supabase, userId);
 

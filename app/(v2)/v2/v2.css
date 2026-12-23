@@ -532,3 +532,18 @@
 @media (min-width: 768px) and (max-width: 1360px) { .v2 .split-list .q-tools .seg { width: 100%; } .v2 .split-list .q-tools .seg button { padding: 0 7px; flex: 1 0 auto; } }
 @media (min-width: 768px) and (max-width: 1360px) { .v2 .lc-word { display: none; } }
 .v2 .facts dt { width: 70px; } .v2 .facts .phone { gap: 6px; } .v2 .facts .copy-btn { width: 24px; }
+
+/* Texts: a conversation in the detail column. */
+.v2 .convo { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; }
+.v2 .convo-scroll { flex: 1; min-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+.v2 .convo-day { align-self: center; font-size: 12px; color: var(--mute); padding: 8px 0 2px; }
+.v2 .bub { align-self: flex-start; max-width: min(78%, 520px); padding: 9px 13px 7px; border-radius: 14px 14px 14px 4px; background: var(--soft); border: 1px solid var(--line1); }
+.v2 .bub.me { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: var(--tint); border-color: #e6dcfb; }
+.v2 .bub p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.v2 .bub small { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 3px; font-size: 11.5px; color: var(--mute); }
+.v2 .bub-state { display: inline-flex; align-items: center; gap: 3px; } .v2 .bub-state.bad { color: var(--bad); }
+.v2 .convo-box { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line1); padding-top: 14px; }
+.v2 .convo-box textarea { min-height: 64px; resize: none; padding: 10px 12px; line-height: 1.45; }
+.v2 .convo-note { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--wait-soft); color: var(--wait); }
+.v2 .irow .unread { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--violet); color: #fff; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 1023px) { .v2 .convo-scroll { max-height: 55vh; } }

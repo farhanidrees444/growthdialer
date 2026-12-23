@@ -8,6 +8,7 @@ import {
   getWorkspaceMessagingProfile,
 } from '@/lib/compliance/sms-gate';
 import { extractEventType } from '@/lib/telephony/telnyx/webhook-log';
+import { stopWord } from '@/lib/v2/texting-rules';
 
 function readPayload(payload: Record<string, unknown>): Record<string, unknown> {
   const data = payload.data as Record<string, unknown> | undefined;
@@ -37,6 +38,14 @@ async function updateMessageStatus(
     : null;
 
   if (!mapped) return;
+
+  // Version 2 texts. The reason a text failed stays in the server log; users see a plain status.
+  if (mapped === 'failed') console.error('[texting] delivery failed:', messageId, errorMessage ?? '');
+  await supabase
+    .from('text_messages')
+    .update({ status: mapped, fail_reason: mapped === 'failed' ? 'not_delivered' : null, updated_at: new Date().toISOString() })
+    .eq('provider_message_id', messageId)
+    .neq('status', 'delivered');
 
   await supabase
     .from('sms_messages')
@@ -78,6 +87,21 @@ async function handleInboundMessage(
   const owner = await resolveOwnerForDid(supabase, toNumber);
   if (!owner) return;
   const { userId: ownerUserId, workspaceId } = owner;
+
+  // Version 2 texts: store the message, and honour STOP and START at once.
+  if (messageId) {
+    const { data: known } = await supabase
+      .from('leads').select('id').eq('user_id', ownerUserId).eq('phone', fromNumber).is('deleted_at', null).limit(1).maybeSingle();
+    const { error: saveError } = await supabase.from('text_messages').upsert({
+      user_id: ownerUserId, lead_id: known?.id ?? null, direction: 'incoming',
+      our_number: toNumber, their_number: fromNumber, body, status: 'received',
+      provider_message_id: messageId, updated_at: new Date().toISOString(),
+    }, { onConflict: 'provider_message_id', ignoreDuplicates: true });
+    if (saveError) console.error('[texting] incoming text not saved:', saveError.message);
+    const word = stopWord(body);
+    if (word === 'stop') await supabase.from('text_opt_outs').upsert({ user_id: ownerUserId, phone: fromNumber }, { onConflict: 'user_id,phone' });
+    if (word === 'start') await supabase.from('text_opt_outs').delete().eq('user_id', ownerUserId).eq('phone', fromNumber);
+  }
 
   const profile = await getWorkspaceMessagingProfile(supabase, ownerUserId);
   const keywords = profile?.opt_out_keywords ?? undefined;

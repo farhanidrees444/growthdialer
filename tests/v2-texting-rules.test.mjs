@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ruleMessage, stopWord, textThreads, textingRule, withStopLine } from '../lib/v2/texting-rules.ts';
+
+const US = '+14155550100', US2 = '+12125550100', CA = '+14165550100', CA2 = '+16045550100', UK = '+447400123456';
+
+test('US numbers need the registration, Canada to Canada does not, other countries wait', () => {
+  assert.deepEqual(textingRule(US, US2, false), { allowed: false, why: 'needs_registration' });
+  assert.deepEqual(textingRule(US, US2, true), { allowed: true });
+  assert.deepEqual(textingRule(CA, US, false), { allowed: false, why: 'needs_registration' });
+  assert.deepEqual(textingRule(CA, CA2, false), { allowed: true });
+  assert.deepEqual(textingRule(UK, UK, true), { allowed: false, why: 'not_available' });
+  assert.deepEqual(textingRule('123', CA, true), { allowed: false, why: 'bad_number' });
+  assert.doesNotMatch(ruleMessage(textingRule(US, US2, false)), /10DLC|A2P|Telnyx/i);
+});
+
+test('stop and start words, and the stop line on the first text only', () => {
+  assert.equal(stopWord(' stop. '), 'stop');
+  assert.equal(stopWord('Unsubscribe'), 'stop');
+  assert.equal(stopWord('start'), 'start');
+  assert.equal(stopWord('please stop calling me'), null);
+  assert.equal(withStopLine('Hi Dev', true), 'Hi Dev\nReply STOP to opt out.');
+  assert.equal(withStopLine('Hi Dev', false), 'Hi Dev');
+  assert.equal(withStopLine('Reply STOP to end', true), 'Reply STOP to end');
+});
+
+test('one thread per person, with unread counts', () => {
+  const row = (their_number, direction, read_at, created_at) => ({ id: created_at, direction, our_number: CA, their_number, body: 'x', status: 'sent', fail_reason: null, read_at, created_at });
+  const threads = textThreads([row(CA2, 'incoming', null, '3'), row(US, 'outgoing', null, '2'), row(CA2, 'incoming', null, '1')]);
+  assert.equal(threads.length, 2);
+  assert.deepEqual([threads[0].number, threads[0].unread, threads[0].count, threads[0].last.created_at], [CA2, 2, 2, '3']);
+  assert.equal(threads[1].unread, 0);
+});
