@@ -547,3 +547,5 @@
 .v2 .convo-note { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--wait-soft); color: var(--wait); }
 .v2 .irow .unread { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--violet); color: #fff; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 1023px) { .v2 .convo-scroll { max-height: 55vh; } }
+.v2 .convo-call { align-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line1); background: #fff; font-size: 12.5px; color: var(--mute); }
+.v2 .convo-call[data-bad=true] { color: var(--bad); border-color: #f6d3d5; }

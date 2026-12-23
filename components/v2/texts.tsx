@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, CheckCheck, CircleAlert, Send } from 'lucide-react';
+import { Check, CheckCheck, CircleAlert, PhoneIncoming, PhoneMissed, PhoneOutgoing, Send, Voicemail } from 'lucide-react';
+import type { CallItem } from '@/components/v2/use-calls';
+import { formatDuration } from '@/lib/v2/call-view';
 import type { TextRow, TextThread } from '@/lib/v2/texting-rules';
 import { MAX_TEXT_LENGTH } from '@/lib/v2/texting-rules';
 
@@ -41,8 +43,31 @@ function Mark({ m }: { m: TextRow }) {
   return <span className="bub-state"><Check size={13} aria-hidden="true" />{m.status === 'queued' ? 'Sending' : 'Sent'}</span>;
 }
 
-/** One conversation: what was said, and a box to reply. */
-export function Conversation({ number, name, onSent }: { number: string; name: string; onSent: () => void }) {
+/** Ready lines for the moments that come up most. `first` is the person's first name, if we know it. */
+export function quickReplies(first: string | null): Array<{ label: string; text: string }> {
+  const hi = first ? `Hi ${first}, ` : 'Hi, ';
+  return [
+    { label: 'Missed you', text: `${hi}I just tried to call you. When is a good time to talk?` },
+    { label: 'Follow up', text: `${hi}thanks for the call today. Here is what we agreed: ` },
+    { label: 'Confirm a time', text: `${hi}confirming our call on ` },
+  ];
+}
+
+function CallLine({ c }: { c: CallItem }) {
+  const Icon = c.result === 'voicemail' ? Voicemail : c.result === 'missed' ? PhoneMissed : c.direction === 'incoming' ? PhoneIncoming : PhoneOutgoing;
+  const what = c.result === 'voicemail' ? (c.direction === 'incoming' ? 'They left a voicemail' : 'You reached their voicemail')
+    : c.result === 'missed' ? 'Missed call' : c.result === 'connected' ? (c.direction === 'incoming' ? 'They called you' : 'You called') : 'You called, no answer';
+  return (
+    <div className="convo-call" data-bad={c.result === 'missed'}>
+      <Icon size={14} aria-hidden="true" />
+      <span>{what}{c.result === 'connected' && c.seconds > 0 ? `, ${formatDuration(c.seconds)}` : ''}</span>
+      <span className="num">{clock(c.at)}</span>
+    </div>
+  );
+}
+
+/** One conversation: calls and texts with one person in the order they happened, and a box to reply. */
+export function Conversation({ number, name, calls, onSent }: { number: string; name: string; calls: CallItem[]; onSent: () => void }) {
   const [messages, setMessages] = useState<TextRow[] | null>(null);
   const [optedOut, setOptedOut] = useState(false);
   const [draft, setDraft] = useState('');
@@ -68,8 +93,9 @@ export function Conversation({ number, name, onSent }: { number: string; name: s
   // Stay at the newest message when one arrives.
   useEffect(() => {
     const n = messages?.length ?? 0;
-    if (n !== count.current) { count.current = n; end.current?.scrollIntoView({ block: 'end' }); }
-  }, [messages]);
+    const n2 = n + calls.length;
+    if (n2 !== count.current) { count.current = n2; end.current?.scrollIntoView({ block: 'end' }); }
+  }, [messages, calls.length]);
 
   const send = async () => {
     const body = draft.trim();
@@ -89,20 +115,29 @@ export function Conversation({ number, name, onSent }: { number: string; name: s
     }
   };
 
+  // Calls and texts in one line of time, oldest first.
+  const items = [
+    ...(messages ?? []).map((m) => ({ key: `t${m.id}`, at: m.created_at, text: m, call: null as CallItem | null })),
+    ...(messages ? calls : []).map((c) => ({ key: `c${c.id}`, at: c.at, text: null as TextRow | null, call: c })),
+  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+  const first = /^[A-Za-z][A-Za-z'-]+/.exec(name)?.[0] ?? null;
+
   return (
     <div className="convo">
       <div className="convo-scroll" role="log" aria-label={`Texts with ${name}`}>
         {!messages ? <span className="skel" style={{ width: '55%', height: 38, borderRadius: 14 }} />
-          : messages.length === 0 ? <p className="mute m-0">No texts with {name} yet. Write the first one below.</p>
-          : messages.map((m, i) => {
-            const day = dayOf(m.created_at);
+          : items.length === 0 ? <p className="mute m-0">Nothing with {name} yet. Write the first text below.</p>
+          : items.map((it, i) => {
+            const day = dayOf(it.at);
             return (
-              <div key={m.id} className="contents">
-                {(i === 0 || dayOf(messages[i - 1].created_at) !== day) && <div className="convo-day">{day}</div>}
-                <div className={`bub ${m.direction === 'outgoing' ? 'me' : ''}`}>
-                  <p>{m.body}</p>
-                  <small className="num">{clock(m.created_at)}<Mark m={m} /></small>
-                </div>
+              <div key={it.key} className="contents">
+                {(i === 0 || dayOf(items[i - 1].at) !== day) && <div className="convo-day">{day}</div>}
+                {it.call ? <CallLine c={it.call} /> : it.text && (
+                  <div className={`bub ${it.text.direction === 'outgoing' ? 'me' : ''}`}>
+                    <p>{it.text.body}</p>
+                    <small className="num">{clock(it.text.created_at)}<Mark m={it.text} /></small>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -110,6 +145,11 @@ export function Conversation({ number, name, onSent }: { number: string; name: s
       </div>
       {optedOut ? <p className="convo-note" role="status">{name} asked not to be texted. They can text START to hear from you again.</p> : (
         <form className="convo-box" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+          {!draft && (
+            <div className="flex flex-wrap gap-2" aria-label="Ready lines">
+              {quickReplies(first).map((q) => <button key={q.label} type="button" className="btn btn-sm" onClick={() => { setDraft(q.text); document.getElementById('text-draft')?.focus(); }}>{q.label}</button>)}
+            </div>
+          )}
           <label htmlFor="text-draft" className="sr-only">Message to {name}</label>
           <textarea
             id="text-draft" value={draft} rows={2} maxLength={MAX_TEXT_LENGTH} placeholder="Write a text" className="field"

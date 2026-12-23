@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpDown, Ban, CalendarCheck, CalendarClock, Columns3, Grip, Hash, ListFilter, MapPin, Mic, MicOff, Pause, Pencil, Phone, PhoneCall,
+  ArrowUpDown, Ban, CalendarCheck, CalendarClock, Columns3, Grip, Hash, ListFilter, MapPin, MessageSquare, Mic, MicOff, Pause, Pencil, Phone, PhoneCall,
   PhoneOff, PhoneOutgoing, Play, ShieldCheck, SkipForward, Square, ThumbsUp, UserRoundX, Voicemail, X, type LucideIcon,
 } from 'lucide-react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import { Avatar, PageHeader, SearchField, Tabs } from '@/components/v2/ui';
@@ -777,6 +778,9 @@ export default function DialerPage() {
               <Pop label="Sound and line" width={360} triggerClass="btn btn-lg lc-btn" trigger={<><LineBars quality={quality} dark /><span className="lc-word">Sound</span></>}><SoundPanel /></Pop>
               <button type="button" className="btn btn-lg lc-end" onClick={hangup}><PhoneOff size={16} aria-hidden="true" />End call<kbd>Space</kbd></button>
             </>
+          )}
+          {ended && /^\+\d{8,15}$/.test(callNumber) && (
+            <Link href="/v2/inbox" className="btn btn-lg lc-btn no-underline" onClick={() => { try { sessionStorage.setItem('gd_v2_text_number', callNumber); } catch { /* the Inbox opens as usual */ } }}><MessageSquare size={16} aria-hidden="true" />Text</Link>
           )}
           {ended && <button type="button" className="btn btn-lg lc-btn" onClick={closeCall}><X size={16} aria-hidden="true" />Close</button>}
         </header>

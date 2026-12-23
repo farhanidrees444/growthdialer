@@ -31,3 +31,11 @@ test('one thread per person, with unread counts', () => {
   assert.deepEqual([threads[0].number, threads[0].unread, threads[0].count, threads[0].last.created_at], [CA2, 2, 2, '3']);
   assert.equal(threads[1].unread, 0);
 });
+
+test('the menu badge and the Dialer hand-over are wired to texts', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  assert.match(read('../app/api/v2/inbox-count/route.ts'), /found\.list\.length \+ \(count \?\? 0\)/);
+  assert.match(read('../app/(v2)/v2/dialer/page.tsx'), /gd_v2_text_number/);
+  assert.match(read('../app/(v2)/v2/inbox/page.tsx'), /gd_v2_text_number/);
+});

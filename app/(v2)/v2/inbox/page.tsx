@@ -33,6 +33,13 @@ export default function InboxPage() {
   const texts = useTexts();
   const [kind, setKind] = useState<'calls' | 'texts'>('calls');
   const [textWith, setTextWith] = useState<string | null>(null);
+  // The Dialer hands over a number to text (kept out of the address bar).
+  useEffect(() => {
+    try {
+      const handed = sessionStorage.getItem('gd_v2_text_number');
+      if (handed && /^\+\d{8,15}$/.test(handed)) { sessionStorage.removeItem('gd_v2_text_number'); queueMicrotask(() => { setTextWith(handed); setKind('texts'); }); }
+    } catch { /* open the Inbox as usual */ }
+  }, []);
 
   // One line per caller: their latest missed call or voicemail, and whether
   // a connected call with them happened afterwards.
@@ -252,7 +259,7 @@ function TextsPane({ threads, calls, open, setOpen, reload, call }: {
               <div className="grow"><h2>{nameOf(current)}</h2><div className="flex flex-wrap items-center gap-x-3 mute"><PhoneNumber value={current} copy />{info.place}</div></div>
               <button type="button" className="btn btn-lg" onClick={() => call(current)}><Phone size={16} color="var(--violet)" aria-hidden="true" />Call</button>
             </div>
-            <Conversation key={current} number={current} name={nameOf(current)} onSent={reload} />
+            <Conversation key={current} number={current} name={nameOf(current)} calls={callsWith(calls, current)} onSent={reload} />
           </>
         )}
       </section>
