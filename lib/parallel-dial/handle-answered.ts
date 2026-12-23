@@ -58,9 +58,14 @@ async function cancelOtherLegs(
           .from('parallel_dial_legs')
           .update({ status: 'canceled', ...(unanswered ? { call_id: null } : {}), updated_at: new Date().toISOString() })
           .eq('id', other.id);
-        if (unanswered && other.call_id) {
-          const { error } = await supabase.from('calls').delete().eq('id', other.call_id).is('answered_at', null);
-          if (error) console.error('[PARALLEL] stopped line entry not removed:', error.message);
+        if (unanswered) {
+          // The same line can be saved twice (once by the dial, once by the first event), so clear both.
+          const byLine = await supabase.from('calls').delete().eq('telnyx_call_id', other.telnyx_call_id).is('answered_at', null).select('id');
+          const byId = other.call_id
+            ? await supabase.from('calls').delete().eq('id', other.call_id).is('answered_at', null).select('id')
+            : { data: [], error: null };
+          console.log('[PARALLEL] stopped line entries removed:', (byLine.data?.length ?? 0) + (byId.data?.length ?? 0),
+            byLine.error?.message ?? byId.error?.message ?? '');
         }
         triggerParallelLegTrackingAsync({
           event: 'leg_canceled',

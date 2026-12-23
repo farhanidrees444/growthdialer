@@ -486,9 +486,9 @@ async function processTelnyxWebhookBackground(
         && answeredBridgeState.prospect_call_control_id
         && callControlId
       ) {
-        const prospectId = String(answeredBridgeState.prospect_call_control_id);
-        const bridged = await completeInboundBridge(prospectId, callControlId);
-        console.log('[PARALLEL] WebRTC leg answered — bridge:', bridged ? 'ok' : 'failed');
+        // This leg was dialed linked to the picked-up line, so the voice service joins the two
+        // by itself when the browser answers. Nothing more to do here.
+        console.log('[PARALLEL] WebRTC leg answered | prospect:', String(answeredBridgeState.prospect_call_control_id));
         return;
       }
 

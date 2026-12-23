@@ -253,8 +253,16 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
           twinsRef.current.push(call);
           return;
         }
-        // A different caller while we are talking: show a notice, nothing else.
         const sid = call.telnyxIDs?.telnyxCallControlId;
+        // The voice service can replace the handle of a call we already picked up (seen when the app
+        // answers by itself within a second). Take the new handle over, or the call goes silent and drops.
+        if (sid && recordRef.current.ids.includes(sid) && acceptedRef.current && current?.direction === 'incoming' && !localActionRef.current) {
+          if (!twinsRef.current.includes(call)) twinsRef.current.push(call);
+          callRef.current = call;
+          void call.answer().catch(() => undefined);
+          return;
+        }
+        // A different caller while we are talking: show a notice, nothing else.
         const sameCall = twinsRef.current.includes(call) || (sid ? recordRef.current.ids.includes(sid) : false);
         if (!sameCall && !waitingRef.current && (current?.phase === 'active' || current?.phase === 'held')) {
           const timer = window.setTimeout(() => { waitingRef.current = null; setWaiting(null); }, 45_000);
