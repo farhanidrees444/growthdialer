@@ -64,7 +64,8 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
   const row = (l: QueueLead, wait = false) => {
     const info = phoneInfo(l.phone);
     const time = timeThere(info.timeZone);
-    const why = wait ? null : whyCall({ status: l.status, callbackAt: l.callbackAt, tries: l.tries, pickedUp: l.pickedUp === true });
+    // People you promised a call already sit under their own heading, so they need no tag.
+    const why = wait || l.status === 'callback' ? null : whyCall({ status: l.status, callbackAt: l.callbackAt, tries: l.tries, pickedUp: l.pickedUp === true });
     return (
       <tr key={l.id} data-lead data-on={picked.has(l.id)} data-cursor={l.id === cursorId} data-wait={wait} onClick={() => open(l)}>
         <td className="c-pick">{!wait && <input type="checkbox" aria-label={`Select ${l.name ?? info.text}`} checked={picked.has(l.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(l.id)} />}</td>
@@ -73,7 +74,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
             <Avatar name={l.name} />
             <div className="min-w-0">
               {l.name ? <b>{l.name}</b> : <span className="link">Add name</span>}
-              {(why || l.company) && <small className="who-line">{why && <span className={`tag tag-${why.tone} why`}>{why.label}</span>}{l.company && <span className="truncate">{l.company}</span>}</small>}
+              {(why || l.company) && <small className="who-line">{why && <span className={`tag tag-${why.tone} why`}>{why.label}</span>}{l.company && !(why && narrow) && <span className="truncate">{l.company}</span>}</small>}
               <small className="c-mobile"><Flag code={info.country} width={16} />{l.name ? [info.place, time].filter(Boolean).join(', ') : info.text}</small>
             </div>
           </div>

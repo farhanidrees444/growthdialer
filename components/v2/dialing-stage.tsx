@@ -1,8 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Phone, PhoneCall, Voicemail } from 'lucide-react';
-import { Avatar, ago } from '@/components/v2/ui';
+import { Avatar } from '@/components/v2/ui';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
 import { Result } from '@/components/v2/lead';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
@@ -48,39 +48,46 @@ export function RingingStage({ lanes, title, text, children }: { lanes: StageLan
   );
 }
 
-export function UpNext({ leads, left }: { leads: Array<{ id: string; name: string | null; phone: string | null; company: string | null }>; left: number }) {
-  return (
-    <>
-      <div className="h-line"><h2>Up next</h2><span className="mute">{left > 0 ? `${left.toLocaleString()} left after this` : 'This is the last one'}</span></div>
-      {leads.map((l) => {
-        const info = phoneInfo(l.phone);
-        return (
-          <div key={l.id} className="prow">
-            <Avatar name={l.name} />
-            <div><b>{l.name ?? <PhoneNumber value={l.phone} />}</b><small>{l.name ? <PhoneNumber value={l.phone} flagWidth={16} /> : l.company ?? 'No name yet'}</small></div>
-            <span className="push truncate">{[info.place, timeThere(info.timeZone)].filter(Boolean).join(', ')}</span>
-          </div>
-        );
-      })}
-    </>
-  );
+export interface ListLine {
+  key: string; name: string | null; phone: string; company: string | null;
+  /** ring = being called now, talk = on the line, wait = not called yet, over = finished in this session. */
+  state: 'ring' | 'talk' | 'wait' | 'over'; label: string; result?: string; time?: string;
 }
 
-/** The calls made since the page was opened, newest first. */
-export function ResultList({ calls }: { calls: SessionCall[] }) {
-  const spoke = calls.filter((c) => !['no_answer', 'voicemail', 'missed', 'stopped'].includes(c.result)).length;
+/** The list you are calling, with the calls happening inside it: finished rows, the live ones, then who is next. */
+export function LiveList({ lines, left, spoke }: { lines: ListLine[]; left: number | null; spoke: number }) {
+  const done = lines.filter((l) => l.state === 'over').length;
+  const total = left === null ? null : done + lines.filter((l) => l.state === 'ring' || l.state === 'talk').length + left;
+  const live = useRef<HTMLTableRowElement>(null);
+  const firstLive = lines.find((l) => l.state === 'ring' || l.state === 'talk')?.key ?? null;
+  useEffect(() => { live.current?.scrollIntoView({ block: 'center' }); }, [firstLive]);
   return (
-    <>
-      <div className="h-line"><h2>This session</h2><span className="mute">{calls.length === 0 ? '' : `${calls.length} ${calls.length === 1 ? 'call' : 'calls'}, ${spoke} ${spoke === 1 ? 'conversation' : 'conversations'}`}</span></div>
-      {calls.length === 0 && <p className="mute m-0">Calls you make now are listed here with how they went.</p>}
-      {calls.slice(0, 30).map((c) => (
-        <div key={c.key} className="prow">
-          <Avatar name={c.name} />
-          <div><b>{c.name ?? <PhoneNumber value={c.phone} />}</b><small>{c.name ? <PhoneNumber value={c.phone} flagWidth={16} /> : 'No name yet'}</small></div>
-          <span className="push" style={{ color: 'var(--ink)' }}>{c.result === 'stopped' ? <span className="mute">Stopped</span> : <Result value={c.result} />}</span>
-          <span className="when">{c.at ? ago(new Date(c.at).toISOString()).toLowerCase() : ''}</span>
-        </div>
-      ))}
-    </>
+    <div className="live-wrap bleed">
+      <div className="live-bar num">
+        {left !== null && <span><b>{left.toLocaleString()}</b> left</span>}
+        <span><b>{done}</b> done</span>
+        <span><b>{spoke}</b> {spoke === 1 ? 'conversation' : 'conversations'}</span>
+        {total !== null && total > 0 && <div className="progress" role="img" aria-label={`${done} of ${total} called`}><i style={{ width: `${Math.max(2, (done / total) * 100)}%` }} /></div>}
+      </div>
+      <div className="live-scroll">
+        <table className="q q-live">
+          <thead><tr><th scope="col" className="l-state">Status</th><th scope="col">Lead</th><th scope="col" className="l-phone">Phone</th><th scope="col" className="l-time">Their time</th></tr></thead>
+          <tbody>
+            {lines.map((l) => {
+              const info = phoneInfo(l.phone);
+              return (
+                <tr key={l.key} data-state={l.state} ref={l.key === firstLive ? live : undefined}>
+                  <td className="l-state">{l.state === 'over' && l.result ? (l.result === 'stopped' ? <span className="mute">Stopped</span> : <Result value={l.result} />)
+                    : <span className="pill" data-state={l.state}>{l.state === 'ring' && <i aria-hidden="true" />}{l.label}{l.time ? <span className="num">{l.time}</span> : null}</span>}</td>
+                  <th scope="row"><div className="who"><Avatar name={l.name} size={30} /><div className="min-w-0"><b>{l.name ?? info.text}</b><small>{[l.company, info.place].filter(Boolean).join(', ')}</small></div></div></th>
+                  <td className="l-phone"><PhoneNumber value={l.phone} /></td>
+                  <td className="l-time num">{timeThere(info.timeZone)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

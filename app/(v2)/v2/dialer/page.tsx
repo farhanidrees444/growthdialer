@@ -8,12 +8,13 @@ import {
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
-import { Avatar, PageHeader, SearchField, Tabs } from '@/components/v2/ui';
+import { Avatar, PageHeader, SearchField, Tabs, ago } from '@/components/v2/ui';
 import { Menu, MenuCheck, MenuCheckMark, Pop, Select } from '@/components/v2/controls';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
-import { CallTimeline, LeadDrawer, StatusTag, callsWith, sendLead } from '@/components/v2/lead';
+import { CallTimeline, LeadDrawer, Result, StatusTag, callsWith, resultOf, sendLead } from '@/components/v2/lead';
 import { QueueTable, COLUMNS, type ColumnId, type QueueData, type QueueLead } from '@/components/v2/queue-table';
-import { ResultList, RingingStage, UpNext, type SessionCall, type StageLane } from '@/components/v2/dialing-stage';
+import { LiveList, RingingStage, type ListLine, type SessionCall, type StageLane } from '@/components/v2/dialing-stage';
+import { ScriptCard } from '@/components/v2/script-card';
 import { Keypad } from '@/components/v2/call-bar';
 import { useCalls } from '@/components/v2/use-calls';
 import { keysBlocked } from '@/components/v2/nav-context';
@@ -43,6 +44,8 @@ interface Leg { id: string; lead_id: string | null; lead_name: string | null; ph
 interface Parallel {
   id: string; status: string; dialed: number; connects: number; legs: Leg[];
   paused: boolean; finished: boolean; note: string | null;
+  /** The leads that were ticked, when the session calls only those. */
+  list?: Lead[];
 }
 const LEG_OPEN = new Set(['dialing', 'ringing', 'answered', 'connected']);
 const LEG_TEXT: Record<string, string> = {
@@ -159,6 +162,7 @@ export default function DialerPage() {
   const parAdvanced = useRef<string>('');
   const [dismissed, setDismissed] = useState<number | null>(null);
   const [keypad, setKeypad] = useState(false);
+  const [side, setSide] = useState<'lead' | 'script'>('lead');
   const [now, setNow] = useState(0);
   const notesRef = useRef<HTMLTextAreaElement>(null);
 
@@ -390,6 +394,7 @@ export default function DialerPage() {
     const sess = json.session;
     // An answer that arrives after Stop must not bring the stopped session back.
     setPar((p) => (!p || p.id !== sess.id ? p : {
+      list: p.list,
       id: sess.id, status: sess.status, dialed: sess.total_dialed ?? p?.dialed ?? 0, connects: sess.total_connects ?? p?.connects ?? 0,
       legs: json.legs && json.legs.length ? json.legs : p?.legs ?? [], paused: p?.paused ?? false, finished: p?.finished ?? false, note: p?.note ?? null,
     }));
@@ -400,6 +405,7 @@ export default function DialerPage() {
     try {
       setAutoAnswer(true);
       const onlyIds = picked.size > 0 ? [...picked] : undefined;
+      const list = onlyIds ? rows.filter((l) => picked.has(l.id)) : undefined;
       const r = await parCall('start', { lines_count: lines, amd_enabled: true, vm_drop_enabled: true, queue_config: { tab: 'queue', sort: 'priority', onlyIds } });
       if (!r.ok || !r.json.session) {
         setAutoAnswer(false);
@@ -408,7 +414,7 @@ export default function DialerPage() {
       }
       parAdvanced.current = '';
       setPicked(new Set());
-      setPar({ id: r.json.session.id, status: r.json.session.status, dialed: r.json.session.total_dialed ?? 0, connects: 0, legs: r.json.legs ?? [], paused: false, finished: (r.json.legs ?? []).length === 0, note: (r.json.legs ?? []).length === 0 ? (onlyIds ? 'None of the people you picked can be called right now.' : 'There is nobody to call in your queue.') : null });
+      setPar({ list, id: r.json.session.id, status: r.json.session.status, dialed: r.json.session.total_dialed ?? 0, connects: 0, legs: r.json.legs ?? [], paused: false, finished: (r.json.legs ?? []).length === 0, note: (r.json.legs ?? []).length === 0 ? (onlyIds ? 'None of the people you picked can be called right now.' : 'There is nobody to call in your queue.') : null });
     } catch {
       setAutoAnswer(false);
       setPowerError('We could not start calling. Check your connection and try again.');
@@ -669,8 +675,32 @@ export default function DialerPage() {
 
   const finishedLegs: SessionCall[] = (par?.legs ?? []).filter(legOver)
     .map((l) => ({ key: l.id, name: l.lead_name, phone: l.phone, result: l.is_winner ? 'connected' : l.status === 'voicemail' ? 'got_voicemail' : l.status === 'canceled' ? 'stopped' : 'no_answer', at: null }));
-  // With several lines the browser only sees the joining call from our own number, so the lines tell the story.
-  const sessionCalls = par ? finishedLegs : log;
+  // The running list, in calling order: finished, live now, then who waits.
+  const listLines: ListLine[] = [];
+  if (power) {
+    power.queue.forEach((l, i) => {
+      const isNow = i === power.index && !power.finished;
+      const placed = isNow && power.stage === 'on_call' && session !== null && session.key !== power.fromKey;
+      if (i > power.index + 40 || i < power.index - 60) return;
+      const result = i < power.index || power.finished || (placed && session?.phase === 'ended') ? log.find((c) => c.phone === l.phone)?.result : undefined;
+      listLines.push({
+        key: l.id, name: l.name, phone: l.phone ?? '', company: l.company,
+        ...(isNow && !power.paused && !(placed && session?.phase === 'ended') ? { state: placed && session?.phase !== 'dialing' ? 'talk' as const : 'ring' as const, label: placed && session?.phase !== 'dialing' ? 'Connected' : placed ? 'Ringing' : 'Calling', time: placed ? rangFor : '' }
+          : i > power.index || (isNow && !placed) ? { state: 'wait' as const, label: i === power.index + (isNow && !placed ? 0 : 1) ? 'Next' : 'Waiting' }
+            : { state: 'over' as const, label: 'Not called', result }),
+      });
+    });
+  } else if (par) {
+    [...par.legs].sort((a, b) => a.batch_number - b.batch_number).forEach((l) => listLines.push({
+      key: l.id, name: l.lead_name, phone: l.phone, company: null,
+      state: legOver(l) ? 'over' : l.status === 'connected' ? 'talk' : 'ring', label: LEG_TEXT[l.status] ?? 'Calling',
+      result: finishedLegs.find((f) => f.key === l.id)?.result,
+    }));
+    const called = new Set(par.legs.map((l) => l.lead_id));
+    (par.list ?? []).filter((l) => !called.has(l.id)).forEach((l) => listLines.push({ key: l.id, name: l.name, phone: l.phone ?? '', company: l.company, state: 'wait', label: 'Waiting' }));
+  }
+  const listLeft = power ? Math.max(0, power.queue.length - power.index - 1 + (power.stage === 'dialing' && power.paused ? 1 : 0)) : par?.list ? listLines.filter((l) => l.state === 'wait').length : null;
+  const spokeCount = par ? par.connects : log.filter((c) => !['no_answer', 'voicemail', 'got_voicemail', 'missed', 'stopped'].includes(c.result)).length;
   const upNext = power ? power.queue.slice(power.index + (power.stage === 'on_call' || session || power.paused ? 1 : 0), power.index + 14) : [];
 
   const today = new Date().toDateString();
@@ -699,12 +729,14 @@ export default function DialerPage() {
 
   const dialing = Boolean(par || power);
   const done = par ? par.dialed : power ? Math.min(power.index + (power.finished ? 0 : 1), power.queue.length) : 0;
+  const stopButton = dialing && <button type="button" className="btn btn-lg btn-danger-text" onClick={() => { if (par) stopParallel(); else { setCountdown(null); setPower(null); } }}><Square size={14} aria-hidden="true" />{par?.finished || power?.finished ? 'Close' : 'Stop dialing'}</button>;
+  // On a phone the header has no room for these, so they sit under the list.
+  const footSession = <div className="foot-session">{pauseButton}{stopButton}</div>;
   const dialHeader = (
     <PageHeader title="Dialer" sub={par ? `${par.dialed} called, ${par.connects} ${par.connects === 1 ? 'conversation' : 'conversations'}` : power ? `Lead ${done} of ${power.queue.length}` : 'Calling one person'}>
-      {power && <div className="progress" role="img" aria-label={`${done} of ${power.queue.length} called`}><i style={{ width: `${Math.max(3, (done / Math.max(1, power.queue.length)) * 100)}%` }} /></div>}
       {pauseButton}
       {power && !power.finished && <button type="button" className="btn btn-lg keep-wide" onClick={nextLead} disabled={live || (power.stage === 'dialing' && !power.paused)}><SkipForward size={15} aria-hidden="true" />Next lead</button>}
-      {dialing && <button type="button" className="btn btn-lg btn-danger-text" onClick={() => { if (par) stopParallel(); else { setCountdown(null); setPower(null); } }}><Square size={14} aria-hidden="true" />{par?.finished || power?.finished ? 'Close' : 'Stop dialing'}</button>}
+      {stopButton}
     </PageHeader>
   );
 
@@ -734,6 +766,16 @@ export default function DialerPage() {
       <div className="fit">
         {dialHeader}
         <div className="bleed">{strip}</div>
+        {dialing && !incoming ? (
+          <>
+            <LiveList lines={listLines} left={listLeft} spoke={spokeCount} />
+            <div className="live-foot bleed">
+              <span className="live-hint"><Mic size={15} aria-hidden="true" />{par ? 'The first person who picks up is connected to you' : 'You hear them when they pick up'}</span>
+              {!par && session && <button type="button" className="btn btn-lg btn-danger-text" onClick={hangup}><PhoneOff size={16} aria-hidden="true" />Cancel call<kbd>Space</kbd></button>}
+              {footSession}
+            </div>
+          </>
+        ) : <>
         <RingingStage lanes={lanes} title={incoming ? 'Someone is calling' : 'Listening'} text={incoming ? 'Answer when you are ready' : lanes.length > 1 ? 'First to answer comes to you' : 'You hear them when they pick up'}>
           {!parWaiting && (incoming ? (
             <>
@@ -742,14 +784,11 @@ export default function DialerPage() {
             </>
           ) : <button type="button" className="btn btn-xl lc-end" onClick={hangup}><PhoneOff size={17} aria-hidden="true" />Cancel call<kbd>Space</kbd></button>)}
         </RingingStage>
-        <div className="two bleed">
-          <section>
-            {power ? <UpNext leads={upNext} left={power.queue.length - power.index - 1} />
-              : par ? <><div className="h-line"><h2>How this works</h2></div><p className="mute m-0">We call {lines} people at once. The first person who picks up is connected to you and the other lines stop. The next {lines} start after you save the result.</p></>
-                : <><div className="h-line"><h2>Earlier with them</h2></div><CallTimeline calls={before} empty="You have not spoken before." /></>}
-          </section>
-          <section><ResultList calls={sessionCalls} /></section>
+        <div className="one bleed">
+          <div className="h-line"><h2>Earlier with them</h2></div>
+          <CallTimeline calls={before} empty="You have not spoken before." />
         </div>
+        </>}
       </div>
     );
   }
@@ -793,8 +832,11 @@ export default function DialerPage() {
         )}
         <div className="lc bleed">
           <section>
+            <div className="side-tabs"><Tabs label="Beside the call" value={side} onChange={setSide} options={[{ value: 'lead', label: 'Lead' }, { value: 'script', label: 'Script' }]} /></div>
+            {side === 'script' ? <ScriptCard name={callName} company={person?.company ?? null} /> : <>
+            {before[0] && <div className="lasttime"><b>Last time</b><span><Result value={resultOf(before[0])} note={ago(before[0].at).toLowerCase()} /></span>{(before[0].notes || before[0].summary) && <p>{before[0].notes || before[0].summary}</p>}</div>}
             <div className="h-line" style={{ alignItems: 'center' }}>
-              <h2>Lead</h2>
+              <h2>Details</h2>
               {person && <button type="button" className="btn btn-sm btn-ghost" style={{ marginLeft: 'auto', color: 'var(--violet)' }} onClick={() => setOpenLead(person)}><Pencil size={14} aria-hidden="true" />Edit</button>}
             </div>
             <dl className="facts">
@@ -822,6 +864,7 @@ export default function DialerPage() {
             {leadState?.ok && <div role="status" className="mb-4 text-[var(--ok)]">{leadState.text}</div>}
             <h2 className="h15" style={{ marginBottom: 12 }}>History</h2>
             <CallTimeline calls={before} empty="This is your first call with them." />
+            </>}
           </section>
           <section>
             {keypad && talking && <div style={{ maxWidth: 280 }}><Keypad onKey={sendDigit} /></div>}
@@ -875,10 +918,9 @@ export default function DialerPage() {
       <div className="fit">
         {dialHeader}
         <div className="bleed">{strip}</div>
-        <div className="two bleed">
-          <section>{power ? <UpNext leads={upNext} left={Math.max(0, power.queue.length - power.index - 1)} /> : <p className="mute m-0">{par?.finished ? 'Close this to go back to your queue.' : 'Starting the calls…'}</p>}</section>
-          <section><ResultList calls={sessionCalls} /></section>
-        </div>
+        {listLines.length > 0 ? <LiveList lines={listLines} left={listLeft} spoke={spokeCount} />
+          : <p className="mute m-0 py-6">{par?.finished ? 'Close this to go back to your queue.' : 'Starting the calls…'}</p>}
+        <div className="live-foot foot-session bleed">{pauseButton}{stopButton}</div>
       </div>
     );
   }
