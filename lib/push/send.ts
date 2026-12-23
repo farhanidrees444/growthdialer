@@ -36,7 +36,7 @@ interface PushMessage {
  * Expired/unknown subscriptions (410/404) are pruned. Best-effort — failures
  * are logged and never block the call flow.
  */
-async function sendPushToUser(
+export async function sendPushToUser(
   supabase: SupabaseClient,
   userId: string,
   message: PushMessage,

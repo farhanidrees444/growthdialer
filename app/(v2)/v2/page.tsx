@@ -14,7 +14,7 @@ interface HomeData {
   timeZone: string;
   summary: DaySummary;
   recent: Array<{ id: string; contact: string; company: string | null; direction: string; result: string; disposition: string | null; seconds: number; at: string }>;
-  needsReply: Array<{ id: string; contact: string; type: string; at: string }>;
+  needsReply: Array<{ id: string; contact: string; type: string; at: string; note?: string | null }>;
   waiting?: number;
   callbacks: Array<{ id: string; name: string; company: string | null; due: string }>;
   setup?: SetupState;
@@ -147,7 +147,7 @@ export default function HomePage() {
           : data.needsReply.map((n) => (
               <div key={n.id} className="prow prow-tall">
                 <Avatar name={n.contact} size={34} />
-                <div className="grow"><b><Who name={n.contact} /></b><small>{n.type === 'Voicemail' ? 'Voicemail' : 'Missed call'}, {ago(n.at)}</small></div>
+                <div className="grow"><b><Who name={n.contact} /></b><small className="block truncate" title={n.note ?? undefined}>{n.note ?? `${n.type === 'Voicemail' ? 'Voicemail' : n.type === 'Message' ? 'Message taken' : 'Missed call'}, ${ago(n.at)}`}</small></div>
                 {isNumber(n.contact)
                   ? <Link href="/v2/dialer" className="btn btn-icon no-underline" onClick={() => callBack(n.contact)} aria-label={`Call ${n.contact}`} title="Call back"><Phone size={15} color="var(--violet)" aria-hidden="true" /></Link>
                   : <Link href="/v2/inbox" className="btn btn-sm no-underline" aria-label={`Open ${n.contact} in Inbox`}>Open</Link>}

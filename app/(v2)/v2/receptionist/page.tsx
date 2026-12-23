@@ -69,7 +69,7 @@ export default function ReceptionistPage() {
           <div className="with-aside bleed">
             <section>
               <h2 className="lead-line" style={{ maxWidth: 620 }}>Every missed call gets answered, and you get the message.</h2>
-              <p className="mute" style={{ maxWidth: 620, margin: '10px 0 26px' }}>When you cannot pick up, an automated assistant answers, says what it is, and asks for the caller&apos;s name, why they called and when to call back. The message lands in your Inbox as text. English only for now.</p>
+              <p className="mute" style={{ maxWidth: 620, margin: '10px 0 26px' }}>When you cannot pick up, an automated assistant answers, says what it is, and asks for the caller&apos;s name, why they called and when to call back. The message lands in your Inbox as text, and you get a notification and an email. English only for now.</p>
               <form className="flex flex-col gap-5" style={{ maxWidth: 620 }} onSubmit={(e) => { e.preventDefault(); void save(null, 'Saved'); }}>
                 <label className="formrow"><span className="font-semibold text-[var(--ink)]">Business name</span>
                   <input value={business} maxLength={MAX_BUSINESS} disabled={!desk} onChange={(e) => setBusiness(e.target.value)} placeholder="Northwind Dental" className="field" style={{ minHeight: 40 }} />
@@ -77,7 +77,7 @@ export default function ReceptionistPage() {
                 </label>
                 <label className="formrow"><span className="font-semibold text-[var(--ink)]">What it may tell callers</span>
                   <textarea value={notes} maxLength={MAX_NOTES} rows={5} disabled={!desk} onChange={(e) => setNotes(e.target.value)} placeholder="We are open Monday to Friday, 9 to 5 Pacific. We are at 1 Main Street, Portland." className="field" style={{ padding: '10px 12px' }} />
-                  <span>Opening hours, your address, what you do. It answers simple questions from this and takes a message for the rest. It never quotes prices or books times.</span>
+                  <span>Facts only: opening hours, your address, what you do. It greets callers by itself, answers simple questions from these facts and takes a message for the rest. It never quotes prices or books times.</span>
                 </label>
                 <div><button type="submit" className="btn btn-40" disabled={saving || !changed}>{saving ? 'Saving…' : 'Save'}</button></div>
               </form>

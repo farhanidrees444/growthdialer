@@ -2,7 +2,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
 import { telephonyRequest, TelephonyHttpError } from '@/lib/telephony/telnyx/http';
-import { GOODBYE, MESSAGE_FIELDS, clean, greeting, instructions, summaryOf, transcriptOf, MAX_BUSINESS, MAX_NOTES, type Desk } from '@/lib/v2/receptionist';
+import { CUT_SHORT, GOODBYE, MAX_TURNS, MESSAGE_FIELDS, clean, earlySummary, greeting, instructions, summaryOf, transcriptOf, turnsIn, MAX_BUSINESS, MAX_NOTES, type Desk } from '@/lib/v2/receptionist';
+import { sendPushToUser } from '@/lib/push/send';
+import { escapeHtml, sendEmail } from '@/lib/email/send';
 
 /** It costs money per minute: on for the owner's account first, or whoever the server settings name. */
 const FIRST_USERS = '03bbeb3b-0447-4db4-8fde-7a8afaac4a3f';
@@ -57,16 +59,54 @@ export async function saveReceptionist(eventType: string, controlId: string | nu
 
   const { data: settings } = await service.from('user_settings').select('*').eq('user_id', call.user_id as string).maybeSingle();
   const opening = greeting(clean((settings as Record<string, unknown> | null)?.receptionist_business, MAX_BUSINESS));
-  const patch: Record<string, unknown> = { transcript: transcriptOf(payload.message_history, opening) };
+  const transcript = transcriptOf(payload.message_history, opening);
   const ended = eventType === 'call.ai_gather.ended';
-  if (ended) patch.ai_summary = summaryOf(payload.result);
-  const { error } = await service.from('calls').update(patch).eq('id', call.id as string);
-  if (error) console.error('[receptionist] not saved:', error.message);
-  if (!ended) return;
+  const final = summaryOf(payload.result);
+  const callId = call.id as string;
+
+  if (!ended) {
+    // While the message is being taken, keep what the caller has said so far. A finished message is never overwritten.
+    const { data: now } = await service.from('calls').select('ai_summary').eq('id', callId).maybeSingle();
+    const current = typeof now?.ai_summary === 'string' ? now.ai_summary : null;
+    const patch: Record<string, unknown> = { transcript };
+    if (current === null || current.startsWith(CUT_SHORT)) patch.ai_summary = earlySummary(payload.message_history);
+    const { error } = await service.from('calls').update(patch).eq('id', callId);
+    if (error) console.error('[receptionist] not saved:', error.message);
+    if (turnsIn(payload.message_history) < MAX_TURNS) return;
+    console.warn('[receptionist] too many turns, ending the call');
+  } else {
+    const { error } = await service.from('calls').update({ transcript, ai_summary: final }).eq('id', callId);
+    if (error) console.error('[receptionist] not saved:', error.message);
+    await tellOwner(service, call.user_id as string, final, transcript, typeof payload.from === 'string' ? payload.from : null);
+  }
 
   try {
     await action(controlId, 'speak', { payload: GOODBYE, voice: 'female', language: 'en-US' });
     await wait(6500);
   } catch { /* the caller has already gone */ }
   try { await action(controlId, 'hangup', {}); } catch { /* already ended */ }
+  // A late update from the conversation must not replace the finished message.
+  if (ended) await service.from('calls').update({ ai_summary: final }).eq('id', callId);
+}
+
+/** The owner hears about a message without opening the app: a notification on their devices and an email. Best effort. */
+async function tellOwner(service: SupabaseClient, userId: string, summary: string, transcript: string, from: string | null): Promise<void> {
+  try {
+    const { data: settings } = await service.from('user_settings').select('missed_call_notify').eq('user_id', userId).maybeSingle();
+    if (settings?.missed_call_notify === false) return;
+    await sendPushToUser(service, userId, { title: 'Your receptionist took a message', body: summary.slice(0, 180), url: '/v2/inbox', ttlSeconds: 3600 }).catch(() => undefined);
+    const { data: owner } = await service.auth.admin.getUserById(userId);
+    const to = owner?.user?.email;
+    if (!to) return;
+    const lines = transcript.split('\n').map((l) => `<p style="margin:0 0 6px">${escapeHtml(l)}</p>`).join('');
+    const sent = await sendEmail({
+      to,
+      subject: `New message: ${summary.slice(0, 90)}`,
+      text: `${summary}\n\n${from && /^\+\d{7,15}$/.test(from) ? `Caller: ${from}\n\n` : ''}${transcript}\n\nOpen your Inbox: https://app.growthdialer.com/v2/inbox`,
+      html: `<div style="font:15px/1.5 system-ui,sans-serif;color:#0b0b0f;max-width:560px"><p style="font-weight:600;margin:0 0 12px">${escapeHtml(summary)}</p>${from && /^\+\d{7,15}$/.test(from) ? `<p style="margin:0 0 12px;color:#5f5f6b">Caller: ${escapeHtml(from)}</p>` : ''}<div style="border:1px solid #e7e7ec;border-radius:10px;padding:14px 16px">${lines}</div><p style="margin:16px 0 0"><a href="https://app.growthdialer.com/v2/inbox" style="color:#6d28d9">Open your Inbox</a></p></div>`,
+    });
+    console.log('[receptionist] owner email', sent.ok ? 'sent' : sent.skipped ? 'skipped: sender not set up' : `failed: ${sent.error}`);
+  } catch (err) {
+    console.error('[receptionist] owner not told:', err);
+  }
 }

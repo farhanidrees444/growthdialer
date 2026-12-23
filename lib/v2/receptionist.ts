@@ -58,5 +58,21 @@ export function summaryOf(result: unknown): string {
   return when ? `${first} Call back: ${when.replace(/[.!?]+$/, '')}.` : first;
 }
 
+export const CUT_SHORT = 'The message was cut short.';
+/** Calls longer than this many turns are ended politely: a real message never needs them. */
+export const MAX_TURNS = 30;
+
+/** What to show while a message is still being taken, and what stays if the caller hangs up midway. */
+export function earlySummary(history: unknown): string {
+  const said = ((Array.isArray(history) ? history : []) as Turn[])
+    .filter((t) => t.role === 'user' && typeof t.content === 'string' && t.content.trim())
+    .map((t) => String(t.content).replace(/\s+/g, ' ').trim()).join(' ');
+  if (!said) return `${CUT_SHORT} The caller did not say anything.`;
+  return `${CUT_SHORT} The caller said: "${said.length > 240 ? `${said.slice(0, 237).trimEnd()}…` : said}"`;
+}
+
+/** How many times each side has spoken. */
+export const turnsIn = (history: unknown): number => (Array.isArray(history) ? history.filter((t) => (t as Turn).role === 'assistant' || (t as Turn).role === 'user').length : 0);
+
 /** True for a transcript written by the receptionist, so the Inbox can label it. */
 export const isDeskMessage = (transcript: string | null | undefined): boolean => Boolean(transcript?.startsWith('Receptionist:'));
