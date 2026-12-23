@@ -563,6 +563,8 @@ async function processTelnyxWebhookBackground(
         return;
       }
 
+      // A line of a several-lines round is recorded once a person is confirmed and connected, not at pickup.
+      let waitingForPerson = false;
       if (callControlId) {
         const { handleParallelLegAnswered } = await import('@/lib/parallel-dial/handle-answered');
         const parallel = await handleParallelLegAnswered(
@@ -570,6 +572,7 @@ async function processTelnyxWebhookBackground(
           callControlId,
           payload.from ?? null,
         );
+        waitingForPerson = Boolean(parallel.pendingAmd);
         if (parallel.sessionId) {
           console.log('[WEBHOOK] parallel leg answered — session:', parallel.sessionId, 'bridged:', parallel.bridged);
         }
@@ -619,7 +622,7 @@ async function processTelnyxWebhookBackground(
         await logInboundCallStep(supabase, callControlId, 'active');
       }
 
-      if (callControlId) {
+      if (callControlId && !waitingForPerson) {
         await maybeAutoStartRecording(supabase, callRow, callControlId);
       }
 

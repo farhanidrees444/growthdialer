@@ -49,30 +49,19 @@ async function cancelOtherLegs(
         });
         return;
       }
-      if (vmDrop && other.status === 'answered') {
-        void dropVoicemailAndHangup(supabase, userId, other.telnyx_call_id, other.call_id, 12000);
-        await supabase
-          .from('parallel_dial_legs')
-          .update({ status: 'voicemail', updated_at: new Date().toISOString() })
-          .eq('id', other.id);
-        triggerParallelLegTrackingAsync({
-          event: 'leg_voicemail',
-          session_id: sessionId,
-          leg_id: other.id,
-          user_id: userId,
-          workspace_id: workspaceId,
-          telnyx_call_id: other.telnyx_call_id,
-          phone: other.phone,
-          lead_id: other.lead_id,
-          reason: 'vm_drop',
-          at: new Date().toISOString(),
-        });
-      } else {
+      {
+        void vmDrop;
         await hangupLeg(other.telnyx_call_id);
+        // A line we stopped before anyone picked up is not a try: the lead stays in the list and no call is logged.
+        const unanswered = other.status !== 'answered';
         await supabase
           .from('parallel_dial_legs')
-          .update({ status: 'canceled', updated_at: new Date().toISOString() })
+          .update({ status: 'canceled', ...(unanswered ? { call_id: null } : {}), updated_at: new Date().toISOString() })
           .eq('id', other.id);
+        if (unanswered && other.call_id) {
+          const { error } = await supabase.from('calls').delete().eq('id', other.call_id).is('answered_at', null);
+          if (error) console.error('[PARALLEL] stopped line entry not removed:', error.message);
+        }
         triggerParallelLegTrackingAsync({
           event: 'leg_canceled',
           session_id: sessionId,
@@ -208,7 +197,17 @@ export async function handleParallelLegAnswered(
     return { bridged: false };
   }
 
-  const pendingStatus = sessionRow.amd_enabled ? 'answered' : 'connected';
+  if (sessionRow.amd_enabled) {
+    // Voicemail also "answers". The other lines keep ringing until we know a person picked up.
+    await supabase
+      .from('parallel_dial_legs')
+      .update({ status: 'answered', updated_at: new Date().toISOString() })
+      .eq('id', leg.id)
+      .in('status', ['dialing', 'ringing']);
+    return { bridged: false, pendingAmd: true, sessionId: leg.session_id, legId: leg.id };
+  }
+
+  const pendingStatus = 'connected';
 
   // Session-level lock: only the first answer while status=dialing wins the batch.
   const { data: sessionClaim } = await supabase
@@ -356,7 +355,7 @@ export async function handleParallelLegHangup(
     await supabase
       .from('parallel_dial_legs')
       .update({
-        status: leg.status === 'failed' ? 'failed' : terminal,
+        status: ['failed', 'canceled', 'voicemail'].includes(leg.status) ? leg.status : terminal,
         hangup_cause: hangupCause ?? null,
         updated_at: new Date().toISOString(),
       })
@@ -364,10 +363,15 @@ export async function handleParallelLegHangup(
     await closeLegCallRow();
   }
 
+  await releaseSessionIfIdle(supabase, leg.session_id);
+}
+
+/** When no line of the round is still open and nobody was connected, the session is ready for the next round. */
+export async function releaseSessionIfIdle(supabase: SupabaseClient, sessionId: string): Promise<void> {
   const { data: session } = await supabase
     .from('parallel_dial_sessions')
     .select('id, status')
-    .eq('id', leg.session_id)
+    .eq('id', sessionId)
     .single();
 
   if (!session || session.status !== 'dialing') return;
@@ -375,13 +379,56 @@ export async function handleParallelLegHangup(
   const { data: activeLegs } = await supabase
     .from('parallel_dial_legs')
     .select('id')
-    .eq('session_id', leg.session_id)
+    .eq('session_id', sessionId)
     .in('status', ['dialing', 'ringing', 'answered']);
 
   if (!activeLegs?.length) {
     await supabase
       .from('parallel_dial_sessions')
       .update({ status: 'active', updated_at: new Date().toISOString() })
-      .eq('id', leg.session_id);
+      .eq('id', sessionId);
   }
+}
+
+/**
+ * A person was confirmed on this line. The first confirmed person of the round wins:
+ * the other lines are stopped and this one is connected to the user.
+ */
+export async function claimAndBridgeHuman(
+  supabase: SupabaseClient,
+  leg: { id: string; session_id: string },
+  callControlId: string,
+  fromNumber: string | null,
+  session: { user_id: string; workspace_id?: string | null },
+): Promise<boolean> {
+  const { data: sessionClaim } = await supabase
+    .from('parallel_dial_sessions')
+    .update({ status: 'connected', updated_at: new Date().toISOString() })
+    .eq('id', leg.session_id)
+    .eq('status', 'dialing')
+    .select('id')
+    .maybeSingle();
+
+  const { data: claimed } = sessionClaim ? await supabase
+    .from('parallel_dial_legs')
+    .update({ is_winner: true, status: 'answered', updated_at: new Date().toISOString() })
+    .eq('id', leg.id)
+    .eq('is_winner', false)
+    .in('status', ['dialing', 'ringing', 'answered'])
+    .select('id')
+    .maybeSingle() : { data: null };
+
+  if (!claimed) {
+    // Someone else was connected first, or the round is over.
+    await hangupLeg(callControlId);
+    await supabase
+      .from('parallel_dial_legs')
+      .update({ status: 'canceled', updated_at: new Date().toISOString() })
+      .eq('id', leg.id)
+      .in('status', ['dialing', 'ringing', 'answered']);
+    return false;
+  }
+
+  await cancelOtherLegs(supabase, leg.session_id, leg.id, session.user_id, session.workspace_id ?? null, false);
+  return bridgeParallelWinner(supabase, leg.id, callControlId, fromNumber, session.user_id);
 }
