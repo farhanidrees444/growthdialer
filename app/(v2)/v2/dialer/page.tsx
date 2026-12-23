@@ -15,6 +15,7 @@ import { CallTimeline, LeadDrawer, Result, StatusTag, callsWith, resultOf, sendL
 import { QueueTable, COLUMNS, type ColumnId, type QueueData, type QueueLead } from '@/components/v2/queue-table';
 import { LiveList, RingingStage, type ListLine, type SessionCall, type StageLane } from '@/components/v2/dialing-stage';
 import { ScriptCard } from '@/components/v2/script-card';
+import { WordList, useLiveWords } from '@/components/v2/live-words';
 import { Keypad } from '@/components/v2/call-bar';
 import { useCalls } from '@/components/v2/use-calls';
 import { keysBlocked } from '@/components/v2/nav-context';
@@ -162,7 +163,7 @@ export default function DialerPage() {
   const parAdvanced = useRef<string>('');
   const [dismissed, setDismissed] = useState<number | null>(null);
   const [keypad, setKeypad] = useState(false);
-  const [side, setSide] = useState<'lead' | 'script'>('lead');
+  const [side, setSide] = useState<'lead' | 'script' | 'words'>('lead');
   const [now, setNow] = useState(0);
   const notesRef = useRef<HTMLTextAreaElement>(null);
 
@@ -591,6 +592,9 @@ export default function DialerPage() {
 
   // The call timer ticks only while someone is on the line.
   const talking = session?.phase === 'active' || session?.phase === 'held';
+  const liveWords = useLiveWords(session?.key ?? null, talking, async () => (par ? winner?.call_id ?? null : findCallRecord()));
+  const sideNow = side === 'words' && !liveWords.on ? 'lead' : side;
+  const heard = [...liveWords.words].reverse().find((w) => w.who !== 'you') ?? null;
   const inProgress = Boolean(session && session.phase !== 'ended');
   useEffect(() => {
     if (!inProgress) return undefined;
@@ -823,6 +827,7 @@ export default function DialerPage() {
           )}
           {ended && <button type="button" className="btn btn-lg lc-btn" onClick={closeCall}><X size={16} aria-hidden="true" />Close</button>}
         </header>
+        {talking && heard && <div className="heard bleed"><i aria-hidden="true" /><span>{heard.text}</span></div>}
         {(notice || dialing) && (
           <div className={`strip bleed ${noticeBad ? 'bad' : ''}`} role="status">
             {notice ? <span>{notice}</span> : power ? <span>Lead {done} of {power.queue.length}</span> : <b className="font-semibold">Your other lines</b>}
@@ -832,8 +837,8 @@ export default function DialerPage() {
         )}
         <div className="lc bleed">
           <section>
-            <div className="side-tabs"><Tabs label="Beside the call" value={side} onChange={setSide} options={[{ value: 'lead', label: 'Lead' }, { value: 'script', label: 'Script' }]} /></div>
-            {side === 'script' ? <ScriptCard name={callName} company={person?.company ?? null} /> : <>
+            <div className="side-tabs"><Tabs label="Beside the call" value={sideNow} onChange={setSide} options={[{ value: 'lead' as const, label: 'Lead' }, { value: 'script' as const, label: 'Script' }, ...(liveWords.on ? [{ value: 'words' as const, label: 'Words' }] : [])]} /></div>
+            {sideNow === 'words' ? <WordList words={liveWords.words} them={callName?.split(' ')[0] ?? 'Them'} /> : sideNow === 'script' ? <ScriptCard name={callName} company={person?.company ?? null} /> : <>
             {before[0] && <div className="lasttime"><b>Last time</b><span><Result value={resultOf(before[0])} note={ago(before[0].at).toLowerCase()} /></span>{(before[0].notes || before[0].summary) && <p>{before[0].notes || before[0].summary}</p>}</div>}
             <div className="h-line" style={{ alignItems: 'center' }}>
               <h2>Details</h2>

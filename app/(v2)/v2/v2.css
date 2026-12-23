@@ -582,3 +582,7 @@
   .v2 .live-foot { position: sticky; bottom: 0; background: #fff; }
 }
 .v2 .foot-session { display: none; } @media (max-width: 767px) { .v2 .foot-session { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; } .v2 .foot-session .btn { flex: 1; } }
+
+/* Live words. */
+.v2 .heard { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 24px; background: var(--tint); border-bottom: 1px solid #e6dcfb; font-size: 17px; font-weight: 500; line-height: 1.35; } .v2 .heard i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); } .v2 .heard span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.v2 .words { display: flex; flex-direction: column; gap: 12px; } .v2 .words p { margin: 0; line-height: 1.5; } .v2 .words b { display: block; font-size: 12px; font-weight: 600; } .v2 .words p[data-who=you] { color: var(--mute); } .v2 .words p[data-who=them] b { color: var(--violet); }

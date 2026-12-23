@@ -15,6 +15,8 @@ import {
 } from '@/lib/telnyx/fast-answer';
 import { isExplicitOutboundTelnyxPayload } from '@/lib/telephony/telnyx/payload-utils';
 
+import { passWordsOn } from '@/lib/v2/live-words-server';
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 // The cloud-first inbound hunt runs short event-driven phases in the
@@ -52,6 +54,12 @@ export async function POST(request: NextRequest) {
   const eventType = extractEventType(payload);
   const callControlId = extractCallControlId(payload);
   let answerMeta: FastAnswerResult | null = null;
+
+  // Words of a live call go straight to the screen. They are not logged and not stored.
+  if (eventType === 'call.transcription') {
+    waitUntil(passWordsOn(callControlId, payload).catch((err) => console.error('[live-words] failed:', err)));
+    return NextResponse.json({ received: true });
+  }
 
   console.log('[INBOUND-WEBHOOK-RECEIVED]', eventType, callControlId ?? 'no-control-id');
 
