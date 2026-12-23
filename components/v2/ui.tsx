@@ -19,7 +19,7 @@ export const RESULT_STYLE: Record<string, { label: string; color: string }> = {
 const DISPOSITION: Record<string, string> = {
   interested: 'Interested', callback: 'Call back', voicemail: 'Left voicemail', meeting_booked: 'Meeting booked',
   not_interested: 'Not interested', wrong_number: 'Wrong number', gatekeeper: 'Gatekeeper', dnc: 'Do not call',
-  got_voicemail: 'Voicemail',
+  got_voicemail: 'Voicemail', message_taken: 'Message taken',
 };
 export function dispositionLabel(value: string | null): string | null {
   return value ? DISPOSITION[value] ?? null : null;

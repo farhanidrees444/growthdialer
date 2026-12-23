@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { MessageSquare, Phone, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { isDeskMessage } from '@/lib/v2/receptionist';
 import { Avatar, Drawer, RESULT_STYLE, dayTime, dispositionLabel } from '@/components/v2/ui';
 import { Select } from '@/components/v2/controls';
 import { Flag } from '@/components/v2/phone-number';
@@ -32,11 +33,11 @@ export function StatusTag({ status }: { status: string }) {
 
 const RESULT_DOT: Record<string, string> = {
   connected: 'var(--ok)', interested: 'var(--ok)', meeting_booked: 'var(--violet)', callback: 'var(--wait)', voicemail: 'var(--wait)',
-  missed: 'var(--bad)', dnc: 'var(--bad)', got_voicemail: 'var(--wait)',
+  missed: 'var(--bad)', dnc: 'var(--bad)', got_voicemail: 'var(--wait)', message_taken: 'var(--violet)',
 };
 /** What to show for a call: the result you chose, or what happened. A voicemail someone left for you is not one you left. */
-export const resultOf = (c: { direction?: string; result: string; disposition: string | null }) =>
-  (c.direction === 'incoming' && c.result === 'voicemail' ? 'got_voicemail' : c.disposition && c.disposition !== 'missed' ? c.disposition : c.result);
+export const resultOf = (c: { direction?: string; result: string; disposition: string | null; transcript?: string | null }) =>
+  (isDeskMessage(c.transcript) ? 'message_taken' : c.direction === 'incoming' && c.result === 'voicemail' ? 'got_voicemail' : c.disposition && c.disposition !== 'missed' ? c.disposition : c.result);
 
 /** A coloured dot and the words for how a call went. Takes a result or a saved outcome. */
 export function Result({ value, note }: { value: string | null; note?: string }) {
