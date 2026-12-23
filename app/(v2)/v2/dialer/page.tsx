@@ -664,7 +664,7 @@ export default function DialerPage() {
   const before = callsWith(allCalls, callNumber).filter((c) => new Date(c.at).getTime() < (session?.key ?? 0) - 1000).slice(0, 6);
 
   const finishedLegs: SessionCall[] = (par?.legs ?? []).filter((l) => !LEG_OPEN.has(l.status) && !l.is_winner)
-    .map((l) => ({ key: l.id, name: l.lead_name, phone: l.phone, result: l.status === 'voicemail' ? 'voicemail' : l.status === 'canceled' ? 'stopped' : 'no_answer', at: null }));
+    .map((l) => ({ key: l.id, name: l.lead_name, phone: l.phone, result: l.status === 'voicemail' ? 'got_voicemail' : l.status === 'canceled' ? 'stopped' : 'no_answer', at: null }));
   const sessionCalls = [...log, ...finishedLegs];
   const upNext = power ? power.queue.slice(power.index + (power.stage === 'on_call' || session || power.paused ? 1 : 0), power.index + 14) : [];
 

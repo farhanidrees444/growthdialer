@@ -45,12 +45,12 @@ export async function handleParallelLegAmd(
       .update({ is_winner: false, status: 'voicemail', updated_at: now })
       .eq('id', leg.id);
 
+    // Reached voicemail. It becomes "left voicemail" only if a message is really played.
+    // The same line can be saved twice, so mark it by its line id as well.
+    await supabase.from('calls').update({ disposition: 'got_voicemail' }).eq('telnyx_call_id', callControlId).is('disposition', null);
     if (leg.call_id) {
-      await supabase
-        .from('calls')
-        .update({ status: 'completed', ended_at: now, disposition: 'voicemail' })
-        .eq('id', leg.call_id)
-        .is('ended_at', null);
+      await supabase.from('calls').update({ disposition: 'got_voicemail' }).eq('id', leg.call_id).is('disposition', null);
+      await supabase.from('calls').update({ status: 'completed', ended_at: now }).eq('id', leg.call_id).is('ended_at', null);
     }
 
     if (session.vm_drop_enabled) {

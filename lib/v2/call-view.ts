@@ -22,12 +22,17 @@ export type CallResult = 'connected' | 'missed' | 'voicemail' | 'no_answer';
 
 const POSITIVE = new Set(['interested', 'callback', 'meeting_booked']);
 
+/** Voicemail picked up: we left a message ('voicemail') or only reached it ('got_voicemail'). */
+function reachedVoicemail(row: CallRowLite): boolean {
+  return row.disposition === 'voicemail' || row.disposition === 'got_voicemail' || row.status === 'voicemail';
+}
+
 export function isConnected(row: CallRowLite): boolean {
-  return Boolean(row.answered_at) && row.disposition !== 'voicemail' && row.status !== 'voicemail';
+  return Boolean(row.answered_at) && !reachedVoicemail(row);
 }
 
 export function callResult(row: CallRowLite): CallResult {
-  if (row.disposition === 'voicemail' || row.status === 'voicemail') return 'voicemail';
+  if (reachedVoicemail(row)) return 'voicemail';
   if (isConnected(row)) return 'connected';
   return row.direction === 'inbound' ? 'missed' : 'no_answer';
 }
