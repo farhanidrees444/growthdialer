@@ -52,7 +52,7 @@ export async function saveReceptionist(eventType: string, controlId: string | nu
   const payload = ((event.data as Record<string, unknown> | undefined)?.payload ?? {}) as Record<string, unknown>;
   if (!service || !controlId) return;
   const session = typeof payload.call_session_id === 'string' ? payload.call_session_id : null;
-  const find = (column: string, value: string) => service.from('calls').select('id, user_id').eq(column, value).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  const find = (column: string, value: string) => service.from('calls').select('id, user_id, from_number').eq(column, value).order('created_at', { ascending: false }).limit(1).maybeSingle();
   let { data: call } = await find('telnyx_call_id', controlId);
   if (!call && session) ({ data: call } = await find('telnyx_session_id', session));
   if (!call) { console.warn('[receptionist] no call for this line'); return; }
@@ -76,6 +76,10 @@ export async function saveReceptionist(eventType: string, controlId: string | nu
     if (unanswered(payload.message_history) >= MAX_UNANSWERED) {
       console.log('[receptionist] nobody on the line, ending the call');
       try { await action(controlId, 'hangup', {}); } catch { /* already ended */ }
+      // A silent caller who hides their number leaves nothing to do, so they do not wait in the Inbox.
+      if (earlySummary(payload.message_history) === SILENT && !/^\+?\d{7,15}$/.test(String(call.from_number ?? ''))) {
+        await service.from('calls').update({ handled_at: new Date().toISOString() }).eq('id', callId);
+      }
       return;
     }
     if (turnsIn(payload.message_history) < MAX_TURNS) return;
@@ -109,7 +113,7 @@ async function tellOwner(service: SupabaseClient, userId: string, summary: strin
       to,
       subject: `New message: ${summary.slice(0, 90)}`,
       text: `${summary}\n\n${from && /^\+\d{7,15}$/.test(from) ? `Caller: ${from}\n\n` : ''}${transcript}\n\nOpen your Inbox: https://app.growthdialer.com/v2/inbox`,
-      html: `<div style="font:15px/1.5 system-ui,sans-serif;color:#0b0b0f;max-width:560px"><p style="font-weight:600;margin:0 0 12px">${escapeHtml(summary)}</p>${from && /^\+\d{7,15}$/.test(from) ? `<p style="margin:0 0 12px;color:#5f5f6b">Caller: ${escapeHtml(from)}</p>` : ''}<div style="border:1px solid #e7e7ec;border-radius:10px;padding:14px 16px">${lines}</div><p style="margin:16px 0 0"><a href="https://app.growthdialer.com/v2/inbox" style="color:#6d28d9">Open your Inbox</a></p></div>`,
+      html: `<div style="font:15px/1.5 system-ui,sans-serif;color:#0b0b0f;max-width:560px"><p style="font-weight:600;margin:0 0 12px">${escapeHtml(summary)}</p>${from && /^\+\d{7,15}$/.test(from) ? `<p style="margin:0 0 12px;color:#5f5f6b">Caller: ${escapeHtml(from)}</p>` : ''}<div style="border:1px solid #e7e7ec;border-radius:10px;padding:14px 16px">${lines}</div><p style="margin:16px 0 0"><a href="https://app.growthdialer.com/v2/inbox" style="color:#5a49e6">Open your Inbox</a></p></div>`,
     });
     console.log('[receptionist] owner email', sent.ok ? 'sent' : sent.skipped ? 'skipped: sender not set up' : `failed: ${sent.error}`);
   } catch (err) {

@@ -1,5 +1,6 @@
 'use client';
 
+import { useSaved } from '@/components/v2/saved';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpDown, Ban, CalendarCheck, CalendarClock, Columns3, Grip, Hash, ListFilter, MapPin, MessageSquare, Mic, MicOff, Pause, Pencil, Phone, PhoneCall,
@@ -116,7 +117,7 @@ export default function DialerPage() {
 
   // The queue: who to call now, and the filters that shape it.
   const [tab, setTab] = useState<TabId>('all');
-  const [sort, setSort] = useState('newest');
+  const [sort, setSort] = useSaved<string>('gd_v2_dialer_sort', 'newest', SORTS.map((x) => x.value));
   const [area, setArea] = useState('');
   const [named, setNamed] = useState(false);
   const [search, setSearch] = useState('');

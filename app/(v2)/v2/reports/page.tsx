@@ -27,7 +27,7 @@ function shortDay(day: string): string {
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DAYS_LONG = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
-const RAMP = ['#f4f0fe', '#ddd3f5', '#b9a2ec', '#7c4de8', '#5b21b6'];
+const RAMP = ['#f0eefe', '#ddd3f5', '#b9a2ec', '#7c4de8', '#4b39d6'];
 /** Fewer calls than this in one hour say nothing about the hour. */
 const ENOUGH = 3;
 

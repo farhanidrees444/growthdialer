@@ -16,6 +16,8 @@ export function todayHeadline(needs: number, s: DaySummary): [string, string] {
 export type TodoKind = 'message' | 'callback' | 'voicemail' | 'missed' | 'text';
 export interface Todo {
   key: string; kind: TodoKind; who: string; at: string;
+  /** The call, lead or number behind this row. */
+  id: string;
   /** What they said or wanted, when we know it. */
   note: string | null;
   number: string | null; leadId: string | null; company: string | null; unread: number;
@@ -33,14 +35,14 @@ export interface TodoInput {
 export function todayList(input: TodoInput): Todo[] {
   const base = { note: null, number: null, leadId: null, company: null, unread: 0 };
   const calls = input.waiting.map((w): Todo => ({
-    ...base, key: `c${w.id}`, kind: w.type === 'Message' ? 'message' : w.type === 'Voicemail' ? 'voicemail' : 'missed',
+    ...base, key: `c${w.id}`, id: w.id, kind: w.type === 'Message' ? 'message' : w.type === 'Voicemail' ? 'voicemail' : 'missed',
     who: w.contact, at: w.at, note: w.note ?? null, number: w.number ?? null,
   }));
   return [
     ...calls.filter((c) => c.kind === 'message'),
-    ...input.callbacks.map((c): Todo => ({ ...base, key: `l${c.id}`, kind: 'callback', who: c.name, at: c.due, leadId: c.id, company: c.company })),
+    ...input.callbacks.map((c): Todo => ({ ...base, key: `l${c.id}`, id: c.id, kind: 'callback', who: c.name, at: c.due, leadId: c.id, company: c.company })),
     ...calls.filter((c) => c.kind !== 'message'),
-    ...input.texts.filter((t) => t.unread > 0).map((t): Todo => ({ ...base, key: `t${t.number}`, kind: 'text', who: t.number, at: t.at, note: t.body, number: t.number, unread: t.unread })),
+    ...input.texts.filter((t) => t.unread > 0).map((t): Todo => ({ ...base, key: `t${t.number}`, id: t.number, kind: 'text', who: t.number, at: t.at, note: t.body, number: t.number, unread: t.unread })),
   ];
 }
 

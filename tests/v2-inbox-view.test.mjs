@@ -33,3 +33,12 @@ test('a missed call from a hidden number is listed but nobody waits for it', () 
   assert.equal(waitingCount(hidden), 0);
   assert.equal(waitingCount([{ ...hidden[0], result: 'voicemail' }]), 1);
 });
+
+test('a caller marked as done stops waiting, until they call again', () => {
+  const done = [{ ...c('9', 'incoming', 'voicemail', '+15550009', '2026-12-20T10:00:00Z'), handled: true }];
+  assert.equal(inboxThreads(done)[0].handled, true);
+  assert.equal(waitingCount(done), 0);
+  const again = [c('10', 'incoming', 'missed', '+15550009', '2026-12-20T11:00:00Z'), ...done];
+  assert.equal(inboxThreads(again)[0].handled, false);
+  assert.equal(waitingCount(again), 1);
+});

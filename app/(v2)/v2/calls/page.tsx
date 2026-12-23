@@ -11,6 +11,7 @@ import { PhoneNumber } from '@/components/v2/phone-number';
 import { Player } from '@/components/v2/player';
 import { Result, resultOf } from '@/components/v2/lead';
 import { phoneInfo } from '@/lib/v2/phone-info';
+import { useSaved } from '@/components/v2/saved';
 import { isTyping, keysBlocked, useNavAct } from '@/components/v2/nav-context';
 
 type Filter = 'all' | 'incoming' | 'outgoing' | 'connected' | 'recorded';
@@ -21,7 +22,7 @@ export default function CallsPage() {
   const { calls, failed, reload } = useCalls(14);
   const [filter, setFilter] = useState<Filter>('all');
   useNavAct('calls', (what) => { if (what === 'all' || what === 'recorded') setFilter(what); });
-  const [sort, setSort] = useState<Sort>('newest');
+  const [sort, setSort] = useSaved<Sort>('gd_v2_calls_sort', 'newest', ['newest', 'oldest', 'longest']);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [cursor, setCursor] = useState(0);

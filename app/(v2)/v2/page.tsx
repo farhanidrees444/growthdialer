@@ -10,6 +10,7 @@ import { PhoneNumber } from '@/components/v2/phone-number';
 import { Result, resultOf } from '@/components/v2/lead';
 import { Block, Dashboard } from '@/components/v2/templates';
 import { useTexts } from '@/components/v2/texts';
+import { toast } from 'sonner';
 
 interface HomeData {
   timeZone: string;
@@ -44,7 +45,7 @@ const KIND: Record<TodoKind, { icon: LucideIcon; label: string }> = {
 const hand = (key: string, value: string) => { try { sessionStorage.setItem(key, value); } catch { /* the page opens empty */ } };
 
 /** One person who needs you: what happened, when, and the one thing to do about it. */
-function TodoRow({ t, now }: { t: Todo; now: number }) {
+function TodoRow({ t, now, onDone }: { t: Todo; now: number; onDone: (t: Todo) => void }) {
   const { icon: Icon, label } = KIND[t.kind];
   const late = t.kind === 'callback' && new Date(t.at).getTime() < now;
   const what = t.kind === 'callback' ? [t.company, late ? 'Call back is overdue' : 'Call back due'].filter(Boolean).join(', ')
@@ -60,6 +61,7 @@ function TodoRow({ t, now }: { t: Todo; now: number }) {
         : t.kind === 'text' ? <Link href="/v2/texts" className="btn btn-sm no-underline" onClick={() => hand('gd_v2_text_number', t.number!)}>Reply</Link>
         : t.kind === 'voicemail' ? <Link href="/v2/inbox" className="btn btn-sm no-underline">Listen</Link>
         : callBack ?? <Link href="/v2/inbox" className="btn btn-sm no-underline">Open</Link>}
+      {t.kind !== 'callback' && <button type="button" className="btn btn-icon btn-ghost todo-done" aria-label={`Mark ${t.who} as done`} title={t.kind === 'text' ? 'Mark as read' : 'Mark as done'} onClick={() => onDone(t)}><Check size={16} aria-hidden="true" /></button>}
     </div>
   );
 }
@@ -105,10 +107,28 @@ export default function HomePage() {
   const setup = data?.setup ? setupSteps(data.setup) : null;
   const firstRun = Boolean(setup?.next);
 
-  const todo = data ? todayList({
+  // Rows the user has just cleared leave at once; the server confirms on the next load.
+  const [cleared, setCleared] = useState<string[]>([]);
+  const done = async (t: Todo, undo = false) => {
+    setCleared((keys) => (undo ? keys.filter((k) => k !== t.key) : [...keys, t.key]));
+    try {
+      const res = t.kind === 'text'
+        ? await fetch(`/api/v2/texts?with=${encodeURIComponent(t.id)}`, { credentials: 'same-origin' })
+        : await fetch('/api/v2/inbox/done', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: t.id, done: !undo }) });
+      if (!res.ok) throw new Error(String(res.status));
+      if (t.kind === 'text') { toast('Marked as read'); void texts.reload(); }
+      else if (!undo) toast('Marked as done', { action: { label: 'Undo', onClick: () => void done(t, true) } });
+      void load();
+    } catch {
+      setCleared((keys) => keys.filter((k) => k !== t.key));
+      toast.error('We could not save this. Try again.');
+    }
+  };
+  const todoAll = data ? todayList({
     waiting: data.needsReply, callbacks: data.callbacks,
     texts: (texts.threads ?? []).map((t) => ({ number: t.number, body: t.last.body, at: t.last.created_at, unread: t.unread })),
   }) : [];
+  const todo = todoAll.filter((t) => !cleared.includes(t.key));
   // Callers beyond the ones listed are still counted, and reached from the last row.
   const more = Math.max(0, (data?.waiting ?? 0) - (data?.needsReply.length ?? 0));
   const [line1, line2] = s ? todayHeadline(todo.length + more, s) : ['', ''];
@@ -193,7 +213,7 @@ export default function HomePage() {
 
       <Block title="Needs you" note={todo.length + more > 0 ? String(todo.length + more) : undefined} scroll>
         {todo.length === 0 ? <p className="mute m-0" style={{ padding: '14px 0' }}>Nobody is waiting. Messages, call backs, missed calls and new texts show here.</p>
-          : todo.map((t) => <TodoRow key={t.key} t={t} now={now} />)}
+          : todo.map((t) => <TodoRow key={t.key} t={t} now={now} onDone={(x) => void done(x)} />)}
         {more > 0 && <div className="todo"><div className="grow mute">And {more} more waiting for a call back.</div><Link href="/v2/inbox" className="btn btn-sm no-underline">Open Inbox</Link></div>}
       </Block>
 

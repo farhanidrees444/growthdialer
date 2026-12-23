@@ -95,8 +95,8 @@ function Account({ plan, role, openKeys }: { plan: Plan | null; role: Role; open
   };
 
   const phase = state.call?.phase;
-  const line = phase === 'active' || phase === 'held' ? { text: 'On a call', color: '#c4b5fd' }
-    : phase === 'dialing' || phase === 'ringing' ? { text: phase === 'ringing' ? 'Someone is calling' : 'Dialing', color: '#c4b5fd' }
+  const line = phase === 'active' || phase === 'held' ? { text: 'On a call', color: '#b8b0fb' }
+    : phase === 'dialing' || phase === 'ringing' ? { text: phase === 'ringing' ? 'Someone is calling' : 'Dialing', color: '#b8b0fb' }
       : !down ? { text: null, color: '#34d399' } : { text: slow ? 'Connecting your line' : null, color: '#f2b25c' };
 
   return (

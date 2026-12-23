@@ -14,6 +14,7 @@ interface CallRowFull extends CallRowLite {
   transcript: string | null;
   ai_summary: unknown;
   notes: string | null;
+  handled_at: string | null;
 }
 
 /** Calls page and Inbox: one row per call, newest first. */
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
     .from('calls')
     .select(`id, direction, status, disposition, answered_at, duration_seconds,
       from_number, to_number, created_at, started_at, lead_id, notes,
-      recording_url, recording_supabase_path, recording_duration_seconds, telnyx_webrtc_leg_id, transcript, ai_summary,
+      recording_url, recording_supabase_path, recording_duration_seconds, telnyx_webrtc_leg_id, transcript, ai_summary, handled_at,
       leads:lead_id (name, company)`)
     .eq('user_id', user.id)
     .gte('created_at', since)
@@ -68,6 +69,7 @@ export async function GET(request: NextRequest) {
       summary: summaryText(row.ai_summary),
       transcript: nameSpeakers(row.transcript, firstSide, contactLabel(row)),
       notes: row.notes,
+      handled: Boolean(row.handled_at),
     };
   });
 

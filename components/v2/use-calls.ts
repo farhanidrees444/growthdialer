@@ -16,6 +16,7 @@ export interface CallItem {
   summary: string | null;
   transcript: string | null;
   notes: string | null;
+  handled?: boolean;
 }
 
 /** Calls for the Calls page and Inbox, refreshed every 30 seconds. */

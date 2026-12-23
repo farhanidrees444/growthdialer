@@ -3,7 +3,7 @@
 The approved design is the Claude Design canvas "GrowthDialer Dialer redesign" (23 December 2026):
 https://claude.ai/artifact/FYWrHAu8PfTVN8oqkZvoJ3
 
-- Dark menu (#111118), white work area, violet #6D28D9 as the one accent, Inter everywhere.
+- Dark menu (#111118), white work area, the brand kit's violet #5A49E6 as the one accent (it matches the logo; changed from #6D28D9 on 24 Dec 2026), Inter everywhere.
 - Every page is a full-width work surface: a 64px bar, a tool row, then rows with hairlines. No stacked cards.
 - Phone numbers always show the flag of their country (`components/v2/phone-number.tsx`).
 - Dropdowns, pop-ups and menus come from `components/v2/controls.tsx`, never the browser's own.
@@ -16,6 +16,8 @@ https://claude.ai/artifact/FYWrHAu8PfTVN8oqkZvoJ3
 - Home is "Today": everyone who needs you in one list (messages, promised calls, missed calls, new texts), one action per row, then Start dialing. Charts live in Reports, not on Home.
 - A place in the menu can list what is in it (`sub` in `lib/nav.ts`): pages, or the place opened with one thing done, such as the Dialer with the keypad open. The list shows while you are in that place; the arrow opens any other.
 - The Dialer names its two ways of calling: Power (one at a time) and Parallel (several lines).
+- The user decides: a caller can be marked as done (Home, Inbox, key E) and brought back; sort orders are remembered per device (`useSaved`).
+- On a desktop the pages of a place are in the side menu, not in a row of tabs; the title names the page ("Settings / Plan and billing").
 - Repeated actions in rows ("Add name") appear on hover, not on every row.
 
 Everything below is the earlier reference. It is kept for history; where it differs, the notes above win.

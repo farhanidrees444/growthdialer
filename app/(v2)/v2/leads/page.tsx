@@ -1,5 +1,6 @@
 'use client';
 
+import { useSaved } from '@/components/v2/saved';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -33,7 +34,7 @@ export default function LeadsPage() {
   const [input, setInput] = useState('');
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
-  const [sort, setSort] = useState('newest');
+  const [sort, setSort] = useSaved<string>('gd_v2_leads_sort', 'newest', SORTS.map(([value]) => value));
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [openId, setOpenId] = useState<string | null>(null);
   const [cursor, setCursor] = useState(0);

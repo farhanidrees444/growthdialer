@@ -14,6 +14,8 @@ import { formatDuration } from '@/lib/v2/call-view';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
 import { isTyping, keysBlocked, useNavAct } from '@/components/v2/nav-context';
 import { isDeskMessage } from '@/lib/v2/receptionist';
+import { toast } from 'sonner';
+import { useSaved } from '@/components/v2/saved';
 
 type Filter = 'waiting' | 'all' | 'missed' | 'voicemail' | 'done';
 
@@ -24,7 +26,7 @@ export default function InboxPage() {
   const router = useRouter();
   const { calls, failed, reload } = useCalls(14);
   const [filter, setFilter] = useState<Filter>('waiting');
-  const [sort, setSort] = useState<Sort>('newest');
+  const [sort, setSort] = useSaved<Sort>('gd_v2_inbox_sort', 'newest', ['newest', 'oldest', 'attempts']);
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
   const [openOnPhone, setOpenOnPhone] = useState(false);
@@ -41,7 +43,7 @@ export default function InboxPage() {
     const q = query.trim().toLowerCase();
     const list = threads.filter((t) => {
       if (filter === 'waiting' && !t.waiting) return false;
-      if (filter === 'done' && !t.returned) return false;
+      if (filter === 'done' && !t.returned && !t.handled) return false;
       if ((filter === 'missed' || filter === 'voicemail') && t.latest.result !== filter) return false;
       if (!q) return true;
       return `${t.latest.contact} ${t.latest.company ?? ''} ${t.latest.number ?? ''}`.toLowerCase().includes(q);
@@ -58,6 +60,17 @@ export default function InboxPage() {
     try { sessionStorage.setItem('gd_v2_dial_number', call.number); } catch { /* the Dialer opens empty */ }
     router.push('/v2/dialer');
   };
+  /** Clear a caller from the waiting list without calling back, or put them back. */
+  const markDone = async (id: string, done: boolean) => {
+    try {
+      const res = await fetch('/api/v2/inbox/done', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, done }) });
+      if (!res.ok) throw new Error(String(res.status));
+      toast(done ? 'Marked as done' : 'Back in waiting', done ? { action: { label: 'Undo', onClick: () => void markDone(id, false) } } : undefined);
+      void reload();
+    } catch {
+      toast.error('We could not save this. Try again.');
+    }
+  };
   const first = shown.find((t) => t.latest.contact !== 'Hidden number' && t.latest.number)?.latest ?? null;
 
   // Keys: / search, J and K move, C or Enter calls back, Space plays the voicemail.
@@ -70,6 +83,7 @@ export default function InboxPage() {
       else if (k === 'j' || k === 'arrowdown') { e.preventDefault(); setCursor((c) => Math.min(shown.length - 1, c + 1)); }
       else if (k === 'k' || k === 'arrowup') { e.preventDefault(); setCursor((c) => Math.max(0, c - 1)); }
       else if ((k === 'c' || k === 'enter') && row) { e.preventDefault(); callBack(row); }
+      else if (k === 'e' && shown[cursor] && !shown[cursor].returned) { e.preventDefault(); void markDone(row!.id, !shown[cursor].handled); }
       else if (k === ' ' && row?.hasRecording && !(e.target instanceof HTMLElement && e.target.closest('button,a'))) { e.preventDefault(); player.current?.(); }
     };
     window.addEventListener('keydown', onKey);
@@ -119,12 +133,12 @@ export default function InboxPage() {
                     {query && <button type="button" className="btn" onClick={() => setQuery('')}>Clear search</button>}
                   </div>
                 ) : shown.map((t, i) => (
-                  <button key={t.key} type="button" className="irow" aria-current={current?.key === t.key ? 'true' : undefined} data-cursor={i === cursor} data-done={t.returned} onClick={() => { setCursor(i); setOpenOnPhone(true); }}>
+                  <button key={t.key} type="button" className="irow" aria-current={current?.key === t.key ? 'true' : undefined} data-cursor={i === cursor} data-done={t.returned || t.handled} onClick={() => { setCursor(i); setOpenOnPhone(true); }}>
                     <Avatar name={t.latest.contact} size={36} />
                     <span className="grow">
                       <b>{isNumber(t.latest.contact) ? <PhoneNumber value={t.latest.contact} /> : t.latest.contact}</b>
                       <small>
-                        {t.returned ? <Check size={14} color="var(--ok)" aria-hidden="true" /> : t.latest.result === 'voicemail' ? <Voicemail size={14} color="var(--wait)" aria-hidden="true" /> : <PhoneMissed size={14} color="var(--bad)" aria-hidden="true" />}
+                        {t.returned || t.handled ? <Check size={14} color="var(--ok)" aria-hidden="true" /> : t.latest.result === 'voicemail' ? <Voicemail size={14} color="var(--wait)" aria-hidden="true" /> : <PhoneMissed size={14} color="var(--bad)" aria-hidden="true" />}
                         {isDeskMessage(t.latest.transcript) ? 'Message taken' : t.latest.result === 'voicemail' ? `Voicemail${t.latest.seconds > 0 ? `, ${formatDuration(t.latest.seconds)}` : ''}` : 'Missed call'}{t.count > 1 ? `, ${t.count} tries` : ''}
                       </small>
                     </span>
@@ -145,17 +159,20 @@ export default function InboxPage() {
                     {place && <div className="mute">{place}</div>}
                     {reachable && !isNumber(c.contact) && <PhoneNumber value={c.number} copy />}
                   </div>
-                  {reachable && (
-                    <div className="flex gap-2">
+                  <div className="flex gap-2">
+                    {!current.returned && <button type="button" className="btn btn-lg" onClick={() => void markDone(c.id, !current.handled)}><Check size={16} aria-hidden="true" />{current.handled ? 'Back to waiting' : 'Mark as done'}</button>}
+                    {reachable && (
+                      <>
                       <button type="button" className="btn btn-lg" onClick={() => { try { sessionStorage.setItem('gd_v2_text_number', c.number ?? ''); } catch { /* Texts opens empty */ } router.push('/v2/texts'); }}><MessageSquare size={16} aria-hidden="true" />Text</button>
                       <button type="button" className="btn btn-lg btn-primary" onClick={() => callBack(c)}><Phone size={16} aria-hidden="true" />Call back<kbd>C</kbd></button>
-                    </div>
-                  )}
+                      </>
+                    )}
+                  </div>
                 </div>
                 <div className="boxed">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span className={`tag ${c.result === 'voicemail' ? 'tag-amber' : 'tag-red'}`} style={{ gap: 6 }}>{c.result === 'voicemail' ? <Voicemail size={14} aria-hidden="true" /> : <PhoneMissed size={14} aria-hidden="true" />}{isDeskMessage(c.transcript) ? 'Message taken by your receptionist' : c.result === 'voicemail' ? 'Voicemail' : 'Missed call'}</span>
-                    <span className="mute">{dayTime(c.at)}{current.count > 1 ? `, tried ${current.count} times` : ''}{current.returned ? '. You have spoken since.' : ''}</span>
+                    <span className="mute">{dayTime(c.at)}{current.count > 1 ? `, tried ${current.count} times` : ''}{current.returned ? '. You have spoken since.' : current.handled ? '. Marked as done.' : ''}</span>
                   </div>
                   {c.hasRecording ? <Player key={c.id} callId={c.id} seconds={c.seconds} label={`the voicemail from ${c.contact}`} onReady={holdPlayer} />
                     : isDeskMessage(c.transcript) ? (c.summary && <p className="m-0 font-semibold leading-relaxed">{c.summary}</p>)
@@ -166,7 +183,7 @@ export default function InboxPage() {
                   <h3 className="h15" style={{ marginBottom: 14 }}>{reachable ? 'Earlier with them' : 'Who called'}</h3>
                   {reachable ? <CallTimeline calls={earlier} empty="You have not spoken in the last 14 days." /> : <p className="mute m-0">This caller hides their number, so you cannot call back.</p>}
                 </div>
-                <div className="q-foot split-keys"><span><kbd>J</kbd><kbd>K</kbd>next person</span>{c.hasRecording && <span><kbd>Space</kbd>play</span>}{reachable && <span><kbd>C</kbd>call back</span>}</div>
+                <div className="q-foot split-keys"><span><kbd>J</kbd><kbd>K</kbd>next person</span>{!current.returned && <span><kbd>E</kbd>{current.handled ? 'back to waiting' : 'done'}</span>}{c.hasRecording && <span><kbd>Space</kbd>play</span>}{reachable && <span><kbd>C</kbd>call back</span>}</div>
               </>
             )}
           </section>

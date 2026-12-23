@@ -9,6 +9,8 @@ export interface InboxCall {
   direction: 'incoming' | 'outgoing';
   result: 'connected' | 'missed' | 'voicemail' | 'no_answer';
   at: string;
+  /** The user marked this caller as done. */
+  handled?: boolean;
 }
 
 export interface InboxThread<T extends InboxCall> {
@@ -17,6 +19,8 @@ export interface InboxThread<T extends InboxCall> {
   count: number;
   /** A connected call with this caller happened after their latest missed call or voicemail. */
   returned: boolean;
+  /** Marked as done by hand, with nothing newer from them since. */
+  handled: boolean;
   /** You can still do something for them: call back, or listen to the message. A missed call from a hidden number leaves nothing to do. */
   waiting: boolean;
 }
@@ -31,7 +35,8 @@ export function inboxThreads<T extends InboxCall>(calls: T[]): Array<InboxThread
     if (existing) { existing.count += 1; continue; }
     const returned = calls.some((o) => o.number === c.number && o.result === 'connected' && new Date(o.at) > new Date(c.at));
     const hidden = c.contact === 'Hidden number' || !c.number;
-    map.set(key, { key, latest: c, count: 1, returned, waiting: !returned && !(hidden && c.result === 'missed') });
+    const handled = c.handled === true;
+    map.set(key, { key, latest: c, count: 1, returned, handled, waiting: !returned && !handled && !(hidden && c.result === 'missed') });
   }
   return [...map.values()];
 }

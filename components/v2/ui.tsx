@@ -56,6 +56,8 @@ export function PageHeader({ title, sub, children }: { title: string; sub: strin
           <div className="crumbs">
             {crumbs.parent ? (
               <><Link href={crumbs.parent.href}>{crumbs.place.label}</Link><span className="sep" aria-hidden="true">/</span><h1>{crumbs.page.label}</h1></>
+            ) : tabs.length > 1 && tabs[0].href !== crumbs.page.href ? (
+              <><Link href={tabs[0].href}>{crumbs.place.label}</Link><span className="sep" aria-hidden="true">/</span><h1>{crumbs.page.label}</h1></>
             ) : <h1>{crumbs.place.label}</h1>}
           </div>
         ) : <h1>{title}</h1>}
@@ -127,7 +129,7 @@ export function Badge({ tone = 'mute', children }: { tone?: Tone; children: Reac
 }
 
 const AVATAR: Array<[string, string]> = [
-  ['#ede7fb', '#4c1d95'], ['#e3eefb', '#1b4b85'], ['#e4f3ec', '#0a5a40'], ['#fbebdd', '#84420b'], ['#fbe6ea', '#8e1f3b'], ['#e9eaf0', '#3a3d4f'],
+  ['#e9e6fd', '#3a2bb0'], ['#e3eefb', '#1b4b85'], ['#e4f3ec', '#0a5a40'], ['#fbebdd', '#84420b'], ['#fbe6ea', '#8e1f3b'], ['#e9eaf0', '#3a3d4f'],
 ];
 /** Initials in a soft colour that stays the same for the same name. Numbers get a neutral icon. */
 export function Avatar({ name, size = 30 }: { name: string | null | undefined; size?: number }) {
