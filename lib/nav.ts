@@ -7,7 +7,8 @@
  *
  * Rules:
  * - Places are fixed (see PLACES). A new feature is a tab, a column, a filter,
- *   a drawer or a setting. It is never a new sidebar item.
+ *   a drawer or a setting. It is never a new sidebar item, and the sidebar has
+ *   one level only: no lines under a place.
  * - At most 5 tabs in a place. Settings is the only exception.
  * - `status: 'soon'` keeps a page out of every menu until it has real data.
  */
@@ -23,13 +24,7 @@ export type PlaceId = 'home' | 'dialer' | 'inbox' | 'texts' | 'people' | 'recept
 /** The headings in the side menu: what you do, what works for you, what came of it, how it is set up. */
 export type Group = 'Calling' | 'AI' | 'Results' | 'Setup';
 /** `more` keeps a place out of the phone bar; it is under More there. */
-/**
- * A line under a place in the side menu. Only where it saves a step: a place with more than one page, or the
- * Dialer's ways of calling. A filter the page already shows (Inbox, Calls) is not repeated here.
- * It opens a page, or the place with one thing already done (`act`).
- */
-export interface SubLink { label: string; href: string; act?: string }
-export interface Place { id: PlaceId; label: string; icon: LucideIcon; group?: Group; more?: boolean; sub?: SubLink[] }
+export interface Place { id: PlaceId; label: string; icon: LucideIcon; group?: Group; more?: boolean }
 
 export interface NavPage {
   place: PlaceId;
@@ -53,20 +48,16 @@ export interface NavPage {
 
 export const PLACES: Place[] = [
   { id: 'home', label: 'Home', icon: House },
-  { id: 'dialer', label: 'Dialer', icon: Phone, group: 'Calling', sub: [
-    { label: 'Power dialer', href: '/v2/dialer', act: 'dialer:power' },
-    { label: 'Parallel dialer', href: '/v2/dialer', act: 'dialer:parallel' },
-    { label: 'Call one number', href: '/v2/dialer', act: 'dialer:one' },
-  ] },
+  { id: 'dialer', label: 'Dialer', icon: Phone, group: 'Calling' },
   { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'Calling' },
-  { id: 'texts', label: 'Texts', icon: MessageSquareText, group: 'Calling', sub: [{ label: 'Conversations', href: '/v2/texts' }, { label: 'Setup', href: '/v2/settings/texting' }] },
-  { id: 'people', label: 'Leads', icon: Users, group: 'Calling', sub: [{ label: 'All leads', href: '/v2/leads' }, { label: 'Import leads', href: '/v2/leads/import' }] },
+  { id: 'texts', label: 'Texts', icon: MessageSquareText, group: 'Calling' },
+  { id: 'people', label: 'Leads', icon: Users, group: 'Calling' },
   { id: 'receptionist', label: 'Receptionist', icon: Bot, group: 'AI', more: true },
   { id: 'calls', label: 'Calls', icon: History, group: 'Results', more: true },
   { id: 'reports', label: 'Reports', icon: ChartColumn, group: 'Results', more: true },
   { id: 'team', label: 'Team', icon: UsersRound, group: 'Results', more: true },
   { id: 'numbers', label: 'Numbers', icon: Hash, group: 'Setup', more: true },
-  { id: 'settings', label: 'Settings', icon: Settings, group: 'Setup', more: true, sub: [{ label: 'General', href: '/v2/settings' }, { label: 'Plan and billing', href: '/v2/billing' }] },
+  { id: 'settings', label: 'Settings', icon: Settings, group: 'Setup', more: true },
 ];
 
 export const PAGES: NavPage[] = [
@@ -109,8 +100,7 @@ export function tabsFor(place: PlaceId, role: Role, features: readonly Feature[]
 export function placesFor(role: Role, features: readonly Feature[] = []): Array<Place & { href: string }> {
   return PLACES.flatMap((place) => {
     const first = tabsFor(place.id, role, features)[0];
-    const open = new Set(pagesFor(role, features).map((p) => p.href));
-    return first ? [{ ...place, href: first.href, sub: place.sub?.filter((l) => open.has(l.href)) }] : [];
+    return first ? [{ ...place, href: first.href }] : [];
   });
 }
 
@@ -150,12 +140,6 @@ export function registryProblems(): string[] {
     }
   }
   for (const place of PLACES) {
-    for (const link of place.sub ?? []) {
-      const page = PAGES.find((p) => p.href === link.href);
-      if (!page) problems.push(`${place.label}, ${link.label} opens a page that does not exist`);
-      else if (page.place !== place.id && page.parent === undefined) problems.push(`${place.label}, ${link.label} opens a page of another place`);
-      if (link.act && !link.act.startsWith(`${place.id}:`)) problems.push(`${place.label}, ${link.label} has an action for another place`);
-    }
     const tabs = PAGES.filter((p) => p.place === place.id && !p.parent);
     if (place.id !== 'settings' && tabs.length > 5) problems.push(`${place.label} has more than 5 tabs`);
   }

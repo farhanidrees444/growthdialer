@@ -20,7 +20,7 @@ import { ScriptCard } from '@/components/v2/script-card';
 import { WordList, useLiveWords } from '@/components/v2/live-words';
 import { Keypad } from '@/components/v2/call-bar';
 import { useCalls } from '@/components/v2/use-calls';
-import { keysBlocked, useFocusMode, useNav, useNavAct } from '@/components/v2/nav-context';
+import { keysBlocked, useFocusMode, useNav } from '@/components/v2/nav-context';
 import { allows, plansWith } from '@/lib/v2/plan';
 import { LineBars, SoundPanel } from '@/components/v2/sound-panel';
 import { usePhone } from '@/components/v2/phone';
@@ -607,13 +607,6 @@ export default function DialerPage() {
     if (allows(limits, 'parallel')) { setLines((n) => (n > 1 ? Math.min(n, limits.lines) : Math.min(3, limits.lines))); return; }
     toast(`The parallel dialer is part of the ${plansWith('parallel')} plan.`, { action: { label: 'See plans', onClick: () => router.push('/v2/billing') } });
   };
-  // The side menu opens the Dialer in one of its three ways of calling.
-  useNavAct('dialer', (what) => {
-    if (session || power || par) return;
-    if (what === 'power') setLines(1);
-    else if (what === 'parallel') chooseParallel();
-    else if (what === 'one') setOneOpen(true);
-  });
   useEffect(() => {
     if (!inProgress) return undefined;
     queueMicrotask(() => setNow(Date.now()));

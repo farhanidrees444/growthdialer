@@ -37,10 +37,3 @@ test('an address finds its page, and a sub-page names its parent', () => {
   assert.equal(crumbs?.parent?.label, 'Leads');
   assert.equal(findPage('/v2/nowhere'), null);
 });
-
-test('the lines under a place open pages the role can see', () => {
-  const settings = (role) => placesFor(role).find((p) => p.id === 'settings').sub.map((l) => l.label);
-  assert.deepEqual(settings('rep'), ['General']);
-  assert.deepEqual(settings('admin'), ['General', 'Plan and billing']);
-  assert.deepEqual(placesFor('rep').find((p) => p.id === 'dialer').sub.map((l) => l.act), ['dialer:power', 'dialer:parallel', 'dialer:one']);
-});

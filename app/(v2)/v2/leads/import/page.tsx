@@ -106,7 +106,7 @@ export default function ImportLeadsPage() {
         <div className="q-scroll bleed empty">
           <span className="empty-pic" style={result.inserted > 0 ? { background: 'var(--ok-soft)', color: 'var(--ok)' } : undefined}><CircleCheck size={28} aria-hidden="true" /></span>
           <h2 role="status">{result.inserted > 0 ? `${result.inserted.toLocaleString()} ${result.inserted === 1 ? 'lead' : 'leads'} added` : 'No new leads were added'}</h2>
-          {result.skipped > 0 && <p>{result.skipped.toLocaleString()} left out: that number is already in People or is twice in the file.</p>}
+          {result.skipped > 0 && <p>{result.skipped.toLocaleString()} left out: that number is already in your leads or is twice in the file.</p>}
           {result.invalidPhones > 0 && <p>{result.invalidPhones.toLocaleString()} added with a number that does not look right. Fix those before calling.</p>}
           {result.noPhone > 0 && <p>{result.noPhone.toLocaleString()} rows had no phone number and were left out.</p>}
           <div className="flex flex-wrap justify-center gap-2"><Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline">Start calling</Link><Link href="/v2/leads" className="btn btn-lg no-underline">See your leads</Link><button type="button" className="btn btn-lg btn-ghost" onClick={() => setResult(null)}>Import another file</button></div>
@@ -154,7 +154,7 @@ export default function ImportLeadsPage() {
                   : prepared && <li><CircleCheck size={17} color="var(--ok)" aria-hidden="true" />{prepared.kept.toLocaleString()} {prepared.kept === 1 ? 'lead is' : 'leads are'} ready to add</li>}
                 {prepared && prepared.noPhone > 0 && <li><CircleAlert size={17} color="var(--wait)" aria-hidden="true" />{prepared.noPhone.toLocaleString()} {prepared.noPhone === 1 ? 'row has' : 'rows have'} no phone number and will be left out</li>}
                 {mapping.phone >= 0 && !hasName && <li><CircleAlert size={17} color="var(--wait)" aria-hidden="true" />No name column is chosen, so you will see phone numbers instead of names</li>}
-                {mapping.phone >= 0 && <li><CircleCheck size={17} color="#8a8a98" aria-hidden="true" />Numbers already in People are skipped</li>}
+                {mapping.phone >= 0 && <li><CircleCheck size={17} color="#8a8a98" aria-hidden="true" />Numbers already in your leads are skipped</li>}
               </ul>
             </section>
             <section className="imp-look">

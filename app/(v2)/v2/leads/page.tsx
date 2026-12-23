@@ -115,7 +115,7 @@ export default function LeadsPage() {
 
   return (
     <div className="fit">
-      <PageHeader title="People" sub={data ? `${data.total.toLocaleString()} ${data.total === 1 ? 'lead' : 'leads'}${filtered ? ' match' : ''}` : ''}>
+      <PageHeader title="Leads" sub={data ? `${data.total.toLocaleString()} ${data.total === 1 ? 'lead' : 'leads'}${filtered ? ' match' : ''}` : ''}>
         <Link href="/v2/leads/import" className="btn btn-lg btn-primary no-underline"><Upload size={16} aria-hidden="true" />Import leads</Link>
       </PageHeader>
       <div className="q-tools bleed">

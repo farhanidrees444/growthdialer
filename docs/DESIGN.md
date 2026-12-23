@@ -14,10 +14,9 @@ https://claude.ai/artifact/FYWrHAu8PfTVN8oqkZvoJ3
 - One violet button per screen. The account line shows the plan ("Trial"); the phone line is a dot and speaks only when something is wrong.
 - AI features get their own pages under the "AI" group in the menu (Receptionist first; the AI Caller and the rest join it when they work). They are not rows in Settings.
 - Home is "Today": everyone who needs you in one list (messages, promised calls, missed calls, new texts), one action per row, then Start dialing. Charts live in Reports, not on Home.
-- A place in the menu can list what is in it (`sub` in `lib/nav.ts`): pages, or the place opened with one thing done, such as the Dialer with the keypad open. The list shows while you are in that place; the arrow opens any other.
+- The menu has one level: groups and places, nothing under a place. Pages of a place are tabs under its title. (Lines under a place were tried on 24 Dec 2026 and removed the same day: they repeated what the page already shows.)
 - The Dialer names its two ways of calling: Power (one at a time) and Parallel (several lines).
 - The user decides: a caller can be marked as done (Home, Inbox, key E) and brought back; sort orders are remembered per device (`useSaved`).
-- On a desktop the pages of a place are in the side menu, not in a row of tabs; the title names the page ("Settings / Plan and billing").
 - Plans: `lib/v2/plan.ts` is the one table of what each plan opens. The server refuses what a plan lacks; the app shows the feature with a lock and names the plan that has it. Never hide a locked feature, never show a price that is not charged.
 - Repeated actions in rows ("Add name") appear on hover, not on every row.
 

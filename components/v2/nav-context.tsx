@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import type { Feature, Role } from '@/lib/nav';
 import { OPEN, type Limits } from '@/lib/v2/plan';
 
@@ -26,28 +26,3 @@ export function keysBlocked(): boolean {
 
 export const isTyping = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
-
-const ACT = 'gd_v2_act';
-/** The side menu asks a page to open with one thing already done, for example the Dialer with the keypad open. */
-export function sendAct(act: string) {
-  try { sessionStorage.setItem(ACT, act); } catch { /* the page opens as usual */ }
-  window.dispatchEvent(new Event('gd-act'));
-}
-/** A page takes the requests meant for it (`place:what`), when it opens and while it is open. */
-export function useNavAct(place: string, run: (what: string) => void) {
-  const latest = useRef(run);
-  useEffect(() => { latest.current = run; });
-  useEffect(() => {
-    const take = () => {
-      let act: string | null = null;
-      try { act = sessionStorage.getItem(ACT); } catch { /* nothing asked */ }
-      if (!act?.startsWith(`${place}:`)) return;
-      try { sessionStorage.removeItem(ACT); } catch { /* fine */ }
-      const what = act.slice(place.length + 1);
-      queueMicrotask(() => latest.current(what));
-    };
-    take();
-    window.addEventListener('gd-act', take);
-    return () => window.removeEventListener('gd-act', take);
-  }, [place]);
-}

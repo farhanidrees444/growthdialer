@@ -56,8 +56,6 @@ export function PageHeader({ title, sub, children }: { title: string; sub: strin
           <div className="crumbs">
             {crumbs.parent ? (
               <><Link href={crumbs.parent.href}>{crumbs.place.label}</Link><span className="sep" aria-hidden="true">/</span><h1>{crumbs.page.label}</h1></>
-            ) : tabs.length > 1 && tabs[0].href !== crumbs.page.href ? (
-              <><Link href={tabs[0].href}>{crumbs.place.label}</Link><span className="sep" aria-hidden="true">/</span><h1>{crumbs.page.label}</h1></>
             ) : <h1>{crumbs.place.label}</h1>}
           </div>
         ) : <h1>{title}</h1>}

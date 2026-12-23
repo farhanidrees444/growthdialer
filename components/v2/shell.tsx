@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, ChevronRight, ChevronsUpDown, CircleArrowUp, CreditCard, Ellipsis, Keyboard, LogOut, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, UserRound } from 'lucide-react';
+import { Bell, ChevronsUpDown, CircleArrowUp, CreditCard, Ellipsis, Keyboard, LogOut, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, UserRound } from 'lucide-react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { pagesFor, placesFor, findPage, type Feature, type Role } from '@/lib/nav';
-import { NavContext, isTyping, markSequence, sendAct, sequencePending } from '@/components/v2/nav-context';
+import { NavContext, isTyping, markSequence, sequencePending } from '@/components/v2/nav-context';
 import { CommandMenu, ShortcutSheet } from '@/components/v2/command-menu';
 import { CallAlert, useCallAlerts } from '@/components/v2/call-alert';
 import { PhoneProvider, usePhone } from '@/components/v2/phone';
@@ -160,11 +160,6 @@ export function V2Shell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(true);
   const [ready, setReady] = useState(false);
   const [focus, setFocus] = useState(false);
-  // A place shows what is in it while you are there; the arrow opens any other one, or closes this one.
-  const [openSub, setOpenSub] = useState<string | null>(null);
-  const [closedSub, setClosedSub] = useState<string | null>(null);
-  // Moving to another page puts the menu back to its usual shape.
-  useEffect(() => { queueMicrotask(() => { setOpenSub(null); setClosedSub(null); }); }, [pathname]);
   const [search, setSearch] = useState(false);
   const [keys, setKeys] = useState(false);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
@@ -218,35 +213,16 @@ export function V2Shell({ children }: { children: ReactNode }) {
   const item = (p: (typeof places)[number]) => {
     const active = here === p.id;
     const count = p.id === 'inbox' ? waiting.calls : p.id === 'texts' ? waiting.texts : 0;
-    const sub = p.sub && p.sub.length > 1 ? p.sub : null;
-    const shown = Boolean(sub) && (active ? closedSub !== p.id : openSub === p.id);
     return (
       <li key={p.id}>
-        <div className="nav-line" data-sub={Boolean(sub)}>
-          <Link href={p.href} aria-current={active ? 'page' : undefined} className="nav-item">
-            {active && <motion.span layoutId="v2-nav-active" aria-hidden="true" className="nav-on" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
-            <p.icon size={17} aria-hidden="true" className="relative" />
-            <span className="fold relative">{p.label}</span>
-            {count > 0
-              ? <span className="num nav-count" aria-label={p.id === 'texts' ? `${count} new texts` : `${count} waiting for a call back`}>{count > 99 ? '99+' : count}</span>
-              : !sub && keyOf(p.href) && <span className="nav-key" aria-hidden="true">{keyOf(p.href)!.join(' ').toUpperCase()}</span>}
-          </Link>
-          {sub && (
-            <button type="button" className="fold nav-more" aria-expanded={shown} aria-label={`${shown ? 'Hide' : 'Show'} what is in ${p.label}`}
-              onClick={() => { if (active) setClosedSub(shown ? p.id : null); else setOpenSub(shown ? null : p.id); }}>
-              <ChevronRight size={15} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        {sub && shown && (
-          <ul className="nav-sub">
-            {sub.map((l) => (
-              <li key={l.label}>
-                <Link href={l.href} className="fold" aria-current={!l.act && pathname === l.href ? 'page' : undefined} onClick={() => { if (l.act) sendAct(l.act); }}>{l.label}</Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        <Link href={p.href} aria-current={active ? 'page' : undefined} className="nav-item">
+          {active && <motion.span layoutId="v2-nav-active" aria-hidden="true" className="nav-on" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+          <p.icon size={17} aria-hidden="true" className="relative" />
+          <span className="fold relative">{p.label}</span>
+          {count > 0
+            ? <span className="num nav-count" aria-label={p.id === 'texts' ? `${count} new texts` : `${count} waiting for a call back`}>{count > 99 ? '99+' : count}</span>
+            : keyOf(p.href) && <span className="nav-key" aria-hidden="true">{keyOf(p.href)!.join(' ').toUpperCase()}</span>}
+        </Link>
       </li>
     );
   };
