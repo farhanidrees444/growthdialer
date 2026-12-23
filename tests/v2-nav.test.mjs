@@ -16,6 +16,13 @@ test('pages marked soon are in no menu, and a place with nothing ready is hidden
   assert.equal(placesFor('admin').some((p) => p.id === 'team'), false);
 });
 
+test('the receptionist shows only for accounts that have it', () => {
+  assert.equal(placesFor('rep').some((p) => p.id === 'receptionist'), false);
+  const places = placesFor('rep', ['receptionist']);
+  assert.equal(places.find((p) => p.id === 'receptionist')?.group, 'AI');
+  assert.deepEqual([...new Set(places.map((p) => p.group))], [undefined, 'Calling', 'AI', 'Results', 'Setup']);
+});
+
 test('billing is for admins only', () => {
   assert.equal(tabsFor('settings', 'rep').some((p) => p.href === '/v2/billing'), false);
   assert.equal(tabsFor('settings', 'admin').some((p) => p.href === '/v2/billing'), true);

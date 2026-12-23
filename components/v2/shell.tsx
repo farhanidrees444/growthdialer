@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Bell, ChevronsUpDown, CircleArrowUp, CreditCard, Ellipsis, Keyboard, LogOut, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, UserRound } from 'lucide-react';
 import { useHotkeys } from 'react-hotkeys-hook';
-import { pagesFor, placesFor, findPage, type Role } from '@/lib/nav';
+import { pagesFor, placesFor, findPage, type Feature, type Role } from '@/lib/nav';
 import { NavContext, isTyping, markSequence, sequencePending } from '@/components/v2/nav-context';
 import { CommandMenu, ShortcutSheet } from '@/components/v2/command-menu';
 import { CallAlert, useCallAlerts } from '@/components/v2/call-alert';
@@ -136,6 +136,16 @@ export function V2Shell({ children }: { children: ReactNode }) {
   const waiting = useInboxWaiting();
   const plan = usePlan(pathname === '/v2/billing');
   const role: Role = plan?.admin ? 'admin' : 'rep';
+  // Pages that are open for this account only.
+  const [features, setFeatures] = useState<Feature[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void fetch('/api/v2/settings', { credentials: 'same-origin' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d: { receptionist?: unknown } | null) => { if (alive && d?.receptionist) setFeatures(['receptionist']); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
   const [open, setOpen] = useState(true);
   const [ready, setReady] = useState(false);
   const [focus, setFocus] = useState(false);
@@ -143,7 +153,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
   const [keys, setKeys] = useState(false);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
 
-  const places = placesFor(role);
+  const places = placesFor(role, features);
   const here = findPage(pathname)?.place ?? null;
 
   const folded = focus || !open;
@@ -172,7 +182,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
         markSequence(false);
         // The second key belongs to the shortcut, so no page-level key (mute, end call) fires from it.
         e.stopImmediatePropagation();
-        const page = pagesFor(role).find((p) => p.shortcut?.[0] === 'g' && p.shortcut[1] === k);
+        const page = pagesFor(role, features).find((p) => p.shortcut?.[0] === 'g' && p.shortcut[1] === k);
         if (page) { e.preventDefault(); router.push(page.href); }
         return;
       }
@@ -180,15 +190,15 @@ export function V2Shell({ children }: { children: ReactNode }) {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [role, router]);
+  }, [role, features, router]);
 
-  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), setFocus };
+  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), setFocus, features };
   const groups = places.reduce<Array<{ name?: string; places: typeof places }>>((all, p) => {
     const last = all[all.length - 1];
     if (last && last.name === p.group) last.places.push(p); else all.push({ name: p.group, places: [p] });
     return all;
   }, []);
-  const keyOf = (href: string) => pagesFor(role).find((p) => p.href === href)?.shortcut;
+  const keyOf = (href: string) => pagesFor(role, features).find((p) => p.href === href)?.shortcut;
   const item = (p: (typeof places)[number]) => {
     const active = here === p.id;
     const count = p.id === 'inbox' ? waiting.calls : p.id === 'texts' ? waiting.texts : 0;

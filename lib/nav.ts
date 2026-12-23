@@ -12,15 +12,16 @@
  * - `status: 'soon'` keeps a page out of every menu until it has real data.
  */
 import {
-  ChartColumn, Hash, History, House, Inbox, ListChecks, MessageSquareText, Phone, CreditCard,
+  Bot, ChartColumn, Hash, History, House, Inbox, ListChecks, MessageSquareText, Phone, CreditCard,
   Settings, Upload, Users, UsersRound, type LucideIcon,
 } from 'lucide-react';
 
 export type Role = 'rep' | 'manager' | 'admin';
-export type PlaceId = 'home' | 'dialer' | 'inbox' | 'texts' | 'people' | 'calls' | 'reports' | 'team' | 'numbers' | 'settings';
+export type Feature = 'receptionist';
+export type PlaceId = 'home' | 'dialer' | 'inbox' | 'texts' | 'people' | 'receptionist' | 'calls' | 'reports' | 'team' | 'numbers' | 'settings';
 
-/** The headings in the side menu: what you do, what came of it, how it is set up. */
-export type Group = 'Calling' | 'Results' | 'Setup';
+/** The headings in the side menu: what you do, what works for you, what came of it, how it is set up. */
+export type Group = 'Calling' | 'AI' | 'Results' | 'Setup';
 /** `more` keeps a place out of the phone bar; it is under More there. */
 export interface Place { id: PlaceId; label: string; icon: LucideIcon; group?: Group; more?: boolean }
 
@@ -38,6 +39,8 @@ export interface NavPage {
   shortcut?: [string, string];
   /** A page reached from another page (not a tab). The breadcrumb shows the parent. */
   parent?: string;
+  /** Shown only to accounts that have this switched on (it costs money per use, or is opening account by account). */
+  feature?: Feature;
   /** Extra words for search. */
   keywords?: string;
 }
@@ -48,6 +51,7 @@ export const PLACES: Place[] = [
   { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'Calling' },
   { id: 'texts', label: 'Texts', icon: MessageSquareText, group: 'Calling' },
   { id: 'people', label: 'Leads', icon: Users, group: 'Calling' },
+  { id: 'receptionist', label: 'Receptionist', icon: Bot, group: 'AI', more: true },
   { id: 'calls', label: 'Calls', icon: History, group: 'Results', more: true },
   { id: 'reports', label: 'Reports', icon: ChartColumn, group: 'Results', more: true },
   { id: 'team', label: 'Team', icon: UsersRound, group: 'Results', more: true },
@@ -67,6 +71,8 @@ export const PAGES: NavPage[] = [
   { place: 'people', label: 'Sequences', href: '/v2/sequences', icon: ListChecks, role: 'rep', status: 'soon' },
   { place: 'people', label: 'Import leads', href: '/v2/leads/import', icon: Upload, role: 'rep', status: 'live', parent: '/v2/leads', keywords: 'csv upload spreadsheet' },
 
+  { place: 'receptionist', label: 'Receptionist', href: '/v2/receptionist', icon: Bot, role: 'rep', status: 'live', feature: 'receptionist', shortcut: ['g', 'a'], keywords: 'ai agent assistant answer missed calls message voicemail' },
+
   { place: 'calls', label: 'Calls', href: '/v2/calls', icon: History, role: 'rep', status: 'live', shortcut: ['g', 'c'], keywords: 'activity history recordings calls' },
   { place: 'reports', label: 'Reports', href: '/v2/reports', icon: ChartColumn, role: 'rep', status: 'live', shortcut: ['g', 'r'], keywords: 'analytics numbers results' },
 
@@ -80,19 +86,19 @@ export const PAGES: NavPage[] = [
 const RANK: Record<Role, number> = { rep: 0, manager: 1, admin: 2 };
 
 /** Pages this role can open and that are ready. */
-export function pagesFor(role: Role): NavPage[] {
-  return PAGES.filter((p) => p.status === 'live' && RANK[role] >= RANK[p.role]);
+export function pagesFor(role: Role, features: readonly Feature[] = []): NavPage[] {
+  return PAGES.filter((p) => p.status === 'live' && RANK[role] >= RANK[p.role] && (!p.feature || features.includes(p.feature)));
 }
 
 /** The tab row of a place: its ready pages that are not sub-pages. */
-export function tabsFor(place: PlaceId, role: Role): NavPage[] {
-  return pagesFor(role).filter((p) => p.place === place && !p.parent);
+export function tabsFor(place: PlaceId, role: Role, features: readonly Feature[] = []): NavPage[] {
+  return pagesFor(role, features).filter((p) => p.place === place && !p.parent);
 }
 
 /** Sidebar entries: a place appears only when it has at least one ready page. It opens its first tab. */
-export function placesFor(role: Role): Array<Place & { href: string }> {
+export function placesFor(role: Role, features: readonly Feature[] = []): Array<Place & { href: string }> {
   return PLACES.flatMap((place) => {
-    const first = tabsFor(place.id, role)[0];
+    const first = tabsFor(place.id, role, features)[0];
     return first ? [{ ...place, href: first.href }] : [];
   });
 }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Command } from 'cmdk';
 import { Keyboard, Phone, Upload, Hash, User } from 'lucide-react';
 import { PLACES, pagesFor, type Role } from '@/lib/nav';
+import { useNav } from '@/components/v2/nav-context';
 
 interface Lead { id: string; name: string | null; company: string | null; phone: string | null }
 
@@ -17,6 +18,7 @@ const ACTIONS = [
 /** Ctrl/Cmd+K: find any page, lead or action. Pages come from the registry. */
 export function CommandMenu({ open, onClose, role, showKeys }: { open: boolean; onClose: () => void; role: Role; showKeys: () => void }) {
   const router = useRouter();
+  const { features } = useNav();
   const [query, setQuery] = useState('');
   const [leads, setLeads] = useState<Lead[]>([]);
 
@@ -65,7 +67,7 @@ export function CommandMenu({ open, onClose, role, showKeys }: { open: boolean; 
             </Command.Item>
           </Command.Group>
           <Command.Group heading="Go to">
-            {pagesFor(role).map((p) => {
+            {pagesFor(role, features).map((p) => {
               const place = PLACES.find((pl) => pl.id === p.place)!;
               const name = place.label === p.label ? p.label : `${place.label}, ${p.label}`;
               return (
@@ -89,6 +91,7 @@ const DIALER_KEYS: Array<[string, string[]]> = [
 
 /** "?" shows every shortcut. Page shortcuts are read from the registry. */
 export function ShortcutSheet({ open, onClose, role }: { open: boolean; onClose: () => void; role: Role }) {
+  const { features } = useNav();
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -106,7 +109,7 @@ export function ShortcutSheet({ open, onClose, role }: { open: boolean; onClose:
           <div className="k"><span>Fold or open the menu</span><span><kbd>[</kbd></span></div>
           <div className="k"><span>Show this list</span><span><kbd>?</kbd></span></div>
           <h3>Go to a page</h3>
-          {pagesFor(role).filter((p) => p.shortcut).map((p) => (
+          {pagesFor(role, features).filter((p) => p.shortcut).map((p) => (
             <div className="k" key={p.href}><span>{p.label}</span><span><kbd>{p.shortcut![0].toUpperCase()}</kbd>then<kbd>{p.shortcut![1].toUpperCase()}</kbd></span></div>
           ))}
           <h3>On the Dialer</h3>

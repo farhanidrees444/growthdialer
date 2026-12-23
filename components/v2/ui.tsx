@@ -46,9 +46,9 @@ export function ago(iso: string): string {
  */
 export function PageHeader({ title, sub, children }: { title: string; sub: string; children?: ReactNode }) {
   const pathname = usePathname();
-  const { role, openSearch } = useNav();
+  const { role, features, openSearch } = useNav();
   const crumbs = crumbsFor(pathname);
-  const tabs = crumbs && !crumbs.page.parent ? tabsFor(crumbs.place.id, role) : [];
+  const tabs = crumbs && !crumbs.page.parent ? tabsFor(crumbs.place.id, role, features) : [];
   return (
     <header className="topbar">
       <div className="topbar-row">
