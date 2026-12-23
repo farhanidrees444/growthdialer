@@ -72,7 +72,7 @@ function defaultVerdict(competitor: PseoCompetitor): CompareVerdict {
   };
   return {
     pickThem: pickThemByCategory[category],
-    pickUs: `Pick GrowthDialer if you want power + parallel dial (up to 5 lines) with AI summaries, call briefs, and a live coaching floor included — from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually), 7-day free trial, no credit card.`,
+    pickUs: `Pick GrowthDialer if you want power + parallel dial (up to 5 lines), call briefs, and transcripts from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually), with AI summaries on Growth and Pro and a live coaching floor on Pro. 7-day free trial, no credit card.`,
   };
 }
 
@@ -124,7 +124,7 @@ export function CompareVsTemplate({
     ...buildVsFaqs(competitor).map((f) => ({ q: f.question, a: f.answer })),
     {
       q: `Should we switch from ${competitor.name} to GrowthDialer?`,
-      a: `If your team wants AI summaries, pre-call briefs, and a coaching floor bundled with power and parallel dial — and you're comfortable with HubSpot as the live CRM connector while others are in development — run the 7-day trial on your own list and judge it there. If ${competitor.knownFor} is your core need and you're happy, stay.`,
+      a: `If your team wants pre-call briefs, AI summaries (Growth and Pro), and a live coaching floor (Pro) in the same product as power and parallel dial — and you're comfortable with HubSpot as the live CRM connector while others are in development — run the 7-day trial on your own list and judge it there. If ${competitor.knownFor} is your core need and you're happy, stay.`,
     },
     {
       q: 'How honest is this comparison?',

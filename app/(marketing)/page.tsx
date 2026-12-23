@@ -29,10 +29,7 @@ import {
   TranscriptStream,
 } from '@/components/marketing/v2/Mockups';
 import {
-  AiAgents,
-  IntentRoadmap,
   LiveRoadmap,
-  Omnichannel,
   ProblemSolution,
   TrustStrip,
   WhyGrowthDialer,
@@ -214,9 +211,6 @@ export default function LandingPage() {
           lede="Stop writing call notes. Recorded calls are transcribed on every plan; AI summaries and call scoring come with Growth and Pro."
           rows={INTEL_ROWS}
         />
-        <IntentRoadmap />
-        <AiAgents />
-        <Omnichannel />
         <StackBand />
         <PersonaCards />
         <DeliverabilityBand

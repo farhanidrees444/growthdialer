@@ -196,7 +196,7 @@ export const FAQS = [
   },
   {
     q: 'Which GrowthDialer features are live today?',
-    a: 'Browser calling with power and parallel dialing, call recording, AI transcription and call summaries, and live coaching where managers can listen, whisper, or barge into a call. Lead management, analytics, number health scoring, and the HubSpot integration are live too.',
+    a: 'Browser calling with power and parallel dialing, call recording, and AI transcription on every plan; AI call summaries on Growth and Pro; and live coaching on Pro, where managers can listen, whisper, or barge into a call. Lead management, analytics, number health scoring, and the HubSpot integration are live too.',
   },
   {
     q: 'Which features are on the roadmap?',
@@ -212,7 +212,7 @@ export const FAQS = [
   },
   {
     q: 'Is the AI receptionist included?',
-    a: 'No. The AI receptionist is on the roadmap and isn’t part of any plan today. What you do get is AI transcription, call summaries, and sentiment on recorded calls.',
+    a: 'No. The AI receptionist is on the roadmap and isn’t part of any plan today. What you do get is AI transcription and sentiment on recorded calls, plus AI call summaries on Growth and Pro.',
   },
   {
     q: 'Can I use my existing phone numbers?',

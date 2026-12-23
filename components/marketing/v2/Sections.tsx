@@ -909,14 +909,6 @@ export function DarkIntelligence({
             </Reveal>
           ))}
         </div>
-        <Reveal delay={200}>
-          <p className="mt-10 text-center text-[14px] text-zinc-400">
-            The fourth pillar — the AI receptionist — is still in the lab.{' '}
-            <Link href="/roadmap" className="font-semibold text-violet-300 underline-offset-4 hover:underline">
-              See the roadmap <ArrowRight className="inline h-3.5 w-3.5" />
-            </Link>
-          </p>
-        </Reveal>
       </div>
     </section>
   );
