@@ -227,6 +227,12 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
         if (alive) { callRef.current = alive; return; }
       } else if (dead(callRef.current)) {
         callRef.current = call;
+      } else if (call.state === 'active' && acceptedRef.current) {
+        // The voice service re-attached a call we are on (seen a few seconds after a call the app
+        // answered by itself). The new handle carries the sound from here on; the old one is gone
+        // without ever reporting that it closed.
+        twinsRef.current = [call];
+        callRef.current = call;
       } else {
         return; // both open: keep the handle we already have
       }
