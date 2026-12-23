@@ -28,7 +28,7 @@ export function textingRule(ourNumber: string, theirNumber: string, registered: 
 
 export function ruleMessage(rule: TextingRule): string {
   if (rule.allowed) return '';
-  if (rule.why === 'needs_registration') return 'Texting to or from US numbers opens once your business is registered with the carriers. Finish it in Settings, Texting.';
+  if (rule.why === 'needs_registration') return 'Texting to or from US numbers opens once your business is registered with the carriers. Finish it in Texts, Setup.';
   if (rule.why === 'bad_number') return 'That phone number does not look right. Check it and try again.';
   return 'Texting is not available between these two countries yet.';
 }

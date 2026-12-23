@@ -824,7 +824,7 @@ export default function DialerPage() {
             </>
           )}
           {ended && /^\+\d{8,15}$/.test(callNumber) && (
-            <Link href="/v2/inbox" className="btn btn-lg lc-btn no-underline" onClick={() => { try { sessionStorage.setItem('gd_v2_text_number', callNumber); } catch { /* the Inbox opens as usual */ } }}><MessageSquare size={16} aria-hidden="true" />Text</Link>
+            <Link href="/v2/texts" className="btn btn-lg lc-btn no-underline" onClick={() => { try { sessionStorage.setItem('gd_v2_text_number', callNumber); } catch { /* the Inbox opens as usual */ } }}><MessageSquare size={16} aria-hidden="true" />Text</Link>
           )}
           {ended && <button type="button" className="btn btn-lg lc-btn" onClick={closeCall}><X size={16} aria-hidden="true" />Close</button>}
         </header>

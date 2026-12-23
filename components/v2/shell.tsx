@@ -23,14 +23,14 @@ function initials(name: string): string {
 }
 
 /** Callers waiting for a call back; refreshed every minute. */
-function useInboxWaiting(): number {
-  const [waiting, setWaiting] = useState(0);
+function useInboxWaiting(): { calls: number; texts: number } {
+  const [waiting, setWaiting] = useState({ calls: 0, texts: 0 });
   useEffect(() => {
     let alive = true;
     const load = () => {
       void fetch('/api/v2/inbox-count', { credentials: 'same-origin' })
         .then((res) => (res.ok ? res.json() : null))
-        .then((data: { waiting?: number } | null) => { if (alive && typeof data?.waiting === 'number') setWaiting(data.waiting); })
+        .then((data: { waiting?: number; texts?: number } | null) => { if (alive && typeof data?.waiting === 'number') setWaiting({ calls: Math.max(0, data.waiting - (data.texts ?? 0)), texts: data.texts ?? 0 }); })
         .catch(() => undefined);
     };
     load();
@@ -204,7 +204,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
   const keyOf = (href: string) => pagesFor(role).find((p) => p.href === href)?.shortcut;
   const item = (p: (typeof places)[number]) => {
     const active = here === p.id;
-    const count = p.id === 'inbox' ? waiting : 0;
+    const count = p.id === 'inbox' ? waiting.calls : p.id === 'texts' ? waiting.texts : 0;
     return (
       <li key={p.id}>
         <Link href={p.href} aria-current={active ? 'page' : undefined} className="nav-item">
@@ -212,7 +212,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
           <p.icon size={17} aria-hidden="true" className="relative" />
           <span className="fold relative">{p.label}</span>
           {count > 0
-            ? <span className="num nav-count" aria-label={`${count} waiting for a call back`}>{count > 99 ? '99+' : count}</span>
+            ? <span className="num nav-count" aria-label={p.id === 'texts' ? `${count} new texts` : `${count} waiting for a call back`}>{count > 99 ? '99+' : count}</span>
             : keyOf(p.href) && <span className="nav-key" aria-hidden="true">{keyOf(p.href)!.join(' ').toUpperCase()}</span>}
         </Link>
       </li>
@@ -263,7 +263,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
               <Link key={p.id} href={p.href} aria-current={here === p.id ? 'page' : undefined}>
                 <p.icon size={19} aria-hidden="true" />
                 {p.label}
-                {p.id === 'inbox' && waiting > 0 && <span className="dot num" aria-label={`${waiting} waiting`}>{waiting > 99 ? '99+' : waiting}</span>}
+                {(p.id === 'inbox' ? waiting.calls : p.id === 'texts' ? waiting.texts : 0) > 0 && <span className="dot num" aria-label={p.id === 'texts' ? 'New texts' : 'Callers waiting'}>{Math.min(99, p.id === 'inbox' ? waiting.calls : waiting.texts)}</span>}
               </Link>
             ))}
             <Menu label="More pages" side="top" align="end" width={220} triggerClass="more" trigger={<><Ellipsis size={19} aria-hidden="true" />More</>}>

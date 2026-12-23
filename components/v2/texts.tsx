@@ -158,7 +158,7 @@ export function Conversation({ number, name, calls, onSent }: { number: string; 
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }}
           />
           <div className="flex items-center gap-3">
-            {error ? <span role="alert" className="flex-1 text-[var(--bad)]">{error}{/Settings, Texting/.test(error) && <> <Link href="/v2/settings/texting" className="link">Open Texting settings</Link></>}</span>
+            {error ? <span role="alert" className="flex-1 text-[var(--bad)]">{error}{/Texts, Setup/.test(error) && <> <Link href="/v2/settings/texting" className="link">Open setup</Link></>}</span>
               : <span className="mute flex-1 num">{draft.length > 160 ? `${draft.length} characters, sent as ${Math.ceil(draft.length / 153)} texts` : 'Enter sends, Shift and Enter starts a new line'}</span>}
             <button type="submit" className="btn btn-primary" disabled={sending || !draft.trim()}><Send size={15} aria-hidden="true" />{sending ? 'Sending…' : 'Send'}</button>
           </div>

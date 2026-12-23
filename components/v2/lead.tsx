@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Phone, Trash2 } from 'lucide-react';
+import { MessageSquare, Phone, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { Avatar, Drawer, RESULT_STYLE, dayTime, dispositionLabel } from '@/components/v2/ui';
 import { Select } from '@/components/v2/controls';
@@ -132,8 +132,13 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
     <form onSubmit={save} className="lead-form">
       <div className="lead-part">
         {!canCall(lead) ? <div className="mute">{lead.phone ? 'This person asked not to be called.' : 'Add a phone number to call them.'}</div>
-          : onCall ? <button type="button" className="btn btn-primary btn-wide" onClick={() => onCall(lead)}>{callText}</button>
-            : <Link href={`/v2/dialer?lead=${lead.id}`} className="btn btn-primary btn-wide no-underline">{callText}</Link>}
+          : (
+            <div className="flex gap-2">
+              {onCall ? <button type="button" className="btn btn-primary btn-wide" onClick={() => onCall(lead)}>{callText}</button>
+                : <Link href={`/v2/dialer?lead=${lead.id}`} className="btn btn-primary btn-wide no-underline">{callText}</Link>}
+              {/^\+\d{8,15}$/.test(lead.phone ?? '') && <Link href="/v2/texts" className="btn no-underline" onClick={() => { try { sessionStorage.setItem('gd_v2_text_number', lead.phone ?? ''); } catch { /* Texts opens empty */ } }}><MessageSquare size={16} aria-hidden="true" />Text</Link>}
+            </div>
+          )}
       </div>
       <div className="lead-part">
         <div className="lead-grid">

@@ -13,8 +13,6 @@ import { Player } from '@/components/v2/player';
 import { formatDuration } from '@/lib/v2/call-view';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
 import { isTyping, keysBlocked } from '@/components/v2/nav-context';
-import { Conversation, useTexts } from '@/components/v2/texts';
-import type { TextThread } from '@/lib/v2/texting-rules';
 
 type Filter = 'waiting' | 'all' | 'missed' | 'voicemail' | 'done';
 
@@ -30,16 +28,6 @@ export default function InboxPage() {
   const [cursor, setCursor] = useState(0);
   const [openOnPhone, setOpenOnPhone] = useState(false);
   const player = useRef<(() => void) | null>(null);
-  const texts = useTexts();
-  const [kind, setKind] = useState<'calls' | 'texts'>('calls');
-  const [textWith, setTextWith] = useState<string | null>(null);
-  // The Dialer hands over a number to text (kept out of the address bar).
-  useEffect(() => {
-    try {
-      const handed = sessionStorage.getItem('gd_v2_text_number');
-      if (handed && /^\+\d{8,15}$/.test(handed)) { sessionStorage.removeItem('gd_v2_text_number'); queueMicrotask(() => { setTextWith(handed); setKind('texts'); }); }
-    } catch { /* open the Inbox as usual */ }
-  }, []);
 
   // One line per caller: their latest missed call or voicemail, and whether
   // a connected call with them happened afterwards.
@@ -72,7 +60,7 @@ export default function InboxPage() {
   // Keys: / search, J and K move, C or Enter calls back, Space plays the voicemail.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target) || keysBlocked() || kind === 'texts') return;
+      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target) || keysBlocked()) return;
       const k = e.key.toLowerCase();
       const row = shown[cursor]?.latest;
       if (k === '/') { e.preventDefault(); document.getElementById('inbox-search')?.focus(); }
@@ -96,16 +84,10 @@ export default function InboxPage() {
 
   return (
     <div className="fit">
-      <PageHeader title="Inbox" sub={kind === 'texts' ? (texts.unread === 0 ? 'No new texts' : `${texts.unread} new ${texts.unread === 1 ? 'text' : 'texts'}`) : calls ? (waiting === 0 ? 'Nobody is waiting' : `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting for a call back`) : ''}>
-        {texts.available && <Tabs label="Calls or texts" value={kind} onChange={setKind} options={[{ value: 'calls', label: 'Calls', count: waiting }, { value: 'texts', label: 'Texts', count: texts.unread }]} />}
-        {first && kind === 'calls' && <button type="button" className="btn btn-lg btn-primary only-mobile" onClick={() => callBack(first)}><Phone size={16} aria-hidden="true" />Call back the first</button>}
+      <PageHeader title="Inbox" sub={calls ? (waiting === 0 ? 'Nobody is waiting' : `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting for a call back`) : ''}>
+        {first && <button type="button" className="btn btn-lg btn-primary only-mobile" onClick={() => callBack(first)}><Phone size={16} aria-hidden="true" />Call back the first</button>}
       </PageHeader>
-      {kind === 'texts' ? (
-        <TextsPane
-          threads={texts.threads} calls={calls} open={textWith} setOpen={setTextWith} reload={() => void texts.reload()}
-          call={(number) => { try { sessionStorage.setItem('gd_v2_dial_number', number); } catch { /* the Dialer opens empty */ } router.push('/v2/dialer'); }}
-        />
-      ) : failed && !calls ? <div className="q-scroll bleed bleed-pad"><div className="py-4"><LoadError retry={() => void reload()} /></div></div> : (
+      {failed && !calls ? <div className="q-scroll bleed bleed-pad"><div className="py-4"><LoadError retry={() => void reload()} /></div></div> : (
         <div className="split bleed" data-open={openOnPhone}>
           <section className="split-list" aria-label="Callers">
             <div className="q-tools">
@@ -162,7 +144,7 @@ export default function InboxPage() {
                   </div>
                   {reachable && (
                     <div className="flex gap-2">
-                      {texts.available && <button type="button" className="btn btn-lg" onClick={() => { setTextWith(c.number); setKind('texts'); }}><MessageSquare size={16} aria-hidden="true" />Text</button>}
+                      <button type="button" className="btn btn-lg" onClick={() => { try { sessionStorage.setItem('gd_v2_text_number', c.number ?? ''); } catch { /* Texts opens empty */ } router.push('/v2/texts'); }}><MessageSquare size={16} aria-hidden="true" />Text</button>
                       <button type="button" className="btn btn-lg btn-primary" onClick={() => callBack(c)}><Phone size={16} aria-hidden="true" />Call back<kbd>C</kbd></button>
                     </div>
                   )}
@@ -186,83 +168,6 @@ export default function InboxPage() {
           </section>
         </div>
       )}
-    </div>
-  );
-}
-
-/** A typed number as +country…, or null. Ten digits are read as a US or Canadian number. */
-function asNumber(typed: string): string | null {
-  const d = typed.replace(/[^\d+]/g, '');
-  const n = d.startsWith('+') ? d : d.length === 10 ? `+1${d}` : d.length === 11 && d.startsWith('1') ? `+${d}` : '';
-  return /^\+\d{8,15}$/.test(n) ? n : null;
-}
-
-/** Texts: one line per person, and the conversation beside it. */
-function TextsPane({ threads, calls, open, setOpen, reload, call }: {
-  threads: TextThread[] | null; calls: CallItem[] | null; open: string | null;
-  setOpen: (n: string | null) => void; reload: () => void; call: (number: string) => void;
-}) {
-  const [typed, setTyped] = useState('');
-  const [bad, setBad] = useState(false);
-  const [onPhone, setOnPhone] = useState(false);
-  const nameOf = (number: string) => {
-    const known = calls?.find((c) => c.number === number && !isNumber(c.contact) && c.contact !== 'Hidden number')?.contact;
-    return known ?? phoneInfo(number).text;
-  };
-  const current = open ?? threads?.[0]?.number ?? null;
-  const info = phoneInfo(current);
-  const start = (e: React.FormEvent) => {
-    e.preventDefault();
-    const n = asNumber(typed);
-    if (!n) { setBad(true); return; }
-    setOpen(n); setTyped(''); setBad(false); setOnPhone(true);
-  };
-  return (
-    <div className="split bleed" data-open={onPhone}>
-      <section className="split-list" aria-label="People you text with">
-        <form className="q-tools" onSubmit={start}>
-          <div className="flex w-full gap-2">
-            <div className="flex-1"><label htmlFor="text-new" className="sr-only">Number to text</label><input id="text-new" className="field w-full" inputMode="tel" autoComplete="off" value={typed} onChange={(e) => { setTyped(e.target.value); setBad(false); }} placeholder="Text a number" aria-invalid={bad} /></div>
-            <button type="submit" className="btn" disabled={!typed.trim()}><MessageSquare size={15} aria-hidden="true" />New text</button>
-          </div>
-          {bad && <div role="alert" className="w-full text-[var(--bad)]">Type the full number with its area code.</div>}
-        </form>
-        <div className="split-scroll">
-          {!threads ? Array.from({ length: 6 }, (_, i) => <div key={i} className="irow"><span className="skel" style={{ width: 36, height: 36, borderRadius: '50%' }} /><span className="skel" style={{ height: 12, width: `${35 + (i % 3) * 12}%` }} /></div>)
-            : threads.length === 0 && !open ? (
-              <div className="empty" style={{ padding: '64px 24px' }}>
-                <span className="empty-pic"><MessageSquare size={26} aria-hidden="true" /></span>
-                <h2>No texts yet</h2><p>Type a number above to send the first one. Replies show here.</p>
-              </div>
-            ) : (
-              <>
-                {open && !threads.some((t) => t.number === open) && (
-                  <button type="button" className="irow" aria-current="true" onClick={() => setOnPhone(true)}><Avatar name={nameOf(open)} size={36} /><span className="grow"><b>{nameOf(open)}</b><small>New conversation</small></span></button>
-                )}
-                {threads.map((t) => (
-                  <button key={t.number} type="button" className="irow" aria-current={current === t.number ? 'true' : undefined} onClick={() => { setOpen(t.number); setOnPhone(true); }}>
-                    <Avatar name={nameOf(t.number)} size={36} />
-                    <span className="grow"><b>{nameOf(t.number)}</b><small><span className="truncate">{t.last.direction === 'outgoing' ? 'You: ' : ''}{t.last.body}</span></small></span>
-                    <small>{t.unread > 0 ? <span className="unread num" aria-label={`${t.unread} new`}>{t.unread}</span> : ago(t.last.created_at)}</small>
-                  </button>
-                ))}
-              </>
-            )}
-        </div>
-      </section>
-      <section className="split-detail" aria-label="Conversation">
-        {current && (
-          <>
-            <button type="button" className="btn btn-ghost split-back" onClick={() => setOnPhone(false)}><ChevronLeft size={17} aria-hidden="true" />Texts</button>
-            <div className="d-head">
-              <Avatar name={nameOf(current)} size={48} />
-              <div className="grow"><h2>{nameOf(current)}</h2><div className="flex flex-wrap items-center gap-x-3 mute"><PhoneNumber value={current} copy />{info.place}</div></div>
-              <button type="button" className="btn btn-lg" onClick={() => call(current)}><Phone size={16} color="var(--violet)" aria-hidden="true" />Call</button>
-            </div>
-            <Conversation key={current} number={current} name={nameOf(current)} calls={callsWith(calls, current)} onSent={reload} />
-          </>
-        )}
-      </section>
     </div>
   );
 }

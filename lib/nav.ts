@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export type Role = 'rep' | 'manager' | 'admin';
-export type PlaceId = 'home' | 'dialer' | 'inbox' | 'people' | 'calls' | 'reports' | 'team' | 'numbers' | 'settings';
+export type PlaceId = 'home' | 'dialer' | 'inbox' | 'texts' | 'people' | 'calls' | 'reports' | 'team' | 'numbers' | 'settings';
 
 /** The headings in the side menu: what you do, what came of it, how it is set up. */
 export type Group = 'Calling' | 'Results' | 'Setup';
@@ -46,6 +46,7 @@ export const PLACES: Place[] = [
   { id: 'home', label: 'Home', icon: House },
   { id: 'dialer', label: 'Dialer', icon: Phone, group: 'Calling' },
   { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'Calling' },
+  { id: 'texts', label: 'Texts', icon: MessageSquareText, group: 'Calling' },
   { id: 'people', label: 'Leads', icon: Users, group: 'Calling' },
   { id: 'calls', label: 'Calls', icon: History, group: 'Results', more: true },
   { id: 'reports', label: 'Reports', icon: ChartColumn, group: 'Results', more: true },
@@ -59,6 +60,9 @@ export const PAGES: NavPage[] = [
   { place: 'dialer', label: 'Dialer', href: '/v2/dialer', icon: Phone, role: 'rep', status: 'live', shortcut: ['g', 'd'], keywords: 'call power dial keypad' },
   { place: 'inbox', label: 'Inbox', href: '/v2/inbox', icon: Inbox, role: 'rep', status: 'live', shortcut: ['g', 'i'], keywords: 'missed voicemail call back' },
 
+  { place: 'texts', label: 'Conversations', href: '/v2/texts', icon: MessageSquareText, role: 'rep', status: 'live', shortcut: ['g', 't'], keywords: 'sms messages text texting' },
+  { place: 'texts', label: 'Setup', href: '/v2/settings/texting', icon: MessageSquareText, role: 'rep', status: 'live', keywords: 'sms registration 10dlc messaging texting business' },
+
   { place: 'people', label: 'Leads', href: '/v2/leads', icon: Users, role: 'rep', status: 'live', shortcut: ['g', 'p'], keywords: 'contacts people list' },
   { place: 'people', label: 'Sequences', href: '/v2/sequences', icon: ListChecks, role: 'rep', status: 'soon' },
   { place: 'people', label: 'Import leads', href: '/v2/leads/import', icon: Upload, role: 'rep', status: 'live', parent: '/v2/leads', keywords: 'csv upload spreadsheet' },
@@ -70,7 +74,6 @@ export const PAGES: NavPage[] = [
 
   { place: 'settings', label: 'General', href: '/v2/settings', icon: Settings, role: 'rep', status: 'live', shortcut: ['g', 's'], keywords: 'profile recording forwarding noise' },
   { place: 'numbers', label: 'Numbers', href: '/v2/numbers', icon: Hash, role: 'rep', status: 'live', shortcut: ['g', 'n'], keywords: 'phone number buy caller id' },
-  { place: 'numbers', label: 'Texting', href: '/v2/settings/texting', icon: MessageSquareText, role: 'rep', status: 'live', keywords: 'sms registration 10dlc messaging' },
   { place: 'settings', label: 'Plan and billing', href: '/v2/billing', icon: CreditCard, role: 'admin', status: 'live', keywords: 'subscription invoice payment' },
 ];
 
