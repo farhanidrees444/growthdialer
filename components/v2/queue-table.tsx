@@ -72,8 +72,8 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
           <div className="who">
             <Avatar name={l.name} />
             <div className="min-w-0">
-              <span className="who-line">{l.name ? <b>{l.name}</b> : <span className="link">Add name</span>}{why && <span className={`tag tag-${why.tone} why`}>{why.label}</span>}</span>
-              {l.company && <small>{l.company}</small>}
+              {l.name ? <b>{l.name}</b> : <span className="link">Add name</span>}
+              {(why || l.company) && <small className="who-line">{why && <span className={`tag tag-${why.tone} why`}>{why.label}</span>}{l.company && <span className="truncate">{l.company}</span>}</small>}
               <small className="c-mobile"><Flag code={info.country} width={16} />{l.name ? [info.place, time].filter(Boolean).join(', ') : info.text}</small>
             </div>
           </div>
