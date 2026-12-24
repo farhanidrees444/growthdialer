@@ -1,5 +1,7 @@
 'use client';
 
+import { useInsights } from '@/components/v2/use-insights';
+import { formatDuration } from '@/lib/v2/call-view';
 import { useNav } from '@/components/v2/nav-context';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -43,7 +45,7 @@ function health(n: OwnedNumber): { color: string; label: string } {
   if (tier === 'flagged' || tier === 'blocked') return { color: 'var(--bad)', label: n.presentation_label?.trim() || 'Marked as spam' };
   if (tier === 'monitoring' || tier === 'needs_check' || tier === 'watch') return { color: 'var(--wait)', label: n.presentation_label?.trim() || 'Being checked' };
   if (tier === 'active' || tier === 'ready') return { color: 'var(--ok)', label: 'Good' };
-  return { color: '#8a8a98', label: 'Not checked yet' };
+  return { color: '#c9c9d3', label: 'No data yet' };
 }
 /** The visitor's own country when we have numbers there. */
 function homeCountry(): string {
@@ -55,6 +57,7 @@ export default function NumbersPage() {
   const [numbers, setNumbers] = useState<OwnedNumber[] | null>(null);
   const { limits } = useNav();
   const full = Boolean(numbers && numbers.length >= limits.numbers);
+  const { data: month } = useInsights(30);
   const [failed, setFailed] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(null);
@@ -248,7 +251,11 @@ export default function NumbersPage() {
                     <td><div style={{ lineHeight: 1.45 }}>{info.place}{info.country && info.place !== countryName(info.country) && <small className="mute block text-xs">{countryName(info.country)}</small>}</div></td>
                     <td><div className="flex flex-col gap-1.5"><span className="num">{n.stats.calls_today} <span className="mute">of {n.stats.daily_cap}</span></span><span className="meter" role="img" aria-label={`${n.stats.calls_today} of ${n.stats.daily_cap} calls`}><i style={{ width: `${pct}%`, background: pct >= 100 ? 'var(--wait)' : undefined }} /></span></div></td>
                     <td><div style={{ lineHeight: 1.45 }} title={n.health_insight ?? undefined}><span className="result"><i style={{ background: hs.color }} aria-hidden="true" />{hs.label}</span>{hs.label === 'Resting' && <small className="mute block pl-4 text-xs">Back tomorrow</small>}</div></td>
-                    {releasing !== n.id && <td><div className="num" style={{ lineHeight: 1.45 }}>{(n.stats.total_calls ?? 0).toLocaleString()} calls<small className="mute block text-xs">{n.stats.connect_rate ?? 0}% picked up</small></div></td>}
+                    {releasing !== n.id && <td><div className="num" style={{ lineHeight: 1.45 }}>{(() => {
+                      const m = month?.numbers.find((x) => x.key === n.phone_number);
+                      if (!(n.stats.total_calls > 0)) return <span className="mute">No calls yet</span>;
+                      return <>{n.stats.total_calls.toLocaleString()} calls, {n.stats.connect_rate ?? 0}% picked up<small className="mute block text-xs">{m ? `${formatDuration(m.talkSeconds)} of talking${m.meetings ? `, ${m.meetings} ${m.meetings === 1 ? 'meeting' : 'meetings'}` : ''}` : ''}</small></>;
+                    })()}</div></td>}
                     <td colSpan={releasing === n.id ? 2 : undefined}>
                       {releasing === n.id ? (
                         <div className="giveup"><span>Give up this number? This cannot be undone.</span><button type="button" className="btn btn-sm btn-end" disabled={busyId === n.id} onClick={() => void release(n)}>{busyId === n.id ? 'Working…' : 'Give it up'}</button><button type="button" className="btn btn-sm" onClick={() => setReleasing(null)}>Keep it</button></div>

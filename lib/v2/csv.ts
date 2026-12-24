@@ -91,14 +91,16 @@ function csvCell(value: string): string {
  * Build the clean file to send: one header row with standard names, one line
  * per lead. Rows with no phone number are left out and counted.
  */
-export function buildLeadCsv(rows: string[][], mapping: Record<LeadField, number>): { csv: string; kept: number; noPhone: number } {
-  const fields = LEAD_FIELDS.map((f) => f.key).filter((key) => mapping[key] >= 0);
+export function buildLeadCsv(rows: string[][], mapping: Record<LeadField, number>, extra: Array<{ index: number; label: string }> = []): { csv: string; kept: number; noPhone: number } {
+  const fields = LEAD_FIELDS.map((f) => f.key).filter((key) => mapping[key] >= 0 || (key === 'notes' && extra.length > 0));
+  // Columns without a field of their own are kept in the notes, each with its name.
+  const notesOf = (row: string[]) => [mapping.notes >= 0 ? row[mapping.notes] ?? '' : '', ...extra.map((x) => { const v = (row[x.index] ?? '').trim(); return v ? `${x.label}: ${v}` : ''; })].map((v) => v.trim()).filter(Boolean).join('; ');
   const lines = [fields.join(',')];
   let noPhone = 0;
   for (const row of rows) {
     const phone = (row[mapping.phone] ?? '').trim();
     if (!phone) { noPhone += 1; continue; }
-    lines.push(fields.map((key) => csvCell(row[mapping[key]] ?? '')).join(','));
+    lines.push(fields.map((key) => csvCell(key === 'notes' ? notesOf(row) : row[mapping[key]] ?? '')).join(','));
   }
   return { csv: lines.join('\n'), kept: lines.length - 1, noPhone };
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronUp, Clock, Phone } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clock, NotebookPen, Phone } from 'lucide-react';
 import { Avatar, dayTime } from '@/components/v2/ui';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
 import { LeadName, Result } from '@/components/v2/lead';
@@ -11,6 +11,7 @@ import { whyCall } from '@/lib/v2/queue-view';
 
 export interface QueueLead {
   id: string; name: string | null; company: string | null; title: string | null; phone: string | null; status: string;
+  notes?: string | null; email?: string | null;
   callbackAt: string | null; tries: number; lastAt: string | null; lastResult: string | null;
   /** They answered at least one of our calls. Older answers may not send it. */
   pickedUp?: boolean;
@@ -19,7 +20,8 @@ interface Group { count: number; leads: QueueLead[] }
 export interface QueueData {
   counts: { all: number; callbacks: number; new: number; tried: number };
   areas: Array<{ code: string; label: string; count: number }>;
-  groups: { due: Group; ready: Group; booked: Group; later: Group };
+  lists?: Array<{ name: string; count: number }>;
+  groups: { due: Group; ready: Group; booked: Group; later: Group; blocked?: Group };
 }
 
 export type ColumnId = 'place' | 'time' | 'tries' | 'last';
@@ -53,6 +55,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
 }) {
   const [showLater, setShowLater] = useState(false);
   const [showBooked, setShowBooked] = useState(false);
+  const [showBlocked, setShowBlocked] = useState(false);
   useEffect(() => { document.querySelector('.q [data-cursor=true]')?.scrollIntoView({ block: 'nearest' }); }, [cursorId]);
 
   const narrow = useSyncExternalStore(watchWidth, () => window.matchMedia(NARROW).matches, () => false);
@@ -74,7 +77,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
             <Avatar name={l.name} />
             <div className="min-w-0">
               <LeadName name={l.name} place={info.place} />
-              {(why || l.company) && <small className="who-line">{why && <span className={`tag tag-${why.tone} why`}>{why.label}</span>}{l.company && !(why && narrow) && <span className="truncate">{l.company}</span>}</small>}
+              {(why || l.company || l.title || l.notes) && <small className="who-line">{why && <span className={`tag tag-${why.tone} why`}>{why.label}</span>}{(l.company || l.title) && !(why && narrow) && <span className="truncate">{[l.title, l.company].filter(Boolean).join(', ')}</span>}{l.notes && <NotebookPen size={12} aria-label="Has notes" />}</small>}
               <small className="c-mobile"><Flag code={info.country} width={16} />{l.name ? [info.place, time].filter(Boolean).join(', ') : info.text}</small>
             </div>
           </div>
@@ -88,7 +91,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
                   : <Result value={l.lastResult} note={l.lastAt ? shortDay(l.lastAt) : undefined} />}
           </td>
         ))}
-        <td><button type="button" className="call-dot" aria-label={`Call ${l.name ?? info.text}`} title="Call now" disabled={!canCall} onClick={(e) => { e.stopPropagation(); call(l); }}><Phone size={15} aria-hidden="true" /></button></td>
+        <td><button type="button" className="call-dot" aria-label={`Call ${l.name ?? info.text}`} title="Call now" hidden={l.status === 'invalid_phone' || !/^\+\d{8,15}$/.test(l.phone ?? '')} disabled={!canCall} onClick={(e) => { e.stopPropagation(); call(l); }}><Phone size={15} aria-hidden="true" /></button></td>
       </tr>
     );
   };
@@ -105,7 +108,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
   if (failed && !data) {
     return <div className="q-scroll bleed bleed-pad"><div role="alert" className="flex flex-wrap items-center gap-3 py-5"><span>We could not load your leads.</span><button type="button" className="btn" onClick={retry}>Try again</button></div></div>;
   }
-  const nothing = data && data.groups.due.count + data.groups.ready.count + data.groups.booked.count + data.groups.later.count === 0;
+  const nothing = data && data.groups.due.count + data.groups.ready.count + data.groups.booked.count + data.groups.later.count + (data.groups.blocked?.count ?? 0) === 0;
   if (nothing) {
     return (
       <div className="q-scroll bleed empty">
@@ -144,6 +147,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
               {data.groups.ready.count > 0 && <>{group('var(--ok)', 'Ready', data.groups.ready.count, 'Inside calling hours where they are')}{data.groups.ready.leads.map((l) => row(l))}{more(data.groups.ready)}</>}
               {data.groups.booked.count > 0 && <>{group('#8a8a98', 'Call back later', data.groups.booked.count, `Next one ${data.groups.booked.leads[0]?.callbackAt ? dayTime(data.groups.booked.leads[0].callbackAt) : 'soon'}`, showBooked, () => setShowBooked((v) => !v))}{showBooked && <>{data.groups.booked.leads.map((l) => row(l, true))}{more(data.groups.booked)}</>}</>}
               {data.groups.later.count > 0 && <>{group('#8a8a98', 'Opens later', data.groups.later.count, 'It is before 8 AM or after 9 PM there. They join by themselves.', showLater, () => setShowLater((v) => !v))}{showLater && <>{data.groups.later.leads.map((l) => row(l, true))}{more(data.groups.later)}</>}</>}
+              {(data.groups.blocked?.count ?? 0) > 0 && <>{group('var(--bad)', 'Cannot be called', data.groups.blocked!.count, 'The number is not complete. Open one to fix it.', showBlocked, () => setShowBlocked((v) => !v))}{showBlocked && <>{data.groups.blocked!.leads.map((l) => row(l, true))}{more(data.groups.blocked!)}</>}</>}
             </>
           )}
         </tbody>

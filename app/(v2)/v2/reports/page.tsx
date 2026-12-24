@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ChartColumn, Download } from 'lucide-react';
 import { LoadError, PageHeader, Tabs, dispositionLabel } from '@/components/v2/ui';
 import { PhoneNumber } from '@/components/v2/phone-number';
+import { listName } from '@/components/v2/lead';
 import { ActivityChart, ChartKey, Delta, Funnel, Kpis } from '@/components/v2/charts';
 import { useInsights, type InsightsData } from '@/components/v2/use-insights';
 import { useSaved } from '@/components/v2/saved';
@@ -33,19 +34,20 @@ const DAYS_LONG = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 
 const RAMP = ['#f0eefe', '#dcd8fb', '#b3a9f3', '#7768eb', '#4b39d6'];
 /** Fewer calls than this in one hour say nothing about the hour. */
 const ENOUGH = 3;
+/** And fewer than this are not enough to call it the best hour. */
+const SURE = 10;
 
 /** Numbers or places side by side: how much they were used, and how often people picked up. */
-function Rank({ rows, name, first }: { rows: Array<Slice & { talkSeconds?: number }>; name: (key: string) => React.ReactNode; first: string }) {
-  const top = Math.max(1, ...rows.map((x) => rate(x.pickups, x.made)));
+function Rank({ rows, name, first, href }: { rows: Slice[]; name: (key: string) => React.ReactNode; first: string; href?: (key: string) => string }) {
   return (
     <table className="q q-rank">
       <thead><tr><th scope="col">{first}</th><th scope="col" className="n" style={{ width: 70 }}>Calls</th><th scope="col" style={{ width: '38%', paddingLeft: 28 }}>Picked up</th></tr></thead>
       <tbody>
         {rows.map((x) => (
           <tr key={x.key}>
-            <th scope="row" style={{ fontWeight: 500 }}>{name(x.key)}</th>
+            <th scope="row" style={{ fontWeight: 500 }}>{href ? <Link href={href(x.key)} className="rank-link">{name(x.key)}</Link> : name(x.key)}</th>
             <td className="n num">{x.made.toLocaleString()}</td>
-            <td style={{ paddingLeft: 28 }}><div className="share num"><b>{rate(x.pickups, x.made)}%</b><i aria-hidden="true"><u style={{ width: `${(rate(x.pickups, x.made) / top) * 100}%` }} /></i></div></td>
+            <td style={{ paddingLeft: 28 }}><div className="share num"><b>{rate(x.pickups, x.made)}%</b><i aria-hidden="true"><u style={{ width: `${rate(x.pickups, x.made)}%` }} /></i></div></td>
           </tr>
         ))}
       </tbody>
@@ -63,14 +65,12 @@ export default function ReportsPage() {
   const { data, failed, stale, reload } = useInsights(Number(range));
   const report = data?.report ?? null;
 
-  // Show the working day; if calls were made outside it, show those hours too.
-  const used = (report?.byHour ?? []).filter((h) => h.calls > 0).map((h) => h.hour);
-  const from = Math.min(8, ...used), to = Math.max(17, ...used);
-  const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  // The working day, and any other hour with enough calls to say something.
+  const hours = (report?.byHour ?? []).filter((h) => (h.hour >= 8 && h.hour <= 17) || h.calls >= SURE).map((h) => h.hour);
   const days7 = report ? report.grid.map((_, i) => i).filter((i) => i < 5 || report.grid[i].some((c) => c.calls > 0)) : [];
   const share = (c: { calls: number; connected: number }) => Math.round((c.connected / c.calls) * 100);
   let best: { day: number; hour: number; value: number } | null = null;
-  if (report) for (const d of days7) for (const h of hours) { const c = report.grid[d][h]; if (c.calls >= ENOUGH && (!best || share(c) > best.value)) best = { day: d, hour: h, value: share(c) }; }
+  if (report) for (const d of days7) for (const h of hours) { const c = report.grid[d][h]; if (c.calls >= SURE && (!best || share(c) > best.value)) best = { day: d, hour: h, value: share(c) }; }
   const top = best?.value || 1;
   const resultPeak = Math.max(1, ...(report?.results.map((x) => x.count) ?? [1]));
   const resultTotal = report?.results.reduce((sum, x) => sum + x.count, 0) ?? 0;
@@ -79,6 +79,7 @@ export default function ReportsPage() {
   const delta = (pick: (t: Tally) => number) => (data ? <Delta value={change(pick(data.now), pick(data.before))} vs={vs} /> : null);
   const line = (pick: (t: Tally) => number) => data?.daily.map(pick);
   const tips = data ? adviceFrom(data) : [];
+  const link = (q: Record<string, string | number>) => `/v2/calls?${new URLSearchParams({ days: range, ...Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)])) })}`;
 
   return (
     <div className="long">
@@ -98,11 +99,11 @@ export default function ReportsPage() {
       {data && report && !nothing && (
         <div className="rep hq bleed" data-stale={stale}>
           <Kpis items={[
-            { label: 'Calls made', value: data.now.made.toLocaleString(), delta: delta((t) => t.made), note: `${Math.round(data.now.made / Math.max(1, report.byDay.filter((d) => d.calls > 0).length))} on a calling day`, line: line((t) => t.made) },
-            { label: 'Picked up', value: `${rate(data.now.pickups, data.now.made)}%`, delta: <Delta value={data.before.made ? rate(data.now.pickups, data.now.made) - rate(data.before.pickups, data.before.made) : null} unit=" pts" vs={vs} />, note: `${data.now.pickups.toLocaleString()} calls`, line: line((t) => rate(t.pickups, t.made)) },
+            { label: 'Calls made', value: data.now.made.toLocaleString(), delta: delta((t) => t.made), note: `${Math.round(data.now.made / Math.max(1, report.byDay.filter((d) => d.calls > 0).length))} on a calling day`, line: line((t) => t.made), href: link({ show: 'outgoing' }) },
+            { label: 'Picked up', value: `${rate(data.now.pickups, data.now.made)}%`, delta: <Delta value={data.before.made ? rate(data.now.pickups, data.now.made) - rate(data.before.pickups, data.before.made) : null} unit=" pts" vs={vs} />, note: `${data.now.pickups.toLocaleString()} calls`, line: data.daily.filter((t) => t.made > 0).map((t) => rate(t.pickups, t.made)), href: link({ show: 'connected' }) },
             { label: 'Conversations', value: data.now.conversations.toLocaleString(), delta: delta((t) => t.conversations), note: '30 sec or more', line: line((t) => t.conversations) },
             { label: 'Talk time', value: formatDuration(data.now.talkSeconds), delta: delta((t) => t.talkSeconds), note: data.now.pickups + data.now.answered > 0 ? `${formatDuration(data.now.talkSeconds / (data.now.pickups + data.now.answered))} a call` : undefined, line: line((t) => t.talkSeconds) },
-            { label: 'Meetings booked', value: data.now.meetings.toLocaleString(), delta: delta((t) => t.meetings), note: data.now.meetings ? `1 in ${Math.round(data.now.made / data.now.meetings)} calls` : undefined, line: line((t) => t.meetings) },
+            { label: 'Meetings booked', value: data.now.meetings.toLocaleString(), delta: delta((t) => t.meetings), note: data.now.meetings ? `1 in ${Math.round(data.now.made / data.now.meetings)} calls` : undefined, line: line((t) => t.meetings), href: link({ outcome: 'meeting_booked' }) },
           ]} />
           <div className="rep-two">
             <section className="rep-part">
@@ -127,7 +128,7 @@ export default function ReportsPage() {
                       const c = report.grid[d][h];
                       const enough = c.calls >= ENOUGH;
                       const level = enough ? Math.min(4, Math.floor((share(c) / top) * 4.99)) : -1;
-                      return <div key={h} className="cellx num" title={`${DAYS[d]} ${hourLabel(h)}: ${c.calls} ${c.calls === 1 ? 'call' : 'calls'}, ${c.connected} picked up`} style={level >= 0 ? { background: RAMP[level], color: level >= 3 ? '#fff' : '#2e1065' } : undefined}>{enough ? share(c) : ''}</div>;
+                      return <Link key={h} href={link({ wd: d, hour: h })} className="cellx num" title={`${DAYS[d]} ${hourLabel(h)}: ${c.calls} ${c.calls === 1 ? 'call' : 'calls'}, ${c.connected} picked up`} style={level >= 0 ? { background: RAMP[level], color: level >= 3 ? '#fff' : '#2e1065' } : undefined}>{enough ? share(c) : ''}</Link>;
                     })}
                   </div>
                 ))}
@@ -140,22 +141,28 @@ export default function ReportsPage() {
           <div className="rep-two rep-even">
             <section className="rep-part">
               <div className="block-head"><h2>Your numbers</h2><Link href="/v2/numbers">Manage</Link></div>
-              {data.numbers.length === 0 ? <p className="mute m-0">No calls made in this period.</p> : <Rank rows={data.numbers.slice(0, 8)} first="Called from" name={(k) => <PhoneNumber value={k} />} />}
+              {data.numbers.length === 0 ? <p className="mute m-0">No calls made in this period.</p> : <Rank rows={data.numbers.slice(0, 8)} first="Called from" name={(k) => <PhoneNumber value={k} />} href={(k) => link({ line: k })} />}
             </section>
             <section className="rep-part">
               <div className="block-head"><h2>Where you called</h2></div>
-              {data.places.length === 0 ? <p className="mute m-0">No calls made in this period.</p> : <Rank rows={data.places} first="Place" name={(k) => k} />}
+              {data.places.length === 0 ? <p className="mute m-0">No calls made in this period.</p> : <Rank rows={data.places} first="Place" name={(k) => k} href={(k) => link({ place: k })} />}
             </section>
           </div>
+          {data.lists.length > 0 && (
+            <section className="rep-part">
+              <div className="block-head"><h2>Your lists</h2><Link href="/v2/leads">Leads</Link></div>
+              <Rank rows={data.lists} first="List" name={(k) => listName(k)} />
+            </section>
+          )}
           <div className="rep-two rep-even">
             <section className="rep-part">
-              <div className="block-head"><h2>How calls ended<span className="mute">{resultTotal} {resultTotal === 1 ? 'result' : 'results'}</span></h2></div>
+              <div className="block-head"><h2>How your calls ended<span className="mute">{resultTotal} {resultTotal === 1 ? 'result' : 'results'}</span></h2></div>
               {report.results.length === 0 ? <p className="mute m-0">No call has a result yet. Pick one in the Dialer when a call ends.</p> : report.results.map((x) => (
-                <div key={x.key} className="rrow">
+                <Link key={x.key} href={link({ outcome: x.key, show: 'outgoing' })} className="rrow">
                   <span>{dispositionLabel(x.key) ?? x.key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</span>
                   <div><i style={{ width: `${(x.count / resultPeak) * 100}%`, background: x.key === 'interested' || x.key === 'meeting_booked' ? 'var(--violet)' : undefined }} /></div>
                   <b className="num">{x.count.toLocaleString()}</b>
-                </div>
+                </Link>
               ))}
             </section>
             <section className="rep-part">

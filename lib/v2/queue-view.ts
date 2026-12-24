@@ -1,14 +1,33 @@
 /** Sorts the call queue into what to do now and what waits. Pure, so it can be tested. */
 import { insideCallingHours, phoneInfo } from './phone-info.ts';
 
-export interface QueueRow { id: string; name: string | null; company: string | null; phone: string | null; status: string | null; callback_at: string | null }
+export interface QueueRow { id: string; name: string | null; company: string | null; phone: string | null; status: string | null; callback_at: string | null; source?: string | null; tries?: number; lastAt?: string | null; pickedUp?: boolean }
+/** Which people to show, by what happened before. */
+export type QueueWho = '' | 'never' | 'picked' | 'interested' | 'tired';
 export type QueueTab = 'all' | 'callbacks' | 'new' | 'tried';
 
-const NEVER = new Set(['dnc', 'do_not_call', 'not_interested', 'wrong_number', 'meeting_booked', 'done']);
+const NEVER = new Set(['dnc', 'do_not_call', 'not_interested', 'wrong_number', 'meeting_booked', 'done', 'invalid_phone']);
+/** Written with a plus and the country code. Anything else cannot be dialed. */
+const DIALABLE = /^\+\d{8,15}$/;
+/** Tries without a pick-up after which a lead counts as worn out. */
+const TIRED = 4;
 const NEW = new Set(['', 'new', 'queued']);
 
 export function callable(row: QueueRow): boolean {
-  return Boolean(row.phone) && !NEVER.has(row.status ?? '');
+  return DIALABLE.test(row.phone ?? '') && !NEVER.has(row.status ?? '');
+}
+/** On the list, but the number needs fixing before anyone can call it. */
+const unreadable = (row: QueueRow) => Boolean(row.phone) && !DIALABLE.test(row.phone ?? '') && (row.status === 'invalid_phone' || !NEVER.has(row.status ?? ''));
+
+/**
+ * Who to call first: people who said they are interested, then people who picked up before, then the least tried.
+ * Anyone called in the last 20 hours goes to the end, whatever they said.
+ */
+export function bestFirst(rows: QueueRow[], now: Date): QueueRow[] {
+  const recent = now.getTime() - 20 * 3_600_000;
+  const rank = (r: QueueRow) => (r.lastAt && new Date(r.lastAt).getTime() > recent ? 100 : 0)
+    + (r.status === 'interested' ? 0 : r.pickedUp ? 1 : 2 + Math.min(20, r.tries ?? 0));
+  return rows.map((r, i) => ({ r, i, n: rank(r) })).sort((a, b) => a.n - b.n || a.i - b.i).map((x) => x.r);
 }
 const isNew = (r: QueueRow) => NEW.has(r.status ?? '');
 const isCallback = (r: QueueRow) => r.status === 'callback';
@@ -23,10 +42,13 @@ export interface Queue {
   booked: QueueRow[];
   /** Outside 8 AM to 9 PM where they are. */
   later: QueueRow[];
+  /** The number is not one we can dial. */
+  blocked: QueueRow[];
+  lists: Array<{ name: string; count: number }>;
   areas: Array<{ code: string; label: string; count: number }>;
 }
 
-export function buildQueue(rows: QueueRow[], opts: { tab: QueueTab; q?: string; area?: string; named?: boolean; now?: Date }): Queue {
+export function buildQueue(rows: QueueRow[], opts: { tab: QueueTab; q?: string; area?: string; named?: boolean; who?: QueueWho; list?: string; best?: boolean; only?: Set<string>; now?: Date }): Queue {
   const now = opts.now ?? new Date();
   const q = (opts.q ?? '').trim().toLowerCase();
   const digits = q.replace(/\D/g, '');
@@ -41,7 +63,12 @@ export function buildQueue(rows: QueueRow[], opts: { tab: QueueTab; q?: string; 
     if (seen) seen.count += 1; else areas.set(info.area, { code: info.area, label, count: 1 });
   }
 
-  const matching = open.filter((r) =>
+  const lists = new Map<string, number>();
+  for (const r of open) if (r.source) lists.set(r.source, (lists.get(r.source) ?? 0) + 1);
+  const fits = (r: QueueRow) => (!opts.only || opts.only.has(r.id)) && (!opts.list || r.source === opts.list)
+    && (!opts.who || (opts.who === 'never' ? !r.tries && !r.lastAt : opts.who === 'picked' ? r.pickedUp === true : opts.who === 'interested' ? r.status === 'interested' : (r.tries ?? 0) >= TIRED && !r.pickedUp));
+
+  const matching = open.filter((r) => fits(r) &&
     (!q || (r.name ?? '').toLowerCase().includes(q) || (r.company ?? '').toLowerCase().includes(q)
       || (digits.length > 2 && (r.phone ?? '').includes(digits)) || phoneInfo(r.phone).place.toLowerCase().includes(q))
     && (!opts.area || phoneInfo(r.phone).area === opts.area)
@@ -63,7 +90,8 @@ export function buildQueue(rows: QueueRow[], opts: { tab: QueueTab; q?: string; 
     return zoneOpen.get(tz)!;
   };
 
-  const out: Queue = { counts, due: [], ready: [], booked: [], later: [], areas: [...areas.values()].sort((a, b) => b.count - a.count) };
+  const out: Queue = { counts, due: [], ready: [], booked: [], later: [], blocked: opts.tab === 'all' && !q && !opts.area && !opts.named && !opts.who && !opts.only ? rows.filter((r) => unreadable(r) && (!opts.list || r.source === opts.list)) : [],
+    lists: [...lists.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count), areas: [...areas.values()].sort((a, b) => b.count - a.count) };
   for (const r of chosen) {
     if (isCallback(r) && r.callback_at && new Date(r.callback_at) > now) out.booked.push(r);
     else if (!openNow(r.phone)) out.later.push(r);
@@ -73,6 +101,7 @@ export function buildQueue(rows: QueueRow[], opts: { tab: QueueTab; q?: string; 
   const at = (r: QueueRow) => (r.callback_at ? new Date(r.callback_at).getTime() : 0);
   out.due.sort((a, b) => at(a) - at(b));
   out.booked.sort((a, b) => at(a) - at(b));
+  if (opts.best) { out.ready = bestFirst(out.ready, now); out.later = bestFirst(out.later, now); }
   return out;
 }
 
@@ -84,6 +113,7 @@ export interface WhyCall { label: string; tone: 'violet' | 'green' | 'amber' }
  */
 export function whyCall(lead: { status: string; callbackAt: string | null; tries: number; pickedUp: boolean }, now: Date = new Date()): WhyCall | null {
   if (lead.status === 'callback' && (!lead.callbackAt || new Date(lead.callbackAt) <= now)) return { label: 'Call back due', tone: 'violet' };
+  if (lead.status === 'interested') return { label: 'Interested', tone: 'green' };
   if (lead.pickedUp) return { label: 'Picked up before', tone: 'green' };
   if (lead.tries >= 4) return { label: `${lead.tries} tries, no pickup`, tone: 'amber' };
   return null;

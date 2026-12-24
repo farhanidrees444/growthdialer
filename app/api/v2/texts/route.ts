@@ -48,7 +48,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Could not load your texts' }, { status: 500 });
   }
   const threads = textThreads((data ?? []) as TextRow[]);
-  return NextResponse.json({ available: true, threads, unread: threads.reduce((n, t) => n + t.unread, 0) });
+  // Names come from the leads, so an old lead is never just a number.
+  const names = new Map<string, string>();
+  for (let i = 0; i < threads.length; i += 200) {
+    const { data: leads } = await ctx.supabase.from('leads').select('phone, name').eq('user_id', ctx.userId).is('deleted_at', null).in('phone', threads.slice(i, i + 200).map((t) => t.number));
+    for (const l of leads ?? []) { const name = (l.name as string | null)?.trim(); if (name && !/^unknown/i.test(name)) names.set(l.phone as string, name); }
+  }
+  return NextResponse.json({ available: true, threads: threads.map((t) => ({ ...t, name: names.get(t.number) ?? null })), unread: threads.reduce((n, t) => n + t.unread, 0) });
 }
 
 /** Send one text. */

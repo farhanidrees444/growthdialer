@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase
       .from('calls')
       .select(`id, direction, status, disposition, answered_at, duration_seconds, from_number, to_number, created_at, started_at, lead_id,
-        recording_url, recording_supabase_path, leads:lead_id (name, company)`)
+        recording_url, recording_supabase_path, leads:lead_id (name, company, source)`)
       .eq('user_id', user.id).gte('created_at', since)
       .order('created_at', { ascending: false })
       .range(from, from + CHUNK - 1);
@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
   const insights = buildInsights(calls.map((r) => ({
     direction: r.direction === 'inbound' ? 'incoming' as const : 'outgoing' as const,
     result: callResult(r), disposition: r.disposition, seconds: r.duration_seconds ?? 0,
-    at: r.started_at ?? r.created_at, from: r.from_number, to: r.to_number,
+    at: r.started_at ?? r.created_at, from: r.from_number, to: r.to_number, list: (r.leads as { source?: string | null } | null)?.source ?? null,
   })), { days, toLocal, now });
 
   // Calls the receptionist answered. The page still works without them.

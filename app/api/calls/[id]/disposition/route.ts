@@ -92,6 +92,8 @@ export async function POST(
       const isFirstDisposition = !call.disposition;
       const leadUpdate: Record<string, unknown> = {
         status: leadStatus,
+        // Kept next to the status: the status alone cannot say "interested".
+        disposition,
         last_called_at: now,
         ...(isFirstDisposition
           ? { call_attempts: (currentLead?.call_attempts ?? 0) + 1 }

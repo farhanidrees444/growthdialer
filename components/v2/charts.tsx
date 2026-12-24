@@ -99,7 +99,7 @@ export const ChartKey = () => <span className="flex gap-4"><span className="key 
 
 /** From a call to a meeting: how many are left after each step, and what share of the step before that is. */
 export function Funnel({ t }: { t: Tally }) {
-  const steps: Array<[string, number]> = [['Calls made', t.made], ['Picked up', t.pickups], ['Talked 30 seconds', t.conversations], ['Interested', t.interested], ['Meeting booked', t.meetings]];
+  const steps: Array<[string, number]> = [['Calls made', t.made], ['Picked up', t.pickups], ['Talked 30 sec', t.conversations], ['Good result', t.interested], ['Meeting booked', t.meetings]];
   return (
     <ol className="funnel">
       {steps.map(([name, n], i) => (

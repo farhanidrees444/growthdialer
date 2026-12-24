@@ -5,10 +5,10 @@ import { saveCsv } from '@/components/v2/save-csv';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUpDown, Bookmark, Columns3, Download, Phone, Trash2, Upload, Users, X } from 'lucide-react';
+import { ArrowUpDown, Bookmark, Columns3, Download, FolderInput, Phone, PhoneCall, Trash2, Upload, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, LoadError, PageHeader, SearchField, ago } from '@/components/v2/ui';
-import { LeadDrawer, LeadName, Result, SET_STATUS, STATUS, StatusTag, canCall, sendLead } from '@/components/v2/lead';
+import { LeadDrawer, LeadName, Result, listName, SET_STATUS, STATUS, StatusTag, canCall, sendLead } from '@/components/v2/lead';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { Menu, MenuCheck, MenuCheckMark, Pop, Select } from '@/components/v2/controls';
@@ -16,14 +16,14 @@ import { isTyping, keysBlocked } from '@/components/v2/nav-context';
 
 interface Lead {
   id: string; name: string | null; company: string | null; title: string | null; phone: string | null;
-  email?: string | null; notes?: string | null; addedAt?: string | null;
+  email?: string | null; notes?: string | null; addedAt?: string | null; list?: string | null;
   status: string; callbackAt: string | null; calls: number; lastCallAt: string | null; lastCallAnswered: boolean; lastResult: string | null;
 }
 interface LeadsData { leads: Lead[]; total: number; page: number; pageSize: number }
 
 const FILTERS: Array<[string, string]> = [
   ['', 'All statuses'], ['new', 'New'], ['contacted', 'Contacted'], ['interested', 'Interested'], ['callback', 'Call back'],
-  ['meeting_booked', 'Meeting booked'], ['not_interested', 'Not interested'], ['dnc', 'Do not call'],
+  ['meeting_booked', 'Meeting booked'], ['not_interested', 'Not interested'], ['wrong_number', 'Wrong number'], ['invalid_phone', 'Number not valid'], ['dnc', 'Do not call'],
 ];
 const SORTS: Array<[string, string]> = [
   ['newest', 'Newest first'], ['oldest', 'Oldest first'], ['name_az', 'Name A to Z'], ['name_za', 'Name Z to A'], ['company_az', 'Company A to Z'],
@@ -34,23 +34,27 @@ const day = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDat
 const COLUMNS: Array<{ id: string; label: string; width: number; className: string; show: (l: Lead) => React.ReactNode }> = [
   { id: 'phone', label: 'Phone', width: 196, className: 'c-phone', show: (l) => <PhoneNumber value={l.phone} /> },
   { id: 'place', label: 'Location', width: 150, className: 'c-place', show: (l) => phoneInfo(l.phone).place },
-  { id: 'title', label: 'Job title', width: 170, className: 'c-more', show: (l) => l.title },
   { id: 'email', label: 'Email', width: 220, className: 'c-more', show: (l) => l.email },
   { id: 'status', label: 'Status', width: 140, className: 'c-status', show: (l) => <StatusTag status={l.status} /> },
   { id: 'calls', label: 'Calls', width: 70, className: 'c-more num', show: (l) => l.calls || <span className="mute">0</span> },
   { id: 'last', label: 'Last result', width: 210, className: 'c-last', show: (l) => <Result value={l.lastResult} note={l.lastCallAt ? ago(l.lastCallAt).toLowerCase() : undefined} /> },
   { id: 'callback', label: 'Call back on', width: 130, className: 'c-more num', show: (l) => day(l.callbackAt) },
+  { id: 'list', label: 'List', width: 160, className: 'c-more', show: (l) => (l.list ? listName(l.list) : '') },
   { id: 'added', label: 'Added', width: 130, className: 'c-more num', show: (l) => day(l.addedAt) },
 ];
 const USUAL = ['phone', 'place', 'status', 'last'];
 const isColumns = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => COLUMNS.some((c) => c.id === x));
 /** A search, a status and a sort order, saved under a name. */
-interface View { name: string; q: string; status: string; sort: string }
+interface View { name: string; q: string; status: string; sort: string; list?: string }
 const isViews = (v: unknown): v is View[] => Array.isArray(v) && v.every((x) => typeof x === 'object' && x !== null && typeof (x as View).name === 'string' && typeof (x as View).q === 'string');
 
 export default function LeadsPage() {
   const [columns, setColumns] = useSavedValue<string[]>('gd_v2_leads_columns', USUAL, isColumns);
   const [views, setViews] = useSavedValue<View[]>('gd_v2_leads_views', [], isViews);
+  const [list, setList] = useState('');
+  const [lists, setLists] = useState<Array<{ name: string; count: number }>>([]);
+  const [moving, setMoving] = useState(false);
+  const [newList, setNewList] = useState('');
   const [naming, setNaming] = useState(false);
   const [viewName, setViewName] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -76,22 +80,24 @@ export default function LeadsPage() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/v2/leads?page=${page}&q=${encodeURIComponent(q)}&status=${status}&sort=${sort}`, { credentials: 'same-origin' });
+      const res = await fetch(`/api/v2/leads?page=${page}&q=${encodeURIComponent(q)}&status=${status}&list=${encodeURIComponent(list)}&sort=${sort}`, { credentials: 'same-origin' });
       if (!res.ok) throw new Error(String(res.status));
       setData((await res.json()) as LeadsData);
       setFailed(false);
     } catch {
       setFailed(true);
     }
-  }, [page, q, status, sort]);
+  }, [page, q, status, list, sort]);
 
   useEffect(() => { queueMicrotask(() => void load()); }, [load]);
-  useEffect(() => { queueMicrotask(() => { setPicked(new Set()); setCursor(0); }); }, [page, q, status, sort]);
+  const loadLists = useCallback(() => fetch('/api/v2/lists', { credentials: 'same-origin' }).then((res) => (res.ok ? res.json() : null)).then((d: { lists?: Array<{ name: string; count: number }> } | null) => { if (Array.isArray(d?.lists)) setLists(d.lists); }).catch(() => undefined), []);
+  useEffect(() => { void loadLists(); }, [loadLists]);
+  useEffect(() => { queueMicrotask(() => { setPicked(new Set()); setCursor(0); }); }, [page, q, status, list, sort]);
 
   const leads = useMemo(() => data?.leads ?? [], [data]);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const allPicked = leads.length > 0 && leads.every((l) => picked.has(l.id));
-  const filtered = Boolean(q || status);
+  const filtered = Boolean(q || status || list);
   const open = openId ? leads.find((l) => l.id === openId) ?? null : null;
 
   const toggle = (id: string) => setPicked((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
@@ -108,6 +114,17 @@ export default function LeadsPage() {
       action: { label: 'Undo', onClick: () => { void sendLead('POST', { action: 'restore', ids }).then((r) => { if (r.ok) toast('Restored'); else toast.error(r.error); void load(); }); } },
     });
     void load();
+  };
+  const moveTo = async (name: string) => {
+    if (!name.trim()) return;
+    setBusy(true);
+    const result = await sendLead('POST', { action: 'list', list: name.trim(), ids: [...picked] });
+    setBusy(false);
+    if (!result.ok) { toast.error(result.error); return; }
+    const n = result.affected ?? picked.size;
+    setPicked(new Set()); setMoving(false); setNewList('');
+    toast(`${n} ${n === 1 ? 'lead' : 'leads'} moved to ${name.trim()}`);
+    void load(); void loadLists();
   };
   const setStatusFor = async (ids: string[], value: string) => {
     setBusy(true);
@@ -138,12 +155,12 @@ export default function LeadsPage() {
   }, [leads, cursor, openId, router]);
   useEffect(() => { document.querySelector('[data-cursor=true]')?.scrollIntoView({ block: 'nearest' }); }, [cursor]);
 
-  const inView = views.findIndex((v) => v.q === q && v.status === status && v.sort === sort);
-  const openView = (v: View | null) => { setInput(v?.q ?? ''); setQ(v?.q ?? ''); setStatus(v?.status ?? ''); if (v) setSort(v.sort); setPage(0); };
+  const inView = views.findIndex((v) => v.q === q && v.status === status && (v.list ?? '') === list && v.sort === sort);
+  const openView = (v: View | null) => { setInput(v?.q ?? ''); setQ(v?.q ?? ''); setStatus(v?.status ?? ''); setList(v?.list ?? ''); if (v) setSort(v.sort); setPage(0); };
   const saveView = () => {
     const name = viewName.trim().slice(0, 30);
     if (!name) return;
-    setViews([...views.filter((v) => v.name !== name), { name, q, status, sort }].slice(-8));
+    setViews([...views.filter((v) => v.name !== name), { name, q, status, sort, list }].slice(-8));
     setNaming(false); setViewName(''); toast(`View saved: ${name}`);
   };
   const exportLeads = async () => {
@@ -151,17 +168,17 @@ export default function LeadsPage() {
     try {
       const all: Lead[] = [];
       for (let n = 0; n < 40; n += 1) {
-        const res = await fetch(`/api/v2/leads?all=1&page=${n}&q=${encodeURIComponent(q)}&status=${status}&sort=${sort}`, { credentials: 'same-origin' });
+        const res = await fetch(`/api/v2/leads?all=1&page=${n}&q=${encodeURIComponent(q)}&status=${status}&list=${encodeURIComponent(list)}&sort=${sort}`, { credentials: 'same-origin' });
         if (!res.ok) throw new Error(String(res.status));
         const part = (await res.json()) as LeadsData;
         all.push(...part.leads);
         if (all.length >= part.total || part.leads.length === 0) break;
       }
-      saveCsv('GrowthDialer leads', ['Name', 'Company', 'Job title', 'Phone', 'Email', 'Location', 'Status', 'Calls', 'Last call', 'Last result', 'Call back on', 'Added', 'Notes'],
-        all.map((l) => [l.name, l.company, l.title, l.phone, l.email, phoneInfo(l.phone).place, STATUS[l.status] ?? l.status, l.calls, l.lastCallAt, l.lastResult?.replace(/_/g, ' '), l.callbackAt, l.addedAt, l.notes]));
+      saveCsv('GrowthDialer leads', ['Name', 'Company', 'Job title', 'Phone', 'Email', 'Location', 'Status', 'Calls', 'Last call', 'Last result', 'Call back on', 'List', 'Added', 'Notes'],
+        all.map((l) => [l.name, l.company, l.title, l.phone, l.email, phoneInfo(l.phone).place, STATUS[l.status] ?? l.status, l.calls, l.lastCallAt, l.lastResult?.replace(/_/g, ' '), l.callbackAt, l.list ? listName(l.list) : '', l.addedAt, l.notes]));
     } catch { toast.error('We could not export your leads. Try again.'); } finally { setExporting(false); }
   };
-  const clear = () => { setInput(''); setStatus(''); setPage(0); };
+  const clear = () => { setInput(''); setQ(''); setStatus(''); setList(''); setPage(0); };
   const empty = data && leads.length === 0;
 
   return (
@@ -184,6 +201,7 @@ export default function LeadsPage() {
       <div className="q-tools bleed">
         <div className="w-[260px] max-md:w-auto max-md:flex-1"><SearchField id="lead-search" label="Find a lead" value={input} onChange={setInput} placeholder="Find a lead" /></div>
         <Select label="Filter by status" value={status} onChange={(v) => { setStatus(v); setPage(0); }} className={status ? '' : 'btn-dashed'} options={FILTERS.map(([value, label]) => ({ value, label }))} />
+        {(lists.length > 1 || list) && <Select label="Filter by list" value={list} onChange={(v) => { setList(v); setPage(0); }} className={list ? '' : 'btn-dashed'} options={[{ value: '', label: 'Every list' }, ...lists.map((x) => ({ value: x.name, label: listName(x.name), hint: x.count.toLocaleString() }))]} />}
         {filtered && <button type="button" className="btn btn-ghost" onClick={clear}>Clear</button>}
         {filtered && inView < 0 && (
           <Pop label="Save this view" triggerClass="btn btn-ghost keep-wide" align="start" width={300} focusId="view-name" open={naming} onOpenChange={setNaming} trigger={<><Bookmark size={15} aria-hidden="true" />Save view</>}>
@@ -276,6 +294,14 @@ export default function LeadsPage() {
           ) : (
             <>
               <b>{picked.size} selected</b>
+              <button type="button" className="btn btn-primary" onClick={() => { try { sessionStorage.setItem('gd_v2_call_ids', [...picked].join(',')); } catch { /* the Dialer opens with everyone */ } router.push('/v2/dialer'); }}><PhoneCall size={15} aria-hidden="true" />Call them</button>
+              <Pop label="Move to a list" side="top" align="center" width={300} focusId="move-list" open={moving} onOpenChange={setMoving} disabled={busy} trigger={<><FolderInput size={15} aria-hidden="true" />Move to list</>}>
+                <form className="view-name" onSubmit={(e) => { e.preventDefault(); void moveTo(newList); }}>
+                  <input id="move-list" className="field" aria-label="Name of the list" placeholder="Name of the list" list="known-lists" maxLength={60} value={newList} onChange={(e) => setNewList(e.target.value)} />
+                  <datalist id="known-lists">{lists.map((x) => <option key={x.name} value={x.name} />)}</datalist>
+                  <button type="submit" className="btn btn-primary" disabled={!newList.trim() || busy}>Move</button>
+                </form>
+              </Pop>
               <Select label="Set status" placeholder="Set status" value="" disabled={busy} onChange={(v) => { if (v) void setStatusFor([...picked], v); }} options={SET_STATUS.map(([value, label]) => ({ value, label }))} />
               <button type="button" className="btn btn-danger-text" disabled={busy} onClick={() => setConfirm([...picked])}><Trash2 size={15} aria-hidden="true" />Delete</button>
               <button type="button" className="btn btn-icon36 btn-ghost" aria-label="Clear selection" title="Clear selection" onClick={() => setPicked(new Set())}><X size={16} aria-hidden="true" /></button>

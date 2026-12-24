@@ -69,6 +69,7 @@ export async function GET(request: NextRequest) {
       contact: contactLabel(row),
       company: row.leads?.company ?? null,
       number: (row.direction === 'inbound' ? row.from_number : row.to_number) ?? null,
+      line: (row.direction === 'inbound' ? row.to_number : row.from_number) ?? null,
       direction: row.direction === 'inbound' ? 'incoming' : 'outgoing',
       result,
       disposition: row.disposition,

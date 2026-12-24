@@ -6,7 +6,7 @@
 import { lastDays, summarizeRange, type RangeReport, type ReportCall, type ToLocal } from './report-view.ts';
 import { phoneInfo } from './phone-info.ts';
 
-export interface InsightCall extends ReportCall { from: string | null; to: string | null }
+export interface InsightCall extends ReportCall { from: string | null; to: string | null; list?: string | null }
 
 /** A pick-up counts as a conversation from this length on. The same length that makes a call worth recording. */
 export const CONVERSATION_SECONDS = 30;
@@ -28,21 +28,26 @@ export interface Insights {
   daily: Array<{ day: string } & Tally>;
   numbers: Array<Slice & { talkSeconds: number; meetings: number }>;
   places: Slice[];
+  /** The lists the called leads came from. */
+  lists: Array<Slice & { meetings: number }>;
   best: BestHour | null;
   report: RangeReport;
 }
 
 const zero = (): Tally => ({ made: 0, pickups: 0, conversations: 0, interested: 0, meetings: 0, talkSeconds: 0, incoming: 0, answered: 0 });
 
+const reached = (c: ReportCall) => c.result === 'connected' || POSITIVE.has(c.disposition ?? '');
+
 /** Each step is part of the one before it, so the steps never grow on the way to a meeting. */
 export function add(t: Tally, c: ReportCall): Tally {
-  const up = c.result === 'connected';
+  // A result only a conversation can give means they talked, even when the line did not report the pick-up.
+  const good = POSITIVE.has(c.disposition ?? '');
+  const up = reached(c);
   if (up) t.talkSeconds += Math.max(0, c.seconds);
   if (c.direction === 'incoming') { t.incoming += 1; if (up) t.answered += 1; return t; }
   t.made += 1;
   if (!up) return t;
   t.pickups += 1;
-  const good = POSITIVE.has(c.disposition ?? '');
   if (good || c.seconds >= CONVERSATION_SECONDS) t.conversations += 1;
   if (good) t.interested += 1;
   if (c.disposition === 'meeting_booked') t.meetings += 1;
@@ -73,6 +78,7 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
   const allHours = hours.map((h) => ({ ...h }));
   const numbers = new Map<string, Insights['numbers'][number]>();
   const places = new Map<string, Slice>();
+  const lists = new Map<string, Insights['lists'][number]>();
   const current: InsightCall[] = [];
 
   for (const c of calls) {
@@ -80,7 +86,7 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
     const row = daily.get(day);
     if (row) add(row, c);
     const outgoing = c.direction === 'outgoing';
-    const up = c.result === 'connected' ? 1 : 0;
+    const up = reached(c) ? 1 : 0;
     if (outgoing) { allHours[hour].made += 1; allHours[hour].pickups += up; }
     if (earlier.has(day) && (days > 1 || new Date(c.at).getTime() <= dayAgo)) add(out.before, c);
     if (!inRange.has(day)) continue;
@@ -92,6 +98,10 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
       const n = numbers.get(c.from) ?? { key: c.from, made: 0, pickups: 0, talkSeconds: 0, meetings: 0 };
       n.made += 1; n.pickups += up; n.talkSeconds += up ? Math.max(0, c.seconds) : 0; n.meetings += up && c.disposition === 'meeting_booked' ? 1 : 0;
       numbers.set(c.from, n);
+    }
+    if (c.list) {
+      const l = lists.get(c.list) ?? { key: c.list, made: 0, pickups: 0, meetings: 0 };
+      l.made += 1; l.pickups += up; l.meetings += c.disposition === 'meeting_booked' ? 1 : 0; lists.set(c.list, l);
     }
     const place = phoneInfo(c.to).place;
     if (place) {
@@ -114,8 +124,9 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
   const byMade = <T extends Slice>(m: Map<string, T>) => [...m.values()].sort((a, b) => b.made - a.made);
   return {
     days, now: out.now, before: out.before, series, daily: [...daily.values()],
-    numbers: byMade(numbers), places: byMade(places).slice(0, 8), best,
-    report: summarizeRange(current, toLocal, today, days),
+    numbers: byMade(numbers), places: byMade(places).slice(0, 8), lists: byMade(lists).slice(0, 8), best,
+    // Results are those of the calls you made, so they add up with the steps to a meeting.
+    report: { ...summarizeRange(current, toLocal, today, days), results: summarizeRange(current.filter((c) => c.direction === 'outgoing'), toLocal, today, days).results },
   };
 }
 

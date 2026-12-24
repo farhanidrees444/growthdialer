@@ -11,21 +11,24 @@ import { useCalls, type CallItem } from '@/components/v2/use-calls';
 import { formatDuration } from '@/lib/v2/call-view';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
 
-export interface LeadLite { id: string; name: string | null; company: string | null; title: string | null; phone: string | null; status: string }
+export interface LeadLite { id: string; name: string | null; company: string | null; title: string | null; phone: string | null; status: string; email?: string | null; notes?: string | null; callbackAt?: string | null; list?: string | null }
 
 export const STATUS: Record<string, string> = {
   new: 'New', queued: 'New', contacted: 'Contacted', connected: 'Contacted', interested: 'Interested', callback: 'Call back',
   meeting_booked: 'Meeting booked', not_interested: 'Not interested', dnc: 'Do not call', do_not_call: 'Do not call', done: 'Done',
+  wrong_number: 'Wrong number', invalid_phone: 'Number not valid',
 };
+/** Where a lead came from, in words. Imports carry the name of their list. */
+export const listName = (source: string) => (source === 'manual' ? 'Added by hand' : source === 'import' ? 'Imported' : source);
 export const SET_STATUS: Array<[string, string]> = [
   ['new', 'New'], ['contacted', 'Contacted'], ['interested', 'Interested'], ['callback', 'Call back'],
   ['meeting_booked', 'Meeting booked'], ['not_interested', 'Not interested'], ['do_not_call', 'Do not call'],
 ];
 const LOOK: Record<string, string> = {
-  contacted: 'blue', connected: 'blue', interested: 'green', callback: 'amber', meeting_booked: 'solid', not_interested: 'grey', dnc: 'red', do_not_call: 'red', done: 'grey',
+  contacted: 'blue', connected: 'blue', interested: 'green', callback: 'amber', meeting_booked: 'solid', not_interested: 'grey', dnc: 'red', do_not_call: 'red', done: 'grey', wrong_number: 'grey', invalid_phone: 'red',
 };
 export const editable = (s: string) => (s === 'queued' ? 'new' : s === 'connected' ? 'contacted' : s === 'dnc' ? 'do_not_call' : s);
-export const canCall = (l: { phone: string | null; status: string }) => Boolean(l.phone) && l.status !== 'dnc' && l.status !== 'do_not_call';
+export const canCall = (l: { phone: string | null; status: string }) => /^\+\d{8,15}$/.test(l.phone ?? '') && l.status !== 'dnc' && l.status !== 'do_not_call';
 
 export function StatusTag({ status }: { status: string }) {
   return <span className={`tag tag-${LOOK[status] ?? 'violet'}`}>{STATUS[status] ?? 'New'}</span>;
@@ -110,19 +113,23 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
   const [title, setTitle] = useState(lead.title ?? '');
   const shownPhone = phoneInfo(lead.phone).text;
   const [phone, setPhone] = useState(shownPhone);
+  const [email, setEmail] = useState(lead.email ?? '');
+  const [notes, setNotes] = useState(lead.notes ?? '');
   const [status, setStatus] = useState(editable(lead.status));
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState('');
   const history = useMemo(() => callsWith(calls, lead.phone).slice(0, 8), [calls, lead.phone]);
-  const changed = name !== (lead.name ?? '') || company !== (lead.company ?? '') || title !== (lead.title ?? '') || phone !== shownPhone || status !== editable(lead.status);
+  const changed = name !== (lead.name ?? '') || company !== (lead.company ?? '') || title !== (lead.title ?? '') || phone !== shownPhone || email !== (lead.email ?? '') || notes !== (lead.notes ?? '') || status !== editable(lead.status);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true); setError('');
     const body: Record<string, unknown> = { id: lead.id, name, company, title };
     if (phone.trim() !== shownPhone) body.phone = phone;
-    if (SET_STATUS.some(([value]) => value === status)) body.status = status;
+    if (email !== (lead.email ?? '')) body.email = email;
+    if (notes !== (lead.notes ?? '')) body.notes = notes;
+    if (status !== editable(lead.status) && SET_STATUS.some(([value]) => value === status)) body.status = status;
     const result = await sendLead('PATCH', body);
     setSaving(false);
     if (result.ok) onSaved(); else setError(result.error ?? '');
@@ -132,7 +139,7 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
   return (
     <form onSubmit={save} className="lead-form">
       <div className="lead-part">
-        {!canCall(lead) ? <div className="mute">{lead.phone ? 'This person asked not to be called.' : 'Add a phone number to call them.'}</div>
+        {!canCall(lead) ? <div className="mute">{lead.phone ? (/^\+\d{8,15}$/.test(lead.phone) ? 'This person asked not to be called.' : 'This number cannot be called. Write it with + and the country code.') : 'Add a phone number to call them.'}</div>
           : (
             <div className="flex gap-2">
               {onCall ? <button type="button" className="btn btn-primary btn-wide" onClick={() => onCall(lead)}>{callText}</button>
@@ -153,6 +160,9 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
         <div className="formrow">Status
           <Select label="Status" value={status} onChange={setStatus} className="btn-wide" options={(SET_STATUS.some(([v]) => v === status) ? SET_STATUS : [[status, STATUS[status] ?? 'New'] as [string, string], ...SET_STATUS]).map(([value, label]) => ({ value, label }))} />
         </div>
+        {lead.email !== undefined && <label className="formrow">Email<input value={email} type="email" onChange={(e) => setEmail(e.target.value)} className="field" /></label>}
+        {lead.notes !== undefined && <label className="formrow">Notes<textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="field" rows={notes ? 4 : 2} maxLength={5000} placeholder="What to remember about them" /></label>}
+        {(lead.callbackAt || lead.list) && <p className="mute m-0 text-[13px]">{lead.callbackAt && lead.status === 'callback' ? `Call back on ${new Date(lead.callbackAt).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}. ` : ''}{lead.list ? `List: ${listName(lead.list)}` : ''}</p>}
         {error && <div role="alert" className="text-[13px] text-[var(--bad)]">{error}</div>}
       </div>
       <div className="lead-part grow">

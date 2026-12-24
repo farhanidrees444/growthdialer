@@ -45,14 +45,19 @@ export async function GET(request: NextRequest) {
             .from('calls')
             .select('*', { count: 'exact', head: true })
             .eq('user_id', user.id)
+            .eq('direction', 'outbound')
             .eq('from_number', num.phone_number)
             .gte('started_at', thirtyDaysAgo),
           supabase
             .from('calls')
             .select('*', { count: 'exact', head: true })
             .eq('user_id', user.id)
+            .eq('direction', 'outbound')
             .eq('from_number', num.phone_number)
             .not('answered_at', 'is', null)
+            // A voicemail that picked up is not a person who picked up. Reports counts the same way.
+            .or('disposition.is.null,disposition.not.in.(voicemail,got_voicemail)')
+            .or('status.is.null,status.neq.voicemail')
             .gte('started_at', thirtyDaysAgo),
           supabase
             .from('calls')

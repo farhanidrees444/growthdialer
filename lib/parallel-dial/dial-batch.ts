@@ -48,7 +48,8 @@ export async function dialParallelBatch(
   const queueConfig: DialerQueueConfig = {
     ...baseConfig,
     filters: { ...baseConfig.filters, tzSafe: true },
-    limit: Math.min(session.lines_count * 3, 30),
+    // A list of chosen leads is read whole, then called in the order it was given.
+    limit: baseConfig.onlyIds ? 500 : Math.min(session.lines_count * 3, 30),
     offset: 0,
     excludeIds: options.excludeLeadIds ?? [],
   };
@@ -56,12 +57,16 @@ export async function dialParallelBatch(
   // Single-user mode: queue leads are scoped by user_id. (Previously this
   // passed session.workspace_id, which is null since workspace tenancy was
   // removed — the queue query then matched zero leads.)
-  const { data: candidates, error } = await fetchDialerQueueLeads(
+  const { data: found, error } = await fetchDialerQueueLeads(
     supabase,
     userId,
     queueConfig,
   );
   if (error) throw error;
+  const place = new Map((baseConfig.onlyIds ?? []).map((id, i) => [id, i]));
+  const candidates = baseConfig.onlyIds
+    ? [...((found ?? []) as LeadRecord[])].sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0)).slice(0, session.lines_count * 3)
+    : found;
   if (!candidates?.length) return { legs: [], leads: [] };
 
   // Server-side dial guard per lead — blocked leads are skipped, batch continues.

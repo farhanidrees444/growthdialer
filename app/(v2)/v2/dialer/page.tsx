@@ -13,7 +13,7 @@ import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import { Avatar, PageHeader, SearchField, Tabs, ago } from '@/components/v2/ui';
 import { Menu, MenuCheck, MenuCheckMark, Pop, Select } from '@/components/v2/controls';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
-import { CallTimeline, LeadDrawer, Result, StatusTag, callsWith, resultOf, sendLead } from '@/components/v2/lead';
+import { CallTimeline, LeadDrawer, Result, StatusTag, callsWith, listName, resultOf, sendLead } from '@/components/v2/lead';
 import { QueueTable, COLUMNS, type ColumnId, type QueueData, type QueueLead } from '@/components/v2/queue-table';
 import { LiveList, RingingStage, type ListLine, type SessionCall, type StageLane } from '@/components/v2/dialing-stage';
 import { ScriptCard } from '@/components/v2/script-card';
@@ -28,7 +28,7 @@ import { endText, talkSeconds } from '@/lib/v2/engine/machine';
 import { formatDuration } from '@/lib/v2/call-view';
 import { countryName, phoneInfo, timeThere } from '@/lib/v2/phone-info';
 
-type Lead = Pick<QueueLead, 'id' | 'name' | 'company' | 'title' | 'phone' | 'status'>;
+type Lead = Pick<QueueLead, 'id' | 'name' | 'company' | 'title' | 'phone' | 'status' | 'notes' | 'email'>;
 
 /** The call this page is taking notes for. It outlives the floating call card. */
 interface Session {
@@ -87,7 +87,7 @@ interface Power {
 }
 /** Countries offered in the number box. Any other works too: start the number with + and its country code. */
 const DIAL_COUNTRIES: CountryCode[] = ['US', 'CA', 'GB', 'AU', 'IE', 'NZ', 'DE', 'FR', 'ES', 'IT', 'NL', 'BE', 'CH', 'AT', 'SE', 'NO', 'DK', 'FI', 'PL', 'PT', 'AE', 'SA', 'IN', 'PK', 'SG', 'ZA', 'MX', 'BR'];
-const SORTS = [{ value: 'newest', label: 'Newest first' }, { value: 'oldest', label: 'Oldest first' }, { value: 'name_az', label: 'Name A to Z' }];
+const SORTS = [{ value: 'best', label: 'Best to call' }, { value: 'newest', label: 'Newest first' }, { value: 'oldest', label: 'Oldest first' }, { value: 'name_az', label: 'Name A to Z' }];
 type TabId = 'all' | 'callbacks' | 'new' | 'tried';
 const GAP_SECONDS = 4;
 
@@ -119,9 +119,13 @@ export default function DialerPage() {
 
   // The queue: who to call now, and the filters that shape it.
   const [tab, setTab] = useState<TabId>('all');
-  const [sort, setSort] = useSaved<string>('gd_v2_dialer_sort', 'newest', SORTS.map((x) => x.value));
+  const [sort, setSort] = useSaved<string>('gd_v2_dialer_order', 'best', SORTS.map((x) => x.value));
   const [area, setArea] = useState('');
   const [named, setNamed] = useState(false);
+  const [who, setWho] = useState('');
+  const [list, setList] = useState('');
+  /** Leads ticked on the Leads page, to call only those. */
+  const [only, setOnly] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [queue, setQueue] = useState<QueueData | null>(null);
@@ -205,7 +209,7 @@ export default function DialerPage() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const filterQuery = `tab=${tab}&sort=${sort}&q=${encodeURIComponent(q)}&area=${area}&named=${named ? 1 : 0}`;
+  const filterQuery = `tab=${tab}&sort=${sort}&q=${encodeURIComponent(q)}&area=${area}&named=${named ? 1 : 0}&who=${who}&list=${encodeURIComponent(list)}${only.length ? `&ids=${only.join(',')}` : ''}`;
   const fetchQueue = useCallback(async (): Promise<QueueData | null> => {
     try {
       const res = await fetch(`/api/v2/queue?${filterQuery}`, { credentials: 'same-origin' });
@@ -241,6 +245,8 @@ export default function DialerPage() {
   useEffect(() => {
     // Opened from Inbox "Call back": the number is handed over once, not put in the address.
     try {
+      const chosen = (sessionStorage.getItem('gd_v2_call_ids') ?? '').split(',').filter((x) => /^[0-9a-f-]{36}$/i.test(x));
+      if (chosen.length) { sessionStorage.removeItem('gd_v2_call_ids'); queueMicrotask(() => setOnly(chosen)); }
       const handed = sessionStorage.getItem('gd_v2_dial_number');
       if (handed) {
         sessionStorage.removeItem('gd_v2_dial_number');
@@ -408,8 +414,10 @@ export default function DialerPage() {
     setPowerLoading(true); setPowerError(null);
     try {
       setAutoAnswer(true);
-      const onlyIds = picked.size > 0 ? [...picked] : undefined;
-      const list = onlyIds ? rows.filter((l) => picked.has(l.id)) : undefined;
+      // Always the people on screen, in the order on screen: what you see is who gets called.
+      const list = (picked.size > 0 ? rows.filter((l) => picked.has(l.id)) : rows).slice(0, 500);
+      const onlyIds = list.map((l) => l.id);
+      if (onlyIds.length === 0) { setAutoAnswer(false); setPowerError('There is nobody to call right now with these filters. Change them, or import leads.'); return; }
       const r = await parCall('start', { lines_count: lines, amd_enabled: true, vm_drop_enabled: true, queue_config: { tab: 'queue', sort: 'priority', onlyIds } });
       if (!r.ok || !r.json.session) {
         setAutoAnswer(false);
@@ -851,6 +859,7 @@ export default function DialerPage() {
             <div className="side-tabs"><Tabs label="Beside the call" value={sideNow} onChange={setSide} options={[{ value: 'lead' as const, label: 'Lead' }, { value: 'script' as const, label: 'Script' }, ...(liveWords.on || liveWords.needsRecording ? [{ value: 'words' as const, label: 'Words' }] : [])]} /></div>
             {sideNow === 'words' ? <WordList needsRecording={liveWords.needsRecording} words={liveWords.words} them={callName?.split(' ')[0] ?? 'Them'} /> : sideNow === 'script' ? <ScriptCard name={callName} company={person?.company ?? null} /> : <>
             {before[0] && <div className="lasttime"><b>Last time</b><span><Result value={resultOf(before[0])} note={ago(before[0].at).toLowerCase()} /></span>{(before[0].notes || before[0].summary) && <p>{before[0].notes || before[0].summary}</p>}</div>}
+            {person?.notes && <div className="lasttime"><b>Notes about them</b><p>{person.notes}</p></div>}
             <div className="h-line" style={{ alignItems: 'center' }}>
               <h2>Details</h2>
               {person && <button type="button" className="btn btn-sm btn-ghost" style={{ marginLeft: 'auto', color: 'var(--violet)' }} onClick={() => setOpenLead(person)}><Pencil size={14} aria-hidden="true" />Edit</button>}
@@ -946,7 +955,7 @@ export default function DialerPage() {
   const typedInfo = phoneInfo(typed.startsWith('+') ? typed : typed.length === 10 ? `+1${typed}` : typed.length === 11 && typed.startsWith('1') ? `+${typed}` : typed);
   const typedCountry = typedInfo.country ?? 'US';
   const typedTime = timeThere(typedInfo.timeZone);
-  const filters = (area ? 1 : 0) + (named ? 1 : 0);
+  const filters = (area ? 1 : 0) + (named ? 1 : 0) + (who ? 1 : 0) + (list ? 1 : 0);
   return (
     <div className="fit">
       <PageHeader title="Dialer" sub="">
@@ -1005,6 +1014,7 @@ export default function DialerPage() {
       </PageHeader>
       <div className="bleed">{strip}</div>
 
+      {only.length > 0 && <div className="strip bleed" role="status"><span>Showing the {only.length} {only.length === 1 ? 'lead' : 'leads'} you picked in Leads.</span><button type="button" className="btn btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setOnly([])}>Show everyone</button></div>}
       <div className="q-tools bleed">
         <Tabs label="Which leads" value={tab} onChange={(v) => setTab(v)} options={[
           { value: 'all', label: 'All', count: queue?.counts.all }, { value: 'callbacks', label: 'Call backs', count: queue?.counts.callbacks },
@@ -1017,8 +1027,16 @@ export default function DialerPage() {
             <div className="formrow">Where they are
               <Select label="Where they are" value={area} onChange={setArea} className="btn-wide" options={[{ value: '', label: 'Anywhere' }, ...(queue?.areas ?? []).slice(0, 80).map((a) => ({ value: a.code, label: a.label, icon: <Flag code={a.code.slice(0, 2)} width={18} />, hint: a.count.toLocaleString() }))]} />
             </div>
+            <div className="formrow">What happened before
+              <Select label="What happened before" value={who} onChange={setWho} className="btn-wide" options={[{ value: '', label: 'Anything' }, { value: 'never', label: 'Never called' }, { value: 'picked', label: 'Picked up before' }, { value: 'interested', label: 'Interested' }, { value: 'tired', label: '4 or more tries, no pickup' }]} />
+            </div>
+            {(queue?.lists?.length ?? 0) > 1 && (
+              <div className="formrow">List
+                <Select label="List" value={list} onChange={setList} className="btn-wide" options={[{ value: '', label: 'Every list' }, ...(queue?.lists ?? []).slice(0, 60).map((x) => ({ value: x.name, label: listName(x.name), hint: x.count.toLocaleString() }))]} />
+              </div>
+            )}
             <label className="flex items-center gap-2.5"><input type="checkbox" checked={named} onChange={() => setNamed((v) => !v)} />Only people with a name</label>
-            {filters > 0 && <button type="button" className="btn" onClick={() => { setArea(''); setNamed(false); }}>Clear filters</button>}
+            {filters > 0 && <button type="button" className="btn" onClick={() => { setArea(''); setNamed(false); setWho(''); setList(''); }}>Clear filters</button>}
           </div>
         </Pop>
         <Select label="Sort leads" value={sort} onChange={setSort} icon={<ArrowUpDown size={15} aria-hidden="true" />} className="keep-wide no-chev" options={SORTS} />
@@ -1034,8 +1052,8 @@ export default function DialerPage() {
       </div>
 
       <QueueTable
-        data={queue} failed={queueFailed} retry={() => void loadQueue()} hidden={hidden} filtered={Boolean(q || area || named || tab !== 'all')}
-        clear={() => { setSearch(''); setArea(''); setNamed(false); setTab('all'); }}
+        data={queue} failed={queueFailed} retry={() => void loadQueue()} hidden={hidden} filtered={Boolean(q || area || named || who || list || only.length || tab !== 'all')}
+        clear={() => { setSearch(''); setArea(''); setNamed(false); setWho(''); setList(''); setOnly([]); setTab('all'); }}
         picked={picked} toggle={togglePick} setAll={(ids) => setPicked(new Set(ids))} cursorId={rows[cursor]?.id ?? null}
         open={(l) => { const i = rows.findIndex((x) => x.id === l.id); if (i >= 0) setCursor(i); setOpenLead(l); }} call={callLead} canCall={!busy && !live && state.line === 'ready'}
       />

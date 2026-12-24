@@ -73,15 +73,23 @@ export async function POST(request: NextRequest) {
     });
 
     const existingPhones = new Set<string>();
-    const { data: existing } = await supabase
-      .from('leads')
-      .select('phone')
-      .eq('user_id', userId)
-      .is('deleted_at', null);
-
-    (existing ?? []).forEach((lead) => {
-      if (lead.phone) existingPhones.add(lead.phone.trim());
-    });
+    // The database hands out 1,000 rows at a time, so read on until every number is known.
+    for (let from = 0; ; from += 1000) {
+      const { data: existing, error: readError } = await supabase
+        .from('leads')
+        .select('phone')
+        .eq('user_id', userId)
+        .is('deleted_at', null)
+        .order('id', { ascending: true })
+        .range(from, from + 999);
+      if (readError) {
+        console.error('Lead import could not read existing numbers:', readError);
+        return NextResponse.json({ error: 'Failed to import leads' }, { status: 500 });
+      }
+      for (const lead of existing ?? []) if (lead.phone) existingPhones.add(lead.phone.trim());
+      if ((existing ?? []).length < 1000) break;
+    }
+    const listName = typeof body.list === 'string' ? body.list.trim().slice(0, 60) : '';
 
     let invalidPhones = 0;
     const prepared = rows.reduce((acc: Array<Record<string, unknown>>, row: Record<string, string>) => {
@@ -109,7 +117,7 @@ export async function POST(request: NextRequest) {
             phone: rawPhone, // keep raw; user can fix
             company: row.company || undefined,
             title: row.title || undefined,
-            source: row.source || 'import',
+            source: listName || row.source || 'import',
             notes: row.notes || undefined,
             ai_score: Number(row.ai_score) || 0,
             status: 'invalid_phone',
@@ -132,7 +140,7 @@ export async function POST(request: NextRequest) {
         phone,
         company: row.company || undefined,
         title: row.title || undefined,
-        source: row.source || 'import',
+        source: listName || row.source || 'import',
         notes: row.notes || undefined,
         ai_score: Number(row.ai_score) || 0,
         status: 'queued',

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import { toE164 } from '@/lib/phone';
+import { readStatus, storeStatus } from '@/lib/v2/lead-status';
 import { callResult, type CallRowLite } from '@/lib/v2/call-view';
 
 const PAGE = 50;
@@ -18,11 +19,13 @@ const SORTS: Record<string, { column: string; ascending: boolean }> = {
 const STATUS_FILTER: Record<string, string[]> = {
   new: ['new', 'queued'],
   contacted: ['contacted', 'connected'],
-  interested: ['interested'],
+  interested: ['contacted', 'connected'],
   callback: ['callback'],
   meeting_booked: ['meeting_booked'],
   not_interested: ['not_interested'],
   dnc: ['dnc', 'do_not_call'],
+  wrong_number: ['wrong_number'],
+  invalid_phone: ['invalid_phone'],
 };
 const EDIT_STATUSES = ['new', 'contacted', 'interested', 'callback', 'meeting_booked', 'not_interested', 'do_not_call'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,6 +60,10 @@ export async function PATCH(request: NextRequest) {
   if (company !== undefined) updates.company = company || null;
   const title = text(body?.title, 120);
   if (title !== undefined) updates.title = title || null;
+  const email = text(body?.email, 200);
+  if (email !== undefined) updates.email = email || null;
+  const notes = text(body?.notes, 5000);
+  if (notes !== undefined) updates.notes = notes || null;
   const phone = text(body?.phone, 40);
   if (phone !== undefined) {
     const e164 = toE164(phone);
@@ -65,7 +72,7 @@ export async function PATCH(request: NextRequest) {
   }
   if (typeof body?.status === 'string') {
     if (!EDIT_STATUSES.includes(body.status)) return NextResponse.json({ error: 'Pick a status from the list.' }, { status: 400 });
-    updates.status = body.status;
+    Object.assign(updates, storeStatus(body.status));
   }
   if (Object.keys(updates).length === 0) return NextResponse.json({ error: 'Nothing to save.' }, { status: 400 });
   updates.updated_at = new Date().toISOString();
@@ -78,6 +85,8 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: duplicate ? 'Another lead already has this phone number.' : 'Could not save this lead. Try again.' }, { status: duplicate ? 409 : 500 });
   }
   if (!data) return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
+  // A number that is right again puts the lead back on the list.
+  if (updates.phone && !updates.status) await ctx.supabase.from('leads').update({ status: 'new' }).eq('id', id).eq('user_id', ctx.userId).eq('status', 'invalid_phone');
   return NextResponse.json({ ok: true });
 }
 
@@ -93,7 +102,8 @@ export async function POST(request: NextRequest) {
   let updates: Record<string, unknown>;
   if (body?.action === 'delete') updates = { deleted_at: now, deleted_by: ctx.userId, updated_at: now };
   else if (body?.action === 'restore') updates = { deleted_at: null, deleted_by: null, updated_at: now };
-  else if (body?.action === 'status' && typeof body.status === 'string' && EDIT_STATUSES.includes(body.status)) updates = { status: body.status, updated_at: now };
+  else if (body?.action === 'status' && typeof body.status === 'string' && EDIT_STATUSES.includes(body.status)) updates = { ...storeStatus(body.status), updated_at: now };
+  else if (body?.action === 'list') updates = { source: (typeof body.list === 'string' ? body.list.trim().slice(0, 60) : '') || 'manual', updated_at: now };
   else return NextResponse.json({ error: 'Unknown action.' }, { status: 400 });
 
   const { data, error } = await ctx.supabase.from('leads').update(updates).eq('user_id', ctx.userId).in('id', ids).select('id');
@@ -130,7 +140,13 @@ export async function GET(request: NextRequest) {
     .order(sort.column, { ascending: sort.ascending, nullsFirst: false })
     .order('id', { ascending: true })
     .range(page * size, page * size + size - 1);
+  const wanted = params.get('status') ?? '';
   if (statuses) query = query.in('status', statuses);
+  if (wanted === 'interested') query = query.eq('disposition', 'interested');
+  if (wanted === 'contacted') query = query.or('disposition.is.null,disposition.neq.interested');
+  const list = (params.get('list') ?? '').slice(0, 60);
+  if (list) query = query.eq('source', list);
+  if (params.get('company')) query = query.eq('company', params.get('company')!.slice(0, 120));
   const id = params.get('id') ?? '';
   if (/^[0-9a-f-]{36}$/i.test(id)) query = query.eq('id', id);
   if (q) query = query.or(`name.ilike.%${q}%,company.ilike.%${q}%,phone.ilike.%${q}%`);
@@ -173,7 +189,8 @@ export async function GET(request: NextRequest) {
       email: str(r.email),
       notes: str(r.notes),
       addedAt: str(r.created_at),
-      status: str(r.status) ?? 'new',
+      status: readStatus(r),
+      list: str(r.source),
       callbackAt: str(r.callback_at),
       calls: lastCall.get(id)?.count ?? 0,
       lastCallAt: lastCall.get(id)?.at ?? null,

@@ -7,6 +7,11 @@ import { LoadError, PageHeader, ago } from '@/components/v2/ui';
 import { useCalls } from '@/components/v2/use-calls';
 import { GOODBYE, MAX_BUSINESS, MAX_NOTES, greeting, isDeskMessage } from '@/lib/v2/receptionist';
 import { plansWith } from '@/lib/v2/plan';
+import { formatDuration } from '@/lib/v2/call-view';
+import { Kpis } from '@/components/v2/charts';
+import { useInsights } from '@/components/v2/use-insights';
+import { useNav } from '@/components/v2/nav-context';
+import { Bot } from 'lucide-react';
 
 interface Desk { on: boolean; business: string; notes: string; locked?: boolean }
 
@@ -16,7 +21,9 @@ export default function ReceptionistPage() {
   const [business, setBusiness] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
-  const { calls } = useCalls(14);
+  const { calls } = useCalls(30);
+  const { data: month } = useInsights(30);
+  const { limits } = useNav();
 
   const load = useCallback(async () => {
     try {
@@ -55,7 +62,7 @@ export default function ReceptionistPage() {
   const on = desk?.on === true && !desk.locked;
   const named = business.trim().length > 0;
   const changed = Boolean(desk) && (business.trim() !== desk!.business || notes.trim() !== desk!.notes.trim());
-  const taken = (calls ?? []).filter((c) => isDeskMessage(c.transcript)).slice(0, 5);
+  const all = (calls ?? []).filter((c) => isDeskMessage(c.transcript));
 
   return (
     <div className="fit" style={{ overflowY: 'auto' }}>
@@ -74,10 +81,34 @@ export default function ReceptionistPage() {
           </div>
         )
         : (
+          <>
+          {(on || all.length > 0) && (
+            <Kpis items={[
+              { label: 'Calls answered', value: String(month?.desk.calls ?? all.length), note: 'last 30 days' },
+              { label: 'Messages taken', value: String(all.filter((c) => c.summary).length), note: 'last 30 days', href: '/v2/inbox' },
+              { label: 'Minutes used', value: String(Math.ceil((month?.desk.seconds ?? 0) / 60)), note: `${limits.receptionistMinutes} a month in your plan` },
+              { label: 'Average call', value: month?.desk.calls ? formatDuration(month.desk.seconds / month.desk.calls) : '0:00', note: 'from hello to goodbye' },
+              { label: 'Still waiting', value: String(all.filter((c) => !c.handled).length), note: 'not marked as done', href: '/v2/inbox' },
+            ]} />
+          )}
           <div className="with-aside bleed">
             <section>
+              {(on || all.length > 0) && (
+                <div style={{ marginBottom: 28 }}>
+                  <div className="block-head"><h2>Messages it took</h2><Link href="/v2/inbox">Open Inbox</Link></div>
+                  {all.length === 0 ? <p className="mute m-0">None in the last 30 days. They show here and in your Inbox.</p>
+                    : all.slice(0, 5).map((c) => (
+                      <Link key={c.id} href={`/v2/inbox?call=${c.id}`} className="todo no-underline" style={{ color: 'inherit' }}>
+                        <span className="todo-pic" aria-hidden="true"><Bot size={17} /></span>
+                        <span className="grow"><b>{c.contact}</b><small>{c.summary ?? 'Hung up before leaving a message'}</small></span>
+                        <span className="when">{ago(c.at)}</span>
+                      </Link>
+                    ))}
+                </div>
+              )}
+              {on || all.length > 0 ? <div className="block-head"><h2>What it knows</h2></div> : <>
               <h2 className="lead-line" style={{ maxWidth: 620 }}>Every missed call gets answered, and you get the message.</h2>
-              <p className="mute" style={{ maxWidth: 620, margin: '10px 0 26px' }}>When you cannot pick up, an automated assistant answers, says what it is, and asks for the caller&apos;s name, why they called and when to call back. The message lands in your Inbox as text, and you get a notification and an email. English only for now.</p>
+              <p className="mute" style={{ maxWidth: 620, margin: '10px 0 26px' }}>When you cannot pick up, an automated assistant answers, says what it is, and asks for the caller&apos;s name, why they called and when to call back. The message lands in your Inbox as text, and you get a notification and an email. English only for now.</p></>}
               <form className="flex flex-col gap-5" style={{ maxWidth: 620 }} onSubmit={(e) => { e.preventDefault(); void save(null, 'Saved'); }}>
                 <label className="formrow"><span className="font-semibold text-[var(--ink)]">Business name</span>
                   <input value={business} maxLength={MAX_BUSINESS} disabled={!desk} onChange={(e) => setBusiness(e.target.value)} placeholder="Northwind Dental" className="field" style={{ minHeight: 40 }} />
@@ -101,18 +132,9 @@ export default function ReceptionistPage() {
                 </div>
                 <p className="mute" style={{ margin: '10px 0 0' }}>The questions are in its own words, so they vary a little from call to call.</p>
               </div>
-              <div>
-                <h3 className="h15" style={{ marginBottom: 8 }}>Messages it took</h3>
-                {taken.length === 0 ? <p className="mute m-0">None in the last 14 days. They show here and in your Inbox.</p>
-                  : taken.map((c) => (
-                    <Link key={c.id} href="/v2/inbox" className="prow prow-tall no-underline" style={{ color: 'inherit' }}>
-                      <div className="grow"><b>{c.contact}</b><small className="block truncate">{c.summary ?? 'No message left'}</small></div>
-                      <span className="mute whitespace-nowrap">{ago(c.at)}</span>
-                    </Link>
-                  ))}
-              </div>
             </aside>
           </div>
+          </>
         )}
     </div>
   );

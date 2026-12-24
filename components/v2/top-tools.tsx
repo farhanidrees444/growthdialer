@@ -63,7 +63,7 @@ function Notifications() {
 
   const go = (t: Todo) => {
     if (t.kind === 'callback') router.push(`/v2/dialer?lead=${t.leadId}`);
-    else router.push('/v2/inbox');
+    else router.push(`/v2/inbox?call=${t.id}`);
   };
   const fresh = waiting.known && total > seen;
   return (

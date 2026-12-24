@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
-import { buildQueue, type QueueRow, type QueueTab } from '@/lib/v2/queue-view';
+import { buildQueue, type QueueRow, type QueueTab, type QueueWho } from '@/lib/v2/queue-view';
+import { readStatus } from '@/lib/v2/lead-status';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { callResult, type CallRowLite, isConnected } from '@/lib/v2/call-view';
 
@@ -11,10 +12,12 @@ const SORTS: Record<string, { column: string; ascending: boolean }> = {
   oldest: { column: 'created_at', ascending: true },
   name_az: { column: 'name', ascending: true },
 };
+type Row = QueueRow & { title?: string | null; notes?: string | null; email?: string | null };
 /** Rows are read 1,000 at a time; the queue looks at the first 10,000. */
 const CHUNK = 1000;
 const MAX = 10_000;
-const SHOW = { due: 100, ready: 200, booked: 50, later: 50 };
+const SHOW = { due: 100, ready: 200, booked: 50, later: 50, blocked: 50 };
+const WHO = new Set(['never', 'picked', 'interested', 'tired']);
 
 /** The Dialer's queue: who to call now, who is waiting for a promised call, and who is outside calling hours. */
 export async function GET(request: NextRequest) {
@@ -27,6 +30,7 @@ export async function GET(request: NextRequest) {
   const params = new URL(request.url).searchParams;
   const tab = (TABS.has(params.get('tab') ?? '') ? params.get('tab') : 'all') as QueueTab;
   const sort = SORTS[params.get('sort') ?? ''] ?? SORTS.newest;
+  const ids = (params.get('ids') ?? '').split(',').filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 100);
 
   const rows: QueueRow[] = [];
   for (let from = 0; from < MAX; from += CHUNK) {
@@ -48,15 +52,38 @@ export async function GET(request: NextRequest) {
       const name = text(r.name);
       rows.push({
         id: r.id as string, name: name && !/^unknown/i.test(name) ? name : null, company: text(r.company),
-        phone: text(r.phone), status: text(r.status), callback_at: text(r.callback_at),
-        title: text(r.title) ?? text(r.job_title),
-      } as QueueRow & { title: string | null });
+        phone: text(r.phone), status: readStatus(r), source: text(r.source), callback_at: text(r.callback_at),
+        title: text(r.title) ?? text(r.job_title), notes: text(r.notes), email: text(r.email),
+      } as Row);
     }
     if ((data ?? []).length < CHUNK) break;
   }
 
+  // What happened with each lead before: it decides the order, the filters and the tags.
+  const history = new Map<string, { tries: number; at: string; result: string; pickedUp: boolean }>();
+  for (let from = 0; from < MAX; from += CHUNK) {
+    const { data: calls, error } = await supabase
+      .from('calls')
+      .select('id, lead_id, direction, status, disposition, answered_at, duration_seconds, from_number, to_number, created_at')
+      .eq('user_id', user.id).not('lead_id', 'is', null)
+      .order('created_at', { ascending: false })
+      .range(from, from + CHUNK - 1);
+    if (error) { console.warn('[v2/queue] history skipped:', error.message); break; }
+    for (const c of (calls ?? []) as CallRowLite[]) {
+      const key = c.lead_id as string;
+      const out = c.direction !== 'inbound';
+      const seen = history.get(key);
+      const spoke = isConnected(c);
+      if (seen) { if (out) seen.tries += 1; if (spoke) seen.pickedUp = true; } else history.set(key, { tries: out ? 1 : 0, at: c.created_at, result: c.disposition ?? callResult(c), pickedUp: spoke });
+    }
+    if ((calls ?? []).length < CHUNK) break;
+  }
+  for (const r of rows) { const h = history.get(r.id); if (h) { r.tries = h.tries; r.lastAt = h.at; r.pickedUp = h.pickedUp; } }
+
   const queue = buildQueue(rows, {
     tab, q: (params.get('q') ?? '').slice(0, 80), area: params.get('area') ?? '', named: params.get('named') === '1',
+    who: (WHO.has(params.get('who') ?? '') ? params.get('who') : '') as QueueWho, list: (params.get('list') ?? '').slice(0, 60),
+    best: !SORTS[params.get('sort') ?? ''], only: ids.length ? new Set(ids) : undefined,
   });
   // Home only needs to know how many people can be called, and where they are.
   if (params.get('only') === 'counts') {
@@ -69,32 +96,13 @@ export async function GET(request: NextRequest) {
   }
   const shown = {
     due: queue.due.slice(0, SHOW.due), ready: queue.ready.slice(0, SHOW.ready),
-    booked: queue.booked.slice(0, SHOW.booked), later: queue.later.slice(0, SHOW.later),
+    booked: queue.booked.slice(0, SHOW.booked), later: queue.later.slice(0, SHOW.later), blocked: queue.blocked.slice(0, SHOW.blocked),
   };
 
-  // Tries and the last result, only for the rows that are sent.
-  const ids = Object.values(shown).flat().map((r) => r.id);
-  const history = new Map<string, { tries: number; at: string; result: string; pickedUp: boolean }>();
-  for (let i = 0; i < ids.length; i += 100) {
-    const { data: calls } = await supabase
-      .from('calls')
-      .select('id, lead_id, direction, status, disposition, answered_at, duration_seconds, from_number, to_number, created_at')
-      .eq('user_id', user.id)
-      .in('lead_id', ids.slice(i, i + 100))
-      .order('created_at', { ascending: false })
-      .limit(1000);
-    for (const c of (calls ?? []) as CallRowLite[]) {
-      const key = c.lead_id as string;
-      const out = c.direction !== 'inbound';
-      const seen = history.get(key);
-      const spoke = isConnected(c);
-      if (seen) { if (out) seen.tries += 1; if (spoke) seen.pickedUp = true; } else history.set(key, { tries: out ? 1 : 0, at: c.created_at, result: c.disposition ?? callResult(c), pickedUp: spoke });
-    }
-  }
   const lead = (r: QueueRow) => {
     const h = history.get(r.id);
     return {
-      id: r.id, name: r.name, company: r.company, title: (r as QueueRow & { title?: string | null }).title ?? null, phone: r.phone,
+      id: r.id, name: r.name, company: r.company, title: (r as Row).title ?? null, notes: (r as Row).notes ?? null, email: (r as Row).email ?? null, phone: r.phone,
       status: r.status ?? 'new', callbackAt: r.callback_at, tries: h?.tries ?? 0, lastAt: h?.at ?? null, lastResult: h?.result ?? null, pickedUp: h?.pickedUp ?? false,
     };
   };
@@ -102,11 +110,13 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     counts: queue.counts,
     areas: queue.areas,
+    lists: queue.lists,
     groups: {
       due: { count: queue.due.length, leads: shown.due.map(lead) },
       ready: { count: queue.ready.length, leads: shown.ready.map(lead) },
       booked: { count: queue.booked.length, leads: shown.booked.map(lead) },
       later: { count: queue.later.length, leads: shown.later.map(lead) },
+      blocked: { count: queue.blocked.length, leads: shown.blocked.map(lead) },
     },
   });
 }

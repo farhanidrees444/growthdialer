@@ -80,7 +80,24 @@ function TextsPane({ threads, calls, open, setOpen, reload, call }: {
   const [typed, setTyped] = useState('');
   const [bad, setBad] = useState(false);
   const [onPhone, setOnPhone] = useState(false);
+  // Letters look for a lead by name or company; a full number starts a text to it.
+  const [found, setFound] = useState<Array<{ id: string; name: string | null; company: string | null; phone: string | null }>>([]);
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const looking = /[a-z]/i.test(typed) && typed.trim().length > 1;
+  useEffect(() => {
+    if (!looking) { queueMicrotask(() => setFound([])); return undefined; }
+    const stop = new AbortController();
+    const timer = window.setTimeout(() => {
+      void fetch(`/api/v2/leads?page=0&q=${encodeURIComponent(typed.trim())}`, { credentials: 'same-origin', signal: stop.signal })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((d: { leads?: typeof found } | null) => setFound((d?.leads ?? []).filter((l) => /^\+\d{8,15}$/.test(l.phone ?? '')).slice(0, 6))).catch(() => undefined);
+    }, 250);
+    return () => { window.clearTimeout(timer); stop.abort(); };
+  }, [typed, looking]);
+  const choose = (l: (typeof found)[number]) => { setPicked((p) => (l.name ? { ...p, [l.phone!]: l.name } : p)); setOpen(l.phone); setTyped(''); setBad(false); setOnPhone(true); };
   const nameOf = (number: string) => {
+    const saved = picked[number] ?? (threads as Array<TextThread & { name?: string | null }> | null)?.find((t) => t.number === number)?.name;
+    if (saved) return saved;
     const known = calls?.find((c) => c.number === number && !isNumber(c.contact) && c.contact !== 'Hidden number')?.contact;
     return known ?? phoneInfo(number).text;
   };
@@ -88,6 +105,7 @@ function TextsPane({ threads, calls, open, setOpen, reload, call }: {
   const info = phoneInfo(current);
   const start = (e: React.FormEvent) => {
     e.preventDefault();
+    if (looking) { if (found[0]) choose(found[0]); else setBad(true); return; }
     const n = asNumber(typed);
     if (!n) { setBad(true); return; }
     setOpen(n); setTyped(''); setBad(false); setOnPhone(true);
@@ -97,17 +115,18 @@ function TextsPane({ threads, calls, open, setOpen, reload, call }: {
       <section className="split-list" aria-label="People you text with">
         <form className="q-tools" onSubmit={start}>
           <div className="flex w-full gap-2">
-            <div className="flex-1"><label htmlFor="text-new" className="sr-only">Number to text</label><input id="text-new" className="field w-full" inputMode="tel" autoComplete="off" value={typed} onChange={(e) => { setTyped(e.target.value); setBad(false); }} placeholder="Text a number" aria-invalid={bad} /></div>
+            <div className="flex-1"><label htmlFor="text-new" className="sr-only">Name or number to text</label><input id="text-new" className="field w-full" autoComplete="off" value={typed} onChange={(e) => { setTyped(e.target.value); setBad(false); }} placeholder="Name or number to text" aria-invalid={bad} /></div>
             <button type="submit" className="btn" disabled={!typed.trim()}><MessageSquare size={15} aria-hidden="true" />New text</button>
           </div>
-          {bad && <div role="alert" className="w-full text-[var(--bad)]">Type the full number with its area code.</div>}
+          {bad && <div role="alert" className="w-full text-[var(--bad)]">{looking ? 'No lead with that name. Type the full number instead.' : 'Type the full number with its area code.'}</div>}
+          {found.length > 0 && <ul className="text-found">{found.map((l) => <li key={l.id}><button type="button" onClick={() => choose(l)}><b>{l.name ?? phoneInfo(l.phone).text}</b><small>{[l.company, phoneInfo(l.phone).text].filter(Boolean).join(', ')}</small></button></li>)}</ul>}
         </form>
         <div className="split-scroll">
           {!threads ? Array.from({ length: 6 }, (_, i) => <div key={i} className="irow"><span className="skel" style={{ width: 36, height: 36, borderRadius: '50%' }} /><span className="skel" style={{ height: 12, width: `${35 + (i % 3) * 12}%` }} /></div>)
             : threads.length === 0 && !open ? (
               <div className="empty" style={{ padding: '64px 24px' }}>
                 <span className="empty-pic"><MessageSquare size={26} aria-hidden="true" /></span>
-                <h2>No texts yet</h2><p>Type a number above, or press Text on a lead or after a call. Replies show here.</p>
+                <h2>No texts yet</h2><p>Type a name or a number above, or press Text on a lead or after a call. Replies show here.</p>
               </div>
             ) : (
               <>

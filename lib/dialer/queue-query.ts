@@ -35,7 +35,8 @@ export const DEFAULT_QUEUE_FILTERS: DialerQueueFilters = {
 export const LEAD_QUEUE_SELECT =
   'id, name, title, company, phone, email, status, ai_score, last_called_at, call_attempts, tags, notes, dnc, user_id';
 
-const TERMINAL_STATUSES = '("do_not_call","meeting_booked")';
+/** People who said no, numbers that are wrong or unreadable, and people already booked are never dialed by a session. */
+const TERMINAL_STATUSES = '("do_not_call","meeting_booked","not_interested","wrong_number","invalid_phone")';
 
 export function normalizeQueueConfig(config: DialerQueueConfig = {}): Required<
   Pick<DialerQueueConfig, 'tab' | 'sort' | 'search' | 'filters' | 'excludeIds' | 'limit' | 'offset'>

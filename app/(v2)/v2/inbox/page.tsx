@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowUpDown, Check, ChevronLeft, Inbox, MessageSquare, Phone, PhoneMissed, Voicemail } from 'lucide-react';
+import { PersonCard } from '@/components/v2/person-card';
 import { useCalls, type CallItem } from '@/components/v2/use-calls';
 import { inboxThreads } from '@/lib/v2/inbox-view';
 import { Avatar, LoadError, PageHeader, SearchField, Tabs, ago, dayTime } from '@/components/v2/ui';
@@ -24,7 +25,10 @@ type Sort = 'newest' | 'oldest' | 'attempts';
 
 export default function InboxPage() {
   const router = useRouter();
-  const { calls, failed, reload } = useCalls(14);
+  const { calls: history, failed, reload } = useCalls(90);
+  // The list holds two weeks, like the badge in the menu; what happened before that shows beside the person.
+  const [start] = useState(() => Date.now() - 14 * 86_400_000);
+  const calls = useMemo(() => history?.filter((c) => new Date(c.at).getTime() >= start) ?? null, [history, start]);
   const [filter, setFilter] = useState<Filter>('waiting');
   const [sort, setSort] = useSaved<Sort>('gd_v2_inbox_sort', 'newest', ['newest', 'oldest', 'attempts']);
   const [query, setQuery] = useState('');
@@ -69,6 +73,18 @@ export default function InboxPage() {
       toast.error('We could not save this. Try again.');
     }
   };
+  // Home and the notifications open the Inbox on one caller.
+  const asked = useRef<string | null>(null);
+  useEffect(() => { asked.current = new URLSearchParams(window.location.search).get('call'); }, []);
+  useEffect(() => {
+    if (!asked.current || !calls) return;
+    const thread = threads.find((t) => t.latest.id === asked.current);
+    if (thread && filter !== 'all' && !thread.waiting) { queueMicrotask(() => setFilter('all')); return; }
+    const at = shown.findIndex((t) => t.latest.id === asked.current);
+    if (at < 0) return;
+    asked.current = null;
+    queueMicrotask(() => { setCursor(at); setOpenOnPhone(true); });
+  }, [calls, threads, shown, filter]);
   const first = shown.find((t) => t.latest.contact !== 'Hidden number' && t.latest.number)?.latest ?? null;
 
   // Keys: / search, J and K move, C or Enter calls back, Space plays the voicemail.
@@ -94,7 +110,7 @@ export default function InboxPage() {
   const c = current?.latest ?? null;
   const reachable = Boolean(c && c.contact !== 'Hidden number' && c.number);
   const info = phoneInfo(c?.number);
-  const earlier = c ? callsWith(calls, c.number).filter((x) => x.id !== c.id).slice(0, 8) : [];
+  const earlier = c ? callsWith(history, c.number).filter((x) => x.id !== c.id).slice(0, 8) : [];
   const place = [c?.company, info.place, timeThere(info.timeZone) && `${timeThere(info.timeZone)} there`].filter(Boolean).join(', ');
 
   return (
@@ -177,9 +193,10 @@ export default function InboxPage() {
                       : <p className="mute m-0">{c.result === 'voicemail' ? 'The recording is not ready yet.' : 'They did not leave a message.'}</p>}
                   {c.transcript && <p className="m-0 whitespace-pre-line leading-relaxed">{c.transcript}</p>}
                 </div>
+                {reachable && <PersonCard number={c.number} onChanged={() => void reload()} />}
                 <div>
                   <h3 className="h15" style={{ marginBottom: 14 }}>{reachable ? 'Earlier with them' : 'Who called'}</h3>
-                  {reachable ? <CallTimeline calls={earlier} empty="You have not spoken in the last 14 days." /> : <p className="mute m-0">This caller hides their number, so you cannot call back.</p>}
+                  {reachable ? <CallTimeline calls={earlier} empty="No other calls in the last 90 days." /> : <p className="mute m-0">This caller hides their number, so you cannot call back.</p>}
                 </div>
                 <div className="q-foot split-keys"><span><kbd>J</kbd><kbd>K</kbd>next person</span>{!current.returned && <span><kbd>E</kbd>{current.handled ? 'back to waiting' : 'done'}</span>}{c.hasRecording && <span><kbd>Space</kbd>play</span>}{reachable && <span><kbd>C</kbd>call back</span>}</div>
               </>

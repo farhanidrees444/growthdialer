@@ -17,6 +17,9 @@ interface Result { inserted: number; skipped: number; invalidPhones: number; noP
 
 export default function ImportLeadsPage() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [listTitle, setListTitle] = useState('');
+  /** Columns without a field of their own that go into the notes. */
+  const [kept, setKept] = useState<number[]>([]);
   const [mapping, setMapping] = useState<Record<LeadField, number> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -46,12 +49,17 @@ export default function ImportLeadsPage() {
       return;
     }
     setSheet({ fileName: file.name, headers, rows: body });
-    setMapping(guessColumns(headers));
+    const guess = guessColumns(headers);
+    setMapping(guess);
+    // Nothing in the file is lost by default: what has no field of its own is kept in the notes.
+    const taken = new Set(Object.values(guess));
+    setKept(headers.map((_, i) => i).filter((i) => !taken.has(i) && headers[i].trim() && body.some((row) => (row[i] ?? '').trim())));
+    setListTitle(file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 60));
   };
 
   const prepared = useMemo(
-    () => (sheet && mapping && mapping.phone >= 0 ? buildLeadCsv(sheet.rows, mapping) : null),
-    [sheet, mapping],
+    () => (sheet && mapping && mapping.phone >= 0 ? buildLeadCsv(sheet.rows, mapping, kept.map((index) => ({ index, label: sheet.headers[index] }))) : null),
+    [sheet, mapping, kept],
   );
   const hasName = mapping ? mapping.name >= 0 || mapping.first_name >= 0 || mapping.last_name >= 0 : false;
 
@@ -62,7 +70,7 @@ export default function ImportLeadsPage() {
     try {
       const res = await fetch('/api/leads/import', {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ csv: prepared.csv, defaultCountry: 'US' }),
+        body: JSON.stringify({ csv: prepared.csv, defaultCountry: 'US', list: listTitle.trim() }),
       });
       const data = (await res.json().catch(() => ({}))) as { inserted?: number; skipped?: number; invalidPhones?: number };
       if (res.status === 429) {
@@ -132,6 +140,7 @@ export default function ImportLeadsPage() {
             <FileSpreadsheet size={26} color="var(--violet)" aria-hidden="true" />
             <div style={{ lineHeight: 1.35 }}><b className="font-semibold">{sheet.fileName}</b><small className="mute block text-xs">{sheet.rows.length.toLocaleString()} rows, {sheet.headers.length} columns</small></div>
             <button type="button" className="btn btn-sm" disabled={sending} onClick={again}>Choose another file</button>
+            <label className="list-name">List name<input className="field" value={listTitle} maxLength={60} placeholder="For example Dentists in Texas" onChange={(e) => setListTitle(e.target.value)} /></label>
           </div>
           <div className="imp bleed">
             <section>
@@ -143,8 +152,8 @@ export default function ImportLeadsPage() {
                 return (
                   <div key={i} className="maprow">
                     <div className="min-w-0 flex-1" style={{ lineHeight: 1.4 }}><b className="block truncate font-semibold">{h || `Column ${i + 1}`}</b><small className="mute block truncate text-xs">{example ? `For example: ${example}` : 'Empty'}</small></div>
-                    <ArrowRight size={16} color={field ? 'var(--violet)' : '#a9a9b5'} aria-hidden="true" />
-                    <Select label={`${h || `Column ${i + 1}`} goes to`} value={field} onChange={(v) => assign(i, v)} className={`btn-40 w-[184px] ${field ? '' : 'btn-dashed'}`} options={[...LEAD_FIELDS.map((f) => ({ value: f.key as string, label: f.label })), { value: '', label: 'Leave out' }]} />
+                    <ArrowRight size={16} color={field || kept.includes(i) ? 'var(--violet)' : '#a9a9b5'} aria-hidden="true" />
+                    <Select label={`${h || `Column ${i + 1}`} goes to`} value={field || (kept.includes(i) ? 'keep' : '')} onChange={(v) => { setKept((k) => (v === 'keep' ? [...k.filter((x) => x !== i), i].sort((a, b) => a - b) : k.filter((x) => x !== i))); assign(i, v === 'keep' ? '' : v); }} className={`btn-40 w-[184px] ${field || kept.includes(i) ? '' : 'btn-dashed'}`} options={[...LEAD_FIELDS.map((f) => ({ value: f.key as string, label: f.label })), { value: 'keep', label: 'Keep in notes' }, { value: '', label: 'Leave out' }]} />
                   </div>
                 );
               })}

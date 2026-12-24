@@ -7,6 +7,8 @@ export interface CallItem {
   contact: string;
   company: string | null;
   number: string | null;
+  /** Our own number on this call. */
+  line?: string | null;
   direction: 'incoming' | 'outgoing';
   result: 'connected' | 'missed' | 'voicemail' | 'no_answer';
   disposition: string | null;

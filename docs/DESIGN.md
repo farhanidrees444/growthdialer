@@ -67,3 +67,8 @@ Studied: Nooks (dialer, reporting), JustCall dashboard, Aircall outbound report,
 - Charts and tables share `components/v2/charts.tsx`: gridlines with round numbers, two shades of violet, a dark tip on hover and on arrow keys.
 - Advice (`adviceFrom`) needs enough calls before it speaks, and always has one action.
 - Lists that hold data can be exported, show the columns the user picks, and keep saved views on the device.
+- A lead's status is read and written only through `lib/v2/lead-status.ts`: the database has no word for "interested".
+- The person behind a number is one block everywhere (`PersonCard`): status, work, list, notes, Edit. Used in Inbox and Calls.
+- The Dialer calls exactly the people on screen in the order on screen. Default order "Best to call" is `bestFirst` in `lib/v2/queue-view.ts`. Numbers that cannot be dialed sit in their own folded group with the way to fix them.
+- Lists: the name given at import is kept in the lead's `source`. Leads, Dialer and Reports can all be read by list.
+- Numbers in Reports open the calls behind them: `/v2/calls?days=&show=&outcome=&line=&place=&wd=&hour=`.

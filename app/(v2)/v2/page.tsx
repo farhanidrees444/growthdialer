@@ -55,8 +55,8 @@ function TodoRow({ t, now, onDone }: { t: Todo; now: number; onDone: (t: Todo) =
       <span className="when num" style={late ? { color: '#b3232b', fontWeight: 600 } : undefined}>{t.kind === 'callback' ? timeOf(t.at) : ago(t.at)}</span>
       {t.kind === 'callback' ? <Link href={`/v2/dialer?lead=${t.leadId}`} className="btn btn-sm no-underline"><Phone size={15} color="var(--violet)" aria-hidden="true" />Call</Link>
         : t.kind === 'text' ? <Link href="/v2/texts" className="btn btn-sm no-underline" onClick={() => hand('gd_v2_text_number', t.number!)}>Reply</Link>
-        : t.kind === 'voicemail' ? <Link href="/v2/inbox" className="btn btn-sm no-underline">Listen</Link>
-        : callBack ?? <Link href="/v2/inbox" className="btn btn-sm no-underline">Open</Link>}
+        : t.kind === 'voicemail' ? <Link href={`/v2/inbox?call=${t.id}`} className="btn btn-sm no-underline">Listen</Link>
+        : callBack ?? <Link href={`/v2/inbox?call=${t.id}`} className="btn btn-sm no-underline">Open</Link>}
       {t.kind !== 'callback' && <button type="button" className="btn btn-icon btn-ghost todo-done" aria-label={`Mark ${t.who} as done`} title={t.kind === 'text' ? 'Mark as read' : 'Mark as done'} onClick={() => onDone(t)}><Check size={16} aria-hidden="true" /></button>}
     </div>
   );
@@ -286,7 +286,7 @@ export default function HomePage() {
     <Dashboard header={header} side={side} top={ins ? (
       <Kpis items={[
         { label: 'Calls made', value: ins.now.made.toLocaleString(), delta: delta((t) => t.made), note: ins.now.incoming ? `and ${ins.now.incoming} incoming` : undefined, line: line((t) => t.made), href: '/v2/calls?show=outgoing' },
-        { label: 'Picked up', value: `${rate(ins.now.pickups, ins.now.made)}%`, delta: <Delta value={pts} unit=" pts" vs={vs} />, note: `${ins.now.pickups} of ${ins.now.made}`, line: line((t) => rate(t.pickups, t.made)), href: '/v2/calls?show=connected' },
+        { label: 'Picked up', value: `${rate(ins.now.pickups, ins.now.made)}%`, delta: <Delta value={pts} unit=" pts" vs={vs} />, note: `${ins.now.pickups} of ${ins.now.made}`, line: ins.daily.filter((t) => t.made > 0).map((t) => rate(t.pickups, t.made)), href: '/v2/calls?show=connected' },
         { label: 'Conversations', value: ins.now.conversations.toLocaleString(), delta: delta((t) => t.conversations), note: '30 sec or more', line: line((t) => t.conversations) },
         { label: 'Talk time', value: formatDuration(ins.now.talkSeconds), delta: delta((t) => t.talkSeconds), note: ins.now.pickups + ins.now.answered > 0 ? `${formatDuration(ins.now.talkSeconds / (ins.now.pickups + ins.now.answered))} a call` : undefined, line: line((t) => t.talkSeconds) },
         { label: 'Meetings booked', value: ins.now.meetings.toLocaleString(), delta: delta((t) => t.meetings), note: ins.now.meetings ? `1 in ${Math.round(ins.now.made / ins.now.meetings)} calls` : undefined, line: line((t) => t.meetings) },
