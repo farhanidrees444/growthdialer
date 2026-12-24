@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isNumberCallable } from '@/lib/numbers/billing-lifecycle';
-import { verifiedOwnNumber } from '@/lib/v2/own-number';
+import { TRIAL_CALLS_A_DAY, trialCallerNumber } from '@/lib/v2/trial-number';
 import { getPresenceTier } from '@/lib/utils/local-presence';
 import {
   DAILY_CALLER_ID_CAP,
@@ -90,10 +90,11 @@ export async function prefetchUserCallerNumbers(
     isNumberCallable(row as PurchasedNumberRow),
   ) as PurchasedNumberRow[];
 
-  // Without a business number, calls go out from the person's own confirmed number. Texts cannot.
+  // On the free trial calls go out from the shared GrowthDialer number. Texts do not.
+  let shared = false;
   if (!callable.length && !options.ignoreCap) {
-    const own = await verifiedOwnNumber(supabase, userId);
-    if (own) callable.push({ phone_number: own, is_default: true, status: 'active' });
+    const trial = await trialCallerNumber(supabase, userId);
+    if (trial) { callable.push({ phone_number: trial, is_default: true, status: 'active' }); shared = true; }
   }
 
   const callsToday = callable.length && !options.ignoreCap
@@ -109,7 +110,7 @@ export async function prefetchUserCallerNumbers(
     numbers: callable,
     fallback: '',
     callsToday,
-    cap: options.ignoreCap ? Number.POSITIVE_INFINITY : DAILY_CALLER_ID_CAP,
+    cap: options.ignoreCap ? Number.POSITIVE_INFINITY : shared ? TRIAL_CALLS_A_DAY : DAILY_CALLER_ID_CAP,
   };
 }
 

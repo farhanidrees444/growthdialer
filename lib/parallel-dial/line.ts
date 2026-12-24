@@ -5,7 +5,7 @@
  * so nobody says "hello" into silence while a browser is still being rung. When a person hangs up, the line is kept
  * and waits for the next one.
  */
-import { verifiedOwnNumber } from '@/lib/v2/own-number';
+import { trialCallerNumber } from '@/lib/v2/trial-number';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolveInboundBrowserCredential } from '@/lib/inbound/browser-credential';
 import { dialVoiceLeg, telnyxCallActionDetailed } from '@/lib/inbound/telnyx-actions';
@@ -57,7 +57,7 @@ export async function ensureLine(supabase: SupabaseClient, session: { id: string
   if (lineOf(session)?.key === key) return true;
   const { data: number } = await supabase.from('purchased_numbers').select('phone_number').eq('user_id', session.user_id).neq('status', 'released').order('is_default', { ascending: false }).limit(1).maybeSingle();
   try {
-    return await openLine(supabase, session, key, (number?.phone_number as string | undefined) ?? await verifiedOwnNumber(supabase, session.user_id));
+    return await openLine(supabase, session, key, (number?.phone_number as string | undefined) ?? await trialCallerNumber(supabase, session.user_id));
   } catch (err) {
     console.error('[LINE] not opened:', err);
     return false;

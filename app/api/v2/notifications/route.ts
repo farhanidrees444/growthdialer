@@ -1,4 +1,4 @@
-import { verifiedOwnNumber } from '@/lib/v2/own-number';
+import { trialCallerNumber } from '@/lib/v2/trial-number';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { summaryText } from '@/lib/v2/ai-text';
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
   const unread = new Map<string, { number: string; name: string | null; body: string; at: string }>();
   for (const t of texts.data ?? []) if (!t.read_at && !unread.has(t.their_number as string)) unread.set(t.their_number as string, { number: t.their_number as string, name: nameOf.get(t.their_number as string) ?? null, body: t.body as string, at: t.created_at as string });
   const tasks = tasksFrom({
-    setup: setupSteps({ hasNumber: (numbers.count ?? 1) > 0 || Boolean(await verifiedOwnNumber(supabase, user.id)), hasLeads: (leads.count ?? 1) > 0, hasCalled: (called.count ?? 1) > 0 }).steps,
+    setup: setupSteps({ hasNumber: (numbers.count ?? 1) > 0 || Boolean(await trialCallerNumber(supabase, user.id)), hasLeads: (leads.count ?? 1) > 0, hasCalled: (called.count ?? 1) > 0 }).steps,
     callbacks: (promised.data ?? []).filter((l) => local(l.callback_at as string).day <= today).map((l) => ({ id: l.id as string, name: (l.name && !/^unknown\b/i.test(l.name as string) ? (l.name as string) : (l.phone as string | null)) ?? 'A lead', number: l.phone as string | null, due: l.callback_at as string })),
     callers: 'error' in waiting ? [] : waiting.list.map((t) => ({ id: t.latest.id, contact: label(t.latest.id, t.latest.contact), via: desk.has(t.latest.id) ? 'message' as const : t.latest.result === 'voicemail' ? 'voicemail' as const : 'missed' as const, note: desk.get(t.latest.id)?.note ?? null, number: t.latest.contact === 'Hidden number' ? null : t.latest.number, at: t.latest.at })),
     texts: [...unread.values()],

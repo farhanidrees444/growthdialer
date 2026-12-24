@@ -144,8 +144,8 @@ export default function HomePage() {
     return () => { alive = false; };
   }, []);
 
-  const { openTour, limits } = useNav();
-  const setup = data?.setup ? setupSteps({ ...data.setup, ownNumber: limits.numbers === 0 }) : null;
+  const { openTour } = useNav();
+  const setup = data?.setup ? setupSteps(data.setup) : null;
   const firstRun = Boolean(setup?.next);
   // Someone new is shown around once, on a screen wide enough to have the menu.
   useEffect(() => {

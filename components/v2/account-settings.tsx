@@ -56,7 +56,7 @@ function PasswordForm({ user, had, onDone }: { user: User; had: boolean; onDone:
   };
   const forgot = async () => {
     setSent(true);
-    await createClient().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent('/reset-password')}` }).catch(() => undefined);
+    await fetch('/api/auth/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }).catch(() => undefined);
   };
 
   return (

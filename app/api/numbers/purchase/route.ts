@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
 
     // A plan holds a set number of phone numbers.
     const { limits, trial } = await planOf(supabase, userId);
-    if (trial) return NextResponse.json({ error: 'On the free trial you call from your own number. Choose a plan to get a business number.', code: 'PLAN_LIMIT' }, { status: 403 });
+    if (trial) return NextResponse.json({ error: 'On the free trial you call from a GrowthDialer number. Choose a plan to get a business number.', code: 'PLAN_LIMIT' }, { status: 403 });
     const { count: held } = await supabase.from('purchased_numbers').select('id', { count: 'exact', head: true }).eq('user_id', userId).neq('status', 'released');
     if ((held ?? 0) >= limits.numbers) {
       return NextResponse.json(

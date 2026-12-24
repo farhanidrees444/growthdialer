@@ -10,7 +10,6 @@ import { Menu, MenuItem } from '@/components/v2/controls';
 import { GetNumber } from '@/components/v2/get-number';
 import { useNav } from '@/components/v2/nav-context';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
-import { OwnNumber, useOwnNumber } from '@/components/v2/own-number';
 import { Pic } from '@/components/v2/pic';
 import { formatDuration } from '@/lib/v2/call-view';
 import { rate } from '@/lib/v2/insights';
@@ -27,9 +26,15 @@ const date = (iso: string) => new Date(iso).toLocaleDateString([], { month: 'sho
 
 export default function NumbersPage() {
   const { limits } = useNav();
-  const { own, reload: reloadOwn } = useOwnNumber();
   /** On the free trial a plan has to come before a business number. */
   const trial = limits.numbers === 0;
+  const [callsFrom, setCallsFrom] = useState<string | null>(null);
+  useEffect(() => {
+    if (!trial) return;
+    let alive = true;
+    void fetch('/api/v2/plan', { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d: { callsFrom?: string | null } | null) => { if (alive) setCallsFrom(d?.callsFrom ?? null); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [trial]);
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -66,7 +71,7 @@ export default function NumbersPage() {
   return (
     <div className="fit" style={{ overflowY: 'auto' }}>
       <PageHeader title="Numbers" sub={data && !trial ? `${numbers.length} of ${limits.numbers} in your plan${numbers.length ? `, ${left.toLocaleString()} calls left today` : ''}` : ''}>
-        {trial ? <Link href="/v2/billing" className="btn btn-lg no-underline">Get a business number</Link> : <button type="button" className={`btn btn-lg ${numbers.length || own?.number ? 'btn-primary' : ''}`} onClick={() => setAdding({ wish: null })}><Plus size={16} aria-hidden="true" />Get a number</button>}
+        {trial ? <Link href="/v2/billing" className="btn btn-lg no-underline">Get a business number</Link> : <button type="button" className="btn btn-lg btn-primary" onClick={() => setAdding({ wish: null })}><Plus size={16} aria-hidden="true" />Get a number</button>}
       </PageHeader>
       {failed && !data && <div className="py-4"><LoadError retry={() => void load()} /></div>}
       {bad && (
@@ -76,12 +81,12 @@ export default function NumbersPage() {
         </div>
       )}
 
-      {data && numbers.length === 0 && !own ? null : data && numbers.length === 0 && own?.ready && (trial || own.number) ? (
+      {data && numbers.length === 0 && trial ? (
         <div className="own-page">
-          <h2 className="h22">{own.number ? 'You call from your own number' : 'Call from the number you have'}</h2>
-          <p className="mute">{own.number ? 'People see this number when you call.' : 'People will see your number when you call. We send a code to it once, to be sure it is yours.'} Calls back go to your own phone, not to this app.</p>
-          <OwnNumber own={own} onChanged={reloadOwn} />
-          <div className="own-plan"><b>A business number does more</b><p>Calls back ring here, voicemails and texts land in your Inbox, and you can pick a local area code.</p>{trial ? <Link href="/v2/billing" className="link">See plans</Link> : <button type="button" className="link" onClick={() => setAdding({ wish: null })}>Get a number</button>}</div>
+          <h2 className="h22">On the trial you call from our number</h2>
+          <p className="mute">People see a GrowthDialer number when you call. Nothing to set up: open the Dialer and start.</p>
+          {callsFrom && <div className="own-row"><PhoneNumber value={callsFrom} className="big" /><span className="tag">Shared by trials</span></div>}
+          <div className="own-plan"><b>Your own number comes with a plan</b><p>Calls back ring here, voicemails and texts land in your Inbox, and you can pick a local area code.</p><Link href="/v2/billing" className="link">See plans</Link></div>
         </div>
       ) : data && numbers.length === 0 ? (
         <div className="empty">

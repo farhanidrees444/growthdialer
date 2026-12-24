@@ -33,15 +33,13 @@ export function todayList(input: TodoInput): Todo[] {
   ];
 }
 
-export interface SetupState { hasNumber: boolean; hasLeads: boolean; hasCalled: boolean; /** On the free trial calls go out from the person's own phone number. */ ownNumber?: boolean }
+export interface SetupState { hasNumber: boolean; hasLeads: boolean; hasCalled: boolean }
 export interface SetupStep { key: 'number' | 'leads' | 'call'; title: string; text: string; href: string; action: string; done: boolean }
 
 /** The first-run checklist. It is gone once all three are done. */
 export function setupSteps(s: SetupState): { steps: SetupStep[]; next: SetupStep | null } {
   const steps: SetupStep[] = [
-    s.ownNumber
-      ? { key: 'number', title: 'Connect your phone number', text: 'People see your own number when you call. We send a code to it once.', href: '/v2/numbers', action: 'Connect my number', done: s.hasNumber }
-      : { key: 'number', title: 'Get a phone number', text: 'People see this number when you call, and call you back on it.', href: '/v2/numbers', action: 'Get a number', done: s.hasNumber },
+    { key: 'number', title: 'Get a phone number', text: 'People see this number when you call, and call you back on it.', href: '/v2/numbers', action: 'Get a number', done: s.hasNumber },
     { key: 'leads', title: 'Add the people you want to call', text: 'Upload a spreadsheet. The only column you need is the phone number.', href: '/v2/leads/import', action: 'Import leads', done: s.hasLeads },
     { key: 'call', title: 'Make your first call', text: 'Pick a lead and press Call. Notes and the result are saved with the call.', href: '/v2/dialer', action: 'Open the Dialer', done: s.hasCalled },
   ];

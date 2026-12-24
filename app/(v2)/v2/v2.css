@@ -873,6 +873,5 @@
 .v2 .side .nav-item[data-tour-on] { background: #26244a; color: #fff; box-shadow: 0 0 0 2px var(--violet); }
 @keyframes tour-in { from { opacity: 0; transform: translateX(-8px); } }
 @media (prefers-reduced-motion: reduce) { .v2 .tour-card { animation: none; } }
-/* Calling from your own number (25 Dec 2026). */
-.v2 .own-page { max-width: 560px; padding: 32px 0 48px; } .v2 .own-page > p { margin: 6px 0 22px; line-height: 1.55; } .v2 .own { display: flex; flex-direction: column; gap: 12px; } .v2 .own form { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; } .v2 .own .formrow { width: 100%; max-width: 320px; } .v2 .own .formrow > span { display: inline-flex; gap: 6px; align-items: center; }
-.v2 .own-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .v2 .own-more { display: flex; flex-wrap: wrap; gap: 18px; } .v2 .own-plan { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); } .v2 .own-plan p { margin: 4px 0 8px; color: var(--mute); line-height: 1.55; }
+/* The trial's shared number (25 Dec 2026). */
+.v2 .own-page { max-width: 560px; padding: 32px 0 48px; } .v2 .own-page > p { margin: 6px 0 22px; line-height: 1.55; } .v2 .own-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .v2 .own-plan { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); } .v2 .own-plan p { margin: 4px 0 8px; color: var(--mute); line-height: 1.55; }

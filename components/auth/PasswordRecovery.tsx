@@ -51,10 +51,8 @@ export function ForgotPasswordForm() {
     }
     setBusy(true);
     try {
-      const supabase = createClient();
-      await supabase.auth.resetPasswordForEmail(value, {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent('/reset-password')}`,
-      });
+      const res = await fetch('/api/auth/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: value }) });
+      if (!res.ok) throw new Error(String(res.status));
       setSent(true);
     } catch {
       setError('We could not send the email right now. Please try again in a minute.');

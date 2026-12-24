@@ -241,7 +241,7 @@ export default function BillingPage() {
                   <p className="mute m-0 mt-1">{trial
                     ? trial.lapsed ? 'Choose a plan to keep calling. Your leads, calls and recordings are still here.'
                       : trial.over ? `${trial.why === 'minutes' ? `The ${trial.minutes} trial minutes are used.` : 'The trial week is over.'} Choose a plan to keep calling. Your leads, calls and recordings are still here.`
-                      : `${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left. No card on file. Calls to the US and Canada, from your own number.`
+                      : `${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left. No card on file. Calls to the US and Canada, from a GrowthDialer number.`
                     : free ? 'Everything but the AI Receptionist is open, and no card is on file.' : 'Choose a plan to keep calling.'}</p>
                 </div>
                 <button type="button" className="btn btn-lg btn-primary" disabled={waiting !== null} onClick={() => setChoosing(true)}>Choose a plan</button>
@@ -266,7 +266,7 @@ export default function BillingPage() {
                 {wallet.canAdd && <button type="button" className="btn btn-40" onClick={() => setAdding(true)}>Add funds</button>}
               </SetRow>
             )}
-            <SetRow id="nums" title="Phone numbers" text={trial && !numbers ? 'You call from your own number on the trial. Business numbers come with a plan.' : numbers === null ? `${BILLING_CATALOG[paid && planInfo ? data.plan as BillingPlan : plan].name} holds ${LIMITS[paid && planInfo ? data.plan as BillingPlan : plan].numbers}.` : `You have ${numbers}.${paid && planInfo ? ` ${planInfo.name} holds ${LIMITS[data.plan as BillingPlan].numbers}.` : ''}`}><Link href="/v2/numbers" className="btn btn-40 no-underline">Manage numbers</Link></SetRow>
+            <SetRow id="nums" title="Phone numbers" text={trial && !numbers ? 'You call from a GrowthDialer number on the trial. Your own comes with a plan.' : numbers === null ? `${BILLING_CATALOG[paid && planInfo ? data.plan as BillingPlan : plan].name} holds ${LIMITS[paid && planInfo ? data.plan as BillingPlan : plan].numbers}.` : `You have ${numbers}.${paid && planInfo ? ` ${planInfo.name} holds ${LIMITS[data.plan as BillingPlan].numbers}.` : ''}`}><Link href="/v2/numbers" className="btn btn-40 no-underline">Manage numbers</Link></SetRow>
 
             <div className="pt-7">
               <Tabs label="History" value={list} onChange={setList} options={[{ value: 'payments', label: 'Payments' }, { value: 'balance', label: 'Balance history' }]} />

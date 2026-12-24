@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { safeReturnPath } from '@/lib/auth/return-path';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -100,7 +100,7 @@ function AuthMesh() {
 const BENTO = [
   { icon: PhoneCall, label: 'Power dial', desc: 'Queue, parallel & local presence', color: '#06B6D4' },
   { icon: Sparkles, label: 'AI intelligence', desc: 'Summaries & sentiment after every call', color: '#A78BFA' },
-  { icon: Users, label: 'Team workspaces', desc: 'Shared numbers, coaching & analytics', color: '#34D399' },
+  { icon: Users, label: 'Team workspaces', desc: 'Shared leads, roles and reports', color: '#34D399' },
 ] as const;
 
 export function AuthExperience({ initialMode }: { initialMode: Mode }) {
@@ -115,6 +115,16 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [checkEmail, setCheckEmail] = useState(false);
+
+  const [again, setAgain] = useState<string | null>(null);
+  // Back from a link that was already used, or from a sign-in that did not finish.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const said = q.get('note') === 'confirm-link' ? 'That link was already used or is too old. If you confirmed your email, sign in here.'
+      : q.get('note') === 'reset-link' ? 'That link was already used or is too old. Choose “Forgot password” to get a new one.'
+        : q.has('error') ? 'That sign-in did not finish. Please try again.' : null;
+    if (said) queueMicrotask(() => setError(said));
+  }, []);
 
   const isSignup = mode === 'signup';
   const strength = getPasswordStrength(password);
@@ -145,6 +155,16 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
     }
   }
 
+  /** Also used by "Send it again". */
+  async function signUp(): Promise<boolean> {
+    const res = await fetch('/api/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, name, company, next: checkoutNext() }) });
+    const data = (await res.json().catch(() => ({}))) as { sent?: boolean; id?: string | null; error?: string };
+    if (!res.ok || !data.sent) { setError(data.error ?? 'We could not create your account. Try again in a minute.'); return false; }
+    if (data.id && !checkEmail) trackSignup(data.id, 'email');
+    setCheckEmail(true);
+    return true;
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -162,22 +182,7 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
         if (error) setError(error.message);
         else router.push(checkoutNext());
       } else {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { full_name: name, company },
-            emailRedirectTo: authCallbackUrl(),
-          },
-        });
-        if (error) {
-          setError(error.message);
-        } else {
-          // An already-registered email comes back with no identities: not a new signup.
-          if (data.user && (data.user.identities?.length ?? 0) > 0) trackSignup(data.user.id, 'email');
-          if (data.session) router.push(checkoutNext());
-          else setCheckEmail(true);
-        }
+        await signUp();
       }
     } catch {
       setError('An unexpected error occurred');
@@ -206,6 +211,20 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
             <span className="font-medium text-[var(--auth-fg)]">{email}</span>. Click it to finish setting up
             your account.
           </p>
+          <p className="mt-4 text-sm text-zinc-400" role="status">
+            {error ?? again ?? 'Not there? Look in spam, or send it again.'}
+          </p>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={async () => {
+              setLoading(true); setError(null); setAgain(null);
+              try { if (await signUp()) setAgain('We sent it again.'); } catch { setError('We could not send it. Check your connection.'); } finally { setLoading(false); }
+            }}
+            className="mt-3 block w-full text-sm font-medium text-[#A78BFA] hover:underline"
+          >
+            {loading ? 'Sending…' : 'Send it again'}
+          </button>
           <button
             type="button"
             onClick={() => {
