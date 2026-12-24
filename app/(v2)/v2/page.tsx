@@ -221,6 +221,7 @@ export default function HomePage() {
     );
   }
 
+  const callsLink = (q: string) => `/v2/calls?days=${period === '1' ? `7&day=${new Date().toLocaleDateString('en-CA')}` : period}&${q}`;
   const vs = period === '1' ? 'yesterday by this time' : `the ${period} days before`;
   const line = (pick: (t: Tally) => number) => ins?.daily.map(pick);
   const pts = ins && ins.now.made > 0 && ins.before.made > 0 ? rate(ins.now.pickups, ins.now.made) - rate(ins.before.pickups, ins.before.made) : null;
@@ -285,8 +286,8 @@ export default function HomePage() {
   return (
     <Dashboard header={header} side={side} top={ins ? (
       <Kpis items={[
-        { label: 'Calls made', value: ins.now.made.toLocaleString(), delta: delta((t) => t.made), note: ins.now.incoming ? `and ${ins.now.incoming} incoming` : undefined, line: line((t) => t.made), href: '/v2/calls?show=outgoing' },
-        { label: 'Picked up', value: `${rate(ins.now.pickups, ins.now.made)}%`, delta: <Delta value={pts} unit=" pts" vs={vs} />, note: `${ins.now.pickups} of ${ins.now.made}`, line: ins.daily.filter((t) => t.made > 0).map((t) => rate(t.pickups, t.made)), href: '/v2/calls?show=connected' },
+        { label: 'Calls made', value: ins.now.made.toLocaleString(), delta: delta((t) => t.made), note: ins.now.incoming ? `and ${ins.now.incoming} incoming` : undefined, line: line((t) => t.made), href: callsLink('dir=outgoing') },
+        { label: 'Picked up', value: `${rate(ins.now.pickups, ins.now.made)}%`, delta: <Delta value={pts} unit=" pts" vs={vs} />, note: `${ins.now.pickups} of ${ins.now.made}`, line: ins.daily.filter((t) => t.made > 0).map((t) => rate(t.pickups, t.made)), href: callsLink('show=connected&dir=outgoing') },
         { label: 'Conversations', value: ins.now.conversations.toLocaleString(), delta: delta((t) => t.conversations), note: '30 sec or more', line: line((t) => t.conversations) },
         { label: 'Talk time', value: formatDuration(ins.now.talkSeconds), delta: delta((t) => t.talkSeconds), note: ins.now.pickups + ins.now.answered > 0 ? `${formatDuration(ins.now.talkSeconds / (ins.now.pickups + ins.now.answered))} a call` : undefined, line: line((t) => t.talkSeconds) },
         { label: 'Meetings booked', value: ins.now.meetings.toLocaleString(), delta: delta((t) => t.meetings), note: ins.now.meetings ? `1 in ${Math.round(ins.now.made / ins.now.meetings)} calls` : undefined, line: line((t) => t.meetings) },

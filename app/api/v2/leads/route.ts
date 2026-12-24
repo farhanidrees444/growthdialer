@@ -73,6 +73,11 @@ export async function PATCH(request: NextRequest) {
   if (typeof body?.status === 'string') {
     if (!EDIT_STATUSES.includes(body.status)) return NextResponse.json({ error: 'Pick a status from the list.' }, { status: 400 });
     Object.assign(updates, storeStatus(body.status));
+    // Someone who asked not to be called stays protected until the user says, on purpose, that calling is fine again.
+    if (updates.dnc === false && body.allowCalls !== true) {
+      const { data: before } = await ctx.supabase.from('leads').select('status, dnc').eq('id', id).eq('user_id', ctx.userId).maybeSingle();
+      if (before && readStatus(before) === 'do_not_call') return NextResponse.json({ error: 'This person asked not to be called.', code: 'DO_NOT_CALL' }, { status: 409 });
+    }
   }
   if (Object.keys(updates).length === 0) return NextResponse.json({ error: 'Nothing to save.' }, { status: 400 });
   updates.updated_at = new Date().toISOString();
@@ -106,12 +111,15 @@ export async function POST(request: NextRequest) {
   else if (body?.action === 'list') updates = { source: (typeof body.list === 'string' ? body.list.trim().slice(0, 60) : '') || 'manual', updated_at: now };
   else return NextResponse.json({ error: 'Unknown action.' }, { status: 400 });
 
-  const { data, error } = await ctx.supabase.from('leads').update(updates).eq('user_id', ctx.userId).in('id', ids).select('id');
+  let change = ctx.supabase.from('leads').update(updates).eq('user_id', ctx.userId).in('id', ids);
+  // A bulk change never lifts "do not call": those people are left as they are.
+  if (updates.dnc === false) change = change.not('dnc', 'is', true).not('status', 'in', '("do_not_call","dnc")');
+  const { data, error } = await change.select('id');
   if (error) {
     console.error('[v2/leads] bulk action failed:', error.message);
     return NextResponse.json({ error: 'Could not update the selected leads. Try again.' }, { status: 500 });
   }
-  return NextResponse.json({ ok: true, affected: (data ?? []).length });
+  return NextResponse.json({ ok: true, affected: (data ?? []).length, kept: updates.dnc === false ? ids.length - (data ?? []).length : 0 });
 }
 
 /** Leads table: search, paging, and each lead's last call. */

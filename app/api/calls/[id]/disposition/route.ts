@@ -73,7 +73,7 @@ export async function POST(
     if (call.lead_id) {
       const { data: currentLead } = await supabase
         .from('leads')
-        .select('notes, call_attempts, name, phone')
+        .select('notes, call_attempts, name, phone, status, disposition')
         .eq('id', call.lead_id)
         .eq('user_id', userId)
         .single();
@@ -89,11 +89,12 @@ export async function POST(
         updatedNotes = updatedNotes ? `${updatedNotes}\n${entry}` : entry;
       }
 
+      const keepsInterest = currentLead?.disposition === 'interested' && (disposition === 'voicemail' || disposition === 'gatekeeper');
       const isFirstDisposition = !call.disposition;
       const leadUpdate: Record<string, unknown> = {
-        status: leadStatus,
-        // Kept next to the status: the status alone cannot say "interested".
-        disposition,
+        status: keepsInterest ? currentLead?.status ?? leadStatus : leadStatus,
+        // Kept next to the status: the status alone cannot say "interested". Reaching only a voicemail or a gatekeeper later does not take that back.
+        ...(keepsInterest ? {} : { disposition }),
         last_called_at: now,
         ...(isFirstDisposition
           ? { call_attempts: (currentLead?.call_attempts ?? 0) + 1 }

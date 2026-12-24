@@ -47,3 +47,13 @@ test('columns without a field are kept in the notes with their names', () => {
   const out = buildLeadCsv([['+14155550142', 'Sara', 'Likes mornings', 'Dental', ''], ['+14155550143', 'Tom', '', '', 'Austin']], mapping, [{ index: 3, label: 'Industry' }, { index: 4, label: 'City' }]);
   assert.deepEqual(out.csv.split('\n').slice(1), ['+14155550142,Sara,Likes mornings; Industry: Dental', '+14155550143,Tom,City: Austin']);
 });
+test('do not call is never lifted by a bulk change, and one by one only on purpose', () => {
+  const route = readFileSync(new URL('../app/api/v2/leads/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /if \(updates\.dnc === false\) change = change\.not\('dnc', 'is', true\)\.not\('status', 'in'/);
+  assert.match(route, /updates\.dnc === false && body\.allowCalls !== true/);
+});
+test('several lines read a chosen list a few at a time, in its own order', () => {
+  const batch = readFileSync(new URL('../lib/parallel-dial/dial-batch.ts', import.meta.url), 'utf8');
+  assert.match(batch, /onlyIds: ids, excludeIds: \[\]/);
+  assert.match(batch, /filter\(\(id\) => !called\.has\(id\)\)/);
+});

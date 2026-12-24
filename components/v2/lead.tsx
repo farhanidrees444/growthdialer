@@ -80,11 +80,11 @@ const digits = (v: string | null | undefined) => (v ?? '').replace(/\D/g, '');
 export const callsWith = (calls: CallItem[] | null, phone: string | null | undefined) =>
   (calls ?? []).filter((c) => digits(c.number) && digits(c.number) === digits(phone));
 
-export async function sendLead(method: 'PATCH' | 'POST', body: unknown): Promise<{ ok: boolean; error?: string; affected?: number }> {
+export async function sendLead(method: 'PATCH' | 'POST', body: unknown): Promise<{ ok: boolean; error?: string; affected?: number; kept?: number }> {
   try {
     const res = await fetch('/api/v2/leads', { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const json = (await res.json().catch(() => ({}))) as { error?: string; affected?: number };
-    return res.ok ? { ok: true, affected: json.affected } : { ok: false, error: json.error ?? 'That did not work. Try again.' };
+    const json = (await res.json().catch(() => ({}))) as { error?: string; affected?: number; kept?: number };
+    return res.ok ? { ok: true, affected: json.affected, kept: json.kept } : { ok: false, error: json.error ?? 'That did not work. Try again.' };
   } catch {
     return { ok: false, error: 'No connection. Check your internet and try again.' };
   }
@@ -107,7 +107,7 @@ export function LeadDrawer({ lead, onClose, onSaved, onDelete, onCall }: {
 }
 
 function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved: () => void; onDelete: (id: string) => Promise<void>; onCall?: (lead: LeadLite) => void }) {
-  const { calls } = useCalls(90);
+  const { calls } = useCalls(90, false);
   const [name, setName] = useState(lead.name ?? '');
   const [company, setCompany] = useState(lead.company ?? '');
   const [title, setTitle] = useState(lead.title ?? '');
@@ -119,17 +119,20 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState('');
+  const [lifting, setLifting] = useState(false);
+  const protectedNow = editable(lead.status) === 'do_not_call' && status !== 'do_not_call';
   const history = useMemo(() => callsWith(calls, lead.phone).slice(0, 8), [calls, lead.phone]);
   const changed = name !== (lead.name ?? '') || company !== (lead.company ?? '') || title !== (lead.title ?? '') || phone !== shownPhone || email !== (lead.email ?? '') || notes !== (lead.notes ?? '') || status !== editable(lead.status);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (protectedNow && !lifting) { setLifting(true); setError('This person asked not to be called. Save again only if they told you calling is fine now.'); return; }
     setSaving(true); setError('');
     const body: Record<string, unknown> = { id: lead.id, name, company, title };
     if (phone.trim() !== shownPhone) body.phone = phone;
     if (email !== (lead.email ?? '')) body.email = email;
     if (notes !== (lead.notes ?? '')) body.notes = notes;
-    if (status !== editable(lead.status) && SET_STATUS.some(([value]) => value === status)) body.status = status;
+    if (status !== editable(lead.status) && SET_STATUS.some(([value]) => value === status)) { body.status = status; if (protectedNow) body.allowCalls = true; }
     const result = await sendLead('PATCH', body);
     setSaving(false);
     if (result.ok) onSaved(); else setError(result.error ?? '');
@@ -158,7 +161,7 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
           </label>
         </div>
         <div className="formrow">Status
-          <Select label="Status" value={status} onChange={setStatus} className="btn-wide" options={(SET_STATUS.some(([v]) => v === status) ? SET_STATUS : [[status, STATUS[status] ?? 'New'] as [string, string], ...SET_STATUS]).map(([value, label]) => ({ value, label }))} />
+          <Select label="Status" value={status} onChange={(v) => { setStatus(v); setLifting(false); setError(''); }} className="btn-wide" options={(SET_STATUS.some(([v]) => v === status) ? SET_STATUS : [[status, STATUS[status] ?? 'New'] as [string, string], ...SET_STATUS]).map(([value, label]) => ({ value, label }))} />
         </div>
         {lead.email !== undefined && <label className="formrow">Email<input value={email} type="email" onChange={(e) => setEmail(e.target.value)} className="field" /></label>}
         {lead.notes !== undefined && <label className="formrow">Notes<textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="field" rows={notes ? 4 : 2} maxLength={5000} placeholder="What to remember about them" /></label>}
@@ -180,7 +183,7 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
           <>
             <button type="button" className="btn btn-ghost btn-danger-text" onClick={() => setAsking(true)}><Trash2 size={15} aria-hidden="true" />Delete lead</button>
             <span className="flex-1" />
-            <button type="submit" className={`btn ${changed ? 'btn-primary' : ''}`} disabled={saving || !changed}>{saving ? 'Saving…' : 'Save changes'}</button>
+            <button type="submit" className={`btn ${changed ? 'btn-primary' : ''}`} disabled={saving || !changed}>{saving ? 'Saving…' : lifting ? 'Yes, save' : 'Save changes'}</button>
           </>
         )}
       </div>

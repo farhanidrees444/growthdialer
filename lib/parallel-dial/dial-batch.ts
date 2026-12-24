@@ -48,8 +48,7 @@ export async function dialParallelBatch(
   const queueConfig: DialerQueueConfig = {
     ...baseConfig,
     filters: { ...baseConfig.filters, tzSafe: true },
-    // A list of chosen leads is read whole, then called in the order it was given.
-    limit: baseConfig.onlyIds ? 500 : Math.min(session.lines_count * 3, 30),
+    limit: Math.min(session.lines_count * 3, 30),
     offset: 0,
     excludeIds: options.excludeLeadIds ?? [],
   };
@@ -57,32 +56,33 @@ export async function dialParallelBatch(
   // Single-user mode: queue leads are scoped by user_id. (Previously this
   // passed session.workspace_id, which is null since workspace tenancy was
   // removed — the queue query then matched zero leads.)
-  const { data: found, error } = await fetchDialerQueueLeads(
-    supabase,
-    userId,
-    queueConfig,
-  );
-  if (error) throw error;
-  const place = new Map((baseConfig.onlyIds ?? []).map((id, i) => [id, i]));
-  const candidates = baseConfig.onlyIds
-    ? [...((found ?? []) as LeadRecord[])].sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0)).slice(0, session.lines_count * 3)
-    : found;
-  if (!candidates?.length) return { legs: [], leads: [] };
-
-  // Server-side dial guard per lead — blocked leads are skipped, batch continues.
-  const decisions = await Promise.all(
-    (candidates as LeadRecord[]).map((lead) =>
-      checkDialAllowed(supabase, {
-        userId,
-        phone: lead.phone,
-        leadId: lead.id,
-        lead: { dnc: lead.dnc, status: lead.status },
-      }),
-    ),
-  );
-  const allowedLeads = (candidates as LeadRecord[])
-    .filter((_, i) => decisions[i].allowed)
-    .slice(0, session.lines_count);
+  // Server-side dial guard per lead: blocked leads are skipped, the batch continues.
+  const allowed = async (leads: LeadRecord[]) => {
+    const decisions = await Promise.all(leads.map((lead) => checkDialAllowed(supabase, {
+      userId, phone: lead.phone, leadId: lead.id, lead: { dnc: lead.dnc, status: lead.status },
+    })));
+    return leads.filter((_, i) => decisions[i].allowed);
+  };
+  const allowedLeads: LeadRecord[] = [];
+  if (baseConfig.onlyIds) {
+    // Chosen leads are called in the order they were given. A few are read at a time, so the request stays small however long the list is.
+    const called = new Set(options.excludeLeadIds ?? []);
+    const left = baseConfig.onlyIds.filter((id) => !called.has(id));
+    const step = Math.max(10, session.lines_count * 6);
+    for (let i = 0; i < left.length && allowedLeads.length < session.lines_count; i += step) {
+      const ids = left.slice(i, i + step);
+      const { data: found, error } = await fetchDialerQueueLeads(supabase, userId, { ...queueConfig, onlyIds: ids, excludeIds: [], limit: step });
+      if (error) throw error;
+      const place = new Map(ids.map((id, n) => [id, n]));
+      const inOrder = [...((found ?? []) as LeadRecord[])].sort((x, y) => (place.get(x.id) ?? 0) - (place.get(y.id) ?? 0));
+      allowedLeads.push(...(await allowed(inOrder)));
+    }
+  } else {
+    const { data: found, error } = await fetchDialerQueueLeads(supabase, userId, queueConfig);
+    if (error) throw error;
+    allowedLeads.push(...(await allowed((found ?? []) as LeadRecord[])));
+  }
+  allowedLeads.splice(session.lines_count);
   if (!allowedLeads.length) return { legs: [], leads: [] };
 
   const numberCache = await prefetchUserCallerNumbers(supabase, userId);

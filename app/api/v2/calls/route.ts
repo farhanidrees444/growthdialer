@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
       .select(`id, direction, status, disposition, answered_at, duration_seconds,
         from_number, to_number, created_at, started_at, lead_id, notes,
         recording_url, recording_supabase_path, recording_duration_seconds, telnyx_webrtc_leg_id, transcript, ai_summary, handled_at,
-        leads:lead_id (name, company)`)
+        leads:lead_id (name, company, source)`)
       .eq('user_id', user.id)
       .gte('created_at', since)
       .order('created_at', { ascending: false })
@@ -69,6 +69,7 @@ export async function GET(request: NextRequest) {
       contact: contactLabel(row),
       company: row.leads?.company ?? null,
       number: (row.direction === 'inbound' ? row.from_number : row.to_number) ?? null,
+      list: (row.leads as { source?: string | null } | null)?.source ?? null,
       line: (row.direction === 'inbound' ? row.to_number : row.from_number) ?? null,
       direction: row.direction === 'inbound' ? 'incoming' : 'outgoing',
       result,

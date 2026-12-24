@@ -9,6 +9,8 @@ export interface CallItem {
   number: string | null;
   /** Our own number on this call. */
   line?: string | null;
+  /** The list the lead is in. */
+  list?: string | null;
   direction: 'incoming' | 'outgoing';
   result: 'connected' | 'missed' | 'voicemail' | 'no_answer';
   disposition: string | null;
@@ -21,8 +23,8 @@ export interface CallItem {
   handled?: boolean;
 }
 
-/** Calls for the Calls page and Inbox, refreshed every 30 seconds. */
-export function useCalls(days = 14) {
+/** Calls for the Calls page and Inbox, refreshed every 30 seconds. With `live` false they are read once: enough for someone's past calls. */
+export function useCalls(days = 14, live = true) {
   const [calls, setCalls] = useState<CallItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [capped, setCapped] = useState(false);
@@ -42,9 +44,10 @@ export function useCalls(days = 14) {
 
   useEffect(() => {
     queueMicrotask(() => void load());
+    if (!live) return undefined;
     const timer = window.setInterval(() => void load(), 30_000);
     return () => window.clearInterval(timer);
-  }, [load]);
+  }, [load, live]);
 
   return { calls, failed, capped, reload: load };
 }

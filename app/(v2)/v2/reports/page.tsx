@@ -38,16 +38,17 @@ const ENOUGH = 3;
 const SURE = 10;
 
 /** Numbers or places side by side: how much they were used, and how often people picked up. */
-function Rank({ rows, name, first, href }: { rows: Slice[]; name: (key: string) => React.ReactNode; first: string; href?: (key: string) => string }) {
+function Rank({ rows, name, first, href }: { rows: Array<Slice & { meetings?: number }>; name: (key: string) => React.ReactNode; first: string; href?: (key: string) => string }) {
   return (
     <table className="q q-rank">
-      <thead><tr><th scope="col">{first}</th><th scope="col" className="n" style={{ width: 70 }}>Calls</th><th scope="col" style={{ width: '38%', paddingLeft: 28 }}>Picked up</th></tr></thead>
+      <thead><tr><th scope="col">{first}</th><th scope="col" className="n" style={{ width: 70 }}>Calls</th><th scope="col" style={{ width: '38%', paddingLeft: 28 }}>Picked up</th>{rows[0]?.meetings !== undefined && <th scope="col" className="n" style={{ width: 80 }}>Meetings</th>}</tr></thead>
       <tbody>
         {rows.map((x) => (
           <tr key={x.key}>
             <th scope="row" style={{ fontWeight: 500 }}>{href ? <Link href={href(x.key)} className="rank-link">{name(x.key)}</Link> : name(x.key)}</th>
             <td className="n num">{x.made.toLocaleString()}</td>
             <td style={{ paddingLeft: 28 }}><div className="share num"><b>{rate(x.pickups, x.made)}%</b><i aria-hidden="true"><u style={{ width: `${rate(x.pickups, x.made)}%` }} /></i></div></td>
+            {x.meetings !== undefined && <td className="n num">{x.meetings.toLocaleString()}</td>}
           </tr>
         ))}
       </tbody>
@@ -99,11 +100,11 @@ export default function ReportsPage() {
       {data && report && !nothing && (
         <div className="rep hq bleed" data-stale={stale}>
           <Kpis items={[
-            { label: 'Calls made', value: data.now.made.toLocaleString(), delta: delta((t) => t.made), note: `${Math.round(data.now.made / Math.max(1, report.byDay.filter((d) => d.calls > 0).length))} on a calling day`, line: line((t) => t.made), href: link({ show: 'outgoing' }) },
-            { label: 'Picked up', value: `${rate(data.now.pickups, data.now.made)}%`, delta: <Delta value={data.before.made ? rate(data.now.pickups, data.now.made) - rate(data.before.pickups, data.before.made) : null} unit=" pts" vs={vs} />, note: `${data.now.pickups.toLocaleString()} calls`, line: data.daily.filter((t) => t.made > 0).map((t) => rate(t.pickups, t.made)), href: link({ show: 'connected' }) },
+            { label: 'Calls made', value: data.now.made.toLocaleString(), delta: delta((t) => t.made), note: `${Math.round(data.now.made / Math.max(1, report.byDay.filter((d) => d.calls > 0).length))} on a calling day`, line: line((t) => t.made), href: link({ dir: 'outgoing' }) },
+            { label: 'Picked up', value: `${rate(data.now.pickups, data.now.made)}%`, delta: <Delta value={data.before.made ? rate(data.now.pickups, data.now.made) - rate(data.before.pickups, data.before.made) : null} unit=" pts" vs={vs} />, note: `${data.now.pickups.toLocaleString()} calls`, line: data.daily.filter((t) => t.made > 0).map((t) => rate(t.pickups, t.made)), href: link({ show: 'connected', dir: 'outgoing' }) },
             { label: 'Conversations', value: data.now.conversations.toLocaleString(), delta: delta((t) => t.conversations), note: '30 sec or more', line: line((t) => t.conversations) },
             { label: 'Talk time', value: formatDuration(data.now.talkSeconds), delta: delta((t) => t.talkSeconds), note: data.now.pickups + data.now.answered > 0 ? `${formatDuration(data.now.talkSeconds / (data.now.pickups + data.now.answered))} a call` : undefined, line: line((t) => t.talkSeconds) },
-            { label: 'Meetings booked', value: data.now.meetings.toLocaleString(), delta: delta((t) => t.meetings), note: data.now.meetings ? `1 in ${Math.round(data.now.made / data.now.meetings)} calls` : undefined, line: line((t) => t.meetings), href: link({ outcome: 'meeting_booked' }) },
+            { label: 'Meetings booked', value: data.now.meetings.toLocaleString(), delta: delta((t) => t.meetings), note: data.now.meetings ? `1 in ${Math.round(data.now.made / data.now.meetings)} calls` : undefined, line: line((t) => t.meetings), href: link({ outcome: 'meeting_booked', dir: 'outgoing' }) },
           ]} />
           <div className="rep-two">
             <section className="rep-part">
@@ -124,11 +125,12 @@ export default function ReportsPage() {
                 {days7.map((d) => (
                   <div key={d} style={{ display: 'contents' }}>
                     <span className="mute">{DAYS[d]}</span>
-                    {hours.map((h) => {
+                    {hours.map((h, n) => {
                       const c = report.grid[d][h];
+                      const gap = n > 0 && h - hours[n - 1] > 1;
                       const enough = c.calls >= ENOUGH;
                       const level = enough ? Math.min(4, Math.floor((share(c) / top) * 4.99)) : -1;
-                      return <Link key={h} href={link({ wd: d, hour: h })} className="cellx num" title={`${DAYS[d]} ${hourLabel(h)}: ${c.calls} ${c.calls === 1 ? 'call' : 'calls'}, ${c.connected} picked up`} style={level >= 0 ? { background: RAMP[level], color: level >= 3 ? '#fff' : '#2e1065' } : undefined}>{enough ? share(c) : ''}</Link>;
+                      return <Link key={h} href={link({ wd: d, hour: h, dir: 'outgoing' })} className="cellx num" title={`${DAYS[d]} ${hourLabel(h)}: ${c.calls} ${c.calls === 1 ? 'call' : 'calls'}, ${c.connected} picked up`} style={{ ...(gap ? { marginLeft: 12 } : {}), ...(level >= 0 ? { background: RAMP[level], color: level >= 3 ? '#fff' : '#2e1065' } : {}) }}>{enough ? share(c) : ''}</Link>;
                     })}
                   </div>
                 ))}
@@ -141,24 +143,24 @@ export default function ReportsPage() {
           <div className="rep-two rep-even">
             <section className="rep-part">
               <div className="block-head"><h2>Your numbers</h2><Link href="/v2/numbers">Manage</Link></div>
-              {data.numbers.length === 0 ? <p className="mute m-0">No calls made in this period.</p> : <Rank rows={data.numbers.slice(0, 8)} first="Called from" name={(k) => <PhoneNumber value={k} />} href={(k) => link({ line: k })} />}
+              {data.numbers.length === 0 ? <p className="mute m-0">No calls made in this period.</p> : <Rank rows={data.numbers.slice(0, 8)} first="Called from" name={(k) => <PhoneNumber value={k} />} href={(k) => link({ line: k, dir: 'outgoing' })} />}
             </section>
             <section className="rep-part">
               <div className="block-head"><h2>Where you called</h2></div>
-              {data.places.length === 0 ? <p className="mute m-0">No calls made in this period.</p> : <Rank rows={data.places} first="Place" name={(k) => k} href={(k) => link({ place: k })} />}
+              {data.places.length === 0 ? <p className="mute m-0">No calls made in this period.</p> : <Rank rows={data.places} first="Place" name={(k) => k} href={(k) => link({ place: k, dir: 'outgoing' })} />}
             </section>
           </div>
           {data.lists.length > 0 && (
             <section className="rep-part">
               <div className="block-head"><h2>Your lists</h2><Link href="/v2/leads">Leads</Link></div>
-              <Rank rows={data.lists} first="List" name={(k) => listName(k)} />
+              <Rank rows={data.lists} first="List" name={(k) => listName(k)} href={(k) => link({ list: k, dir: 'outgoing' })} />
             </section>
           )}
           <div className="rep-two rep-even">
             <section className="rep-part">
               <div className="block-head"><h2>How your calls ended<span className="mute">{resultTotal} {resultTotal === 1 ? 'result' : 'results'}</span></h2></div>
               {report.results.length === 0 ? <p className="mute m-0">No call has a result yet. Pick one in the Dialer when a call ends.</p> : report.results.map((x) => (
-                <Link key={x.key} href={link({ outcome: x.key, show: 'outgoing' })} className="rrow">
+                <Link key={x.key} href={link({ outcome: x.key, dir: 'outgoing' })} className="rrow">
                   <span>{dispositionLabel(x.key) ?? x.key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</span>
                   <div><i style={{ width: `${(x.count / resultPeak) * 100}%`, background: x.key === 'interested' || x.key === 'meeting_booked' ? 'var(--violet)' : undefined }} /></div>
                   <b className="num">{x.count.toLocaleString()}</b>
@@ -166,7 +168,7 @@ export default function ReportsPage() {
               ))}
             </section>
             <section className="rep-part">
-              <div className="block-head"><h2>Incoming calls<span className="mute">{report.incoming.total}</span></h2><Link href="/v2/calls?show=incoming">See them</Link></div>
+              <div className="block-head"><h2>Incoming calls<span className="mute">{report.incoming.total}</span></h2><Link href={link({ dir: 'incoming' })}>See them</Link></div>
               {report.incoming.total === 0 ? <p className="mute m-0">Nobody called you in this period.</p> : ([['Answered', report.incoming.answered, 'var(--ok)'], ['Voicemail', report.incoming.voicemail, 'var(--wait)'], ['Missed', report.incoming.missed, 'var(--bad)']] as Array<[string, number, string]>).map(([label, n, color]) => (
                 <div key={label} className="rrow"><span>{label}</span><div><i style={{ width: `${(n / report.incoming.total) * 100}%`, background: color }} /></div><b className="num">{n}</b></div>
               ))}

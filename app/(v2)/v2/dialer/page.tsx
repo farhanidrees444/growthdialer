@@ -415,7 +415,14 @@ export default function DialerPage() {
     try {
       setAutoAnswer(true);
       // Always the people on screen, in the order on screen: what you see is who gets called.
-      const list = (picked.size > 0 ? rows.filter((l) => picked.has(l.id)) : rows).slice(0, 500);
+      let list: Lead[];
+      if (picked.size > 0) list = rows.filter((l) => picked.has(l.id));
+      else {
+        const fresh = await fetchQueue();
+        if (!fresh) throw new Error('queue');
+        list = [...fresh.groups.due.leads, ...fresh.groups.ready.leads];
+      }
+      list = list.slice(0, 500);
       const onlyIds = list.map((l) => l.id);
       if (onlyIds.length === 0) { setAutoAnswer(false); setPowerError('There is nobody to call right now with these filters. Change them, or import leads.'); return; }
       const r = await parCall('start', { lines_count: lines, amd_enabled: true, vm_drop_enabled: true, queue_config: { tab: 'queue', sort: 'priority', onlyIds } });
@@ -441,14 +448,14 @@ export default function DialerPage() {
       const res = await fetch(`/api/dialer/parallel-session/${id}/batch`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exclude_lead_ids: exclude }) });
       const json = (await res.json().catch(() => ({}))) as { session?: { id: string; status: string; total_dialed?: number; total_connects?: number }; legs?: Leg[]; leads_dialed?: number; error?: string };
       if (!res.ok) { setPar((p) => (p ? { ...p, paused: true, note: res.status === 429 && json.error ? json.error : 'The next calls could not start. Press Resume to try again.' } : p)); return; }
-      if ((json.leads_dialed ?? 0) === 0) { setPar((p) => (p ? { ...p, finished: true, note: 'Everyone on the list was called.' } : p)); return; }
+      if ((json.leads_dialed ?? 0) === 0) { setPar((p) => (p ? { ...p, finished: true, note: `Everyone in this round was called${(queue?.groups.ready.count ?? 0) > 200 ? '. Start again to go on with the next people' : ''}.` } : p)); return; }
       setPar((p) => (p && json.session ? { ...p, status: json.session.status, dialed: json.session.total_dialed ?? p.dialed, connects: json.session.total_connects ?? p.connects, legs: [...(json.legs ?? []), ...p.legs], note: null } : p));
     } catch {
       setPar((p) => (p ? { ...p, paused: true, note: 'The next calls could not start. Check your connection, then press Resume.' } : p));
     } finally {
       parBusy.current = false;
     }
-  }, []);
+  }, [queue?.groups.ready.count]);
   const stopParallel = () => {
     if (!par) return;
     setAutoAnswer(false);

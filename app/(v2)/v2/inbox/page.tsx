@@ -25,10 +25,9 @@ type Sort = 'newest' | 'oldest' | 'attempts';
 
 export default function InboxPage() {
   const router = useRouter();
-  const { calls: history, failed, reload } = useCalls(90);
-  // The list holds two weeks, like the badge in the menu; what happened before that shows beside the person.
-  const [start] = useState(() => Date.now() - 14 * 86_400_000);
-  const calls = useMemo(() => history?.filter((c) => new Date(c.at).getTime() >= start) ?? null, [history, start]);
+  // The list holds two weeks, like the badge in the menu; what happened before that is read once and shows beside the person.
+  const { calls, failed, reload } = useCalls(14);
+  const { calls: history } = useCalls(90, false);
   const [filter, setFilter] = useState<Filter>('waiting');
   const [sort, setSort] = useSaved<Sort>('gd_v2_inbox_sort', 'newest', ['newest', 'oldest', 'attempts']);
   const [query, setQuery] = useState('');
@@ -74,17 +73,21 @@ export default function InboxPage() {
     }
   };
   // Home and the notifications open the Inbox on one caller.
-  const asked = useRef<string | null>(null);
-  useEffect(() => { asked.current = new URLSearchParams(window.location.search).get('call'); }, []);
+  const [asked, setAsked] = useState<string | null>(null);
   useEffect(() => {
-    if (!asked.current || !calls) return;
-    const thread = threads.find((t) => t.latest.id === asked.current);
+    queueMicrotask(() => setAsked(new URLSearchParams(window.location.search).get('call')));
+    const onAsk = (e: Event) => setAsked((e as CustomEvent<string>).detail);
+    window.addEventListener('gd-inbox', onAsk);
+    return () => window.removeEventListener('gd-inbox', onAsk);
+  }, []);
+  useEffect(() => {
+    if (!asked || !calls) return;
+    const thread = threads.find((t) => t.latest.id === asked);
     if (thread && filter !== 'all' && !thread.waiting) { queueMicrotask(() => setFilter('all')); return; }
-    const at = shown.findIndex((t) => t.latest.id === asked.current);
+    const at = shown.findIndex((t) => t.latest.id === asked);
     if (at < 0) return;
-    asked.current = null;
-    queueMicrotask(() => { setCursor(at); setOpenOnPhone(true); });
-  }, [calls, threads, shown, filter]);
+    queueMicrotask(() => { setAsked(null); setCursor(at); setOpenOnPhone(true); });
+  }, [asked, calls, threads, shown, filter]);
   const first = shown.find((t) => t.latest.contact !== 'Hidden number' && t.latest.number)?.latest ?? null;
 
   // Keys: / search, J and K move, C or Enter calls back, Space plays the voicemail.
@@ -110,7 +113,7 @@ export default function InboxPage() {
   const c = current?.latest ?? null;
   const reachable = Boolean(c && c.contact !== 'Hidden number' && c.number);
   const info = phoneInfo(c?.number);
-  const earlier = c ? callsWith(history, c.number).filter((x) => x.id !== c.id).slice(0, 8) : [];
+  const earlier = c ? callsWith(history ?? calls, c.number).filter((x) => x.id !== c.id).slice(0, 8) : [];
   const place = [c?.company, info.place, timeThere(info.timeZone) && `${timeThere(info.timeZone)} there`].filter(Boolean).join(', ');
 
   return (

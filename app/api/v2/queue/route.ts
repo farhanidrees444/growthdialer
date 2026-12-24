@@ -52,7 +52,9 @@ export async function GET(request: NextRequest) {
       const name = text(r.name);
       rows.push({
         id: r.id as string, name: name && !/^unknown/i.test(name) ? name : null, company: text(r.company),
-        phone: text(r.phone), status: readStatus(r), source: text(r.source), callback_at: text(r.callback_at),
+        phone: text(r.phone), status: readStatus(r), source: text(r.source),
+        // Used when the calls themselves are older than what is read below.
+        tries: Number(r.call_attempts) || 0, lastAt: text(r.last_called_at), callback_at: text(r.callback_at),
         title: text(r.title) ?? text(r.job_title), notes: text(r.notes), email: text(r.email),
       } as Row);
     }
@@ -61,14 +63,18 @@ export async function GET(request: NextRequest) {
 
   // What happened with each lead before: it decides the order, the filters and the tags.
   const history = new Map<string, { tries: number; at: string; result: string; pickedUp: boolean }>();
-  for (let from = 0; from < MAX; from += CHUNK) {
+  const countOnly = params.get('only') === 'counts';
+  for (let from = 0; from < MAX && !countOnly; from += CHUNK) {
     const { data: calls, error } = await supabase
       .from('calls')
       .select('id, lead_id, direction, status, disposition, answered_at, duration_seconds, from_number, to_number, created_at')
       .eq('user_id', user.id).not('lead_id', 'is', null)
       .order('created_at', { ascending: false })
       .range(from, from + CHUNK - 1);
-    if (error) { console.warn('[v2/queue] history skipped:', error.message); break; }
+    if (error) {
+      console.error('[v2/queue] history failed:', error.message);
+      return NextResponse.json({ error: 'Could not load your leads' }, { status: 500 });
+    }
     for (const c of (calls ?? []) as CallRowLite[]) {
       const key = c.lead_id as string;
       const out = c.direction !== 'inbound';
@@ -86,7 +92,7 @@ export async function GET(request: NextRequest) {
     best: !SORTS[params.get('sort') ?? ''], only: ids.length ? new Set(ids) : undefined,
   });
   // Home only needs to know how many people can be called, and where they are.
-  if (params.get('only') === 'counts') {
+  if (countOnly) {
     const places = new Map<string, number>();
     for (const r of queue.ready) { const place = phoneInfo(r.phone).place; if (place) places.set(place, (places.get(place) ?? 0) + 1); }
     return NextResponse.json({
@@ -103,7 +109,7 @@ export async function GET(request: NextRequest) {
     const h = history.get(r.id);
     return {
       id: r.id, name: r.name, company: r.company, title: (r as Row).title ?? null, notes: (r as Row).notes ?? null, email: (r as Row).email ?? null, phone: r.phone,
-      status: r.status ?? 'new', callbackAt: r.callback_at, tries: h?.tries ?? 0, lastAt: h?.at ?? null, lastResult: h?.result ?? null, pickedUp: h?.pickedUp ?? false,
+      status: r.status ?? 'new', callbackAt: r.callback_at, tries: h?.tries ?? r.tries ?? 0, lastAt: h?.at ?? r.lastAt ?? null, lastResult: h?.result ?? null, pickedUp: h?.pickedUp ?? false,
     };
   };
 

@@ -9,7 +9,7 @@ import { Avatar, LoadError, PageHeader, SearchField, Tabs, dayTime, dispositionL
 import { Pop, Select } from '@/components/v2/controls';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { Player } from '@/components/v2/player';
-import { CallTimeline, Result, callsWith, resultOf } from '@/components/v2/lead';
+import { CallTimeline, Result, callsWith, listName, resultOf } from '@/components/v2/lead';
 import { PersonCard } from '@/components/v2/person-card';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { useSaved } from '@/components/v2/saved';
@@ -22,21 +22,25 @@ type Sort = 'newest' | 'oldest' | 'longest';
 const isNumber = (v: string) => /^\+\d{7,15}$/.test(v);
 
 /** Filters behind the Filter button. Reports opens this page with some of them set. */
-interface More { outcome: string; line: string; place: string; wd: string; hour: string }
-const NONE: More = { outcome: '', line: '', place: '', wd: '', hour: '' };
+interface More { outcome: string; line: string; place: string; list: string; wd: string; hour: string; day: string; dir: string }
+const NONE: More = { outcome: '', line: '', place: '', list: '', wd: '', hour: '', day: '', dir: '' };
+type Days = '7' | '14' | '30' | '90';
+const localToday = () => new Date().toLocaleDateString('en-CA');
+const localDay = (iso: string | number) => new Date(iso).toLocaleDateString('en-CA');
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const OUTCOMES = ['interested', 'meeting_booked', 'callback', 'voicemail', 'gatekeeper', 'not_interested', 'wrong_number', 'dnc'];
 const hourText = (h: number) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 
 export default function CallsPage() {
-  const [days, setDays] = useSaved<'14' | '30' | '90'>('gd_v2_calls_days', '14', ['14', '30', '90']);
-  const { calls, failed, capped, reload } = useCalls(Number(days));
+  const [days, setDays] = useSaved<Days>('gd_v2_calls_days', '14', ['7', '14', '30', '90']);
+  const { calls: read, failed, capped, reload } = useCalls(Number(days));
+  // Whole days, counted the way Reports counts them, so both show the same calls.
+  const calls = useMemo(() => { if (!read) return null; const first = localDay(new Date().setDate(new Date().getDate() - Number(days) + 1)); return read.filter((c) => localDay(c.at) >= first); }, [read, days]);
   const [more, setMore] = useState<More>(NONE);
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useSaved<Sort>('gd_v2_calls_sort', 'newest', ['newest', 'oldest', 'longest']);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
-  const [cursor, setCursor] = useState(0);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -47,6 +51,9 @@ export default function CallsPage() {
       if (filter === 'recorded' && !c.hasRecording) return false;
       if (more.outcome && c.disposition !== more.outcome) return false;
       if (more.line && c.line !== more.line) return false;
+      if (more.list && c.list !== more.list) return false;
+      if (more.dir && c.direction !== more.dir) return false;
+      if (more.day && localDay(c.at) !== more.day) return false;
       if (more.place && phoneInfo(c.number).place !== more.place) return false;
       if (more.hour && new Date(c.at).getHours() !== Number(more.hour)) return false;
       if (more.wd && (new Date(c.at).getDay() + 6) % 7 !== Number(more.wd)) return false;
@@ -61,7 +68,7 @@ export default function CallsPage() {
   const places = useMemo(() => [...new Set((calls ?? []).map((c) => phoneInfo(c.number).place).filter(Boolean))].sort(), [calls]);
   const extra = Object.values(more).filter(Boolean).length - (more.wd && more.hour ? 1 : 0);
   const filteredNow = Boolean(query || filter !== 'all' || extra);
-  const change = (part: Partial<More>) => { setMore((m) => ({ ...m, ...part })); setCursor(0); setOpen(null); };
+  const change = (part: Partial<More>) => { setMore((m) => ({ ...m, ...part })); setOpen(null); };
 
   const [onPhone, setOnPhone] = useState(false);
   // Home and Reports open this page on one call, or on the calls behind a number.
@@ -71,12 +78,17 @@ export default function CallsPage() {
     queueMicrotask(() => {
       if (show && ['incoming', 'outgoing', 'connected', 'recorded'].includes(show)) setFilter(show as Filter);
       const asked = params.get('days');
-      if (asked) setDays(Number(asked) > 30 ? '90' : Number(asked) > 14 ? '30' : '14');
+      if (asked) setDays(Number(asked) > 30 ? '90' : Number(asked) > 14 ? '30' : Number(asked) > 7 ? '14' : '7');
       const part = Object.fromEntries(Object.keys(NONE).map((k) => [k, (params.get(k) ?? '').slice(0, 60)])) as unknown as More;
       if (Object.values(part).some(Boolean)) setMore(part);
       if (id) { setOpen(id); setOnPhone(true); }
     });
   }, [setDays]);
+
+  const shownRows = shown.slice(0, 200);
+  const current = (open ? shown.find((c) => c.id === open) : null) ?? shownRows.find((c) => c.hasRecording) ?? shownRows[0] ?? null;
+  // Without a choice it opens on a call with something to hear. The keys move from the open call.
+  const cursor = current ? shownRows.indexOf(current) : 0;
 
   // Keys: / search, J and K move, Enter opens the call.
   useEffect(() => {
@@ -84,8 +96,8 @@ export default function CallsPage() {
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target) || keysBlocked()) return;
       const k = e.key.toLowerCase();
       if (k === '/') { e.preventDefault(); document.getElementById('call-search')?.focus(); }
-      else if (k === 'j' || k === 'arrowdown') { e.preventDefault(); const n = Math.min(Math.min(shown.length, 200) - 1, cursor + 1); setCursor(n); setOpen(shown[n]?.id ?? null); }
-      else if (k === 'k' || k === 'arrowup') { e.preventDefault(); const n = Math.max(0, cursor - 1); setCursor(n); setOpen(shown[n]?.id ?? null); }
+      else if (k === 'j' || k === 'arrowdown') { e.preventDefault(); const n = Math.min(Math.min(shown.length, 200) - 1, cursor + 1); setOpen(shown[n]?.id ?? null); }
+      else if (k === 'k' || k === 'arrowup') { e.preventDefault(); const n = Math.max(0, cursor - 1); setOpen(shown[n]?.id ?? null); }
       else if (k === 'enter' && shown[cursor]) { e.preventDefault(); setOpen(shown[cursor].id); }
     };
     window.addEventListener('keydown', onKey);
@@ -93,8 +105,6 @@ export default function CallsPage() {
   });
   useEffect(() => { document.querySelector('[data-cursor=true]')?.scrollIntoView({ block: 'nearest' }); }, [cursor]);
 
-  const shownRows = shown.slice(0, 200);
-  const current = (open ? shown.find((c) => c.id === open) : null) ?? (shownRows[cursor] && cursor > 0 ? shownRows[cursor] : shownRows.find((c) => c.hasRecording) ?? shownRows[0]) ?? null;  // Opens on a call with something to hear.
   const dayOf = (iso: string) => {
     const d = new Date(iso); const now = new Date();
     const gap = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000);
@@ -106,8 +116,8 @@ export default function CallsPage() {
 
   return (
     <div className="fit">
-      <PageHeader title="Calls" sub={calls ? `${calls.length.toLocaleString()} in the last ${days} days` : ''}>
-        <Select label="Period" value={days} onChange={(v) => setDays(v as '14' | '30' | '90')} options={[{ value: '14', label: 'Last 14 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }]} />
+      <PageHeader title="Calls" sub={calls ? (filteredNow ? `${shown.length.toLocaleString()} of ${calls.length.toLocaleString()}` : `${calls.length.toLocaleString()} in the last ${days} days`) : ''}>
+        <Select label="Period" value={days} onChange={(v) => setDays(v as Days)} options={[{ value: '7', label: 'Last 7 days' }, { value: '14', label: 'Last 14 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }]} />
         {shown.length > 0 && <button type="button" className="btn" onClick={() => saveCsv('GrowthDialer calls', ['When', 'Who', 'Company', 'Number', 'Direction', 'Result', 'Outcome', 'Seconds', 'Summary', 'Notes'], shown.map((c) => [c.at, c.contact, c.company, c.number, c.direction, c.result.replace(/_/g, ' '), c.disposition?.replace(/_/g, ' '), c.seconds, c.summary, c.notes]))}><Download size={15} aria-hidden="true" />Export</button>}
       </PageHeader>
       {failed && !calls ? <div className="q-scroll bleed bleed-pad"><div className="py-4"><LoadError retry={() => void reload()} /></div></div> : (
@@ -115,7 +125,7 @@ export default function CallsPage() {
           <section className="split-list" aria-label="Calls">
             <div className="q-tools">
               <Tabs
-                label="Filter calls" value={filter} onChange={(v) => { setFilter(v); setCursor(0); setOpen(null); }}
+                label="Filter calls" value={filter} onChange={(v) => { setFilter(v); setOpen(null); }}
                 options={[
                   { value: 'all', label: 'All' }, { value: 'outgoing', label: 'Outgoing' }, { value: 'incoming', label: 'Incoming' },
                   { value: 'connected', label: 'Connected' }, { value: 'recorded', label: 'Recorded' },
@@ -137,6 +147,9 @@ export default function CallsPage() {
                 {more.outcome && <button type="button" onClick={() => change({ outcome: '' })}>{dispositionLabel(more.outcome) ?? more.outcome}<X size={13} aria-label="Remove" /></button>}
                 {more.line && <button type="button" onClick={() => change({ line: '' })}>From {phoneInfo(more.line).text}<X size={13} aria-label="Remove" /></button>}
                 {more.place && <button type="button" onClick={() => change({ place: '' })}>{more.place}<X size={13} aria-label="Remove" /></button>}
+                {more.list && <button type="button" onClick={() => change({ list: '' })}>{listName(more.list)}<X size={13} aria-label="Remove" /></button>}
+                {more.dir && <button type="button" onClick={() => change({ dir: '' })}>{more.dir === 'outgoing' ? 'Calls you made' : 'Incoming'}<X size={13} aria-label="Remove" /></button>}
+                {more.day && <button type="button" onClick={() => change({ day: '' })}>{more.day === localToday() ? 'Today' : more.day}<X size={13} aria-label="Remove" /></button>}
                 {(more.wd || more.hour) && <button type="button" onClick={() => change({ wd: '', hour: '' })}>{[more.wd && `${WEEKDAYS[Number(more.wd)]}s`, more.hour && `at ${hourText(Number(more.hour))}`].filter(Boolean).join(' ')}<X size={13} aria-label="Remove" /></button>}
               </div>
             )}
@@ -162,7 +175,7 @@ export default function CallsPage() {
                         return (
                           <Fragment key={c.id}>
                             {head && <tr className="grp"><td colSpan={4}><div>{day}<span className="num">{perDay.get(day)}</span></div></td></tr>}
-                            <tr data-lead data-on={current?.id === c.id} data-cursor={i === cursor} onClick={() => { setCursor(i); setOpen(c.id); setOnPhone(true); }}>
+                            <tr data-lead data-on={current?.id === c.id} data-cursor={i === cursor} onClick={() => { setOpen(c.id); setOnPhone(true); }}>
                               <th scope="row" className="c-who"><div className="who" data-number={isNumber(c.contact)} style={{ gap: 12 }}><Way size={15} color={missed ? 'var(--bad)' : '#7a7a88'} aria-label={c.direction === 'incoming' ? 'Incoming' : 'Outgoing'} /><Avatar name={c.contact} size={28} /><div className="min-w-0"><b className="block truncate">{isNumber(c.contact) ? <PhoneNumber value={c.contact} /> : c.contact}</b>{c.company && <small className="keep-wide block truncate">{c.company}</small>}<small className="c-mobile"><Result value={resultOf(c)} /></small></div></div></th>
                               <td className="c-res"><Result value={resultOf(c)} /></td>
                               <td className="c-len num">{c.seconds > 0 && !missed ? formatDuration(c.seconds) : ''}</td>

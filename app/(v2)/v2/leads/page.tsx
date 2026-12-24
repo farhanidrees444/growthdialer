@@ -133,7 +133,7 @@ export default function LeadsPage() {
     if (!result.ok) { toast.error(result.error); return; }
     setPicked(new Set());
     const n = result.affected ?? ids.length;
-    toast(`${n} ${n === 1 ? 'lead' : 'leads'} set to ${STATUS[value]}`);
+    toast(`${n} ${n === 1 ? 'lead' : 'leads'} set to ${STATUS[value]}`, result.kept ? { description: `${result.kept} asked not to be called and ${result.kept === 1 ? 'was' : 'were'} left as is.` } : undefined);
     void load();
   };
 

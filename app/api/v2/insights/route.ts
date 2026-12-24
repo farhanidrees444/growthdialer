@@ -21,6 +21,13 @@ function localReader(tz: string | null) {
   };
 }
 
+/** How long the receptionist talked. Its calls are not answered by a person, so the length comes from when the call began and ended. */
+function deskSeconds(d: { duration_seconds?: unknown; started_at?: unknown; created_at?: unknown; ended_at?: unknown }): number {
+  if (typeof d.duration_seconds === 'number' && d.duration_seconds > 0) return d.duration_seconds;
+  const from = new Date(String(d.started_at ?? d.created_at)).getTime(), to = new Date(String(d.ended_at ?? '')).getTime();
+  return Number.isFinite(from) && Number.isFinite(to) && to > from ? Math.min(1800, Math.round((to - from) / 1000)) : 0;
+}
+
 /** Home and Reports: every number for one period, and the same period before it. */
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -62,7 +69,7 @@ export async function GET(request: NextRequest) {
 
   // Calls the receptionist answered. The page still works without them.
   const { data: desk, error: deskErr } = await supabase
-    .from('calls').select('id, duration_seconds, created_at')
+    .from('calls').select('id, duration_seconds, created_at, started_at, ended_at')
     .eq('user_id', user.id).gte('created_at', since).like('transcript', 'Receptionist:%').limit(1000);
   if (deskErr) console.warn('[v2/insights] receptionist skipped:', deskErr.message);
   const taken = new Set((desk ?? []).map((d) => d.id as string));
@@ -81,6 +88,6 @@ export async function GET(request: NextRequest) {
   });
   return NextResponse.json({
     ...insights, latest, capped: rows.length >= MAX,
-    desk: { calls: deskNow.length, seconds: deskNow.reduce((s, d) => s + ((d.duration_seconds as number | null) ?? 0), 0) },
+    desk: { calls: deskNow.length, seconds: deskNow.reduce((s, d) => s + deskSeconds(d), 0) },
   });
 }

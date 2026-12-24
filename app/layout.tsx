@@ -178,7 +178,7 @@ export default function RootLayout({
             {children}
           </TooltipProvider>
         </PostHogProvider>
-        <Toaster theme="dark" position="bottom-right" richColors closeButton />
+        <Toaster theme="dark" position="top-center" richColors closeButton />
       </body>
     </html>
   );

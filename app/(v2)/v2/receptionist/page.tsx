@@ -12,6 +12,7 @@ import { Kpis } from '@/components/v2/charts';
 import { useInsights } from '@/components/v2/use-insights';
 import { useNav } from '@/components/v2/nav-context';
 import { Bot } from 'lucide-react';
+import { inboxThreads } from '@/lib/v2/inbox-view';
 
 interface Desk { on: boolean; business: string; notes: string; locked?: boolean }
 
@@ -86,9 +87,9 @@ export default function ReceptionistPage() {
             <Kpis items={[
               { label: 'Calls answered', value: String(month?.desk.calls ?? all.length), note: 'last 30 days' },
               { label: 'Messages taken', value: String(all.filter((c) => c.summary).length), note: 'last 30 days', href: '/v2/inbox' },
-              { label: 'Minutes used', value: String(Math.ceil((month?.desk.seconds ?? 0) / 60)), note: `${limits.receptionistMinutes} a month in your plan` },
+              { label: 'Minutes used', value: String(Math.ceil((month?.desk.seconds ?? 0) / 60)), note: `last 30 days, ${limits.receptionistMinutes} a month in your plan` },
               { label: 'Average call', value: month?.desk.calls ? formatDuration(month.desk.seconds / month.desk.calls) : '0:00', note: 'from hello to goodbye' },
-              { label: 'Still waiting', value: String(all.filter((c) => !c.handled).length), note: 'not marked as done', href: '/v2/inbox' },
+              { label: 'Still waiting', value: String(inboxThreads(calls ?? []).filter((t) => t.waiting && isDeskMessage(t.latest.transcript)).length), note: 'for a call back', href: '/v2/inbox' },
             ]} />
           )}
           <div className="with-aside bleed">

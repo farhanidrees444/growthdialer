@@ -701,4 +701,4 @@
 .v2 .text-found { list-style: none; width: 100%; margin: 0; padding: 4px; border: 1px solid var(--line2); border-radius: 10px; } .v2 .text-found button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 38px; padding: 0 10px; border-radius: 7px; text-align: left; } .v2 .text-found button:hover, .v2 .text-found button:focus-visible { background: var(--tint); } .v2 .text-found b { font-weight: 600; } .v2 .text-found small { color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v2 .with-aside .todo .grow b, .v2 .with-aside .todo .grow small { display: block; }
 /* With nobody to show, the list takes the whole width instead of leaving half a page blank. */
-.v2 .split:has(> .split-detail:empty) { grid-template-columns: minmax(0, 1fr); } .v2 .split > .split-detail:empty { display: none; } .v2 .split:has(> .split-detail:empty) .q-tools { max-width: 560px; }
+.v2 .split:has(> .split-detail:empty) { grid-template-columns: minmax(0, 1fr); } .v2 .split > .split-detail:empty { display: none; } .v2 .split:has(> .split-detail:empty) .q-tools > * { max-width: 520px; }
