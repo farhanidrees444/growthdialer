@@ -94,6 +94,8 @@ export default function LeadsPage() {
   useEffect(() => { queueMicrotask(() => void load()); }, [load]);
   const loadLists = useCallback(() => fetch('/api/v2/lists', { credentials: 'same-origin' }).then((res) => (res.ok ? res.json() : null)).then((d: { lists?: Array<{ name: string; count: number }> } | null) => { if (Array.isArray(d?.lists)) setLists(d.lists); }).catch(() => undefined), []);
   useEffect(() => { void loadLists(); }, [loadLists]);
+  // Settings opens this page on the people who must not be called.
+  useEffect(() => { const asked = new URLSearchParams(window.location.search).get('status') ?? ''; if (FILTERS.some(([v]) => v && v === asked)) queueMicrotask(() => setStatus(asked)); }, []);
   useEffect(() => { queueMicrotask(() => { setPicked(new Set()); setCursor(0); }); }, [page, q, status, list, sort]);
 
   const leads = useMemo(() => data?.leads ?? [], [data]);

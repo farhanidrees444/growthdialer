@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getAreaInfo } from '@/lib/utils/timezone';
+import { readHours, type CallingHours } from '@/lib/v2/calling-hours';
 import { evaluateDial, isLeadDnc, isSamplePhone, type DialDecision } from '@/lib/compliance/dial-rules';
 
 export type { DialDecision, DialBlockReason } from '@/lib/compliance/dial-rules';
@@ -68,6 +69,17 @@ async function isDncForUser(supabase: SupabaseClient, input: DialGuardInput): Pr
   return (matches?.length ?? 0) > 0;
 }
 
+const hoursOf = new WeakMap<SupabaseClient, Promise<CallingHours | undefined>>();
+/** The caller's own hours, read once per request. Without a signed-in user (a background job) the legal hours apply. */
+function windowFor(supabase: SupabaseClient, userId: string): Promise<CallingHours | undefined> {
+  let found = hoursOf.get(supabase);
+  if (!found) {
+    found = Promise.resolve(supabase.auth?.getUser?.()).then((r) => (r?.data?.user?.id === userId ? readHours(r.data.user.user_metadata) : undefined)).catch(() => undefined);
+    hoursOf.set(supabase, found);
+  }
+  return found;
+}
+
 /**
  * Server-side outbound dial guard. Call before placing ANY outbound call
  * (manual, power, parallel, sequence). Checks:
@@ -83,7 +95,7 @@ export async function checkDialAllowed(
   const sample = isSamplePhone(input.phone);
   // Sample numbers are blocked without touching the DB.
   const dnc = sample ? false : await isDncForUser(supabase, input);
-  const decision = evaluateDial({ dnc, sample, area: getAreaInfo(input.phone), now: input.now });
+  const decision = evaluateDial({ dnc, sample, area: getAreaInfo(input.phone), now: input.now, window: sample || dnc ? undefined : await windowFor(supabase, input.userId) });
 
   if (!decision.allowed) {
     console.log('[DIAL-GUARD] blocked', {

@@ -15,6 +15,8 @@ export interface QueueLead {
   callbackAt: string | null; tries: number; lastAt: string | null; lastResult: string | null;
   /** They answered at least one of our calls. Older answers may not send it. */
   pickedUp?: boolean;
+  /** The longest talk with them, and when it was. */
+  talk?: number; talkAt?: string | null;
 }
 interface Group { count: number; leads: QueueLead[] }
 export interface QueueData {
@@ -166,7 +168,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
               {data.groups.due.count > 0 && <>{group('var(--wait)', 'Call back now', data.groups.due.count, 'You promised these people a call')}{data.groups.due.leads.map((l) => row(l))}{more(data.groups.due)}</>}
               {data.groups.ready.count > 0 && <>{group('var(--ok)', 'Ready', data.groups.ready.count, 'Inside calling hours where they are')}{grouped ? withCompanies(data.groups.ready.leads) : data.groups.ready.leads.map((l) => row(l))}{more(data.groups.ready)}</>}
               {data.groups.booked.count > 0 && <>{group('#8a8a98', 'Call back later', data.groups.booked.count, `Next one ${data.groups.booked.leads[0]?.callbackAt ? dayTime(data.groups.booked.leads[0].callbackAt) : 'soon'}`, showBooked, () => setShowBooked((v) => !v))}{showBooked && <>{data.groups.booked.leads.map((l) => row(l, true))}{more(data.groups.booked)}</>}</>}
-              {data.groups.later.count > 0 && <>{group('#8a8a98', 'Opens later', data.groups.later.count, 'It is before 8 AM or after 9 PM there. They join by themselves.', showLater, () => setShowLater((v) => !v))}{showLater && <>{data.groups.later.leads.map((l) => row(l, true))}{more(data.groups.later)}</>}</>}
+              {data.groups.later.count > 0 && <>{group('#8a8a98', 'Opens later', data.groups.later.count, 'Outside calling hours where they are. They join by themselves.', showLater, () => setShowLater((v) => !v))}{showLater && <>{data.groups.later.leads.map((l) => row(l, true))}{more(data.groups.later)}</>}</>}
               {(data.groups.blocked?.count ?? 0) > 0 && <>{group('var(--bad)', 'Cannot be called', data.groups.blocked!.count, 'The number is not complete. Open one to fix it.', showBlocked, () => setShowBlocked((v) => !v))}{showBlocked && <>{data.groups.blocked!.leads.map((l) => row(l, true))}{more(data.groups.blocked!)}</>}</>}
             </>
           )}

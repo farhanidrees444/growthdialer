@@ -32,6 +32,8 @@ test('the reason to call someone is said in plain words', () => {
   const base = { status: 'new', callbackAt: null, tries: 0, lastAt: null };
   assert.equal(reasonFor(base, now), 'Never called');
   assert.equal(reasonFor({ ...base, tries: 1 }, now), 'No answer, tried once');
+  assert.equal(reasonFor({ ...base, tries: 1, pickedUp: true, talk: 95, talkAt: new Date(2026, 11, 21, 9).toISOString() }, now), 'Talked 2 min on Dec 21');
+  assert.equal(reasonFor({ ...base, tries: 1, pickedUp: true, talk: 4 }, now), 'Hung up after 4 sec');
   assert.equal(reasonFor({ ...base, tries: 2, pickedUp: true, lastAt: new Date(2026, 11, 23, 9).toISOString() }, now), 'Picked up before');
   assert.match(reasonFor({ ...base, status: 'callback', callbackAt: new Date(2026, 11, 24, 14).toISOString() }, now), /^Call promised for 2:00/);
 });

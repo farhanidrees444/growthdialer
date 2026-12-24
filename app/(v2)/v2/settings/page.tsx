@@ -11,6 +11,7 @@ import { SoundPanel } from '@/components/v2/sound-panel';
 import { useCallAlerts } from '@/components/v2/call-alert';
 import { SetPart, SetRow, Switch } from '@/components/v2/set';
 import { PhoneNumber } from '@/components/v2/phone-number';
+import { LEGAL_HOURS, hourText, hoursText, readHours, type CallingHours } from '@/lib/v2/calling-hours';
 import { createClient } from '@/lib/supabase/client';
 import { useSupabaseSession } from '@/lib/supabase/hooks';
 
@@ -100,6 +101,38 @@ export default function SettingsPage() {
     }
   };
 
+  // Calling hours are kept with the account; every call is checked against them on the server.
+  const [picked, setPicked] = useState<CallingHours | null>(null);
+  const hours = picked ?? readHours(session?.user?.user_metadata);
+  const saveHours = async (next: CallingHours) => {
+    if (next.to <= next.from) { toast.error('The end must be later than the start.'); return; }
+    const before = hours;
+    setPicked(next);
+    const { error } = await createClient().auth.updateUser({ data: { calling_hours: next } });
+    if (error) { setPicked(before); toast.error('We could not save your calling hours. Try again.'); return; }
+    toast(`People are called from ${hoursText(next)}, their time`);
+  };
+
+  const [dnc, setDnc] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [dncText, setDncText] = useState('');
+  const [dncBusy, setDncBusy] = useState(false);
+  const loadDnc = useCallback(() => fetch('/api/v2/do-not-call', { credentials: 'same-origin' }).then((res) => (res.ok ? res.json() : null)).then((d: { count?: number } | null) => { if (typeof d?.count === 'number') setDnc(d.count); }).catch(() => undefined), []);
+  useEffect(() => { void loadDnc(); }, [loadDnc]);
+  const addDnc = async () => {
+    const numbers = dncText.split(/[\n,;]+/).map((v) => v.trim()).filter(Boolean);
+    if (numbers.length === 0) return;
+    setDncBusy(true);
+    try {
+      const res = await fetch('/api/v2/do-not-call', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ numbers }) });
+      const body = (await res.json().catch(() => ({}))) as { added?: number; unread?: number; error?: string };
+      if (!res.ok) { toast.error(res.status === 400 && body.error ? body.error : 'We could not save this list. Try again.'); return; }
+      setAdding(false); setDncText('');
+      toast(`${body.added} ${body.added === 1 ? 'number is' : 'numbers are'} never called from now`, body.unread ? { description: `${body.unread} could not be read and ${body.unread === 1 ? 'was' : 'were'} left out.` } : undefined);
+      void loadDnc();
+    } catch { toast.error('We could not save this list. Check your connection and try again.'); } finally { setDncBusy(false); }
+  };
+
   const forwardOn = Boolean(data?.forwardNumber);
   const off = !data || saving;
   const ring = data?.ringSeconds ?? 25;
@@ -128,6 +161,25 @@ export default function SettingsPage() {
           <Switch id="nc" on={data?.noiseCancellation === true} disabled={off} onToggle={() => void save({ noiseCancellation: !data?.noiseCancellation }, (s) => (s.noiseCancellation ? 'Noise cancellation is on' : 'Noise cancellation is off'))} />
         </SetRow>
         <VoicemailMessage />
+      </SetPart>
+
+      <SetPart title="Who you can call" text="Checked before every call, one line or five.">
+        <SetRow id="hours" title="Calling hours" text={hours.from === LEGAL_HOURS.from && hours.to === LEGAL_HOURS.to ? 'On the clock of the person you call. This is the longest day US federal rules allow; some states allow less.' : 'On the clock of the person you call. People outside these hours wait on your list.'}>
+          <div className="set-pair">
+            <Select label="Call from" value={String(hours.from)} className="btn-40 w-[104px]" onChange={(v) => void saveHours({ from: Number(v), to: hours.to })} options={Array.from({ length: hours.to - LEGAL_HOURS.from }, (_, i) => ({ value: String(LEGAL_HOURS.from + i), label: hourText(LEGAL_HOURS.from + i) }))} />
+            <span className="mute">to</span>
+            <Select label="Call until" value={String(hours.to)} className="btn-40 w-[104px]" onChange={(v) => void saveHours({ from: hours.from, to: Number(v) })} options={Array.from({ length: LEGAL_HOURS.to - hours.from }, (_, i) => ({ value: String(hours.from + 1 + i), label: hourText(hours.from + 1 + i) }))} />
+          </div>
+        </SetRow>
+        <SetRow id="dnc" title="Do not call" text={dnc === null ? 'People who must never be called.' : dnc === 0 ? 'Nobody yet. Pick "Do not call" after a call, or add numbers here.' : <>{dnc.toLocaleString()} {dnc === 1 ? 'person is' : 'people are'} never called. <Link href="/v2/leads?status=dnc" className="link">See them</Link></>}>
+          <Pop label="Add numbers to your do-not-call list" triggerClass="btn btn-40" trigger="Add numbers" width={340} focusId="dnc-numbers" open={adding} onOpenChange={setAdding}>
+            <form className="dnc-form" onSubmit={(e) => { e.preventDefault(); void addDnc(); }}>
+              <label htmlFor="dnc-numbers">Numbers never to call, one on each line</label>
+              <textarea id="dnc-numbers" className="field" rows={5} value={dncText} onChange={(e) => setDncText(e.target.value)} placeholder={'+1 415 555 0100\n+1 212 555 0119'} />
+              <button type="submit" className="btn btn-primary" disabled={dncBusy || !dncText.trim()}>{dncBusy ? 'Saving…' : 'Never call these'}</button>
+            </form>
+          </Pop>
+        </SetRow>
       </SetPart>
 
       <SetPart title="Incoming calls" text="What happens when someone calls you.">

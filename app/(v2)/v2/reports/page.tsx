@@ -47,7 +47,7 @@ function Rank({ rows, name, first, href }: { rows: Array<Slice & { meetings?: nu
           <tr key={x.key}>
             <th scope="row" style={{ fontWeight: 500 }}>{href ? <Link href={href(x.key)} className="rank-link">{name(x.key)}</Link> : name(x.key)}</th>
             <td className="n num">{x.made.toLocaleString()}</td>
-            <td style={{ paddingLeft: 28 }}><div className="share num"><b>{rate(x.pickups, x.made)}%</b><i aria-hidden="true"><u style={{ width: `${rate(x.pickups, x.made)}%` }} /></i></div></td>
+            <td style={{ paddingLeft: 28 }}>{x.made < ENOUGH ? <span className="mute">Too few calls to say</span> : <div className="share num"><b>{rate(x.pickups, x.made)}%</b><i aria-hidden="true"><u style={{ width: `${rate(x.pickups, x.made)}%` }} /></i></div>}</td>
             {x.meetings !== undefined && <td className="n num">{x.meetings.toLocaleString()}</td>}
           </tr>
         ))}

@@ -98,9 +98,9 @@ export function timeThere(timeZone: string | null, now: Date = new Date()): stri
   return now.toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' });
 }
 
-/** 8 AM to 9 PM where they are. True when the place is unknown, as on the calling rules. */
-export function insideCallingHours(timeZone: string | null, now: Date = new Date()): boolean {
+/** 8 AM to 9 PM where they are, or the shorter day the user chose. True when the place is unknown, as on the calling rules. */
+export function insideCallingHours(timeZone: string | null, now: Date = new Date(), hours: { from: number; to: number } = { from: 8, to: 21 }): boolean {
   if (!timeZone) return true;
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now));
-  return hour >= 8 && hour < 21;
+  return hour >= hours.from && hour < hours.to;
 }

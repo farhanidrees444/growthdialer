@@ -70,9 +70,10 @@ export function localHourIn(tz: string, now: Date = new Date()): number {
 }
 
 /** True when `now` is within 08:00–20:59 in `tz`. */
-export function isWithinCallingWindow(tz: string, now: Date = new Date()): boolean {
+export function isWithinCallingWindow(tz: string, now: Date = new Date(), window?: { from: number; to: number }): boolean {
   const hour = localHourIn(tz, now);
-  return hour >= CALLING_WINDOW_START_HOUR && hour < CALLING_WINDOW_END_HOUR;
+  // A user may shorten the day. The legal hours always hold.
+  return hour >= Math.max(CALLING_WINDOW_START_HOUR, window?.from ?? 0) && hour < Math.min(CALLING_WINDOW_END_HOUR, window?.to ?? 24);
 }
 
 /**
@@ -86,6 +87,8 @@ export function evaluateDial(input: {
   now?: Date;
   /** Destination is a fictional onboarding sample number (always blocked). */
   sample?: boolean;
+  /** The user's own calling hours, inside the legal ones. */
+  window?: { from: number; to: number };
 }): DialDecision {
   const timezone = input.area?.tz ?? null;
   if (input.sample) {
@@ -97,11 +100,11 @@ export function evaluateDial(input: {
   if (!input.area) {
     return { allowed: true, timezone: null, unknownTimezone: true };
   }
-  if (!isWithinCallingWindow(input.area.tz, input.now)) {
+  if (!isWithinCallingWindow(input.area.tz, input.now, input.window)) {
     return {
       allowed: false,
       reason: 'calling_hours',
-      message: DIAL_BLOCK_MESSAGES.calling_hours,
+      message: isWithinCallingWindow(input.area.tz, input.now) ? "It's outside the calling hours you set for this contact" : DIAL_BLOCK_MESSAGES.calling_hours,
       timezone,
     };
   }

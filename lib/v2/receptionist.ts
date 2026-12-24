@@ -95,3 +95,5 @@ export function deskName(summary: string | null | undefined): string | null {
 }
 /** True when the caller said something we can act on. */
 export const saidSomething = (summary: string | null | undefined): boolean => Boolean(summary) && !/did not (?:say anything|leave a message)/i.test(summary ?? '');
+/** The message without "Farhan called about:", for places where the name already stands above it. */
+export const deskWords = (summary: string | null | undefined): string | undefined => summary?.replace(/^.{1,60}? called about: */, '').replace(/^./, (c) => c.toUpperCase());

@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import { buildQueue, type QueueRow, type QueueTab, type QueueWho } from '@/lib/v2/queue-view';
 import { readStatus, seenStatus } from '@/lib/v2/lead-status';
+import { readHours } from '@/lib/v2/calling-hours';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { callResult, type CallRowLite, isConnected } from '@/lib/v2/call-view';
 
@@ -62,7 +63,7 @@ export async function GET(request: NextRequest) {
   }
 
   // What happened with each lead before: it decides the order, the filters and the tags.
-  const history = new Map<string, { tries: number; at: string; result: string; pickedUp: boolean }>();
+  const history = new Map<string, { tries: number; at: string; result: string; pickedUp: boolean; talk: number; talkAt: string | null }>();
   const countOnly = params.get('only') === 'counts';
   for (let from = 0; from < MAX && !countOnly; from += CHUNK) {
     const { data: calls, error } = await supabase
@@ -79,23 +80,23 @@ export async function GET(request: NextRequest) {
       const key = c.lead_id as string;
       const out = c.direction !== 'inbound';
       const seen = history.get(key);
-      const spoke = isConnected(c);
-      if (seen) { if (out) seen.tries += 1; if (spoke) seen.pickedUp = true; } else history.set(key, { tries: out ? 1 : 0, at: c.created_at, result: c.disposition ?? callResult(c), pickedUp: spoke });
+      const spoke = isConnected(c), talk = spoke ? c.duration_seconds ?? 0 : 0;
+      if (seen) { if (out) seen.tries += 1; if (spoke) seen.pickedUp = true; if (talk > seen.talk) { seen.talk = talk; seen.talkAt = c.created_at; } } else history.set(key, { tries: out ? 1 : 0, at: c.created_at, result: c.disposition ?? callResult(c), pickedUp: spoke, talk, talkAt: talk > 0 ? c.created_at : null });
     }
     if ((calls ?? []).length < CHUNK) break;
   }
-  for (const r of rows) { const h = history.get(r.id); if (h) { r.tries = h.tries; r.lastAt = h.at; r.pickedUp = h.pickedUp; } }
+  for (const r of rows) { const h = history.get(r.id); if (h) { r.tries = h.tries; r.lastAt = h.at; r.pickedUp = h.pickedUp; r.talk = h.talk; } }
 
   const queue = buildQueue(rows, {
     tab, q: (params.get('q') ?? '').slice(0, 80), area: params.get('area') ?? '', named: params.get('named') === '1',
     who: (WHO.has(params.get('who') ?? '') ? params.get('who') : '') as QueueWho, list: (params.get('list') ?? '').slice(0, 60),
-    best: !SORTS[params.get('sort') ?? ''], grouped: params.get('sort') === 'company', only: ids.length ? new Set(ids) : undefined,
+    best: !SORTS[params.get('sort') ?? ''], grouped: params.get('sort') === 'company', only: ids.length ? new Set(ids) : undefined, hours: readHours(user.user_metadata),
   });
   const lead = (r: QueueRow) => {
     const h = history.get(r.id);
     return {
       id: r.id, name: r.name, company: r.company, title: (r as Row).title ?? null, notes: (r as Row).notes ?? null, email: (r as Row).email ?? null, phone: r.phone,
-      status: seenStatus(r.status ?? 'new', { tries: h?.tries ?? 0, pickedUp: h?.pickedUp ?? false }), callbackAt: r.callback_at, tries: h?.tries ?? r.tries ?? 0, lastAt: h?.at ?? r.lastAt ?? null, lastResult: h?.result ?? null, pickedUp: h?.pickedUp ?? false,
+      status: seenStatus(r.status ?? 'new', { tries: h?.tries ?? 0, pickedUp: h?.pickedUp ?? false }), callbackAt: r.callback_at, tries: h?.tries ?? r.tries ?? 0, lastAt: h?.at ?? r.lastAt ?? null, lastResult: h?.result ?? null, pickedUp: h?.pickedUp ?? false, talk: h?.talk ?? 0, talkAt: h?.talkAt ?? null,
     };
   };
 

@@ -25,9 +25,9 @@ test('a number that cannot be dialed is kept apart, not called', () => {
   assert.deepEqual(q.ready.map((r) => r.id), ['a']);
   assert.deepEqual(q.blocked.map((r) => r.id), ['b', 'c']);
 });
-test('best first: interested, picked up before, least tried; called today goes last', () => {
-  const order = bestFirst([row('tried', { tries: 3 }), row('fresh'), row('today', { status: 'interested', lastAt: '2026-12-23T15:00:00Z' }), row('spoke', { tries: 2, pickedUp: true, lastAt: '2026-12-20T15:00:00Z' }), row('keen', { status: 'interested', lastAt: '2026-12-20T15:00:00Z' })], now);
-  assert.deepEqual(order.map((r) => r.id), ['keen', 'spoke', 'fresh', 'tried', 'today']);
+test('best first: interested, a real talk before, named, least tried; a hang-up earns nothing and called today goes last', () => {
+  const order = bestFirst([row('tried', { tries: 3 }), row('fresh'), row('today', { status: 'interested', lastAt: '2026-12-23T15:00:00Z' }), row('hangup', { tries: 1, pickedUp: true, talk: 4, lastAt: '2026-12-20T15:00:00Z' }), row('named', { name: 'Sara' }), row('spoke', { tries: 2, pickedUp: true, talk: 80, lastAt: '2026-12-20T15:00:00Z' }), row('keen', { status: 'interested', lastAt: '2026-12-20T15:00:00Z' })], now);
+  assert.deepEqual(order.map((r) => r.id), ['keen', 'spoke', 'named', 'fresh', 'hangup', 'tried', 'today']);
   assert.equal(whyCall({ status: 'interested', callbackAt: null, tries: 1, pickedUp: true }, now).label, 'Interested');
 });
 test('filters by what happened before, by list and by chosen leads', () => {
@@ -60,4 +60,16 @@ test('several lines read a chosen list a few at a time, in its own order', () =>
 test('people of one company come together, the rest keep their order at the end', () => {
   const order = byCompany([row('a', { company: 'Acme' }), row('x'), row('b', { company: 'Birch' }), row('c', { company: 'acme ' }), row('y')]);
   assert.deepEqual(order.map((r) => r.id), ['a', 'c', 'b', 'x', 'y']);
+});
+test('calling hours can be made shorter, never longer than the law allows', async () => {
+  const { readHours } = await import('../lib/v2/calling-hours.ts');
+  const { evaluateDial } = await import('../lib/compliance/dial-rules.ts');
+  assert.deepEqual(readHours({ calling_hours: { from: 9, to: 17 } }), { from: 9, to: 17 });
+  for (const bad of [null, {}, { calling_hours: { from: 6, to: 23 } }, { calling_hours: { from: 12, to: 12 } }, { calling_hours: { from: 'x', to: 17 } }]) assert.deepEqual(readHours(bad), { from: 8, to: 21 });
+  const la = { tz: 'America/Los_Angeles', state: 'CA' }, evening = new Date('2026-12-24T02:00:00Z'); // 6 PM there
+  assert.equal(evaluateDial({ dnc: false, area: la, now: evening }).allowed, true);
+  const own = evaluateDial({ dnc: false, area: la, now: evening, window: { from: 9, to: 17 } });
+  assert.equal(own.allowed, false); assert.match(own.message, /you set/);
+  assert.equal(evaluateDial({ dnc: false, area: la, now: new Date('2026-12-24T06:00:00Z'), window: { from: 0, to: 24 } }).allowed, false); // 10 PM there
+  assert.equal(buildQueue([row('a')], { tab: 'all', now: evening, hours: { from: 9, to: 17 } }).later.length, 1);
 });

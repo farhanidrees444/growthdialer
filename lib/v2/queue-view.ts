@@ -1,7 +1,7 @@
 /** Sorts the call queue into what to do now and what waits. Pure, so it can be tested. */
 import { insideCallingHours, phoneInfo } from './phone-info.ts';
 
-export interface QueueRow { id: string; name: string | null; company: string | null; phone: string | null; status: string | null; callback_at: string | null; source?: string | null; tries?: number; lastAt?: string | null; pickedUp?: boolean }
+export interface QueueRow { id: string; name: string | null; company: string | null; phone: string | null; status: string | null; callback_at: string | null; source?: string | null; tries?: number; lastAt?: string | null; pickedUp?: boolean; /** Seconds of the longest talk with them. */ talk?: number }
 /** Which people to show, by what happened before. */
 export type QueueWho = '' | 'never' | 'picked' | 'interested' | 'tired';
 export type QueueTab = 'all' | 'callbacks' | 'new' | 'tried';
@@ -19,14 +19,18 @@ export function callable(row: QueueRow): boolean {
 /** On the list, but the number needs fixing before anyone can call it. */
 const unreadable = (row: QueueRow) => Boolean(row.phone) && !DIALABLE.test(row.phone ?? '') && (row.status === 'invalid_phone' || !NEVER.has(row.status ?? ''));
 
+/** A pick-up this long was a talk. Shorter ones were a hang-up or a machine, and say nothing good about calling again. */
+export const REAL_TALK = 30;
+
 /**
- * Who to call first: people who said they are interested, then people who picked up before, then the least tried.
+ * Who to call first: people who said they are interested, then people you really talked with, then the least tried.
+ * Between two people who are equal, the one with a name comes first: you know whom to ask for.
  * Anyone called in the last 20 hours goes to the end, whatever they said.
  */
 export function bestFirst(rows: QueueRow[], now: Date): QueueRow[] {
   const recent = now.getTime() - 20 * 3_600_000;
   const rank = (r: QueueRow) => (r.lastAt && new Date(r.lastAt).getTime() > recent ? 100 : 0)
-    + (r.status === 'interested' ? 0 : r.pickedUp ? 1 : 2 + Math.min(20, r.tries ?? 0));
+    + (r.status === 'interested' ? 0 : (r.talk ?? 0) >= REAL_TALK ? 1 : 2 + Math.min(20, r.tries ?? 0)) + (r.name ? 0 : 0.5);
   return rows.map((r, i) => ({ r, i, n: rank(r) })).sort((a, b) => a.n - b.n || a.i - b.i).map((x) => x.r);
 }
 const isNew = (r: QueueRow) => NEW.has(r.status ?? '') && !r.tries && !r.lastAt;
@@ -48,7 +52,7 @@ export interface Queue {
   areas: Array<{ code: string; label: string; count: number }>;
 }
 
-export function buildQueue(rows: QueueRow[], opts: { tab: QueueTab; q?: string; area?: string; named?: boolean; who?: QueueWho; list?: string; best?: boolean; grouped?: boolean; only?: Set<string>; now?: Date }): Queue {
+export function buildQueue(rows: QueueRow[], opts: { tab: QueueTab; q?: string; area?: string; named?: boolean; who?: QueueWho; list?: string; best?: boolean; grouped?: boolean; only?: Set<string>; hours?: { from: number; to: number }; now?: Date }): Queue {
   const now = opts.now ?? new Date();
   const q = (opts.q ?? '').trim().toLowerCase();
   const digits = q.replace(/\D/g, '');
@@ -86,7 +90,7 @@ export function buildQueue(rows: QueueRow[], opts: { tab: QueueTab; q?: string; 
   const openNow = (phone: string | null) => {
     const tz = phoneInfo(phone).timeZone;
     if (!tz) return true;
-    if (!zoneOpen.has(tz)) zoneOpen.set(tz, insideCallingHours(tz, now));
+    if (!zoneOpen.has(tz)) zoneOpen.set(tz, insideCallingHours(tz, now, opts.hours));
     return zoneOpen.get(tz)!;
   };
 

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { formatDuration } from '@/lib/v2/call-view';
 import { setupSteps, todayList, type SetupState, type Todo } from '@/lib/v2/home-view';
 import { reasonFor } from '@/lib/v2/next-up';
+import { deskWords } from '@/lib/v2/receptionist';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
 import type { DayCall } from '@/lib/v2/day-line';
 import { LoadError, PageHeader, dayTime } from '@/components/v2/ui';
@@ -43,7 +44,7 @@ function daySentence(day: HomeData['day']): { first: string; rest: string } {
   const up = made.filter((c) => c.kind === 'talked' || c.kind === 'good').length;
   const talk = (day?.calls ?? []).filter((c) => c.kind === 'talked' || c.kind === 'good').reduce((sum, c) => sum + c.seconds, 0);
   const meetings = made.filter((c) => c.label === 'meeting_booked').length;
-  const rest = [up > 0 ? `${plural(up, 'person', 'people')} picked up` : made.length > 0 ? 'nobody picked up yet' : '', talk > 0 ? `${formatDuration(talk)} of talking` : '', meetings > 0 ? `${plural(meetings, 'meeting')} booked` : ''].filter(Boolean).join(', ');
+  const rest = [up > 0 ? `${up.toLocaleString()} picked up` : made.length > 0 ? 'nobody picked up yet' : '', talk > 0 ? `${formatDuration(talk)} of talking` : '', meetings > 0 ? `${plural(meetings, 'meeting')} booked` : ''].filter(Boolean).join(', ');
   if (!day) return { first: 'No calls this week yet.', rest: 'Every call you make shows here as a mark, as tall as the talk was long.' };
   if (day.isToday) return { first: `${plural(made.length, 'call')} today`, rest };
   const name = new Date(`${day.date}T12:00:00`).toLocaleDateString([], { weekday: 'long' });
@@ -54,8 +55,7 @@ function daySentence(day: HomeData['day']): { first: string; rest: string } {
 function WaitingRow({ t, now, onDone }: { t: Todo; now: number; onDone: (t: Todo) => void }) {
   const { icon: Icon, label } = KIND[t.kind];
   const late = t.kind === 'callback' && new Date(t.at).getTime() < now;
-  // The message without "Farhan called about:", because the name already stands above it.
-  const said = t.note?.replace(/^.{1,60}? called about: */, '').replace(/^./, (c) => c.toUpperCase());
+  const said = deskWords(t.note);
   const what = t.kind === 'callback' ? `Call promised for ${timeOf(t.at)}` : t.kind === 'text' ? t.note ?? '' : said ?? label;
   return (
     <li className="hrow" data-late={late}>

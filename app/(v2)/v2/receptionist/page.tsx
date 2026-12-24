@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { LoadError, PageHeader, ago } from '@/components/v2/ui';
 import { useCalls } from '@/components/v2/use-calls';
-import { GOODBYE, MAX_BUSINESS, MAX_NOTES, deskName, greeting, isDeskMessage, saidSomething } from '@/lib/v2/receptionist';
+import { GOODBYE, MAX_BUSINESS, MAX_NOTES, deskName, deskWords, greeting, isDeskMessage, saidSomething } from '@/lib/v2/receptionist';
 import { plansWith } from '@/lib/v2/plan';
 import { useInsights } from '@/components/v2/use-insights';
 import { useNav } from '@/components/v2/nav-context';
@@ -94,7 +94,7 @@ export default function ReceptionistPage() {
                     : all.slice(0, 5).map((c) => (
                       <Link key={c.id} href={`/v2/inbox?call=${c.id}`} className="todo no-underline" style={{ color: 'inherit' }}>
                         <span className="todo-pic" aria-hidden="true"><Bot size={17} /></span>
-                        <span className="grow"><b>{deskName(c.summary) ?? c.contact}</b><small>{saidSomething(c.summary) ? c.summary : 'Hung up without leaving a message'}</small></span>
+                        <span className="grow"><b>{deskName(c.summary) ?? c.contact}</b><small>{saidSomething(c.summary) ? deskWords(c.summary) : 'Hung up without leaving a message'}</small></span>
                         <span className="when">{ago(c.at)}</span>
                       </Link>
                     ))}
