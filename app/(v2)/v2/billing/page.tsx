@@ -269,6 +269,7 @@ export default function BillingPage() {
                 </SetRow>
                 {numbersRow}
               </div>
+              <CallingBalance />
               <div className="pt-7">{paymentList}</div>
             </section>
             <aside style={{ gap: 4 }}>
