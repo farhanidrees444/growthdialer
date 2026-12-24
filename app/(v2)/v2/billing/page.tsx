@@ -99,8 +99,6 @@ export default function BillingPage() {
   }, []);
 
   const paid = Boolean(data?.active && data.canManage);
-  const started = data?.pendingCheckout && data.pendingCheckout.plan in BILLING_CATALOG ? data.pendingCheckout : null;
-  const sameAsStarted = Boolean(started && started.plan === plan && started.cycle === cycle && started.seats === seats);
   useEffect(() => {
     if (!paid) return;
     let alive = true;
@@ -156,7 +154,7 @@ export default function BillingPage() {
         body: JSON.stringify({ plan, cycle, seats }),
       });
       const j = (await res.json().catch(() => ({}))) as { sessionId?: string; intentId?: string };
-      if (res.status === 409) { setMsg({ ok: false, text: 'You started a payment for a different choice earlier. Go back to that choice to finish it, or ask us to clear it. You have not been charged.' }); return; }
+      if (res.status === 409) { setMsg({ ok: false, text: 'We could not start this payment because an earlier one is still open. Try again in a minute. You have not been charged.' }); return; }
       if (!res.ok || !j.sessionId || !j.intentId) throw new Error(String(res.status));
       setCheckout({ plan, sessionId: j.sessionId, intentId: j.intentId });
     } catch {
@@ -237,9 +235,9 @@ export default function BillingPage() {
               <>
                 <div className="grow">
                   <h2 className="h22">{free ? 'Free trial' : 'No plan yet'}</h2>
-                  <p className="mute m-0 mt-1">{started ? `You started paying for ${BILLING_CATALOG[started.plan].name}, ${seatWord(started.seats)}, ${started.cycle === 'annual' ? 'yearly' : 'monthly'}. You have not been charged.` : free ? 'Everything but the AI Receptionist is open, and no card is on file.' : 'Choose a plan to keep calling.'}</p>
+                  <p className="mute m-0 mt-1">{free ? 'Everything but the AI Receptionist is open, and no card is on file.' : 'Choose a plan to keep calling.'}</p>
                 </div>
-                <button type="button" className="btn btn-lg btn-primary" disabled={waiting !== null} onClick={() => setChoosing(true)}>{started ? 'Finish your payment' : 'Choose a plan'}</button>
+                <button type="button" className="btn btn-lg btn-primary" disabled={waiting !== null} onClick={() => setChoosing(true)}>Choose a plan</button>
               </>
             )}
           </div>
@@ -317,11 +315,9 @@ export default function BillingPage() {
                     <button type="button" className="btn btn-40 w-10 !px-0" aria-label="One seat more" onClick={() => changeSeats(seats + 1)}><Plus size={15} aria-hidden="true" /></button>
                   </div>
                   <div className="grow">
-                    {started && !sameAsStarted
-                      ? <span role="status" style={{ color: 'var(--wait)' }}>You started paying for {BILLING_CATALOG[started.plan].name}, {seatWord(started.seats)}, {started.cycle === 'annual' ? 'yearly' : 'monthly'}. Finish that one first. <button type="button" className="link" onClick={() => { setPlan(started.plan); setCycle(started.cycle); setSeats(started.seats); }}>Go back to it</button></span>
-                      : <><b className="num">{usd(total)}</b> <span className="mute">{cycle === 'annual' ? `for one year, ${usd(total / 12)} a month` : 'a month'} for {BILLING_CATALOG[plan].name}, {seatWord(seats)}</span></>}
+                    <b className="num">{usd(total)}</b> <span className="mute">{cycle === 'annual' ? `for one year, ${usd(total / 12)} a month` : 'a month'} for {BILLING_CATALOG[plan].name}, {seatWord(seats)}</span>
                   </div>
-                  <button type="button" className="btn btn-lg btn-primary" disabled={busy !== null || Boolean(started && !sameAsStarted)} onClick={() => void choose(plan)}>{busy === plan ? 'Preparing…' : 'Continue to payment'}</button>
+                  <button type="button" className="btn btn-lg btn-primary" disabled={busy !== null} onClick={() => void choose(plan)}>{busy === plan ? 'Preparing…' : 'Continue to payment'}</button>
                 </footer>
               </>
             )}
