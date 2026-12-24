@@ -47,13 +47,14 @@ function Notifications() {
   const [seen, setSeen] = useState(0);
   const [list, setList] = useState<Todo[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [now, setNow] = useState(0);
   useEffect(() => { queueMicrotask(() => setSeen(readSeen())); }, []);
   // When people are handled the count falls, and the next arrival must show again.
   useEffect(() => { if (waiting.known && total < seen) { writeSeen(total); queueMicrotask(() => setSeen(total)); } }, [total, seen, waiting.known]);
 
   const open = useCallback((on: boolean) => {
     if (!on) return;
-    writeSeen(total); setSeen(total); setFailed(false);
+    writeSeen(total); setSeen(total); setFailed(false); setNow(Date.now());
     void fetch('/api/v2/home', { credentials: 'same-origin', cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error('failed'))))
       .then((d: Waiting) => setList(todayList({ waiting: d.needsReply ?? [], callbacks: d.callbacks ?? [], texts: [] }).slice(0, 6)))
@@ -87,7 +88,7 @@ function Notifications() {
                   return (
                     <MenuItem key={t.key} className="mi bell-row" onClick={() => go(t)}>
                       <span className="note-pic" data-kind={t.kind} aria-hidden="true"><Icon size={16} /></span>
-                      <span className="note-text"><b>{isNumber(t.who) ? <PhoneNumber value={t.who} /> : t.who}</b><small>{t.kind === 'callback' ? (new Date(t.at).getTime() < Date.now() ? 'Call back is overdue' : 'Call back due') : t.note ?? KIND[t.kind].label}</small></span>
+                      <span className="note-text"><b>{isNumber(t.who) ? <PhoneNumber value={t.who} /> : t.who}</b><small>{t.kind === 'callback' ? (new Date(t.at).getTime() < now ? 'Call back is overdue' : 'Call back due') : t.note ?? KIND[t.kind].label}</small></span>
                       <span className="note-when num">{t.kind === 'callback' ? new Date(t.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ago(t.at)}</span>
                     </MenuItem>
                   );
