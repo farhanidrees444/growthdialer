@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { planOf } from '@/lib/v2/plan-server';
+import { trialCallSeconds } from '@/lib/v2/trial';
 import { writePermit } from '@/lib/v2/call-permit';
 import { normalizePhone } from '@/lib/phone';
 import { normalizeE164 } from '@/lib/inbound/phone';
@@ -107,6 +109,7 @@ export async function POST(request: NextRequest) {
           { status: 403 },
         );
       }
+      const { trial } = await planOf(supabase, userId);
       if (caller.fromNumber) {
         // The voice service's report of this call is checked against the permit; without one the call is ended.
         const service = createServiceClient();
@@ -118,6 +121,7 @@ export async function POST(request: NextRequest) {
         allowed: true,
         to: e164,
         from_number: caller.fromNumber || null,
+        max_seconds: trial ? trialCallSeconds(trial) : null,
         match_label: caller.fromNumber ? caller.matchLabel : null,
       });
     }

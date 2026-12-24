@@ -34,6 +34,7 @@ export async function dialOutboundCall(
     trust,
     amd: params.amd ?? 'disabled',
     timeoutSecs: params.timeoutSecs ?? 30,
+    maxSeconds: params.maxSeconds,
     clientState: {
       tenant_id: params.tenantId,
       agent_id: params.agentId,

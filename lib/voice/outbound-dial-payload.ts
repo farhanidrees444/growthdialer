@@ -9,6 +9,8 @@ export interface OutboundDialPayloadInput {
   clientState?: Record<string, unknown>;
   timeoutSecs?: number;
   amd?: 'detect' | 'premium' | 'disabled';
+  /** The voice service ends the call by itself after this long. */
+  maxSeconds?: number;
 }
 
 /**
@@ -36,6 +38,8 @@ export function buildOutboundDialPayload(input: OutboundDialPayloadInput): Recor
     answering_machine_detection: input.amd ?? 'disabled',
     client_state: Buffer.from(JSON.stringify(clientState)).toString('base64'),
   };
+
+  if (input.maxSeconds) body.time_limit_secs = Math.max(60, Math.round(input.maxSeconds));
 
   if (input.trust.from_display_name) {
     body.from_display_name = input.trust.from_display_name;

@@ -10,6 +10,7 @@ import {
 } from '@/lib/v2/engine/machine';
 import { playInboundRingtone, stopInboundRingtone } from '@/lib/inbound/ringtone';
 
+import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import type { LineNews } from '@/lib/parallel-dial/line';
 import { lineQuality, readSample, type LineQuality, type LineSample } from '@/lib/v2/line-quality';
@@ -594,6 +595,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     return () => { window.clearInterval(timer); window.removeEventListener('pagehide', bye); };
   }, [line]);
 
+  /** Trial calls end by themselves; the server says after how long. */
+  const maxSecondsRef = useRef<number | null>(null);
   const dial = useCallback<PhoneApi['dial']>(async (number, leadId) => {
     const client = clientRef.current;
     if (!client || stateRef.current.line !== 'ready') return { ok: false, error: 'Your line is still connecting. Try again in a moment.' };
@@ -606,10 +609,11 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to: number, lead_id: leadId ?? undefined, preflight: true }),
       });
-      const data = (await res.json().catch(() => ({}))) as { allowed?: boolean; to?: string; from_number?: string | null; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { allowed?: boolean; to?: string; from_number?: string | null; max_seconds?: number | null; error?: string };
       if (!res.ok || !data.allowed) return { ok: false, error: data.error ?? 'This call is not allowed right now.' };
       to = data.to ?? number;
       from = data.from_number ?? null;
+      maxSecondsRef.current = data.max_seconds ?? null;
     } catch {
       return { ok: false, error: 'We could not reach the server. Check your connection.' };
     }
@@ -779,6 +783,16 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     }
     void call.hangup().catch(() => undefined);
   }, [endPerson]);
+
+  const callId = state.call?.id, callOut = state.call?.direction === 'outgoing', talkingSince = state.call?.phase === 'ended' ? null : state.call?.answeredAt ?? null;
+  useEffect(() => {
+    const max = maxSecondsRef.current;
+    if (!callId || !callOut || !talkingSince || !max) return undefined;
+    const left = max * 1000 - (Date.now() - talkingSince);
+    const warn = window.setTimeout(() => toast('One minute left on this trial call.'), Math.max(0, left - 60_000));
+    const stop = window.setTimeout(() => { toast(`Trial calls last up to ${Math.round(max / 60)} minutes. Choose a plan for longer calls.`); end('hangup'); }, Math.max(0, left));
+    return () => { window.clearTimeout(warn); window.clearTimeout(stop); };
+  }, [callId, callOut, talkingSince, end]);
 
   const toggleMute = useCallback(() => {
     const call = callRef.current;

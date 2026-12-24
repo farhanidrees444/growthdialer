@@ -7,6 +7,9 @@ function utcInstant(value: string | null | undefined): number {
   return Number.isFinite(instant) && new Date(instant).toISOString() === normalized ? instant : NaN;
 }
 
+/** Whatever the setting says, nobody who signed up from this day on skips the trial. */
+const LAST_OPEN = Date.UTC(2026, 11, 24);
+
 /** Preserve confirmed pre-rollout accounts until they start a provider subscription. */
 export function isGrandfatheredBillingAccess(
   createdAt: string | null | undefined,
@@ -17,5 +20,5 @@ export function isGrandfatheredBillingAccess(
   if (hasProviderSubscription || !Number.isFinite(utcInstant(confirmedAt))) return false;
   const created = utcInstant(createdAt);
   const before = utcInstant(cutoff);
-  return Number.isFinite(created) && Number.isFinite(before) && created < before;
+  return Number.isFinite(created) && Number.isFinite(before) && created < Math.min(before, LAST_OPEN);
 }

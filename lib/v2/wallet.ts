@@ -21,4 +21,17 @@ export function chargeFor({ cost, country, usedSeconds, includedMinutes }: LegUs
   return included ? 0 : withMargin(cost);
 }
 
+export interface Cover { country: string | null; trial: boolean; usedSeconds: number; includedMinutes: number; balance: number }
+/** Whether a call may start, and if not, what to tell the person. The plan pays first, then the balance; an empty balance pays for nothing. */
+export function coverStop({ country, trial, usedSeconds, includedMinutes, balance }: Cover): string | null {
+  const home = Boolean(country && HOME_COUNTRIES.includes(country));
+  if (trial) return home ? null : 'Calls outside the US and Canada open when you choose a plan.';
+  if (!country) return 'We do not know which country this number is in. Check it and try again.';
+  if (home && usedSeconds < includedMinutes * 60) return null;
+  if (balance > 0) return null;
+  return home
+    ? `Your ${includedMinutes.toLocaleString('en-US')} minutes for this month are used. Add funds to your calling balance to keep calling.`
+    : 'Calls to this country are paid from your calling balance, and it is empty. Add funds in Plan and billing.';
+}
+
 export const monthStart = (now: Date): Date => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));

@@ -476,7 +476,7 @@ export default function DialerPage() {
       const r = await parCall('start', { line_key: key, lines_count: lines, amd_enabled: true, vm_drop_enabled: leaveSelf === 'on' && Boolean(message), queue_config: { tab: 'queue', sort: 'priority', onlyIds } });
       if (!r.ok || !r.json.session) {
         giveUp();
-        setPowerError(r.status === 429 && r.json.error ? r.json.error : r.status === 403 && r.json.code === 'PLAN' && r.json.error ? r.json.error : r.status === 402 || r.status === 403 ? 'Your plan does not allow calling several lines right now.' : 'We could not start calling. Try again in a moment.');
+        setPowerError(r.status === 429 && r.json.error ? r.json.error : r.status === 403 && (r.json.code === 'PLAN' || r.json.code === 'BILLING_BLOCKED') && r.json.error ? r.json.error : r.status === 402 || r.status === 403 ? 'Your plan does not allow calling several lines right now.' : 'We could not start calling. Try again in a moment.');
         return;
       }
       parAdvanced.current = '';
@@ -502,7 +502,7 @@ export default function DialerPage() {
       for (let i = 0; res.status === 400 && i < 3; i += 1) { await new Promise((r) => window.setTimeout(r, 900)); res = await ask(); }
       const json = (await res.json().catch(() => ({}))) as { session?: { id: string; status: string; total_dialed?: number; total_connects?: number }; legs?: Leg[]; leads_dialed?: number; error?: string };
       if (res.ok && (json as { line?: boolean }).line === false) closeLine();
-      if (!res.ok) { setPar((p) => (p ? { ...p, paused: true, note: res.status === 429 && json.error ? json.error : 'The next calls could not start. Press Resume to try again.' } : p)); return; }
+      if (!res.ok) { setPar((p) => (p ? { ...p, paused: true, note: (res.status === 429 || res.status === 403) && json.error ? json.error : 'The next calls could not start. Press Resume to try again.' } : p)); return; }
       if ((json.leads_dialed ?? 0) === 0) { closeLine(); setPar((p) => (p ? { ...p, finished: true, note: `Everyone in this round was called${(queue?.groups.ready.count ?? 0) > 200 ? '. Start again to go on with the next people' : ''}.` } : p)); return; }
       setPar((p) => (p && json.session ? { ...p, status: json.session.status, dialed: json.session.total_dialed ?? p.dialed, connects: json.session.total_connects ?? p.connects, legs: [...(json.legs ?? []), ...p.legs], note: null } : p));
     } catch {

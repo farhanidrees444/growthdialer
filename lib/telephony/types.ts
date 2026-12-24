@@ -13,6 +13,7 @@ export interface MakeCallParams {
   webhookUrl: string;
   amd?: AmdMode;
   timeoutSecs?: number;
+  maxSeconds?: number;
   clientState?: Record<string, unknown>;
   parallelSessionId?: string | null;
   parallelLegId?: string | null;

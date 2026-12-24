@@ -1,8 +1,7 @@
 import { isWhopSelected } from './whop';
 import { planOf } from '@/lib/v2/plan-server';
 import { trialStop } from '@/lib/v2/trial';
-import { HOME_COUNTRIES } from '@/lib/v2/wallet';
-import { phoneInfo } from '@/lib/v2/phone-info';
+import { callCover } from '@/lib/v2/call-cover-server';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { apiForbidden } from '@/lib/api/errors';
@@ -19,7 +18,7 @@ export async function assertUserCanPlaceCalls(
   supabase: SupabaseClient,
   userId: string,
   _authenticatedUser?: Pick<User, 'id' | 'created_at' | 'email_confirmed_at' | 'phone_confirmed_at'>,
-  /** The number being called, when known: a trial calls the US and Canada only. */
+  /** The number being called, when known: the plan or the balance has to cover it. */
   to?: string,
 ): Promise<NextResponse | null> {
   // Billing bypass: no gating while billing is disabled.
@@ -29,10 +28,9 @@ export async function assertUserCanPlaceCalls(
     // The plan of the account: in a team that is the owner's. A paid plan calls; a new account
     // calls while its free trial lasts; accounts from before billing stay open.
     const account = await planOf(supabase, userId);
-    if (account.plan !== 'trial' || !account.trial) return null;
-    if (account.trial.over) return apiForbidden(trialStop(account.trial), 'BILLING_BLOCKED');
-    if (to && !HOME_COUNTRIES.includes(phoneInfo(to).country ?? '')) return apiForbidden('Calls outside the US and Canada open when you choose a plan.', 'BILLING_BLOCKED');
-    return null;
+    if (account.trial?.over) return apiForbidden(trialStop(account.trial), 'BILLING_BLOCKED');
+    const stop = to ? (await callCover(supabase, userId))(to) : null;
+    return stop ? apiForbidden(stop, 'BILLING_BLOCKED') : null;
   }
 
   const { data: settings, error } = await supabase

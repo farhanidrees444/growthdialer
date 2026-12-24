@@ -14,13 +14,16 @@ import { resolveWorkspaceOutboundTrust } from '@/lib/compliance/workspace-trust'
 import { resolveVoiceWebhookUrl } from '@/lib/voice/webhook-url';
 import { getTelephonyProvider } from '@/lib/telephony';
 import { triggerParallelLegTrackingAsync } from './leg-tracking';
+import { callCover } from '@/lib/v2/call-cover-server';
+import { planOf } from '@/lib/v2/plan-server';
+import { trialCallSeconds } from '@/lib/v2/trial';
 import { checkDialAllowed } from '@/lib/compliance/dial-guard';
 
 /** Every caller ID is at/over today's safe calling limit. */
 export class CallerIdCapError extends Error {
   readonly code = CALLER_ID_CAP_REASON;
-  constructor() {
-    super(CALLER_ID_CAP_MESSAGE);
+  constructor(message = CALLER_ID_CAP_MESSAGE) {
+    super(message);
     this.name = 'CallerIdCapError';
   }
 }
@@ -57,11 +60,19 @@ export async function dialParallelBatch(
   // passed session.workspace_id, which is null since workspace tenancy was
   // removed — the queue query then matched zero leads.)
   // Server-side dial guard per lead: blocked leads are skipped, the batch continues.
+  // The plan or the calling balance has to pay for each call.
+  const [cover, { trial }] = await Promise.all([callCover(supabase, userId), planOf(supabase, userId)]);
+  let unpaid: string | null = null;
   const allowed = async (leads: LeadRecord[]) => {
     const decisions = await Promise.all(leads.map((lead) => checkDialAllowed(supabase, {
       userId, phone: lead.phone, leadId: lead.id, lead: { dnc: lead.dnc, status: lead.status },
     })));
-    return leads.filter((_, i) => decisions[i].allowed);
+    return leads.filter((lead, i) => {
+      if (!decisions[i].allowed) return false;
+      const stop = cover(lead.phone);
+      unpaid = stop ?? unpaid;
+      return !stop;
+    });
   };
   const allowedLeads: LeadRecord[] = [];
   if (baseConfig.onlyIds) {
@@ -83,6 +94,7 @@ export async function dialParallelBatch(
     allowedLeads.push(...(await allowed((found ?? []) as LeadRecord[])));
   }
   allowedLeads.splice(session.lines_count);
+  if (!allowedLeads.length && unpaid) throw new CallerIdCapError(unpaid);
   if (!allowedLeads.length) return { legs: [], leads: [] };
 
   const numberCache = await prefetchUserCallerNumbers(supabase, userId);
@@ -155,6 +167,7 @@ export async function dialParallelBatch(
         webhookUrl,
         amd,
         timeoutSecs: 30,
+        ...(trial ? { maxSeconds: trialCallSeconds(trial) + 30 } : {}),
         parallelSessionId: session.id,
         parallelLegId: legRow.id,
         trust,

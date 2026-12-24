@@ -5,7 +5,7 @@ import { isWhopSelected, whopSandbox } from '@/lib/billing/whop';
 import { createServiceClient } from '@/lib/supabase/service';
 import { teamOf } from '@/lib/v2/team-of';
 import { LIMITS, OPEN, isPlan, type Limits, type PlanKey } from '@/lib/v2/plan';
-import { TRIAL_MINUTES, trialOf, type Trial } from '@/lib/v2/trial';
+import { TRIAL_MINUTES, trialOf, trialStart, type Trial } from '@/lib/v2/trial';
 import { isBillingEnabled } from '@/lib/billing/billing-flag';
 import { isGrandfatheredBillingAccess } from '@/lib/billing/access-rollout';
 
@@ -47,7 +47,7 @@ export async function ownPlanOf(supabase: SupabaseClient, userId: string): Promi
     const user = found?.user;
     if (!user) return { plan: 'trial', limits: OPEN };
     if (isGrandfatheredBillingAccess(user.created_at, provider, user.email_confirmed_at || user.phone_confirmed_at)) return { plan: 'trial', limits: OPEN };
-    const trial = trialOf(user.created_at, await calledSeconds(service, userId), Date.now(), provider);
+    const trial = trialOf(trialStart(user.created_at), await calledSeconds(service, userId), Date.now(), provider);
     return { plan: 'trial', limits: TRIAL_LIMITS, trial };
   } catch {
     return { plan: 'trial', limits: OPEN };

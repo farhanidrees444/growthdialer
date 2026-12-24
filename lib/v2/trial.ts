@@ -2,6 +2,11 @@
 
 export const TRIAL_DAYS = 7;
 export const TRIAL_MINUTES = 50;
+/** One call on the trial, so the minutes last for a few conversations. */
+export const TRIAL_CALL_SECONDS = 7 * 60;
+/** How long the next call may last: seven minutes, or what is left. */
+export const trialCallSeconds = (t: Pick<Trial, 'usedMinutes' | 'minutes'>): number => Math.max(60, Math.min(TRIAL_CALL_SECONDS, (t.minutes - t.usedMinutes) * 60));
+
 export interface Trial {
   endsAt: string;
   daysLeft: number;
@@ -13,6 +18,11 @@ export interface Trial {
   /** This account had a paid plan before, so it is a plan that ended, not a trial. */
   lapsed: boolean;
 }
+
+/** The day the trial opened. Accounts made earlier could not call before it, so their week starts here. */
+export const TRIAL_OPENED = '2026-12-25T00:00:00.000Z';
+export const trialStart = (createdAt: string | null | undefined): string | null | undefined =>
+  (createdAt && Date.parse(createdAt) < Date.parse(TRIAL_OPENED) ? TRIAL_OPENED : createdAt);
 
 export function trialOf(createdAt: string | null | undefined, usedSeconds: number, now = Date.now(), lapsed = false): Trial {
   const start = createdAt ? Date.parse(createdAt) : NaN;
