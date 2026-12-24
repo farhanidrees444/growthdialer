@@ -79,6 +79,28 @@ test('the greeting can end before the detection: the message is left all the sam
   await handleParallelLegAmd(db, 'v3:a', 'machine', null, 'a');
   assert.deepEqual([did('message').length, r.ended()], [1, []]);
 });
+test('greeting end and detection at the same moment: taken off once, one message', async (t) => {
+  // The long wait for the end of the greeting must not keep the tests open.
+  const real = globalThis.setTimeout;
+  globalThis.setTimeout = (...args) => { const timer = real(...args); if (args[1] > 10_000) timer.unref(); return timer; };
+  t.after(() => { globalThis.setTimeout = real; });
+  for (let i = 0; i < 20; i += 1) {
+    const r = round(['a', 'b'], withRoom);
+    world.message = true;
+    await up('a'); await up('b');
+    // The detection keeps waiting for the message in the background; only its first steps matter here.
+    void handleParallelLegAmd(db, 'v3:a', 'machine', null, 'a').catch(() => undefined);
+    await handleParallelGreetingEnded(db, 'v3:a');
+    await new Promise((done) => setTimeout(done, 60));
+    assert.deepEqual([did(LEAVE), did('message'), r.leg('a').status], [['v3:a'], ['v3:a'], 'voicemail']);
+  }
+});
+test('without a message to leave, the end of a greeting frees the line', async () => {
+  const r = round(['a', 'b']);
+  await up('a'); await up('b');
+  await handleParallelGreetingEnded(db, 'v3:a');
+  assert.deepEqual([r.leg('a').status, r.leg('b').is_winner, r.ended(), did('message')], ['voicemail', true, ['v3:a'], []]);
+});
 test('a browser closed while the room is made does not get its line back', async () => {
   process.env.MESSAGE_ROOM_OWNER_IDS = 'all';
   const r = round(['a'], { vm_drop_enabled: true, queue_config: { line: { key: 'k', id: 'line1', ready: false } } });

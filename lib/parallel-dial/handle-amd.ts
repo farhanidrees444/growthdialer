@@ -63,8 +63,11 @@ export async function handleParallelLegAmd(
 /** Longest greeting we wait for before the line is ended without a message. */
 const GREETING_MS = 36_000;
 
-/** A voicemail leaves the user's line and the next person comes on it. True when it stays open for the message. */
-async function takeOffLine(supabase: SupabaseClient, leg: OpenLeg & { session_id: string }, line: OpenLine | null, callControlId: string, forMessage: boolean): Promise<boolean> {
+/** A voicemail leaves the user's line and the next person comes on it. True when it stays open for the message, null when it was taken off already: the end of the greeting and the detection can come together. */
+async function takeOffLine(supabase: SupabaseClient, leg: OpenLeg & { session_id: string }, line: OpenLine | null, callControlId: string, forMessage: boolean): Promise<boolean | null> {
+  const { data: mine } = await supabase.from('parallel_dial_legs').update({ is_winner: false, status: 'voicemail', updated_at: new Date().toISOString() })
+    .eq('id', leg.id).eq('is_winner', true).in('status', ['dialing', 'ringing', 'answered']).select('id').maybeSingle();
+  if (!mine) return null;
   await markVoicemail(supabase, leg, callControlId);
   const [, stays] = await Promise.all([
     line ? tellLine(line.key, { type: 'off', leg: leg.id, why: 'voicemail' }) : null,
@@ -110,11 +113,15 @@ export async function handleParallelGreetingEnded(supabase: SupabaseClient, call
   if (leg.is_winner) {
     // Heard by the user while it was unclear who it is. Only a machine has a greeting that ends, so the detection is not waited for.
     const line = lineOf(session);
-    if (!line?.room || !session.vm_drop_enabled) return;
     const { data: left } = await supabase.from('calls').select('id').eq('telnyx_call_id', callControlId).eq('disposition', 'voicemail').limit(1).maybeSingle();
     if (left) return;
-    if (await takeOffLine(supabase, leg, line, callControlId, true)) await playMessageAndHangup(supabase, session.user_id, callControlId, leg.call_id);
-    return;
+    const stays = await takeOffLine(supabase, leg, line, callControlId, session.vm_drop_enabled === true);
+    if (stays) await playMessageAndHangup(supabase, session.user_id, callControlId, leg.call_id);
+    if (stays !== null) return;
+    // Decided at the same moment. If it was a voicemail, it now waits for its message below.
+    const { data: now } = await supabase.from('parallel_dial_legs').select('status').eq('id', leg.id).maybeSingle();
+    if (now?.status !== 'voicemail') return;
+    leg.status = 'voicemail';
   }
   // A beep can come before the detection result.
   if (leg.status !== 'voicemail') {

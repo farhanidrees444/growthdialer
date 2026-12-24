@@ -34,6 +34,7 @@ test('a line nobody reports about is found; one on the user\'s line never is', (
   const l = (id, status, made, more = {}) => ({ id, status, is_winner: false, telnyx_call_id: id, created_at: at(made), updated_at: at(made), ...more });
   const legs = [l('old', 'ringing', 0), l('new', 'ringing', 40), l('talk', 'answered', 0, { is_winner: true }), l('unclear', 'answered', 0), l('just', 'answered', 0, { updated_at: at(50) }), l('over', 'no_answer', 0), l('next', 'answered', 0, { hangup_cause: 'person_waits' })];
   assert.deepEqual(silentLegs(legs, 70_000).map((x) => x.id), ['old', 'unclear']);
+  assert.equal(silentLegs(legs, 310_000).some((x) => x.id === 'next'), true);
 });
 test('the wait after a pickup', () => {
   assert.equal(waited('2026-12-24T10:00:00.000Z', Date.parse('2026-12-24T10:00:00.840Z')), 840);

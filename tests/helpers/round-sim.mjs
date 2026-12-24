@@ -76,7 +76,7 @@ class Query {
 export const db = { from: (table) => new Query(table) };
 
 export function round(legs, more = {}) {
-  Object.assign(world, { actions: [], news: [], recorded: [], rows: [], joinFails: 0, roomFails: null, onRoom: null, message: false });
+  Object.assign(world, { actions: [], news: [], recorded: [], rows: [], joinFails: 0, roomFails: null, onRoom: null, message: false, leads: [] });
   world.tables = {
     parallel_dial_sessions: [{ id: 's', user_id: 'u', workspace_id: null, status: 'dialing', total_connects: 0, vm_drop_enabled: false, amd_enabled: true, queue_config: { tab: 'queue', line: { key: 'k', id: 'line1', ready: true } }, ...more }],
     parallel_dial_legs: legs.map((id, i) => ({ id, session_id: 's', call_id: `call-${id}`, lead_id: id, lead_name: id, phone: `+1415555010${i}`, telnyx_call_id: `v3:${id}`, status: 'ringing', is_winner: false, batch_number: 1, hangup_cause: null, updated_at: '' })),
