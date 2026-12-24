@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
   const queue = buildQueue(rows, {
     tab, q: (params.get('q') ?? '').slice(0, 80), area: params.get('area') ?? '', named: params.get('named') === '1',
     who: (WHO.has(params.get('who') ?? '') ? params.get('who') : '') as QueueWho, list: (params.get('list') ?? '').slice(0, 60),
-    best: !SORTS[params.get('sort') ?? ''], only: ids.length ? new Set(ids) : undefined,
+    best: !SORTS[params.get('sort') ?? ''], grouped: params.get('sort') === 'company', only: ids.length ? new Set(ids) : undefined,
   });
   // Home only needs to know how many people can be called, and where they are.
   if (countOnly) {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readStatus, storeStatus } from '../lib/v2/lead-status.ts';
-import { buildQueue, bestFirst, whyCall } from '../lib/v2/queue-view.ts';
+import { buildQueue, bestFirst, byCompany, whyCall } from '../lib/v2/queue-view.ts';
 import { buildLeadCsv } from '../lib/v2/csv.ts';
 
 /** The words the database accepts for a lead's status. */
@@ -56,4 +56,8 @@ test('several lines read a chosen list a few at a time, in its own order', () =>
   const batch = readFileSync(new URL('../lib/parallel-dial/dial-batch.ts', import.meta.url), 'utf8');
   assert.match(batch, /onlyIds: ids, excludeIds: \[\]/);
   assert.match(batch, /filter\(\(id\) => !called\.has\(id\)\)/);
+});
+test('people of one company come together, the rest keep their order at the end', () => {
+  const order = byCompany([row('a', { company: 'Acme' }), row('x'), row('b', { company: 'Birch' }), row('c', { company: 'acme ' }), row('y')]);
+  assert.deepEqual(order.map((r) => r.id), ['a', 'c', 'b', 'x', 'y']);
 });

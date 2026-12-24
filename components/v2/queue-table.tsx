@@ -48,10 +48,14 @@ const NARROW = '(max-width: 1360px)';
 const watchWidth = (changed: () => void) => { const m = window.matchMedia(NARROW); m.addEventListener('change', changed); return () => m.removeEventListener('change', changed); };
 
 /** The queue as one full-width table: promised calls first, then everyone inside calling hours, then who waits. */
-export function QueueTable({ data, failed, retry, hidden, filtered, clear, picked, toggle, setAll, cursorId, open, call, canCall }: {
+export function QueueTable({ data, failed, retry, hidden, filtered, clear, picked, toggle, setAll, cursorId, open, call, canCall, compact = false, grouped = false }: {
   data: QueueData | null; failed: boolean; retry: () => void; hidden: Set<ColumnId>; filtered: boolean; clear: () => void;
   picked: Set<string>; toggle: (id: string) => void; setAll: (ids: string[]) => void; cursorId: string | null;
   open: (lead: QueueLead) => void; call: (lead: QueueLead) => void; canCall: boolean;
+  /** Lower rows, so more people fit. */
+  compact?: boolean;
+  /** Put a line above people who share a company. */
+  grouped?: boolean;
 }) {
   const [showLater, setShowLater] = useState(false);
   const [showBooked, setShowBooked] = useState(false);
@@ -101,6 +105,18 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
       {flip && <button type="button" className="btn btn-sm btn-ghost" style={{ marginLeft: 'auto' }} aria-expanded={shown} onClick={flip}>{shown ? 'Hide' : 'Show'}{shown ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}</button>}
     </div></td></tr>
   );
+  const company = (l: QueueLead) => l.company?.trim().toLowerCase() ?? '';
+  const withCompanies = (leads: QueueLead[]) => leads.flatMap((l, i) => {
+    const key = company(l);
+    if (!key || (i > 0 && company(leads[i - 1]) === key)) return [row(l)];
+    const same = leads.filter((x) => company(x) === key);
+    if (same.length < 2) return [row(l)];
+    const ids = same.map((x) => x.id), all = ids.every((id) => picked.has(id));
+    return [
+      <tr key={`co-${key}`} className="co"><td className="c-pick"><input type="checkbox" aria-label={`Select everyone at ${l.company}`} checked={all} onChange={() => setAll(all ? [...picked].filter((id) => !ids.includes(id)) : [...new Set([...picked, ...ids])])} /></td><td colSpan={span - 1}>{l.company}<span className="num">{same.length} people</span></td></tr>,
+      row(l),
+    ];
+  });
   const more = (g: Group) => g.count > g.leads.length && (
     <tr><td /><td colSpan={span - 1} style={{ textAlign: 'left' }} className="mute">{(g.count - g.leads.length).toLocaleString()} more. They come up as you call.</td></tr>
   );
@@ -122,7 +138,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
 
   return (
     <div className="q-scroll bleed">
-      <table className="q">
+      <table className="q" data-compact={compact}>
         <thead>
           <tr>
             <th scope="col" className="c-pick" style={{ width: 48 }}><input type="checkbox" aria-label="Select everyone who can be called now" checked={all} onChange={() => setAll(all ? [] : callableIds)} /></th>
@@ -144,7 +160,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
           )) : (
             <>
               {data.groups.due.count > 0 && <>{group('var(--wait)', 'Call back now', data.groups.due.count, 'You promised these people a call')}{data.groups.due.leads.map((l) => row(l))}{more(data.groups.due)}</>}
-              {data.groups.ready.count > 0 && <>{group('var(--ok)', 'Ready', data.groups.ready.count, 'Inside calling hours where they are')}{data.groups.ready.leads.map((l) => row(l))}{more(data.groups.ready)}</>}
+              {data.groups.ready.count > 0 && <>{group('var(--ok)', 'Ready', data.groups.ready.count, 'Inside calling hours where they are')}{grouped ? withCompanies(data.groups.ready.leads) : data.groups.ready.leads.map((l) => row(l))}{more(data.groups.ready)}</>}
               {data.groups.booked.count > 0 && <>{group('#8a8a98', 'Call back later', data.groups.booked.count, `Next one ${data.groups.booked.leads[0]?.callbackAt ? dayTime(data.groups.booked.leads[0].callbackAt) : 'soon'}`, showBooked, () => setShowBooked((v) => !v))}{showBooked && <>{data.groups.booked.leads.map((l) => row(l, true))}{more(data.groups.booked)}</>}</>}
               {data.groups.later.count > 0 && <>{group('#8a8a98', 'Opens later', data.groups.later.count, 'It is before 8 AM or after 9 PM there. They join by themselves.', showLater, () => setShowLater((v) => !v))}{showLater && <>{data.groups.later.leads.map((l) => row(l, true))}{more(data.groups.later)}</>}</>}
               {(data.groups.blocked?.count ?? 0) > 0 && <>{group('var(--bad)', 'Cannot be called', data.groups.blocked!.count, 'The number is not complete. Open one to fix it.', showBlocked, () => setShowBlocked((v) => !v))}{showBlocked && <>{data.groups.blocked!.leads.map((l) => row(l, true))}{more(data.groups.blocked!)}</>}</>}

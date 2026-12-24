@@ -87,7 +87,7 @@ interface Power {
 }
 /** Countries offered in the number box. Any other works too: start the number with + and its country code. */
 const DIAL_COUNTRIES: CountryCode[] = ['US', 'CA', 'GB', 'AU', 'IE', 'NZ', 'DE', 'FR', 'ES', 'IT', 'NL', 'BE', 'CH', 'AT', 'SE', 'NO', 'DK', 'FI', 'PL', 'PT', 'AE', 'SA', 'IN', 'PK', 'SG', 'ZA', 'MX', 'BR'];
-const SORTS = [{ value: 'best', label: 'Best to call' }, { value: 'newest', label: 'Newest first' }, { value: 'oldest', label: 'Oldest first' }, { value: 'name_az', label: 'Name A to Z' }];
+const SORTS = [{ value: 'best', label: 'Best to call' }, { value: 'company', label: 'Group by company' }, { value: 'newest', label: 'Newest first' }, { value: 'oldest', label: 'Oldest first' }, { value: 'name_az', label: 'Name A to Z' }];
 type TabId = 'all' | 'callbacks' | 'new' | 'tried';
 const GAP_SECONDS = 4;
 
@@ -123,6 +123,7 @@ export default function DialerPage() {
   const [area, setArea] = useState('');
   const [named, setNamed] = useState(false);
   const [who, setWho] = useState('');
+  const [rowSize, setRowSize] = useSaved<'normal' | 'compact'>('gd_v2_dialer_rows', 'normal', ['normal', 'compact']);
   const [list, setList] = useState('');
   /** Leads ticked on the Leads page, to call only those. */
   const [only, setOnly] = useState<string[]>([]);
@@ -1054,12 +1055,15 @@ export default function DialerPage() {
                 {c.label}<MenuCheckMark className="tick" keepMounted={false}>✓</MenuCheckMark>
               </MenuCheck>
             ))}
+            <MenuCheck className="mi mi-split" checked={rowSize === 'compact'} onCheckedChange={() => setRowSize(rowSize === 'compact' ? 'normal' : 'compact')} closeOnClick={false}>
+              Compact rows<MenuCheckMark className="tick" keepMounted={false}>✓</MenuCheckMark>
+            </MenuCheck>
           </Menu>
         </span>
       </div>
 
       <QueueTable
-        data={queue} failed={queueFailed} retry={() => void loadQueue()} hidden={hidden} filtered={Boolean(q || area || named || who || list || only.length || tab !== 'all')}
+        data={queue} compact={rowSize === 'compact'} grouped={sort === 'company'} failed={queueFailed} retry={() => void loadQueue()} hidden={hidden} filtered={Boolean(q || area || named || who || list || only.length || tab !== 'all')}
         clear={() => { setSearch(''); setArea(''); setNamed(false); setWho(''); setList(''); setOnly([]); setTab('all'); }}
         picked={picked} toggle={togglePick} setAll={(ids) => setPicked(new Set(ids))} cursorId={rows[cursor]?.id ?? null}
         open={(l) => { const i = rows.findIndex((x) => x.id === l.id); if (i >= 0) setCursor(i); setOpenLead(l); }} call={callLead} canCall={!busy && !live && state.line === 'ready'}

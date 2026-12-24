@@ -702,3 +702,6 @@
 .v2 .with-aside .todo .grow b, .v2 .with-aside .todo .grow small { display: block; }
 /* With nobody to show, the list takes the whole width instead of leaving half a page blank. */
 .v2 .split:has(> .split-detail:empty) { grid-template-columns: minmax(0, 1fr); } .v2 .split > .split-detail:empty { display: none; } .v2 .split:has(> .split-detail:empty) .q-tools > * { max-width: 520px; }
+.v2 .q tr.co td { height: 34px; background: #fbfbfd; font-weight: 600; text-align: left; } .v2 .q tr.co .num { margin-left: 10px; font-weight: 400; color: var(--mute); }
+@media (min-width: 768px) { .v2 .q[data-compact=true] tbody tr[data-lead] > * { height: 36px; } .v2 .q[data-compact=true] .avatar { display: none; } .v2 .q[data-compact=true] .who > .min-w-0 { display: flex; align-items: baseline; gap: 10px; } .v2 .q[data-compact=true] .who small { margin: 0; } .v2 .q[data-compact=true] .call-dot { width: 28px; height: 28px; } }
+.v2 .mi-split { border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; margin-top: 6px; padding-top: 2px; } @media (max-width: 767px) { .v2 .q tr.co { display: none; } }

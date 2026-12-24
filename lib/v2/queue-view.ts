@@ -48,7 +48,7 @@ export interface Queue {
   areas: Array<{ code: string; label: string; count: number }>;
 }
 
-export function buildQueue(rows: QueueRow[], opts: { tab: QueueTab; q?: string; area?: string; named?: boolean; who?: QueueWho; list?: string; best?: boolean; only?: Set<string>; now?: Date }): Queue {
+export function buildQueue(rows: QueueRow[], opts: { tab: QueueTab; q?: string; area?: string; named?: boolean; who?: QueueWho; list?: string; best?: boolean; grouped?: boolean; only?: Set<string>; now?: Date }): Queue {
   const now = opts.now ?? new Date();
   const q = (opts.q ?? '').trim().toLowerCase();
   const digits = q.replace(/\D/g, '');
@@ -102,7 +102,17 @@ export function buildQueue(rows: QueueRow[], opts: { tab: QueueTab; q?: string; 
   out.due.sort((a, b) => at(a) - at(b));
   out.booked.sort((a, b) => at(a) - at(b));
   if (opts.best) { out.ready = bestFirst(out.ready, now); out.later = bestFirst(out.later, now); }
+  if (opts.grouped) { out.ready = byCompany(out.ready); out.later = byCompany(out.later); }
   return out;
+}
+
+/** People of one company next to each other, the company with the best person first. People without a company come last, in the order given. */
+export function byCompany(rows: QueueRow[]): QueueRow[] {
+  const groups = new Map<string, QueueRow[]>();
+  for (const r of rows) { const key = r.company?.trim().toLowerCase() ?? ''; groups.set(key, [...(groups.get(key) ?? []), r]); }
+  const alone = groups.get('') ?? [];
+  groups.delete('');
+  return [...[...groups.values()].flat(), ...alone];
 }
 
 export interface WhyCall { label: string; tone: 'violet' | 'green' | 'amber' }
