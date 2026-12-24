@@ -6,6 +6,7 @@ test('a summary reads as sentences however it was saved', () => {
   assert.equal(summaryText('["One.","Two."]'), 'One. Two.');
   assert.equal(summaryText(['One.', 'Two.']), 'One. Two.');
   assert.equal(summaryText('[draft] Plain'), '[draft] Plain');
+  assert.equal(summaryText(['Wants a price', 'Asked "when?"', '', 'Ends in January.']), 'Wants a price. Asked "when?" Ends in January.');
   assert.equal(summaryText(null), null);
 });
 

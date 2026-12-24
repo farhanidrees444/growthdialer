@@ -1,10 +1,13 @@
+/** Points saved without a full stop would run into each other. */
+const sentence = (text: string) => (/[.!?…:;]['")\]]?$/.test(text) ? text : `${text}.`);
+
 /** The summary as sentences. It is saved as a list, a list written as text, or plain text. */
 export function summaryText(value: unknown): string | null {
   let v = value;
   if (typeof v === 'string' && v.trim().startsWith('[')) {
     try { v = JSON.parse(v); } catch { /* plain text that starts with a bracket */ }
   }
-  const text = Array.isArray(v) ? v.filter((x) => typeof x === 'string').join(' ') : typeof v === 'string' ? v : '';
+  const text = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => sentence(x.trim())).join(' ') : typeof v === 'string' ? v : '';
   return text.trim() || null;
 }
 
