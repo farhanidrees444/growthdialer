@@ -2,14 +2,15 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Bot, Check, Clock, MessageSquare, Phone, PhoneCall, PhoneMissed, Voicemail, type LucideIcon } from 'lucide-react';
+import { Check, Phone, PhoneCall } from 'lucide-react';
 import { formatDuration, type DaySummary } from '@/lib/v2/call-view';
-import { setupSteps, todayHeadline, todayList, type SetupState, type Todo, type TodoKind } from '@/lib/v2/home-view';
+import { setupSteps, todayHeadline, todayList, type SetupState, type Todo } from '@/lib/v2/home-view';
 import { LoadError, PageHeader } from '@/components/v2/ui';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { Result, resultOf } from '@/components/v2/lead';
 import { Block, Dashboard } from '@/components/v2/templates';
 import { useTexts } from '@/components/v2/texts';
+import { KIND, ago } from '@/components/v2/top-tools';
 import { toast } from 'sonner';
 
 interface HomeData {
@@ -27,21 +28,6 @@ const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'nu
 const isNumber = (v: string) => /^\+\d{7,15}$/.test(v);
 const Who = ({ name }: { name: string }) => (isNumber(name) ? <PhoneNumber value={name} /> : <>{name}</>);
 interface MyNumber { id: string; phone_number: string; label: string | null; status?: string; stats?: { calls_today?: number; daily_cap?: number } }
-function ago(iso: string): string {
-  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min} min ago`;
-  const hr = Math.round(min / 60);
-  return hr < 24 ? `${hr} hr ago` : `${Math.round(hr / 24)} d ago`;
-}
-
-const KIND: Record<TodoKind, { icon: LucideIcon; label: string }> = {
-  message: { icon: Bot, label: 'Left a message with your receptionist' },
-  callback: { icon: Clock, label: 'You promised a call' },
-  voicemail: { icon: Voicemail, label: 'Left a voicemail' },
-  missed: { icon: PhoneMissed, label: 'Called and got no answer' },
-  text: { icon: MessageSquare, label: 'Sent you a text' },
-};
 const hand = (key: string, value: string) => { try { sessionStorage.setItem(key, value); } catch { /* the page opens empty */ } };
 
 /** One person who needs you: what happened, when, and the one thing to do about it. */

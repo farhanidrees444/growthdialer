@@ -14,6 +14,7 @@ https://claude.ai/artifact/FYWrHAu8PfTVN8oqkZvoJ3
 - One violet button per screen. The account line shows the plan ("Trial"); the phone line is a dot and speaks only when something is wrong.
 - AI features get their own pages under the "AI" group in the menu (Receptionist first; the AI Caller and the rest join it when they work). They are not rows in Settings.
 - Home is "Today": everyone who needs you in one list (messages, promised calls, missed calls, new texts), one action per row, then Start dialing. Charts live in Reports, not on Home.
+- Top right of every page, in the title row: help, notifications, account (`components/v2/top-tools.tsx`). The bell lists who is waiting and shows a dot only for arrivals since it was last opened. The account picture carries the phone-line dot. During a call only the account stays. On a phone these are hidden: the bottom bar shows who is waiting and More holds Sign out. The side menu ends with Upgrade only.
 - The menu has one level: groups and places, nothing under a place. Pages of a place are tabs under its title. (Lines under a place were tried on 24 Dec 2026 and removed the same day: they repeated what the page already shows.)
 - The Dialer names its two ways of calling: Power (one at a time) and Parallel (several lines).
 - The user decides: a caller can be marked as done (Home, Inbox, key E) and brought back; sort orders are remembered per device (`useSaved`).

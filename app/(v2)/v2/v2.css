@@ -47,12 +47,7 @@
 .v2 .side-foot { flex: none; border-top: 1px solid #2a2a36; padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .v2 .upgrade { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 10px; border-radius: 8px; overflow: hidden; background: #1f1c44; color: #d5d0ff; font-weight: 600; text-decoration: none; transition: background .16s, color .16s; }
 .v2 .upgrade svg { transition: transform .22s cubic-bezier(.2,.8,.2,1); } .v2 .upgrade:hover { background: var(--violet); color: #fff; } .v2 .upgrade:hover svg { transform: translateY(-2px); }
-.v2 .account { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 48px; padding: 0 8px 0 3px; border-radius: 8px; text-align: left; color: #8e8ea0; overflow: hidden; }
-.v2 .account:hover, .v2 .account[data-popup-open] { background: #1d1d28; }
-.v2 .account-pic { position: relative; width: 32px; height: 32px; flex: none; border-radius: 50%; background: #2a2a3a; color: #fff; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
-.v2 .account-pic i { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #111118; transition: background .2s; }
-.v2 .account-name { display: block; color: #fff; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.v2 .account-line { display: block; min-height: 17px; font-size: 12px; color: #b6b6c6; white-space: nowrap; }
+.v2 .side-foot:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .v2 .side, .v2 .side-nav, .v2 .side .fold, .v2 .upgrade svg { transition: none !important; } }
 /* A lead with no name shows its place; "Add name" appears on the row you point at. */
 .v2 .anon { color: var(--mute); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .v2 .anon-add { display: none; }
@@ -631,3 +626,25 @@
 .v2 .todo-done { color: var(--mute); margin-left: -6px; } .v2 .todo-done:hover { color: var(--ok); background: var(--ok-soft); }
 /* Billing: what a plan opens, under its price. */
 .v2 .plan-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; } .v2 .plan-list li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; } .v2 .plan-list svg { color: var(--violet); margin-top: 2px; }
+
+/* The top right of every page: help, who is waiting, your account. Quiet until needed. */
+.v2 .topbar-row > .tools { order: 99; flex: none; display: flex; align-items: center; gap: 2px; margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--line); }
+.v2 .tool { position: relative; width: 36px; min-height: 36px; border-radius: 9px; color: var(--mute); }
+.v2 .tool:hover, .v2 .tool[data-popup-open] { background: var(--soft); color: var(--ink); }
+.v2 .tool-dot { position: absolute; top: 7px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--violet); border: 2px solid #fff; }
+.v2 .tool-me { display: flex; align-items: center; margin-left: 6px; border-radius: 50%; outline-offset: 2px; }
+.v2 .me-pic { position: relative; width: 32px; height: 32px; border-radius: 50%; background: var(--tint); color: #3d2fc4; font-size: 12px; font-weight: 600; letter-spacing: .01em; display: flex; align-items: center; justify-content: center; transition: box-shadow .16s; }
+.v2 .tool-me:hover .me-pic, .v2 .tool-me[data-popup-open] .me-pic { box-shadow: 0 0 0 3px var(--tint); }
+.v2 .me-pic i { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; transition: background .2s; }
+.v2 .menu-head .me-line { display: flex; align-items: center; gap: 7px; margin-top: 8px; color: var(--ink); }
+.v2 .me-line i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.v2 .me-line em { margin-left: auto; font-style: normal; font-weight: 500; color: #3d2fc4; background: var(--tint); border-radius: 6px; padding: 1px 7px; }
+.v2 .mi.bell-row { min-height: 54px; padding: 8px 10px; white-space: normal; align-items: flex-start; }
+.v2 .note-pic { width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--soft); display: flex; align-items: center; justify-content: center; }
+.v2 .note-pic[data-kind="message"] { background: var(--tint); } .v2 .mi .note-pic[data-kind="message"] svg { color: var(--violet); }
+.v2 .note-text { min-width: 0; flex: 1; line-height: 1.35; } .v2 .note-text b { display: block; font-weight: 600; }
+.v2 .note-text small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; font-weight: 400; color: var(--mute); }
+.v2 .note-when { flex: none; font-size: 12px; font-weight: 400; color: var(--mute); padding-top: 1px; }
+.v2 .note-empty { margin: 0; padding: 2px 10px 14px; color: var(--mute); line-height: 1.5; }
+/* On a phone the bottom bar already shows who is waiting, and More holds the account. */
+@media (max-width: 767px) { .v2 .topbar-row > .tools { display: none; } }

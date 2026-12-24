@@ -4,35 +4,28 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, ChevronsUpDown, CircleArrowUp, CreditCard, Ellipsis, Keyboard, LogOut, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, UserRound } from 'lucide-react';
+import { CircleArrowUp, Ellipsis, LogOut, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { pagesFor, placesFor, findPage, type Feature, type Role } from '@/lib/nav';
 import { NavContext, isTyping, markSequence, sequencePending } from '@/components/v2/nav-context';
 import { CommandMenu, ShortcutSheet } from '@/components/v2/command-menu';
-import { CallAlert, useCallAlerts } from '@/components/v2/call-alert';
-import { PhoneProvider, usePhone } from '@/components/v2/phone';
+import { CallAlert } from '@/components/v2/call-alert';
+import { PhoneProvider } from '@/components/v2/phone';
 import { CallBar } from '@/components/v2/call-bar';
 import { LayerContext, Menu, MenuItem } from '@/components/v2/controls';
 import { createClient } from '@/lib/supabase/client';
-import { resetAnalytics } from '@/lib/analytics/client';
-import { useSupabaseSession } from '@/lib/supabase/hooks';
 import { BrandMarkSvg, BrandWordmarkSvg } from '@/components/ui/brand-logo';
 import { OPEN, type Limits } from '@/lib/v2/plan';
 
-function initials(name: string): string {
-  const parts = name.trim().split(/[\s@._-]+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase();
-}
-
 /** Callers waiting for a call back; refreshed every minute. */
-function useInboxWaiting(): { calls: number; texts: number } {
-  const [waiting, setWaiting] = useState({ calls: 0, texts: 0 });
+function useInboxWaiting(): { calls: number; texts: number; known: boolean } {
+  const [waiting, setWaiting] = useState({ calls: 0, texts: 0, known: false });
   useEffect(() => {
     let alive = true;
     const load = () => {
       void fetch('/api/v2/inbox-count', { credentials: 'same-origin' })
         .then((res) => (res.ok ? res.json() : null))
-        .then((data: { waiting?: number; texts?: number } | null) => { if (alive && typeof data?.waiting === 'number') setWaiting({ calls: Math.max(0, data.waiting - (data.texts ?? 0)), texts: data.texts ?? 0 }); })
+        .then((data: { waiting?: number; texts?: number } | null) => { if (alive && typeof data?.waiting === 'number') setWaiting({ calls: Math.max(0, data.waiting - (data.texts ?? 0)), texts: data.texts ?? 0, known: true }); })
         .catch(() => undefined);
     };
     load();
@@ -66,69 +59,6 @@ function usePlan(onBilling: boolean): Plan | null {
     return () => { alive = false; };
   }, [onBilling]);
   return plan;
-}
-
-function Account({ plan, role, openKeys }: { plan: Plan | null; role: Role; openKeys: () => void }) {
-  const router = useRouter();
-  const { state, reconnect } = usePhone();
-  const session = useSupabaseSession();
-  const [leaving, setLeaving] = useState(false);
-  const alerts = useCallAlerts();
-  // A line that connects in a few seconds is not news. One that does not, is.
-  const [slow, setSlow] = useState(false);
-  const down = state.line !== 'ready';
-  useEffect(() => {
-    if (!down) return undefined;
-    const timer = window.setTimeout(() => setSlow(true), 8000);
-    return () => { window.clearTimeout(timer); setSlow(false); };
-  }, [down]);
-  const email = session?.user?.email ?? '';
-  const name = (session?.user?.user_metadata?.full_name as string | undefined)?.trim() || email;
-
-  const signOut = async () => {
-    setLeaving(true);
-    try {
-      await createClient().auth.signOut();
-      resetAnalytics();
-    } finally {
-      window.location.href = '/login';
-    }
-  };
-
-  const phase = state.call?.phase;
-  const line = phase === 'active' || phase === 'held' ? { text: 'On a call', color: '#b8b0fb' }
-    : phase === 'dialing' || phase === 'ringing' ? { text: phase === 'ringing' ? 'Someone is calling' : 'Dialing', color: '#b8b0fb' }
-      : !down ? { text: null, color: '#34d399' } : { text: slow ? 'Connecting your line' : null, color: '#f2b25c' };
-
-  return (
-    <Menu
-      label="Your account" side="top" align="start" width={272} triggerClass="account"
-      trigger={(
-        <>
-          <span className="account-pic" aria-hidden="true">{name ? initials(name) : ''}<i style={{ background: line.color }} /></span>
-          <span className="fold min-w-0 flex-1">
-            <span className="account-name">{name || 'Your account'}</span>
-            <span className="account-line" role="status">{line.text ?? plan?.text ?? ''}<span className="sr-only">{down ? '' : ', phone line ready'}</span></span>
-          </span>
-          <ChevronsUpDown size={15} aria-hidden="true" className="fold" />
-        </>
-      )}
-    >
-      <div className="menu-head"><b>{name || 'Your account'}</b>{email && name !== email && <span>{email}</span>}</div>
-      <div className="menu-part">
-        <MenuItem className="mi" onClick={() => router.push('/v2/settings')}><UserRound size={17} aria-hidden="true" />Your profile</MenuItem>
-        {role === 'admin' && <MenuItem className="mi" onClick={() => router.push('/v2/billing')}><CreditCard size={17} aria-hidden="true" />Plan and billing<span className="hint">{plan?.text ?? ''}</span></MenuItem>}
-        {alerts.permission !== 'unsupported' && <MenuItem className="mi" onClick={() => { if (alerts.permission === 'default') void alerts.ask(); else router.push('/v2/settings'); }}><Bell size={17} aria-hidden="true" />Call notifications<span className="hint">{alerts.permission === 'granted' ? 'On' : 'Off'}</span></MenuItem>}
-        {state.line !== 'ready' && <MenuItem className="mi" onClick={reconnect}><RefreshCw size={17} aria-hidden="true" />Reconnect my line</MenuItem>}
-      </div>
-      <div className="menu-part">
-        <MenuItem className="mi" onClick={openKeys}><Keyboard size={17} aria-hidden="true" />Keyboard shortcuts<span className="hint"><kbd>?</kbd></span></MenuItem>
-      </div>
-      <div className="menu-part">
-        <MenuItem className="mi" disabled={leaving} onClick={() => void signOut()}><LogOut size={17} aria-hidden="true" />{leaving ? 'Signing out…' : 'Sign out'}</MenuItem>
-      </div>
-    </Menu>
-  );
 }
 
 export function V2Shell({ children }: { children: ReactNode }) {
@@ -203,7 +133,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [role, features, router]);
 
-  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), setFocus, features, limits };
+  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), setFocus, focus, features, limits, plan, waiting };
   const groups = places.reduce<Array<{ name?: string; places: typeof places }>>((all, p) => {
     const last = all[all.length - 1];
     if (last && last.name === p.group) last.places.push(p); else all.push({ name: p.group, places: [p] });
@@ -259,7 +189,6 @@ export function V2Shell({ children }: { children: ReactNode }) {
                     <CircleArrowUp size={17} aria-hidden="true" /><span className="fold">{plan.text === 'Trial' ? 'Upgrade' : 'Choose a plan'}</span>
                   </Link>
                 )}
-                <Account plan={plan} role={role} openKeys={() => setKeys(true)} />
               </div>
             </nav>
           </div>
@@ -276,6 +205,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
             ))}
             <Menu label="More pages" side="top" align="end" width={220} triggerClass="more" trigger={<><Ellipsis size={19} aria-hidden="true" />More</>}>
               {places.filter((p) => p.more).map((p) => <MenuItem key={p.id} className="mi" onClick={() => router.push(p.href)}><p.icon size={17} aria-hidden="true" />{p.label}</MenuItem>)}
+              <MenuItem className="mi only-mobile" onClick={() => { void createClient().auth.signOut().finally(() => { window.location.href = '/login'; }); }}><LogOut size={17} aria-hidden="true" />Sign out</MenuItem>
               {plan && !plan.paid && <MenuItem className="mi" onClick={() => router.push('/v2/billing')}><CircleArrowUp size={17} aria-hidden="true" />{plan.text === 'Trial' ? 'Upgrade' : 'Choose a plan'}<span className="hint">{plan.text}</span></MenuItem>}
             </Menu>
           </nav>

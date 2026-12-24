@@ -63,12 +63,12 @@ export function Pop({ trigger, triggerClass = 'btn', label, children, width = 32
 }
 
 /** A short list of actions or links that opens from a button. */
-export function Menu({ trigger, triggerClass, label, children, align = 'end', side = 'bottom', width }: {
-  trigger: ReactNode; triggerClass?: string; label: string; children: ReactNode; align?: 'start' | 'center' | 'end'; side?: 'top' | 'bottom'; width?: number;
+export function Menu({ trigger, triggerClass, label, children, align = 'end', side = 'bottom', width, onOpenChange }: {
+  trigger: ReactNode; triggerClass?: string; label: string; children: ReactNode; align?: 'start' | 'center' | 'end'; side?: 'top' | 'bottom'; width?: number; onOpenChange?: (open: boolean) => void;
 }) {
   const layer = useContext(LayerContext);
   return (
-    <BaseMenu.Root>
+    <BaseMenu.Root onOpenChange={onOpenChange}>
       <BaseMenu.Trigger className={triggerClass} aria-label={label}>{trigger}</BaseMenu.Trigger>
       <BaseMenu.Portal container={layer}>
         <BaseMenu.Positioner sideOffset={8} align={align} side={side} className="layer">

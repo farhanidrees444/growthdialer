@@ -4,8 +4,19 @@ import { createContext, useContext, useEffect } from 'react';
 import type { Feature, Role } from '@/lib/nav';
 import { OPEN, type Limits } from '@/lib/v2/plan';
 
-export interface NavState { role: Role; features: readonly Feature[]; /** What the account's plan opens. Open until it is known; the server checks every action anyway. */ limits: Limits; openSearch: () => void; openKeys: () => void; setFocus: (on: boolean) => void }
-export const NavContext = createContext<NavState>({ role: 'rep', features: [], limits: OPEN, openSearch: () => undefined, openKeys: () => undefined, setFocus: () => undefined });
+export interface NavState {
+  role: Role; features: readonly Feature[];
+  /** What the account's plan opens. Open until it is known; the server checks every action anyway. */
+  limits: Limits;
+  /** The plan in words ("Trial", "Growth plan"), once known. */
+  plan: { text: string; paid: boolean } | null;
+  /** People waiting for a call back, and new texts. */
+  waiting: { calls: number; texts: number; known: boolean };
+  /** True while a call or a dialing session has the screen. */
+  focus: boolean;
+  openSearch: () => void; openKeys: () => void; setFocus: (on: boolean) => void;
+}
+export const NavContext = createContext<NavState>({ role: 'rep', features: [], limits: OPEN, plan: null, waiting: { calls: 0, texts: 0, known: false }, focus: false, openSearch: () => undefined, openKeys: () => undefined, setFocus: () => undefined });
 export const useNav = () => useContext(NavContext);
 
 /** While `on`, the side menu folds itself away so only the call is in view. It comes back afterwards. */

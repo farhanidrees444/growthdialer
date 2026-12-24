@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { crumbsFor, tabsFor } from '@/lib/nav';
+import { TopTools } from '@/components/v2/top-tools';
 import { useNav } from '@/components/v2/nav-context';
 import type { ReactNode } from 'react';
 
@@ -62,6 +63,7 @@ export function PageHeader({ title, sub, children }: { title: string; sub: strin
         <div className="sub">{sub}</div>
         {children}
         <button type="button" className="btn btn-icon btn-ghost only-mobile" aria-label="Search" onClick={openSearch}><Search size={17} aria-hidden="true" /></button>
+        <TopTools />
       </div>
       {tabs.length > 1 && (
         <nav className="tabs" aria-label={`${crumbs!.place.label} pages`}>
