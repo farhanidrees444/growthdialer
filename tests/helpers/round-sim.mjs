@@ -4,10 +4,10 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '../..');
-export const world = globalThis.__round = { tables: {}, actions: [], news: [], recorded: [], joinFails: 0, message: false };
+export const world = globalThis.__round = { tables: {}, actions: [], news: [], recorded: [], joinFails: 0, message: false, rows: [] };
 
 const stubs = {
-  '@/lib/telephony': `export const getTelephonyProvider = () => ({ hangupCall: async (id) => { globalThis.__round.actions.push(['hangup', id]); } });`,
+  '@/lib/telephony': `export const getTelephonyProvider = () => ({ isConfigured: () => true, makeCall: (p) => globalThis.__round.place(p), hangupCall: async (id) => { globalThis.__round.actions.push(['hangup', id]); } });`,
   '@/lib/recordings/auto-start': `export const maybeAutoStartRecording = async (_s, row) => { globalThis.__round.recorded.push(row.id); };`,
   '@/lib/inbound/browser-credential': `export const resolveInboundBrowserCredential = async () => ({ sipUsername: 'gencredX' });`,
   '@/lib/voice/configure-connection': `export const getActiveCallControlAppId = async () => 'app';`,
@@ -15,8 +15,21 @@ const stubs = {
   '@/lib/inbound/telnyx-actions': `
     export const dialVoiceLeg = async (p) => { globalThis.__round.actions.push(['dial', p.to, p.headers]); return { ok: true, call_control_id: 'line1' }; };
     export const telnyxCallActionDetailed = async (id, action, body) => { const w = globalThis.__round; w.actions.push([action, id, body.call_control_id, body.park_after_unbridge]); if (action === 'bridge' && w.joinFails > 0) { w.joinFails -= 1; return { ok: false, status: 422 }; } return { ok: true }; };`,
+  '@/lib/telephony/telnyx/http': `
+    export class TelephonyHttpError extends Error { constructor(status, body) { super('voice'); this.status = status; this.body = body; } }
+    export const telephonyRequest = async (path, init) => { const w = globalThis.__round, b = JSON.parse(init.body); w.actions.push([path, b.call_control_id]); if (w.roomFails && path.endsWith(w.roomFails)) throw new TelephonyHttpError(422, 'no'); return { data: { id: 'room1' } }; };`,
+  '@/lib/webhooks/log-call-event': `export const logCallEvent = async (_s, row) => { globalThis.__round.rows.push(row); };`,
   '@/lib/supabase/service': `export const createServiceClient = () => ({ channel: () => ({ send: async (m) => { globalThis.__round.news.push(m.payload); return 'ok'; } }), removeChannel: async () => {} });`,
   '@/lib/voicemail/drop-on-call': `export const savedMessage = async () => globalThis.__round.message ? { id: 'm' } : null; export const playMessageAndHangup = async (_s, _u, id) => { globalThis.__round.actions.push(['message', id]); };`,
+  '@/lib/phone': `export const toE164 = (x) => x;`,
+  '@/lib/dialer/queue-query': `export const fetchDialerQueueLeads = async (_s, _u, c) => ({ data: globalThis.__round.leads.filter((l) => c.onlyIds.includes(l.id)), error: null });`,
+  '@/lib/dialer/resolve-caller-id': `export const noteCallerIdUsed = () => {}; export const prefetchUserCallerNumbers = async () => ({ numbers: [{ phone_number: '+15415550100' }] }); export const resolveCallerIdFromCache = () => ({ fromNumber: '+15415550100', allCapped: false });`,
+  '@/lib/dialer/caller-id-caps': `export const CALLER_ID_CAP_MESSAGE = 'cap', CALLER_ID_CAP_REASON = 'caller_id_cap';`,
+  '@/lib/compliance/workspace-trust': `export const resolveWorkspaceOutboundTrust = async () => ({});`,
+  '@/lib/voice/webhook-url': `export const resolveVoiceWebhookUrl = () => 'https://example.com';`,
+  '@/lib/v2/call-cover-server': `export const callCover = async () => () => null;`,
+  '@/lib/v2/plan-server': `export const planOf = async () => ({ trial: null });`,
+  '@/lib/compliance/dial-guard': `export const checkDialAllowed = async () => ({ allowed: true });`,
   './leg-tracking': `export const triggerParallelLegTrackingAsync = () => {};`,
   './dial-batch': `export const cancelRingingLegs = async (s, id) => { const w = globalThis.__round; for (const l of w.tables.parallel_dial_legs) if (l.session_id === id && !l.is_winner && ['dialing','ringing','answered'].includes(l.status)) { w.actions.push(['hangup', l.telnyx_call_id]); l.status = 'canceled'; } };`,
 };
@@ -38,6 +51,7 @@ register('data:text/javascript,' + encodeURIComponent(loader), import.meta.url);
 class Query {
   constructor(table) { this.rows = world.tables[table] ??= []; this.tests = []; this.change = null; this.sort = null; this.max = Infinity; this.wants = false; }
   select() { this.wants = true; return this; }
+  insert(v) { const row = { id: `new-${this.rows.length + 1}`, is_winner: false, telnyx_call_id: null, call_id: null, hangup_cause: null, created_at: new Date().toISOString(), ...v }; this.rows.push(row); this.tests.push((r) => r === row); return this; }
   update(v) { this.change = v; return this; }
   delete() { this.gone = true; return this; }
   eq(k, v) { this.tests.push((r) => r[k] === v); return this; }
@@ -62,7 +76,7 @@ class Query {
 export const db = { from: (table) => new Query(table) };
 
 export function round(legs, more = {}) {
-  Object.assign(world, { actions: [], news: [], recorded: [], joinFails: 0, message: false });
+  Object.assign(world, { actions: [], news: [], recorded: [], rows: [], joinFails: 0, roomFails: null, message: false });
   world.tables = {
     parallel_dial_sessions: [{ id: 's', user_id: 'u', workspace_id: null, status: 'dialing', total_connects: 0, vm_drop_enabled: false, amd_enabled: true, queue_config: { tab: 'queue', line: { key: 'k', id: 'line1', ready: true } }, ...more }],
     parallel_dial_legs: legs.map((id, i) => ({ id, session_id: 's', call_id: `call-${id}`, lead_id: id, lead_name: id, phone: `+1415555010${i}`, telnyx_call_id: `v3:${id}`, status: 'ringing', is_winner: false, batch_number: 1, hangup_cause: null, updated_at: '' })),

@@ -3,6 +3,7 @@ import { playMessageAndHangup, savedMessage } from '@/lib/voicemail/drop-on-call
 import { claimAndBridgeHuman, confirmPerson, nextOnLine, personPickedUp, releaseSessionIfIdle } from './handle-answered';
 import { hangupCallControl } from './agent-bridge';
 import { lineOf, tellLine } from './line';
+import { stepOut } from './room';
 
 export type PickupKind = 'machine' | 'person';
 
@@ -44,22 +45,20 @@ export async function handleParallelLegAmd(
       const { data: left } = await supabase.from('calls').select('id').eq('telnyx_call_id', callControlId).eq('disposition', 'voicemail').limit(1).maybeSingle();
       if (left) { await confirmPerson(supabase, session, leg.id); return; }
       await markVoicemail(supabase, leg, callControlId);
-      if (line) await tellLine(line.key, { type: 'off', leg: leg.id as string, why: 'voicemail' });
-      await hangupCallControl(callControlId);
+      const [, stays] = await Promise.all([
+        line ? tellLine(line.key, { type: 'off', leg: leg.id as string, why: 'voicemail' }) : null,
+        // Out of the user's ear, but still open for the message.
+        line?.room && !result.startsWith('fax') ? stepOut(line.room, callControlId) : false,
+      ]);
+      if (!stays) await hangupCallControl(callControlId);
       await nextOnLine(supabase, leg.session_id);
+      if (stays) await waitForMessage(supabase, session, result, callControlId);
       return;
     }
     await markVoicemail(supabase, leg, callControlId);
     // The next people can be called while the message is left on this line.
     await releaseSessionIfIdle(supabase, leg.session_id);
-    if (session.vm_drop_enabled && !result.startsWith('fax') && await savedMessage(supabase, session.user_id)) {
-      // The message starts when the greeting is over, which the voice service tells separately.
-      // If it never does, the line is not left open.
-      await new Promise((resolve) => setTimeout(resolve, GREETING_MS));
-      const { data: row } = await supabase.from('calls').select('disposition').eq('telnyx_call_id', callControlId).eq('disposition', 'voicemail').limit(1).maybeSingle();
-      if (row) return;
-    }
-    await hangupCallControl(callControlId);
+    await waitForMessage(supabase, session, result, callControlId);
     return;
   }
 
@@ -70,6 +69,16 @@ export async function handleParallelLegAmd(
 
 /** Longest greeting we wait for before the line is ended without a message. */
 const GREETING_MS = 36_000;
+
+/** The message starts when the greeting is over, which the voice service tells separately. If it never does, the line is not left open. */
+async function waitForMessage(supabase: SupabaseClient, session: { user_id: string; vm_drop_enabled?: boolean | null }, result: string, callControlId: string): Promise<void> {
+  if (session.vm_drop_enabled && !result.startsWith('fax') && await savedMessage(supabase, session.user_id)) {
+    await new Promise((resolve) => setTimeout(resolve, GREETING_MS));
+    const { data: row } = await supabase.from('calls').select('disposition').eq('telnyx_call_id', callControlId).eq('disposition', 'voicemail').limit(1).maybeSingle();
+    if (row) return;
+  }
+  await hangupCallControl(callControlId);
+}
 
 type OpenLeg = { id: string; call_id: string | null };
 

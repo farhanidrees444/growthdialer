@@ -626,6 +626,7 @@ async function processTelnyxWebhookBackground(
           callControlId,
           payload.from ?? null,
           legIdOf(answeredBridgeState),
+          event.occurred_at ?? null,
         );
         waitingForPerson = Boolean(parallel.pendingAmd);
         if (parallel.sessionId) {
@@ -695,7 +696,7 @@ async function processTelnyxWebhookBackground(
     else if (event_type === 'call.hangup') {
       if (callControlId) {
         const { handleParallelLegHangup } = await import('@/lib/parallel-dial/handle-answered');
-        await handleParallelLegHangup(supabase, callControlId, payload.hangup_cause ?? null);
+        await handleParallelLegHangup(supabase, callControlId, payload.hangup_cause ?? null, legIdOf(decodeClientState(payload.client_state)));
       }
 
       const hangupBridgeState = decodeClientState(payload.client_state);

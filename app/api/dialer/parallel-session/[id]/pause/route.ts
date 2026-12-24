@@ -25,7 +25,9 @@ export async function POST(
   await supabase
     .from('parallel_dial_sessions')
     .update({ status: 'paused', updated_at: new Date().toISOString() })
-    .eq('id', id);
+    .eq('id', id)
+    // During a conversation the session stays as it is. The browser starts no new round until you resume.
+    .in('status', ['active', 'dialing', 'disposition']);
 
   return NextResponse.json({ ok: true });
 }

@@ -1,13 +1,12 @@
 /** A manager on a colleague's live call: hears both, speaks to the colleague only, or joins. Internal only. */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { openFor } from '@/lib/v2/first-owners';
 import { ownPlanOf } from '@/lib/v2/plan-server';
 
 /** Tried out on the owner's account first. `all` in the server settings opens it to every team with a plan. */
-const FIRST_OWNERS = '03bbeb3b-0447-4db4-8fde-7a8afaac4a3f';
 export async function listenOn(db: SupabaseClient, ownerId: string): Promise<boolean> {
-  const allowed = (process.env.LISTEN_OWNER_IDS || FIRST_OWNERS).split(',').map((s) => s.trim());
-  if (!allowed.includes('all') && !allowed.includes(ownerId)) return false;
+  if (!openFor(process.env.LISTEN_OWNER_IDS, ownerId)) return false;
   return (await ownPlanOf(db, ownerId)).limits.callTools;
 }
 

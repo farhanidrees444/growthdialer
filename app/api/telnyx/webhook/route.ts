@@ -40,7 +40,8 @@ async function joinAtOnce(payload: Record<string, unknown>, callControlId: strin
   const supabase = createServiceClient();
   if (!supabase) return;
   try {
-    await answeredQuickly(supabase, state, callControlId);
+    const at = (payload.data as Record<string, unknown> | undefined)?.occurred_at;
+    await answeredQuickly(supabase, state, callControlId, typeof at === 'string' ? at : null);
   } catch (err) {
     console.error('[LINE] quick join failed:', err);
   }
