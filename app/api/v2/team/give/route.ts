@@ -31,6 +31,8 @@ export async function POST(request: NextRequest) {
       if (error) { console.error('[v2/team] take back failed:', error.message); return NextResponse.json({ error: 'We could not bring these leads back. Try again.' }, { status: 500 }); }
       affected += data?.length ?? 0;
     }
+    // The news about it goes too, when the leads were taken back right away.
+    if (affected) await db.from('activities').update({ metadata: { undone: true } }).eq('user_id', to.userId!).eq('type', 'import').contains('metadata', { from: user.id }).gte('created_at', new Date(Date.now() - 600_000).toISOString());
     return NextResponse.json({ ok: true, affected });
   }
 
@@ -67,6 +69,11 @@ export async function POST(request: NextRequest) {
       break;
     }
     moved.push(...(data ?? []).map((r) => r.id as string));
+  }
+  if (moved.length) {
+    const by = people.find((p) => p.userId === user.id)?.name ?? 'Your team';
+    const { error } = await db.from('activities').insert({ user_id: to.userId, type: 'import', description: `${by} handed over ${moved.length} leads`, metadata: { given: moved.length, by, from: user.id } });
+    if (error) console.warn('[v2/team] news skipped:', error.message);
   }
   return NextResponse.json({ ok: true, affected: moved.length, kept: mine.length - go.length, name: to.name, ids: moved });
 }

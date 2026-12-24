@@ -14,6 +14,7 @@ import { Avatar, PageHeader, SearchField, Tabs, ago } from '@/components/v2/ui';
 import { Menu, MenuCheck, MenuCheckMark, Pop, Select } from '@/components/v2/controls';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
 import { LeadTimeline } from '@/components/v2/timeline';
+import { Pic } from '@/components/v2/pic';
 import { splitNotes } from '@/lib/v2/timeline';
 import { LeadDrawer, Result, StatusTag, callsWith, listName, resultOf, sendLead } from '@/components/v2/lead';
 import { QueueTable, COLUMNS, type ColumnId, type QueueData, type QueueLead } from '@/components/v2/queue-table';
@@ -954,7 +955,7 @@ export default function DialerPage() {
         {dialHeader}
         <div className="bleed">{strip}</div>
         {listLines.length > 0 ? <LiveList lines={listLines} left={listLeft} spoke={spokeCount} />
-          : <p className="mute m-0 py-6">{par?.finished ? 'Close this to go back to your queue.' : 'Starting the calls…'}</p>}
+          : par?.finished ? <div className="flex flex-col items-center gap-3 py-8"><Pic name="queue" width={230} /><p className="mute m-0">Everyone was called. Close this to go back to your queue.</p></div> : <p className="mute m-0 py-6">Starting the calls…</p>}
         <div className="live-foot foot-session bleed">{pauseButton}{stopButton}</div>
       </div>
     );

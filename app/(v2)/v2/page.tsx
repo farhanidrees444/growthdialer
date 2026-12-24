@@ -15,7 +15,10 @@ import { PhoneNumber } from '@/components/v2/phone-number';
 import { DayLine } from '@/components/v2/day-line';
 import { Pop, Select } from '@/components/v2/controls';
 import { useTexts } from '@/components/v2/texts';
-import { KIND, ago } from '@/components/v2/top-tools';
+import { KIND } from '@/components/v2/top-tools';
+import { Pic } from '@/components/v2/pic';
+import { ago } from '@/components/v2/ago';
+import { RESULTS, giveResult, readSkipped } from '@/components/v2/results';
 import type { QueueLead } from '@/components/v2/queue-table';
 import { createClient } from '@/lib/supabase/client';
 import { useSupabaseSession } from '@/lib/supabase/hooks';
@@ -68,13 +71,6 @@ function WaitingRow({ t, now, onDone }: { t: Todo; now: number; onDone: (t: Todo
     </li>
   );
 }
-
-const RESULTS: Array<{ value: string; label: string }> = [
-  { value: 'interested', label: 'Interested' }, { value: 'meeting_booked', label: 'Meeting booked' }, { value: 'callback', label: 'Call back tomorrow' },
-  { value: 'gatekeeper', label: 'Gatekeeper' }, { value: 'not_interested', label: 'Not interested' }, { value: 'wrong_number', label: 'Wrong number' }, { value: 'dnc', label: 'Do not call' }, { value: 'skip', label: 'Nothing to save' },
-];
-const SKIPPED = 'gd_v2_skipped_results';
-const readSkipped = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(SKIPPED) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; } catch { return []; } };
 
 /** How many calls you want to make today. Kept with the account, so it is the same on every device. */
 function Goal({ made }: { made: number }) {
@@ -180,20 +176,8 @@ export default function HomePage() {
   useEffect(() => { queueMicrotask(() => setSaved((v) => [...v, ...readSkipped()])); }, []);
   const saveResult = async (u: Unfinished, value: string) => {
     setSaved((v) => [...v, u.id]);
-    if (value === 'skip') { try { localStorage.setItem(SKIPPED, JSON.stringify([...readSkipped(), u.id].slice(-200))); } catch { /* it shows again next time */ } return; }
-    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
-    try {
-      const res = await fetch(`/api/calls/${u.id}/disposition`, {
-        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ disposition: value, ...(value === 'callback' ? { callback_at: tomorrow.toISOString() } : {}) }),
-      });
-      if (!res.ok) throw new Error(String(res.status));
-      toast(`Saved: ${RESULTS.find((x) => x.value === value)?.label}`);
-      void load(); void loadList();
-    } catch {
-      setSaved((v) => v.filter((id) => id !== u.id));
-      toast.error('We could not save this result. Try again.');
-    }
+    if (await giveResult(u.id, value)) { if (value !== 'skip') { void load(); void loadList(); } }
+    else setSaved((v) => v.filter((id) => id !== u.id));
   };
   const unfinished = (data?.open ?? []).filter((u) => !saved.includes(u.id));
   const resting = (numbers ?? []).filter((n) => (n.stats?.calls_today ?? 0) >= (n.stats?.daily_cap ?? 100));
@@ -264,7 +248,7 @@ export default function HomePage() {
           <header><h2 id="h-next">Call next</h2>{list && open > 0 && <Link href="/v2/dialer">All {open.toLocaleString()} you can call now</Link>}</header>
           {!list ? [0, 1, 2, 3].map((i) => <span key={i} className="skel" style={{ height: 34, width: '100%', marginBottom: 14 }} />)
             : next.length === 0 ? (
-              <p className="home-none">{list.later + list.booked > 0 ? `Nobody is inside calling hours right now. ${plural(list.later + list.booked, 'person', 'people')} can be called later.` : <>Everyone on your list is done. <Link href="/v2/leads/import" className="link">Import leads</Link></>}</p>
+              <div className="home-calm"><Pic name="queue" width={150} /><p className="home-none">{list.later + list.booked > 0 ? `Nobody is inside calling hours right now. ${plural(list.later + list.booked, 'person', 'people')} can be called later.` : <>Everyone on your list is done. <Link href="/v2/leads/import" className="link">Import leads</Link></>}</p></div>
             ) : (
               <ol className="hlist">
                 {next.map((l) => {
@@ -285,7 +269,7 @@ export default function HomePage() {
         <div>
           <section aria-labelledby="h-wait">
             <header><h2 id="h-wait">Waiting for you{waitingAll > 0 && <span className="num">{waitingAll}</span>}</h2>{waitingAll > 4 && <Link href="/v2/inbox">See all</Link>}</header>
-            {waitingAll === 0 ? <p className="home-none">Nobody. Missed calls, messages, promised calls and new texts come here.</p>
+            {waitingAll === 0 ? <div className="home-calm"><Pic name="list" width={104} /><p className="home-none">Nobody. Missed calls, messages, promised calls and new texts come here.</p></div>
               : <ul className="hlist">{waitingNow.slice(0, 4).map((t) => <WaitingRow key={t.key} t={t} now={now?.getTime() ?? 0} onDone={(x) => void done(x)} />)}</ul>}
           </section>
           {unfinished.length > 0 && (

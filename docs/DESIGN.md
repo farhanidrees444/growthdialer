@@ -88,3 +88,11 @@ No boxes, tinted panels, icon circles or trends on Home. Trends live in Reports.
 - The same history is used in Leads, Dialer, Inbox and Calls. Do not build another list of past calls.
 - Unanswered calls in a row are one line ("You called 3 times, no answer"). A call with a note or a result is never folded away.
 - Notes are rows in `activities` (type `note`), so each has its own time. Removing one hides it (`metadata.removed`), so Undo works. A lead's own `notes` field ("About them") is for what stays true: who to ask for, what they use.
+
+## Team, the bell and moving pictures (24 December 2026)
+- Team is one page (`/v2/team`) for the owner and managers: the list of people is also the comparison of their numbers. Reports and Calls have one extra choice, whose they are. A rep never sees Team, other people's numbers or anything to buy.
+- What someone did before joining stays private. A colleague's call can be heard and read, not changed. Do-not-call counts for the whole team.
+- All rights are checked on the server (`lib/v2/team-server.ts`, table `team_people`). Do not use the older `workspace_*` tables: their rules let every member read everything.
+- The bell has two tabs. Notifications are things that happened; To-Do is what is still to do, in the order to do it, one line per person. A to-do is a sentence ("Call Maya Ortiz back") and can be finished right there.
+- Pictures (`components/v2/pic.tsx`) are drawn by us, in the app's colors, about calling. They stand on pages with nothing to show and at the end of work, never next to data. Things arrive once; anything that keeps moving is slow and rests long. Everything stands still for people who ask for less motion.
+- New CSS class names: check first that `v2.css` does not already use them. `.pick` was taken by the drop-downs, and a second `.pick` changed every one of them.

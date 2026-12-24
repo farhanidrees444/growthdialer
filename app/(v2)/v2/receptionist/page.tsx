@@ -9,6 +9,7 @@ import { GOODBYE, MAX_BUSINESS, MAX_NOTES, deskName, deskWords, greeting, isDesk
 import { plansWith } from '@/lib/v2/plan';
 import { useInsights } from '@/components/v2/use-insights';
 import { useNav } from '@/components/v2/nav-context';
+import { Pic } from '@/components/v2/pic';
 import { Bot } from 'lucide-react';
 import { inboxThreads } from '@/lib/v2/inbox-view';
 
@@ -117,7 +118,8 @@ export default function ReceptionistPage() {
             </section>
             <aside>
               <div>
-                <h3 className="h15" style={{ marginBottom: 12 }}>What callers hear</h3>
+                <Pic name="desk" width={170} />
+                <h3 className="h15" style={{ margin: '14px 0 12px' }}>What callers hear</h3>
                 <div className="flex flex-col gap-2">
                   <div className="bub" style={{ background: '#fff', maxWidth: '100%' }}><p>{greeting(business.trim())}</p></div>
                   <div className="bub" style={{ background: '#fff', maxWidth: '100%' }}><p>What are you calling about?</p></div>

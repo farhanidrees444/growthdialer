@@ -150,6 +150,19 @@ const DRAWINGS = {
       <g className="p-hop p-d2" style={{ transformOrigin: '168px 102px' }}><Person x={168} y={102} r={19} fill={V2} /></g>
     </>
   ),
+  /** The receptionist: it listens, then answers. */
+  desk: (
+    <>
+      <ellipse cx="110" cy="138" rx="60" ry="5" fill={T} />
+      <circle cx="82" cy="76" r="46" fill={V3} />
+      <path d="M46 78a36 36 0 0 1 72 0" fill="none" stroke={INK} strokeWidth="7" strokeLinecap="round" />
+      <circle cx="82" cy="80" r="27" fill={W} /><circle cx="73" cy="78" r="3.4" fill={INK} className="p-blink" style={{ transformOrigin: '73px 78px' }} /><circle cx="91" cy="78" r="3.4" fill={INK} className="p-blink" style={{ transformOrigin: '91px 78px' }} /><path d="M75 89c4 4 10 4 14 0" stroke={INK} strokeWidth="3" strokeLinecap="round" fill="none" />
+      <rect x="38" y="72" width="16" height="26" rx="8" fill={V} /><rect x="110" y="72" width="16" height="26" rx="8" fill={V} />
+      <path d="M118 98c0 13-10 18-24 18" fill="none" stroke={V} strokeWidth="4" strokeLinecap="round" /><circle cx="93" cy="116" r="5" fill={SUN} />
+      <path d="M144 34h38c7 0 12 5 12 12v22c0 7-5 12-12 12h-28l-14 11V46c0-7 3-12 4-12Z" fill={V} />
+      {[153, 162, 171, 180].map((x, i) => <rect key={x} x={x - 2.5} y={[50, 45, 48, 52][i]} width="5" height={[14, 24, 18, 10][i]} rx="2.5" fill={W} className={`p-talk p-d${i}`} style={{ transformOrigin: `${x}px 57px` }} />)}
+    </>
+  ),
   /** Bring a file: the sheet goes up into the app. */
   upload: (
     <>
