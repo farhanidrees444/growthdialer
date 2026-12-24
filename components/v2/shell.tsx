@@ -13,6 +13,8 @@ import { CallAlert } from '@/components/v2/call-alert';
 import { PhoneProvider, usePhone } from '@/components/v2/phone';
 import { CallBar } from '@/components/v2/call-bar';
 import { LayerContext, Menu, MenuItem } from '@/components/v2/controls';
+import { useSupabaseSession } from '@/lib/supabase/hooks';
+import { analyticsEnabled, identifyUser, track, trackSignup } from '@/lib/analytics/client';
 import { createClient } from '@/lib/supabase/client';
 import { BrandMarkSvg, BrandWordmarkSvg } from '@/components/ui/brand-logo';
 import { Tour } from '@/components/v2/tour';
@@ -59,6 +61,22 @@ function usePlan(onBilling: boolean, asked: number): Plan | null {
     return () => { alive = false; };
   }, [onBilling, asked]);
   return plan;
+}
+
+/** Counts a new account once, and each talk. Nothing about who was called. */
+function Counting() {
+  const user = useSupabaseSession()?.user;
+  const { state } = usePhone();
+  const phase = state.call?.phase, callId = phase === 'active' || phase === 'held' ? state.call?.id : null, incoming = state.call?.direction === 'incoming';
+  const id = user?.id, made = user?.created_at, how = (user?.app_metadata?.provider as string | undefined) ?? 'email';
+  useEffect(() => {
+    if (!id || !analyticsEnabled()) return;
+    identifyUser({ userId: id, signupAt: made, authMethod: how });
+    // Someone who confirms their email first arrives here, not on the sign-up page.
+    if (made && Date.now() - Date.parse(made) < 86_400_000) trackSignup(id, how);
+  }, [id, made, how]);
+  useEffect(() => { if (callId) track('call_connected', { direction: incoming ? 'inbound' : 'outbound' }); }, [callId, incoming]);
+  return null;
 }
 
 /** Trial minutes change with every call. The length is known a moment after it ends, so ask twice. */
@@ -242,6 +260,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
           </nav>
 
           <CallAlert />
+          <Counting />
           {trial && <AfterCall ask={askAgain} />}
           {pathname !== '/v2/dialer' && <CallBar />}
           <CommandMenu open={search} onClose={() => setSearch(false)} role={role} showKeys={() => setKeys(true)} />

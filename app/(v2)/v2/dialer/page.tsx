@@ -1,5 +1,7 @@
 'use client';
 
+import { track } from '@/lib/analytics/client';
+import { safeSlug } from '@/lib/analytics/privacy';
 import { useSaved } from '@/components/v2/saved';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -375,6 +377,7 @@ export default function DialerPage() {
       }
       setPicked(new Set());
       const fromKey = session?.key ?? null;
+      track('dial_session_started', { mode: 'power', lines: 1 });
       setPower({ queue, index: 0, stage: 'dialing', fromKey, paused: false, note: null, retry: false, quick: 0, finished: false });
       void dialAt(queue, 0, fromKey);
     } catch {
@@ -479,6 +482,7 @@ export default function DialerPage() {
         setPowerError(r.status === 429 && r.json.error ? r.json.error : r.status === 403 && (r.json.code === 'PLAN' || r.json.code === 'BILLING_BLOCKED') && r.json.error ? r.json.error : r.status === 402 || r.status === 403 ? 'Your plan does not allow calling several lines right now.' : 'We could not start calling. Try again in a moment.');
         return;
       }
+      track('dial_session_started', { mode: 'parallel', lines });
       parAdvanced.current = '';
       setPicked(new Set());
       if (r.json.line === false) closeLine();
@@ -655,6 +659,7 @@ export default function DialerPage() {
           });
       if (!res.ok) throw new Error(String(res.status));
       setSaveState({ ok: true, text: outcome ? 'Saved' : 'Notes saved' });
+      if (outcome) track('call_dispositioned', { disposition: safeSlug(outcome), source: 'dialer', mode: par ? 'parallel' : power ? 'power' : 'manual' });
       if (outcome) {
         setLog((l) => l.map((c) => (c.key === String(session.key) ? { ...c, result: outcome, name: session.leadName ?? c.name } : c)));
         const going = (power && !power.finished && !power.paused) || (par && !par.finished);

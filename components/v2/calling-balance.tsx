@@ -1,5 +1,6 @@
 'use client';
 
+import { track } from '@/lib/analytics/client';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
 import { Drawer } from '@/components/v2/ui';
@@ -59,7 +60,7 @@ export function AddFunds({ open, onClose, wallet, sandbox, onPaid }: { open: boo
     try {
       const res = await fetch('/api/v2/wallet/top-up', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount }) });
       const data = (await res.json().catch(() => ({}))) as { sessionId?: string; error?: string };
-      if (res.ok && data.sessionId) setSession(data.sessionId);
+      if (res.ok && data.sessionId) { track('top_up_started', { value: amount, currency: 'USD' }); setSession(data.sessionId); }
       else setError(data.error && res.status < 500 ? data.error : 'We could not start the payment. You have not been charged. Try again.');
     } catch { setError('We could not start the payment. Check your connection and try again.'); }
     setBusy(false);

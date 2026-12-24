@@ -48,6 +48,18 @@ export default function PrivacyPage() {
                 </p>
               </section>
             </Reveal>
+            <Reveal delay={70}>
+              <section>
+                <h2 className="pm-h-group !text-[1.3rem]">Counting visits</h2>
+                <p className="pm-body mt-3">
+                  We use Google Analytics to count visits and see which parts of GrowthDialer are used. It may set
+                  a cookie. We send page addresses and simple counts, never your leads, phone numbers, notes or
+                  recordings, and we do not use it for ads. Visitors from the European Economic Area, the United
+                  Kingdom and Switzerland are counted without cookies. If your browser asks not to be tracked, we
+                  do not count you.
+                </p>
+              </section>
+            </Reveal>
             <Reveal delay={80}>
               <section>
                 <h2 className="pm-h-group !text-[1.3rem]">Your choices</h2>

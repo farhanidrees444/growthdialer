@@ -10,6 +10,7 @@
  */
 import posthog, { type CaptureResult } from 'posthog-js';
 import { scrubProperties, sanitizeUrl } from './privacy';
+import { googleEvent, googleId, initGoogle } from './google';
 import { WORKSPACE_GROUP, type AnalyticsEventName, type AnalyticsEvents, type DialMode, type FirstTouch } from './events';
 
 const DEFAULT_HOST = 'https://us.i.posthog.com';
@@ -18,6 +19,8 @@ const IDENTIFIED_KEY = 'gd_analytics_uid';
 const SIGNUP_FLAG_PREFIX = 'gd_signup_tracked:';
 
 let initialized = false;
+/** Anything at all is listening. */
+let counting = false;
 let activeDialMode: DialMode | null = null;
 
 function posthogKey(): string {
@@ -84,10 +87,12 @@ export function getFirstTouch(): FirstTouch {
 export function initAnalytics() {
   if (initialized || typeof window === 'undefined') return;
   const key = posthogKey();
-  if (!key || privacySignalSet()) return;
+  if ((!key && !googleId()) || privacySignalSet()) return;
 
   try {
     recordFirstTouch();
+    counting = initGoogle();
+    if (!key) return;
     posthog.init(key, {
       api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || DEFAULT_HOST,
       ui_host: process.env.NEXT_PUBLIC_POSTHOG_UI_HOST?.trim() || undefined,
@@ -110,23 +115,25 @@ export function initAnalytics() {
       before_send: scrubCapture,
     });
     initialized = true;
+    counting = true;
   } catch {
     // Analytics must never break the app.
   }
 }
 
 export function analyticsEnabled(): boolean {
-  return initialized;
+  return counting;
 }
 
 /** Capture a typed product event. No-op when analytics is disabled. */
 export function track<E extends AnalyticsEventName>(event: E, properties: AnalyticsEvents[E]) {
-  if (!initialized) return;
+  if (!counting) return;
   try {
     const mode = activeDialMode;
     const props = { ...(properties as Record<string, unknown>) };
     if (mode && (event === 'call_connected' || event === 'call_dispositioned') && !props.mode) props.mode = mode;
-    posthog.capture(event, scrubProperties(props));
+    googleEvent(event, props);
+    if (initialized) posthog.capture(event, scrubProperties(props));
   } catch {
     /* ignore */
   }
@@ -202,7 +209,7 @@ export function setPlanTraits(userId: string, traits: PlanTraits) {
 export function trackSignup(userId: string, method: string) {
   const storage = safeStorage();
   const flag = `${SIGNUP_FLAG_PREFIX}${userId}`;
-  if (!initialized || storage?.getItem(flag)) return;
+  if (!counting || storage?.getItem(flag)) return;
   storage?.setItem(flag, '1');
   identifyUser({ userId, signupAt: new Date().toISOString(), authMethod: method });
   track('signed_up', { method, ...getFirstTouch() });

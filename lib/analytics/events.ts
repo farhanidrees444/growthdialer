@@ -41,6 +41,9 @@ export interface AnalyticsEvents {
     seats: number;
     flow: 'embedded' | 'redirect';
   };
+  /** The app saw a paid plan start. `value` is the first payment in USD. */
+  plan_bought: { plan: string; cycle: BillingCycleProp; seats: number; value: number; currency: 'USD'; transaction_id: string };
+  top_up_started: { value: number; currency: 'USD' };
   plan_started: {
     plan: string;
     cycle: BillingCycleProp;

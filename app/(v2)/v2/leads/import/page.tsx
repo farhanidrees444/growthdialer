@@ -1,5 +1,6 @@
 'use client';
 
+import { track } from '@/lib/analytics/client';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { ArrowRight, CircleAlert, CircleCheck, FileSpreadsheet } from 'lucide-react';
@@ -79,6 +80,7 @@ export default function ImportLeadsPage() {
         return;
       }
       if (!res.ok) throw new Error(String(res.status));
+      track('leads_imported', { count: data.inserted ?? 0, skipped: data.skipped ?? 0, invalid: data.invalidPhones ?? 0 });
       setResult({ inserted: data.inserted ?? 0, skipped: data.skipped ?? 0, invalidPhones: data.invalidPhones ?? 0, noPhone: prepared.noPhone });
       setSheet(null);
       setMapping(null);

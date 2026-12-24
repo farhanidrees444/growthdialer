@@ -1,5 +1,6 @@
 'use client';
 
+import { track } from '@/lib/analytics/client';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -126,6 +127,8 @@ export default function BillingPage() {
         if (res.ok && j.active && j.checkoutConfirmed) {
           setData(j);
           setWaiting(null);
+          const bought = BILLING_CATALOG[j.plan as BillingPlan];
+          if (bought) track('plan_bought', { plan: j.plan, cycle: j.billingCycle, seats: j.seats, value: (j.billingCycle === 'annual' ? bought.annualBilled : bought.monthly) * j.seats, currency: 'USD', transaction_id: waiting });
           setMsg({ ok: true, text: 'Your subscription is active.' });
           return;
         }
@@ -158,6 +161,7 @@ export default function BillingPage() {
       const j = (await res.json().catch(() => ({}))) as { sessionId?: string; intentId?: string };
       if (res.status === 409) { setMsg({ ok: false, text: 'We could not start this payment because an earlier one is still open. Try again in a minute. You have not been charged.' }); return; }
       if (!res.ok || !j.sessionId || !j.intentId) throw new Error(String(res.status));
+      track('checkout_started', { plan, cycle, seats, flow: 'embedded' });
       setCheckout({ plan, sessionId: j.sessionId, intentId: j.intentId });
     } catch {
       setMsg({ ok: false, text: 'We could not start the payment. You have not been charged. Try again.' });

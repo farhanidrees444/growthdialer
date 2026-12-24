@@ -1,5 +1,6 @@
 'use client';
 
+import { track } from '@/lib/analytics/client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, CircleCheck, FileText, MapPin, X } from 'lucide-react';
@@ -86,6 +87,7 @@ export function GetNumber({ wish, reach, have, holds, onGot }: { wish: Reach | n
             : data.error && res.status < 500 ? data.error : 'We could not get this number. Try again.');
         return;
       }
+      track('number_claimed', { country, number_type: 'local' });
       setGot(n.phoneNumber);
       onGot();
     } catch { setError('We could not get this number. Check your connection.'); } finally { setBuying(false); }

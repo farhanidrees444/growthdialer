@@ -3,6 +3,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
+import { googlePage } from "./lib/analytics/google";
 import { initAnalytics } from "./lib/analytics/client";
 
 Sentry.init({
@@ -32,4 +33,7 @@ Sentry.init({
 // Product analytics (no-op without NEXT_PUBLIC_POSTHOG_KEY or with DNT/GPC set).
 initAnalytics();
 
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+export function onRouterTransitionStart(...args: Parameters<typeof Sentry.captureRouterTransitionStart>) {
+  Sentry.captureRouterTransitionStart(...args);
+  googlePage(args[0]);
+}
