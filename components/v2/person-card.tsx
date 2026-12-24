@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { toast } from 'sonner';
+import { splitNotes } from '@/lib/v2/timeline';
 import { LeadDrawer, StatusTag, listName, sendLead, type LeadLite } from '@/components/v2/lead';
 
 /** The lead behind a number: undefined while looking, null when nobody has it. */
@@ -27,6 +28,7 @@ export function PersonCard({ number, onChanged }: { number: string | null | unde
   const [open, setOpen] = useState(false);
   if (lead === undefined) return <div aria-hidden="true"><span className="skel" style={{ height: 14, width: '45%' }} /><span className="skel" style={{ height: 14, width: '60%', marginTop: 12 }} /></div>;
   if (!lead) return null;
+  const own = splitNotes(lead.notes).own;
   const facts: Array<[string, React.ReactNode]> = [
     ['Status', <StatusTag key="s" status={lead.status} />],
     ...(lead.title || lead.company ? [['Works at', [lead.title, lead.company].filter(Boolean).join(', ')] as [string, React.ReactNode]] : []),
@@ -38,7 +40,7 @@ export function PersonCard({ number, onChanged }: { number: string | null | unde
     <div>
       <div className="block-head"><h3 className="h15 flex-1">About them</h3><button type="button" className="btn btn-sm btn-ghost" style={{ color: 'var(--violet)' }} onClick={() => setOpen(true)}><Pencil size={14} aria-hidden="true" />Edit</button></div>
       <dl className="facts facts-tight">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      {lead.notes && <p className="d-text whitespace-pre-line person-notes">{lead.notes}</p>}
+      {own && <p className="d-text whitespace-pre-line person-notes">{own}</p>}
       <LeadDrawer
         lead={open ? lead : null} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); toast('Saved'); again(); onChanged?.(); }}
         onDelete={async (id) => { const r = await sendLead('POST', { action: 'delete', ids: [id] }); if (!r.ok) { toast.error(r.error); return; } setOpen(false); toast('Lead deleted'); again(); onChanged?.(); }}

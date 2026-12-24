@@ -40,6 +40,13 @@ async function signedIn(request: NextRequest) {
   return { supabase, userId: user.id } as const;
 }
 
+/** A status set by hand shows in the person's history. Not being able to write it down never stops the change itself. */
+async function remember(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, ids: string[], to: string) {
+  if (ids.length === 0) return;
+  const { error } = await supabase.from('activities').insert(ids.map((lead_id) => ({ user_id: userId, type: 'status_change', lead_id, description: `Status set to ${to}`, metadata: { to } })));
+  if (error) console.warn('[v2/leads] history skipped:', error.message);
+}
+
 /** Edit one lead: name, company, job title, phone, status. */
 export async function PATCH(request: NextRequest) {
   const ctx = await signedIn(request);
@@ -91,6 +98,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: duplicate ? 'Another lead already has this phone number.' : 'Could not save this lead. Try again.' }, { status: duplicate ? 409 : 500 });
   }
   if (!data) return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
+  if (updates.status) await remember(ctx.supabase, ctx.userId, [id], body!.status as string);
   // A number that is right again puts the lead back on the list.
   if (updates.phone && !updates.status) await ctx.supabase.from('leads').update({ status: 'new' }).eq('id', id).eq('user_id', ctx.userId).eq('status', 'invalid_phone');
   return NextResponse.json({ ok: true });
@@ -120,6 +128,7 @@ export async function POST(request: NextRequest) {
     console.error('[v2/leads] bulk action failed:', error.message);
     return NextResponse.json({ error: 'Could not update the selected leads. Try again.' }, { status: 500 });
   }
+  if (body?.action === 'status') await remember(ctx.supabase, ctx.userId, (data ?? []).map((row) => row.id as string), body.status as string);
   return NextResponse.json({ ok: true, affected: (data ?? []).length, kept: updates.dnc === false ? ids.length - (data ?? []).length : 0 });
 }
 

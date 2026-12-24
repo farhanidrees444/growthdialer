@@ -23,8 +23,8 @@ export interface CallItem {
   handled?: boolean;
 }
 
-/** Calls for the Calls page and Inbox, refreshed every 30 seconds. With `live` false they are read once: enough for someone's past calls. */
-export function useCalls(days = 14, live = true) {
+/** Calls for the Calls page and Inbox, refreshed every 30 seconds. */
+export function useCalls(days = 14) {
   const [calls, setCalls] = useState<CallItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [capped, setCapped] = useState(false);
@@ -44,10 +44,9 @@ export function useCalls(days = 14, live = true) {
 
   useEffect(() => {
     queueMicrotask(() => void load());
-    if (!live) return undefined;
     const timer = window.setInterval(() => void load(), 30_000);
     return () => window.clearInterval(timer);
-  }, [load, live]);
+  }, [load]);
 
   return { calls, failed, capped, reload: load };
 }

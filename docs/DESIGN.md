@@ -82,3 +82,9 @@ No boxes, tinted panels, icon circles or trends on Home. Trends live in Reports.
 - Hours of the day are always on the clock of the person called (`theirTime`), never the clock of the user. Never advise a call before 8 AM or after 9 PM there.
 - A lead without a name shows its number or "No name", never "Unknown Lead". "New" is only for people never called.
 - Always check a page with the shape of real data: missing names, few calls, hidden callers. Full, tidy sample data hides the faults.
+
+## One person (24 December 2026)
+- Opening a lead shows who they are on the left and everything that happened on the right (`LeadTimeline`): calls, texts, notes, messages the receptionist took, status changes, when they were added. A phone shows History first, Details one tap away.
+- The same history is used in Leads, Dialer, Inbox and Calls. Do not build another list of past calls.
+- Unanswered calls in a row are one line ("You called 3 times, no answer"). A call with a note or a result is never folded away.
+- Notes are rows in `activities` (type `note`), so each has its own time. Removing one hides it (`metadata.removed`), so Undo works. A lead's own `notes` field ("About them") is for what stays true: who to ask for, what they use.

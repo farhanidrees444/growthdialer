@@ -9,7 +9,7 @@ import { inboxThreads } from '@/lib/v2/inbox-view';
 import { Avatar, LoadError, PageHeader, SearchField, Tabs, ago, dayTime } from '@/components/v2/ui';
 import { Select } from '@/components/v2/controls';
 import { PhoneNumber } from '@/components/v2/phone-number';
-import { CallTimeline, callsWith } from '@/components/v2/lead';
+import { LeadTimeline } from '@/components/v2/timeline';
 import { Player } from '@/components/v2/player';
 import { formatDuration } from '@/lib/v2/call-view';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
@@ -25,9 +25,7 @@ type Sort = 'newest' | 'oldest' | 'attempts';
 
 export default function InboxPage() {
   const router = useRouter();
-  // The list holds two weeks, like the badge in the menu; what happened before that is read once and shows beside the person.
   const { calls, failed, reload } = useCalls(14);
-  const { calls: history } = useCalls(90, false);
   const [filter, setFilter] = useState<Filter>('waiting');
   const [sort, setSort] = useSaved<Sort>('gd_v2_inbox_sort', 'newest', ['newest', 'oldest', 'attempts']);
   const [query, setQuery] = useState('');
@@ -113,7 +111,6 @@ export default function InboxPage() {
   const c = current?.latest ?? null;
   const reachable = Boolean(c && c.contact !== 'Hidden number' && c.number);
   const info = phoneInfo(c?.number);
-  const earlier = c ? callsWith(history ?? calls, c.number).filter((x) => x.id !== c.id).slice(0, 8) : [];
   const place = [c?.company, info.place, timeThere(info.timeZone) && `${timeThere(info.timeZone)} there`].filter(Boolean).join(', ');
 
   return (
@@ -176,7 +173,7 @@ export default function InboxPage() {
                     {place && <div className="mute">{place}</div>}
                     {reachable && !isNumber(c.contact) && <PhoneNumber value={c.number} copy />}
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 d-act">
                     {!current.returned && <button type="button" className="btn btn-lg" onClick={() => void markDone(c.id, !current.handled)}><Check size={16} aria-hidden="true" />{current.handled ? 'Back to waiting' : 'Mark as done'}</button>}
                     {reachable && (
                       <>
@@ -198,8 +195,8 @@ export default function InboxPage() {
                 </div>
                 {reachable && <PersonCard number={c.number} onChanged={() => void reload()} />}
                 <div>
-                  <h3 className="h15" style={{ marginBottom: 14 }}>{reachable ? 'Earlier with them' : 'Who called'}</h3>
-                  {reachable ? <CallTimeline calls={earlier} empty="No other calls in the last 90 days." /> : <p className="mute m-0">This caller hides their number, so you cannot call back.</p>}
+                  <h3 className="h15" style={{ marginBottom: 14 }}>{reachable ? 'History' : 'Who called'}</h3>
+                  {reachable ? <LeadTimeline number={c.number} skip={c.id} write empty="This is the only time they were in touch." /> : <p className="mute m-0">This caller hides their number, so you cannot call back.</p>}
                 </div>
                 <div className="q-foot split-keys"><span><kbd>J</kbd><kbd>K</kbd>next person</span>{!current.returned && <span><kbd>E</kbd>{current.handled ? 'back to waiting' : 'done'}</span>}{c.hasRecording && <span><kbd>Space</kbd>play</span>}{reachable && <span><kbd>C</kbd>call back</span>}</div>
               </>

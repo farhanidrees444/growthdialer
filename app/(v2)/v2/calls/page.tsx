@@ -9,7 +9,8 @@ import { Avatar, LoadError, PageHeader, SearchField, Tabs, dayTime, dispositionL
 import { Pop, Select } from '@/components/v2/controls';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { Player } from '@/components/v2/player';
-import { CallTimeline, Result, callsWith, listName, resultOf } from '@/components/v2/lead';
+import { Result, listName, resultOf } from '@/components/v2/lead';
+import { LeadTimeline } from '@/components/v2/timeline';
 import { PersonCard } from '@/components/v2/person-card';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { useSaved } from '@/components/v2/saved';
@@ -191,7 +192,7 @@ export default function CallsPage() {
             </div>
           </section>
           <section className="split-detail" aria-label="Call details">
-            {current && <CallDetail key={current.id} call={current} all={calls ?? []} back={() => setOnPhone(false)} />}
+            {current && <CallDetail key={current.id} call={current} back={() => setOnPhone(false)} />}
           </section>
         </div>
       )}
@@ -200,14 +201,13 @@ export default function CallsPage() {
 }
 
 /** One call: listen, read what was said, see the notes. */
-function CallDetail({ call, all, back }: { call: CallItem; all: CallItem[]; back: () => void }) {
+function CallDetail({ call, back }: { call: CallItem; back: () => void }) {
   const [find, setFind] = useState('');
   const lines = useMemo(() => (call.transcript ?? '').split(/\n+/).map((t) => t.trim()).filter(Boolean), [call.transcript]);
   const hits = find.trim() ? lines.filter((l) => l.toLowerCase().includes(find.trim().toLowerCase())) : lines;
   const value = resultOf(call);
   const { limits } = useNav();
   const hidden = call.contact === 'Hidden number' || !call.number;
-  const others = hidden ? [] : callsWith(all, call.number).filter((c) => c.id !== call.id).slice(0, 6);
   return (
     <>
       <button type="button" className="btn btn-ghost split-back" onClick={back}><ChevronLeft size={17} aria-hidden="true" />Calls</button>
@@ -235,7 +235,7 @@ function CallDetail({ call, all, back }: { call: CallItem; all: CallItem[]; back
         </div>
       )}
       {!hidden && <PersonCard number={call.number} />}
-      {others.length > 0 && <div><h3 className="h15" style={{ marginBottom: 14 }}>Other calls with them<span className="mute" style={{ marginLeft: 8, fontWeight: 400 }}>{others.length}</span></h3><CallTimeline calls={others} empty="" /></div>}
+      {!hidden && <div><h3 className="h15" style={{ marginBottom: 10 }}>History</h3><LeadTimeline number={call.number} skip={call.id} write empty="This is the only time you were in touch." /></div>}
     </>
   );
 }

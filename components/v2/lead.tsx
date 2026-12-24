@@ -4,22 +4,18 @@ import { useMemo, useState } from 'react';
 import { MessageSquare, Phone, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { isDeskMessage } from '@/lib/v2/receptionist';
-import { Avatar, Drawer, RESULT_STYLE, dayTime, dispositionLabel } from '@/components/v2/ui';
+import { Avatar, Drawer, RESULT_STYLE, Tabs, dispositionLabel } from '@/components/v2/ui';
 import { Select } from '@/components/v2/controls';
 import { Flag } from '@/components/v2/phone-number';
-import { useCalls, type CallItem } from '@/components/v2/use-calls';
-import { formatDuration } from '@/lib/v2/call-view';
+import type { CallItem } from '@/components/v2/use-calls';
+import { STATUS, listName } from '@/components/v2/lead-words';
+import { LeadTimeline } from '@/components/v2/timeline';
+import { joinNotes, splitNotes } from '@/lib/v2/timeline';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
 
 export interface LeadLite { id: string; name: string | null; company: string | null; title: string | null; phone: string | null; status: string; email?: string | null; notes?: string | null; callbackAt?: string | null; list?: string | null }
 
-export const STATUS: Record<string, string> = {
-  new: 'New', queued: 'New', contacted: 'Contacted', connected: 'Contacted', interested: 'Interested', callback: 'Call back',
-  meeting_booked: 'Meeting booked', not_interested: 'Not interested', dnc: 'Do not call', do_not_call: 'Do not call', done: 'Done',
-  wrong_number: 'Wrong number', invalid_phone: 'Number not valid', tried: 'Tried',
-};
-/** Where a lead came from, in words. Imports carry the name of their list. */
-export const listName = (source: string) => (source === 'manual' ? 'Added by hand' : source === 'import' ? 'Imported' : source);
+export { STATUS, listName };
 export const SET_STATUS: Array<[string, string]> = [
   ['new', 'New'], ['contacted', 'Contacted'], ['interested', 'Interested'], ['callback', 'Call back'],
   ['meeting_booked', 'Meeting booked'], ['not_interested', 'Not interested'], ['do_not_call', 'Do not call'],
@@ -54,28 +50,6 @@ export function Result({ value, note }: { value: string | null; note?: string })
   );
 }
 
-/** Past calls with one number as a short timeline, newest first. */
-export function CallTimeline({ calls, empty }: { calls: CallItem[]; empty: string }) {
-  if (calls.length === 0) return <p className="mute m-0">{empty}</p>;
-  return (
-    <ol className="timeline">
-      {calls.map((c) => {
-        const value = resultOf(c);
-        return (
-          <li key={c.id}>
-            <i style={{ background: RESULT_DOT[value] ?? '#8a8a98' }} aria-hidden="true" />
-            <div>
-              <div><b>{dispositionLabel(value) ?? RESULT_STYLE[c.result].label}</b> <span className="mute">{dayTime(c.at)}{c.seconds > 0 ? `, ${formatDuration(c.seconds)}` : ''}</span></div>
-              {(c.notes || c.summary) && <p>{c.notes || c.summary}</p>}
-              {!c.notes && !c.summary && <p className="mute">{c.direction === 'incoming' ? 'They called you.' : 'You called.'}</p>}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 const digits = (v: string | null | undefined) => (v ?? '').replace(/\D/g, '');
 export const callsWith = (calls: CallItem[] | null, phone: string | null | undefined) =>
   (calls ?? []).filter((c) => digits(c.number) && digits(c.number) === digits(phone));
@@ -90,7 +64,7 @@ export async function sendLead(method: 'PATCH' | 'POST', body: unknown): Promise
   }
 }
 
-/** One person: call them, edit them, see what happened before. Slides in beside the list. */
+/** One person: who they are on the left, everything that happened with them on the right. A phone shows one at a time. */
 export function LeadDrawer({ lead, onClose, onSaved, onDelete, onCall }: {
   lead: LeadLite | null; onClose: () => void; onSaved: () => void; onDelete: (id: string) => Promise<void>;
   /** When given, the Call button calls at once. Otherwise it opens the Dialer with this lead. */
@@ -100,29 +74,30 @@ export function LeadDrawer({ lead, onClose, onSaved, onDelete, onCall }: {
   const time = timeThere(info.timeZone);
   const sub = [lead?.company, info.place, time && `${time} there`].filter(Boolean).join(', ');
   return (
-    <Drawer open={Boolean(lead)} onClose={onClose} title={lead?.name ?? info.text ?? ''} sub={sub || undefined} avatar={lead ? <Avatar name={lead.name} size={48} /> : undefined}>
+    <Drawer wide open={Boolean(lead)} onClose={onClose} title={lead?.name ?? info.text ?? ''} sub={sub || undefined} avatar={lead ? <Avatar name={lead.name} size={48} /> : undefined}>
       {lead && <LeadForm key={lead.id} lead={lead} onSaved={onSaved} onDelete={onDelete} onCall={onCall} />}
     </Drawer>
   );
 }
 
 function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved: () => void; onDelete: (id: string) => Promise<void>; onCall?: (lead: LeadLite) => void }) {
-  const { calls } = useCalls(90, false);
+  // Only a phone has room for one of the two at a time.
+  const [tab, setTab] = useState<'time' | 'details'>('time');
+  const saved = useMemo(() => splitNotes(lead.notes), [lead.notes]);
   const [name, setName] = useState(lead.name ?? '');
   const [company, setCompany] = useState(lead.company ?? '');
   const [title, setTitle] = useState(lead.title ?? '');
   const shownPhone = phoneInfo(lead.phone).text;
   const [phone, setPhone] = useState(shownPhone);
   const [email, setEmail] = useState(lead.email ?? '');
-  const [notes, setNotes] = useState(lead.notes ?? '');
+  const [notes, setNotes] = useState(saved.own);
   const [status, setStatus] = useState(editable(lead.status));
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState('');
   const [lifting, setLifting] = useState(false);
   const protectedNow = editable(lead.status) === 'do_not_call' && status !== 'do_not_call';
-  const history = useMemo(() => callsWith(calls, lead.phone).slice(0, 8), [calls, lead.phone]);
-  const changed = name !== (lead.name ?? '') || company !== (lead.company ?? '') || title !== (lead.title ?? '') || phone !== shownPhone || email !== (lead.email ?? '') || notes !== (lead.notes ?? '') || status !== editable(lead.status);
+  const changed = name !== (lead.name ?? '') || company !== (lead.company ?? '') || title !== (lead.title ?? '') || phone !== shownPhone || email !== (lead.email ?? '') || notes.trim() !== saved.own || status !== editable(lead.status);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,7 +106,7 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
     const body: Record<string, unknown> = { id: lead.id, name, company, title };
     if (phone.trim() !== shownPhone) body.phone = phone;
     if (email !== (lead.email ?? '')) body.email = email;
-    if (notes !== (lead.notes ?? '')) body.notes = notes;
+    if (notes.trim() !== saved.own) body.notes = joinNotes(notes, saved.logged);
     if (status !== editable(lead.status) && SET_STATUS.some(([value]) => value === status)) { body.status = status; if (protectedNow) body.allowCalls = true; }
     const result = await sendLead('PATCH', body);
     setSaving(false);
@@ -140,8 +115,8 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
   const callText = <><Phone size={16} aria-hidden="true" />Call {phoneInfo(lead.phone).text}</>;
 
   return (
-    <form onSubmit={save} className="lead-form">
-      <div className="lead-part">
+    <div className="lead-panel" data-tab={tab}>
+      <div className="lead-top">
         {!canCall(lead) ? <div className="mute">{lead.phone ? (/^\+\d{8,15}$/.test(lead.phone) ? 'This person asked not to be called.' : 'This number cannot be called. Write it with + and the country code.') : 'Add a phone number to call them.'}</div>
           : (
             <div className="flex gap-2">
@@ -151,6 +126,8 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
             </div>
           )}
       </div>
+      <div className="lead-tabs"><Tabs label="About this person" value={tab} onChange={setTab} options={[{ value: 'time', label: 'History' }, { value: 'details', label: 'Details' }]} /></div>
+      <form onSubmit={save} className="lead-form">
       <div className="lead-part">
         <div className="lead-grid">
           <label className="formrow">Name<input autoFocus={!lead.name} value={name} onChange={(e) => setName(e.target.value)} className="field" /></label>
@@ -164,30 +141,28 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
           <Select label="Status" value={status} onChange={(v) => { setStatus(v); setLifting(false); setError(''); }} className="btn-wide" options={(SET_STATUS.some(([v]) => v === status) ? SET_STATUS : [[status, STATUS[status] ?? 'New'] as [string, string], ...SET_STATUS]).map(([value, label]) => ({ value, label }))} />
         </div>
         {lead.email !== undefined && <label className="formrow">Email<input value={email} type="email" onChange={(e) => setEmail(e.target.value)} className="field" /></label>}
-        {lead.notes !== undefined && <label className="formrow">Notes<textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="field" rows={notes ? 4 : 2} maxLength={5000} placeholder="What to remember about them" /></label>}
+        {lead.notes !== undefined && <label className="formrow">About them<textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="field" rows={notes ? 4 : 2} maxLength={5000} placeholder="What to remember every time you talk" /></label>}
         {(lead.callbackAt || lead.list) && <p className="mute m-0 text-[13px]">{lead.callbackAt && lead.status === 'callback' ? `Call back on ${new Date(lead.callbackAt).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}. ` : ''}{lead.list ? `List: ${listName(lead.list)}` : ''}</p>}
         {error && <div role="alert" className="text-[13px] text-[var(--bad)]">{error}</div>}
-      </div>
-      <div className="lead-part grow">
-        <h3>Calls {calls && history.length > 0 && <span className="mute">{history.length}</span>}</h3>
-        {!calls ? <span className="skel" style={{ height: 14, width: '60%' }} /> : <CallTimeline calls={history} empty="No calls with this number yet." />}
       </div>
       <div className="lead-foot">
         {asking ? (
           <>
-            <span className="flex-1">Delete this lead? Its calls stay in Calls.</span>
+            <span className="w-full">Delete this lead? Its calls stay in Calls.</span>
             <button type="button" className="btn btn-end" disabled={saving} onClick={() => { setSaving(true); void onDelete(lead.id).finally(() => setSaving(false)); }}>Delete</button>
             <button type="button" className="btn" onClick={() => setAsking(false)}>Keep</button>
           </>
         ) : (
           <>
-            <button type="button" className="btn btn-ghost btn-danger-text" onClick={() => setAsking(true)}><Trash2 size={15} aria-hidden="true" />Delete lead</button>
+            <button type="button" className="btn btn-ghost btn-danger-text" onClick={() => setAsking(true)}><Trash2 size={15} aria-hidden="true" />Delete</button>
             <span className="flex-1" />
             <button type="submit" className={`btn ${changed ? 'btn-primary' : ''}`} disabled={saving || !changed}>{saving ? 'Saving…' : lifting ? 'Yes, save' : 'Save changes'}</button>
           </>
         )}
       </div>
-    </form>
+      </form>
+      <section className="lead-time" aria-label="History"><h3>History</h3><LeadTimeline leadId={lead.id} number={lead.phone} write /></section>
+    </div>
   );
 }
 

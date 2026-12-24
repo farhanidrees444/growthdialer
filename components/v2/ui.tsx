@@ -173,7 +173,7 @@ export function SkeletonRows({ rows = 6, cols }: { rows?: number; cols: number }
 }
 
 /** A panel that slides in from the right for details, so the list stays in view. */
-export function Drawer({ open, onClose, title, sub, avatar, children }: { open: boolean; onClose: () => void; title: string; sub?: ReactNode; avatar?: ReactNode; children: ReactNode }) {
+export function Drawer({ open, onClose, title, sub, avatar, wide = false, children }: { wide?: boolean; open: boolean; onClose: () => void; title: string; sub?: ReactNode; avatar?: ReactNode; children: ReactNode }) {
   const reduce = useReducedMotion();
   useEffect(() => {
     if (!open) return;
@@ -188,7 +188,7 @@ export function Drawer({ open, onClose, title, sub, avatar, children }: { open: 
           <motion.div className="absolute inset-0" style={{ background: 'rgba(17,17,24,.4)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} onClick={onClose} />
           <motion.aside
             role="dialog" aria-modal="true" aria-label={title}
-            className="relative flex h-full w-full max-w-md flex-col border-l border-[var(--line)] bg-white shadow-2xl"
+            className={`relative flex h-full w-full ${wide ? 'max-w-[900px]' : 'max-w-md'} flex-col border-l border-[var(--line)] bg-white shadow-2xl`}
             initial={reduce ? { opacity: 0 } : { x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={reduce ? { opacity: 0 } : { x: 40, opacity: 0 }}
             transition={{ duration: 0.24, ease: [0.2, 0.7, 0.2, 1] }}
           >
@@ -199,7 +199,7 @@ export function Drawer({ open, onClose, title, sub, avatar, children }: { open: 
               </div>
               <button type="button" className="btn btn-icon btn-ghost" aria-label="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4">{children}</div>
+            <div className={`min-h-0 flex-1 ${wide ? 'flex flex-col' : 'overflow-y-auto px-6 pb-4'}`}>{children}</div>
           </motion.aside>
         </div>
       )}

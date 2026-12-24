@@ -115,17 +115,6 @@ export async function POST(
         .eq('id', call.lead_id)
         .eq('user_id', userId);
 
-      const activitySummary = buildActivitySummary(meta?.label ?? disposition, notes);
-      void supabase.from('lead_activities').insert({
-        lead_id: call.lead_id,
-        user_id: user.id,
-        call_id: id,
-        type: 'call',
-        disposition,
-        notes: activitySummary,
-        created_at: now,
-      });
-
       void advanceSequenceAfterCall(supabase, userId, call.lead_id);
 
       if (currentLead?.phone) {
@@ -165,9 +154,4 @@ export async function POST(
     console.error('[calls/disposition]', err);
     return NextResponse.json({ error: 'Failed to save disposition' }, { status: 500 });
   }
-}
-
-function buildActivitySummary(label: string, notes?: string): string {
-  const base = label || 'Call logged';
-  return notes?.trim() ? `${base}: ${notes.trim()}` : base;
 }

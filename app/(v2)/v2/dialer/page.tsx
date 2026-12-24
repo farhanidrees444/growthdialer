@@ -13,7 +13,9 @@ import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import { Avatar, PageHeader, SearchField, Tabs, ago } from '@/components/v2/ui';
 import { Menu, MenuCheck, MenuCheckMark, Pop, Select } from '@/components/v2/controls';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
-import { CallTimeline, LeadDrawer, Result, StatusTag, callsWith, listName, resultOf, sendLead } from '@/components/v2/lead';
+import { LeadTimeline } from '@/components/v2/timeline';
+import { splitNotes } from '@/lib/v2/timeline';
+import { LeadDrawer, Result, StatusTag, callsWith, listName, resultOf, sendLead } from '@/components/v2/lead';
 import { QueueTable, COLUMNS, type ColumnId, type QueueData, type QueueLead } from '@/components/v2/queue-table';
 import { LiveList, RingingStage, type ListLine, type SessionCall, type StageLane } from '@/components/v2/dialing-stage';
 import { ScriptCard } from '@/components/v2/script-card';
@@ -817,7 +819,7 @@ export default function DialerPage() {
         </RingingStage>
         <div className="one bleed">
           <div className="h-line"><h2>Earlier with them</h2></div>
-          <CallTimeline calls={before} empty="You have not spoken before." />
+          <LeadTimeline key={callNumber} number={callNumber} leadId={person?.id} until={session ? session.key - 1000 : undefined} empty="You have not spoken before." />
         </div>
         </>}
       </div>
@@ -867,7 +869,7 @@ export default function DialerPage() {
             <div className="side-tabs"><Tabs label="Beside the call" value={sideNow} onChange={setSide} options={[{ value: 'lead' as const, label: 'Lead' }, { value: 'script' as const, label: 'Script' }, ...(liveWords.on || liveWords.needsRecording ? [{ value: 'words' as const, label: 'Words' }] : [])]} /></div>
             {sideNow === 'words' ? <WordList needsRecording={liveWords.needsRecording} words={liveWords.words} them={callName?.split(' ')[0] ?? 'Them'} /> : sideNow === 'script' ? <ScriptCard name={callName} company={person?.company ?? null} /> : <>
             {before[0] && <div className="lasttime"><b>Last time</b><span><Result value={resultOf(before[0])} note={ago(before[0].at).toLowerCase()} /></span>{(before[0].notes || before[0].summary) && <p>{before[0].notes || before[0].summary}</p>}</div>}
-            {person?.notes && <div className="lasttime"><b>Notes about them</b><p>{person.notes}</p></div>}
+            {splitNotes(person?.notes).own && <div className="lasttime"><b>About them</b><p>{splitNotes(person?.notes).own}</p></div>}
             <div className="h-line" style={{ alignItems: 'center' }}>
               <h2>Details</h2>
               {person && <button type="button" className="btn btn-sm btn-ghost" style={{ marginLeft: 'auto', color: 'var(--violet)' }} onClick={() => setOpenLead(person)}><Pencil size={14} aria-hidden="true" />Edit</button>}
@@ -896,7 +898,7 @@ export default function DialerPage() {
             )}
             {leadState?.ok && <div role="status" className="mb-4 text-[var(--ok)]">{leadState.text}</div>}
             <h2 className="h15" style={{ marginBottom: 12 }}>History</h2>
-            <CallTimeline calls={before} empty="This is your first call with them." />
+            {hiddenCaller ? <p className="mute m-0">This caller hides their number.</p> : <LeadTimeline key={callNumber} number={callNumber} leadId={person?.id} until={session ? session.key - 1000 : undefined} empty="This is your first call with them." />}
             </>}
           </section>
           <section>
