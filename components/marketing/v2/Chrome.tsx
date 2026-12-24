@@ -39,22 +39,22 @@ export function Navbar({ signupLabel = "Start free trial", tone = "light" }: { s
       >
         <BrandLogo href="/" showText size="nav" priority wordmarkTone={white ? "onDark" : "onLight"} className="shrink-0" />
 
-        <nav className="hidden items-center gap-1 xl:flex" onMouseLeave={() => setDrop(null)}>
+        <nav className="hidden items-center gap-1 xl:flex" onPointerLeave={(e) => { if (e.pointerType === 'mouse') setDrop(null); }}>
           {TOP_NAV.map((item) =>
             item.children ? (
               <div
                 key={item.label}
                 className="relative"
-                onMouseEnter={() => setDrop(item.label)}
+                onPointerEnter={(e) => { if (e.pointerType === 'mouse') setDrop(item.label); }}
                 onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDrop(null); }}
-                onKeyDown={(e) => { if (e.key === 'Escape') setDrop(null); }}
+                onKeyDown={(e) => { if (e.key === 'Escape' && drop) { setDrop(null); e.currentTarget.querySelector('button')?.focus(); } }}
               >
                 <button
                   type="button"
                   className={cn('flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2.5 text-[14.5px] font-medium transition-colors xl:px-4', linkTone)}
                   aria-expanded={drop === item.label}
-                  // detail 0 is a key press: it opens and closes. A mouse has already opened it by pointing.
-                  onClick={(e) => setDrop(e.detail === 0 && drop === item.label ? null : item.label)}
+                  // A key or a finger opens and closes. A mouse has already opened it by pointing.
+                  onClick={(e) => setDrop((e.nativeEvent as PointerEvent).pointerType !== 'mouse' && drop === item.label ? null : item.label)}
                 >
                   {item.label}
                   <ChevronDown className={cn('h-3.5 w-3.5 transition-transform duration-200', drop === item.label && 'rotate-180')} />

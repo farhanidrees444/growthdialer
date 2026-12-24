@@ -18,7 +18,7 @@ export default function Page() {
         <h2>What we keep</h2>
         <p>Your account: name, email address, picture if you add one, and your settings.</p>
         <p>Your work: the leads you upload, your notes, your calls with their time, length and result, and the texts and messages you receive.</p>
-        <p>Recordings and transcripts, when recording is on in your settings. You can turn it off there at any time.</p>
+        <p>Recordings and transcripts of the calls you record. Automatic recording is a switch in your settings, and you can turn it off there at any time.</p>
         <p>Your plan and payments. Card details are handled by our payment company; we do not see or keep your card number.</p>
         <h2>Why we keep it</h2>
         <p>To place and receive your calls, write up the ones you record, show you your history, bill you, keep accounts safe and help you when you write to us. We do not sell your data.</p>

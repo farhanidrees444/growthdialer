@@ -60,7 +60,7 @@ export const NO_VANITY_METRICS =
   'We do not publish customer counts, star ratings, or performance guarantees we cannot verify. Start a free trial and judge the product on your own calls.';
 
 export const AUTHOR_BIO =
-  'We build a sales dialer and make calls with it ourselves. That is the point of view you get here. Where we use a source, we link to it.';
+  'We build a sales dialer and make calls with it ourselves. That is the point of view you get here.';
 
 export const BLOG_CTA =
   `Start a 7-day free trial, no credit card. Call your own list with the power dialer. Plans start at ${planPriceLine('starter')}.`;
