@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PostHogProvider } from "@/components/PostHogProvider";
 import { AppToaster } from "@/components/ui/app-toaster";
+import { CookieConsent } from "@/components/CookieConsent";
 import "./globals.css";
 import { planOffersJsonLd } from "@/lib/marketing/plan-pricing";
 
@@ -177,6 +178,7 @@ export default function RootLayout({
           </TooltipProvider>
         </PostHogProvider>
         <AppToaster />
+        <CookieConsent />
       </body>
     </html>
   );

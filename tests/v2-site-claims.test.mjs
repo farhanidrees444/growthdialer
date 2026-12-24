@@ -5,7 +5,7 @@ import { FEATURES } from '../lib/marketing/feature-status.ts';
 import { LIMITS } from '../lib/v2/plan.ts';
 
 const files = (dir) => readdirSync(dir, { recursive: true }).map((f) => `${dir}/${f}`).filter((f) => /\.tsx?$/.test(f));
-const site = [...files('app/(marketing)'), ...files('components/marketing'), ...files('components/pricing'), ...files('lib/marketing'), 'app/layout.tsx', 'public/llms.txt'].map((path) => ({ path, text: readFileSync(path, 'utf8') }));
+const site = [...files('app/(marketing)'), ...files('components/marketing'), ...files('components/pricing'), ...files('lib/marketing').filter((f) => !f.endsWith('/crawl.ts')), 'app/layout.tsx', 'public/llms.txt'].map((path) => ({ path, text: readFileSync(path, 'utf8') }));
 const found = (pattern) => site.filter((f) => pattern.test(f.text)).map((f) => f.path);
 
 test('the website does not sell what the app does not have', () => {

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CookieSettingsLink } from '@/components/CookieConsent';
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { APP_SIGNUP, FOOTER_COLUMNS, SOCIAL_LINKS, STATUS_URL } from '@/lib/marketing/navigation';
 
@@ -116,6 +117,7 @@ export function SiteFooter() {
             <Link href="/terms" className="text-zinc-500 transition-colors hover:text-zinc-950">
               Terms
             </Link>
+            <CookieSettingsLink className="text-zinc-500 transition-colors hover:text-zinc-950" />
             <Link href="/status" className="text-zinc-500 transition-colors hover:text-zinc-950">
               Status
             </Link>

@@ -25,8 +25,16 @@ test('pages go out without the search, and events without phone numbers', () => 
   assert.ok(sent().some((a) => a[0] === 'event' && a[1] === 'sign_up' && a[2].method === 'email'));
   assert.ok(sent().some((a) => a[1] === 'page_view' && a[2].page_location === 'https://app.growthdialer.com/v2/inbox'));
 });
-test('no cookies in Europe, no ads anywhere', () => {
-  const rules = sent().filter((a) => a[0] === 'consent').map((a) => a[2]);
-  assert.equal(rules[0].analytics_storage, 'denied'); assert.ok(rules[0].region.includes('DE') && rules[0].region.includes('GB'));
+test('declining later stops counting, accepting starts it again', () => {
+  g.stopGoogle();
+  const before = sent().length;
+  g.googlePage('/pricing'); g.googleEvent('signed_up', {});
+  assert.equal(sent().length, before);
+  assert.deepEqual(sent().at(-1), ['consent', 'update', { analytics_storage: 'denied' }]);
+  assert.equal(g.initGoogle(), true); assert.ok(sent().some((a) => a[1] === 'update' && a[2].analytics_storage === 'granted'));
+});
+test('no ads anywhere', () => {
+  const rules = sent().filter((a) => a[0] === 'consent' && a[1] === 'default').map((a) => a[2]);
+  assert.ok(rules.length > 0);
   for (const r of rules) assert.deepEqual([r.ad_storage, r.ad_user_data, r.ad_personalization], ['denied', 'denied', 'denied']);
 });
