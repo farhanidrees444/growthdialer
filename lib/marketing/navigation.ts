@@ -102,7 +102,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
 
 export const SOCIAL_LINKS: NavLink[] = [
   { label: 'X (Twitter)', href: 'https://twitter.com/growthdialer', external: true },
-  { label: 'LinkedIn', href: 'https://linkedin.com/company/growthdialer', external: true },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/growth-dialer', external: true },
   { label: 'GitHub', href: 'https://github.com/growthdialer', external: true },
   { label: 'YouTube', href: 'https://youtube.com/@growthdialer', external: true },
 ];

@@ -130,7 +130,7 @@ const softwareApplicationSchema = {
     },
     "sameAs": [
       "https://twitter.com/growthdialer",
-      "https://linkedin.com/company/growthdialer",
+      "https://www.linkedin.com/company/growth-dialer",
     ],
   },
 };
@@ -145,7 +145,7 @@ const organizationSchema = {
   "foundingDate": "2024",
   "sameAs": [
     "https://twitter.com/growthdialer",
-    "https://linkedin.com/company/growthdialer",
+    "https://www.linkedin.com/company/growth-dialer",
   ],
 };
 
