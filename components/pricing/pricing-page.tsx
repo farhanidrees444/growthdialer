@@ -219,9 +219,9 @@ function PlanCard({
         highlighted
           ? {
               boxShadow: [
-                "0 0 0 rgba(109,40,217,0)",
-                "0 0 44px rgba(109,40,217,0.28)",
-                "0 0 0 rgba(109,40,217,0)",
+                "0 0 0 rgba(90,73,230,0)",
+                "0 0 44px rgba(90,73,230,0.28)",
+                "0 0 0 rgba(90,73,230,0)",
               ],
             }
           : undefined
@@ -384,7 +384,7 @@ export function PricingPage({ checkoutAvailable = false }: { checkoutAvailable?:
         <div className="pm-container-narrow relative text-center">
           <Reveal>
             <p className="pm-eyebrow pm-eyebrow-centered">
-              <Sparkles className="mr-2 inline h-3.5 w-3.5 text-[#6d28d9]" />
+              <Sparkles className="mr-2 inline h-3.5 w-3.5 text-[#5a49e6]" />
               Pricing
             </p>
             <h1 className="pm-h-display">
@@ -510,7 +510,7 @@ export function PricingPage({ checkoutAvailable = false }: { checkoutAvailable?:
               </div>
               {FEATURE_ROWS.map((group) => (
                 <div key={group.section}>
-                  <div className="bg-zinc-50/40 px-5 py-3 text-[11px] font-bold uppercase tracking-[0.18em] text-[#6d28d9]">
+                  <div className="bg-zinc-50/40 px-5 py-3 text-[11px] font-bold uppercase tracking-[0.18em] text-[#5a49e6]">
                     {group.section}
                   </div>
                   {group.rows.map((row) => (
@@ -538,7 +538,7 @@ export function PricingPage({ checkoutAvailable = false }: { checkoutAvailable?:
         <div className="pm-container">
           <Reveal>
             <div className="mb-8 flex items-center justify-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#6d28d9]" />
+              <ShieldCheck className="h-4 w-4 text-[#5a49e6]" />
               <h2 className="pm-h-group !text-[1.6rem]">
                 How GrowthDialer compares
               </h2>

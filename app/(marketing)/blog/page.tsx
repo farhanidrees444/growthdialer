@@ -183,7 +183,7 @@ export default function BlogPage() {
             <Reveal>
               <Link
                 href={`/blog/${featured.slug}`}
-                className="group relative block overflow-hidden rounded-3xl border border-zinc-950/[0.08] bg-zinc-950 p-8 text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_64px_-24px_rgba(109,40,217,0.45)] sm:p-12 lg:p-16"
+                className="group relative block overflow-hidden rounded-3xl border border-zinc-950/[0.08] bg-zinc-950 p-8 text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_64px_-24px_rgba(90,73,230,0.45)] sm:p-12 lg:p-16"
               >
                 <div
                   aria-hidden

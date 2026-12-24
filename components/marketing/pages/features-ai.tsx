@@ -152,7 +152,7 @@ export function AiStages() {
                   <span className="pm-step-num !text-[2.6rem]" aria-hidden>
                     {s.n}
                   </span>
-                  <span className="rounded-full bg-[#6d28d9]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#6d28d9]">
+                  <span className="rounded-full bg-[#5a49e6]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#5a49e6]">
                     {s.when}
                   </span>
                 </div>
@@ -161,7 +161,7 @@ export function AiStages() {
                 <ul className="mt-6 space-y-2.5 border-t border-zinc-950/[0.07] pt-6">
                   {s.points.map((p) => (
                     <li key={p} className="flex items-start gap-2.5 text-[14px] leading-relaxed text-zinc-600">
-                      <ScanSearch className="mt-0.5 h-4 w-4 shrink-0 text-[#6d28d9]" />
+                      <ScanSearch className="mt-0.5 h-4 w-4 shrink-0 text-[#5a49e6]" />
                       {p}
                     </li>
                   ))}
@@ -243,7 +243,7 @@ export function AiRoadmap() {
                   <ReceptionistTalk />
                 </BrowserFrame>
               </div>
-              <Link href="/pricing" className="mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-[#6d28d9] transition-colors hover:text-zinc-950">
+              <Link href="/pricing" className="mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-[#5a49e6] transition-colors hover:text-zinc-950">
                 Compare plans <ArrowRight className="h-4 w-4" />
               </Link>
             </article>

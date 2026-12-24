@@ -22,6 +22,13 @@ https://claude.ai/artifact/FYWrHAu8PfTVN8oqkZvoJ3
 - The free trial is for calling: power dialer, leads, reports (owner, 25 Dec 2026). Minutes left stand beside Help, days on the Upgrade button, all of it with the number in the account menu. Call tools in Settings show `PlanLock` instead of a switch; `hasCallTools` refuses them on the server.
 - Repeated actions in rows ("Add name") appear on hover, not on every row.
 
+## Website and sign-up (25 December 2026)
+Studied: PlusVibe, HappierLeads, Nooks, Orum, Salesfinity. Home page in `app/(marketing)/home.css` and `components/marketing/home`, account pages in `app/(auth)/auth.css`.
+- Two colors: the brand violet, and green (the dot in the logo) for a real person on the line and for good news (saved, available, included). Bricolage Grotesque for headings.
+- Right under the headline on the home page is a dialer the visitor can use, drawn like the ringing stage in the app. It says it is a sample.
+- No customer logos, reviews or counts until they are real. Prices of other dialers are in `lib/marketing/public-prices.ts` with the day they were read.
+- One action per screen: Start free trial. The sign-up form asks for name, email and password, nothing else.
+
 Everything below is the earlier reference. It is kept for history; where it differs, the notes above win.
 
 ---

@@ -112,7 +112,7 @@ function ConnectorCard({ brand }: { brand: IntegrationBrand }) {
       <p className="pm-body mt-2 flex-1 !text-[14px]">{brand.description}</p>
       <a
         href={requestHref(`Waitlist: ${brand.name} integration`)}
-        className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#6d28d9] transition hover:gap-2.5"
+        className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#5a49e6] transition hover:gap-2.5"
       >
         <BellPlus className="h-4 w-4" /> Notify me when it ships
       </a>
@@ -290,7 +290,7 @@ export default function IntegrationsMarketingPage() {
                     <p className="pm-body mt-2 flex-1 !text-[14px]">{item.body}</p>
                     <a
                       href={requestHref(`Waitlist: ${item.title}`)}
-                      className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#6d28d9] transition hover:gap-2.5"
+                      className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#5a49e6] transition hover:gap-2.5"
                     >
                       <BellPlus className="h-4 w-4" /> Notify me when it ships
                     </a>
@@ -302,7 +302,7 @@ export default function IntegrationsMarketingPage() {
                   href={requestHref('Integration request')}
                   className={cn(
                     'group flex h-full flex-col justify-between rounded-2xl border-2 border-dashed',
-                    'border-[#6d28d9]/30 bg-[#6d28d9]/[0.04] p-6 transition hover:-translate-y-1 hover:border-[#6d28d9]/60 hover:bg-[#6d28d9]/[0.07] hover:shadow-xl',
+                    'border-[#5a49e6]/30 bg-[#5a49e6]/[0.04] p-6 transition hover:-translate-y-1 hover:border-[#5a49e6]/60 hover:bg-[#5a49e6]/[0.07] hover:shadow-xl',
                   )}
                 >
                   <div>
@@ -315,7 +315,7 @@ export default function IntegrationsMarketingPage() {
                       and on the build list.
                     </p>
                   </div>
-                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#6d28d9] transition group-hover:gap-2.5">
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#5a49e6] transition group-hover:gap-2.5">
                     <Mail className="h-4 w-4" /> Request an integration <ArrowRight className="h-4 w-4" />
                   </span>
                 </a>
@@ -335,7 +335,7 @@ export default function IntegrationsMarketingPage() {
               {WAITLIST_STEPS.map((step, i) => (
                 <Reveal key={step.num} delay={i * 90} className="h-full">
                   <div className="pm-card h-full p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-                    <p className="font-display text-sm font-bold tracking-[0.18em] text-[#6d28d9]">
+                    <p className="font-display text-sm font-bold tracking-[0.18em] text-[#5a49e6]">
                       {step.num}
                     </p>
                     <h3 className="pm-h-card mt-3">{step.title}</h3>

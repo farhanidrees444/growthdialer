@@ -610,8 +610,8 @@ html {
   --mk-faint: #a1a1aa;
   --mk-line: rgba(9, 9, 11, 0.08);
   --mk-line-soft: rgba(9, 9, 11, 0.05);
-  --mk-brand: #7c3aed;
-  --mk-brand-deep: #6d28d9;
+  --mk-brand: #6a5af0;
+  --mk-brand-deep: #5a49e6;
   --mk-ink: #09090b;
   --mk-ease: cubic-bezier(0.16, 1, 0.3, 1);
   background: var(--mk-bg);
@@ -655,8 +655,8 @@ html {
   }
   .theme-marketing .mk-btn-secondary:hover { @apply -translate-y-px border-zinc-950/25 shadow-[0_8px_24px_rgba(0,0,0,0.08)]; }
   .theme-marketing .mk-btn-secondary:active { @apply translate-y-0 scale-[0.98]; }
-  .theme-marketing .mk-btn-brand { @apply bg-[#7c3aed] text-white shadow-[0_1px_2px_rgba(124,58,237,0.4)]; }
-  .theme-marketing .mk-btn-brand:hover { @apply bg-[#6d28d9] -translate-y-px shadow-[0_8px_24px_rgba(124,58,237,0.35)]; }
+  .theme-marketing .mk-btn-brand { @apply bg-[#6a5af0] text-white shadow-[0_1px_2px_rgba(106,90,240,0.4)]; }
+  .theme-marketing .mk-btn-brand:hover { @apply bg-[#5a49e6] -translate-y-px shadow-[0_8px_24px_rgba(106,90,240,0.35)]; }
 
   /* cards & chrome */
   .theme-marketing .mk-card {
@@ -696,10 +696,10 @@ html {
   }
   .theme-marketing .mk-light-rays {
     background:
-      conic-gradient(from 180deg at 50% -10%, transparent 0deg, rgba(124, 58, 237, 0.10) 18deg, transparent 36deg, transparent 140deg, rgba(124, 58, 237, 0.07) 160deg, transparent 180deg);
+      conic-gradient(from 180deg at 50% -10%, transparent 0deg, rgba(106, 90, 240, 0.10) 18deg, transparent 36deg, transparent 140deg, rgba(106, 90, 240, 0.07) 160deg, transparent 180deg);
   }
   .theme-marketing .mk-glow-brand {
-    background: radial-gradient(ellipse 60% 50% at 50% 40%, rgba(124, 58, 237, 0.12), transparent 70%);
+    background: radial-gradient(ellipse 60% 50% at 50% 40%, rgba(106, 90, 240, 0.12), transparent 70%);
   }
 
   /* nav */
@@ -791,8 +791,8 @@ html {
    LGM/GHL-grade section patterns, dark contrast bands.
    ═══════════════════════════════════════════════════════════════════ */
 .theme-marketing {
-  --pm-brand: #6d28d9;
-  --pm-brand-soft: #7c3aed;
+  --pm-brand: #5a49e6;
+  --pm-brand-soft: #6a5af0;
   --pm-ink: #09090b;
   --pm-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -808,13 +808,13 @@ html {
   /* ── type ── */
   .theme-marketing .pm-eyebrow {
     font-family: var(--font-jetbrains), monospace;
-    @apply mb-5 inline-flex items-center gap-2.5 text-[12px] font-medium uppercase tracking-[0.22em] text-[#6d28d9];
+    @apply mb-5 inline-flex items-center gap-2.5 text-[12px] font-medium uppercase tracking-[0.22em] text-[#5a49e6];
   }
   .theme-marketing .pm-eyebrow::before {
-    content: ""; @apply inline-block h-px w-7 bg-[#6d28d9]/60;
+    content: ""; @apply inline-block h-px w-7 bg-[#5a49e6]/60;
   }
   .theme-marketing .pm-eyebrow-centered::after {
-    content: ""; @apply inline-block h-px w-7 bg-[#6d28d9]/60;
+    content: ""; @apply inline-block h-px w-7 bg-[#5a49e6]/60;
   }
   .theme-marketing .pm-h-display {
     font-family: var(--font-bricolage), sans-serif;
@@ -872,8 +872,8 @@ html {
     @apply border border-white/20 text-white;
   }
   .theme-marketing .pm-btn-ghostlight:hover { @apply -translate-y-[2px] border-white/40 bg-white/[0.06]; }
-  .theme-marketing .pm-btn-brand { @apply bg-[#6d28d9] text-white; box-shadow: 0 1px 2px rgba(109,40,217,0.4), 0 12px 28px -10px rgba(109,40,217,0.55); }
-  .theme-marketing .pm-btn-brand:hover { @apply bg-[#7c3aed] -translate-y-[2px]; }
+  .theme-marketing .pm-btn-brand { @apply bg-[#5a49e6] text-white; box-shadow: 0 1px 2px rgba(90,73,230,0.4), 0 12px 28px -10px rgba(90,73,230,0.55); }
+  .theme-marketing .pm-btn-brand:hover { @apply bg-[#6a5af0] -translate-y-[2px]; }
 
   /* ── cards & surfaces ── */
   .theme-marketing .pm-card {
@@ -918,7 +918,7 @@ html {
     mask-image: radial-gradient(ellipse 80% 90% at 50% 10%, black 20%, transparent 78%);
   }
   .theme-marketing .pm-dark-glow {
-    background: radial-gradient(ellipse 55% 45% at 50% 0%, rgba(124,58,237,0.28), transparent 70%);
+    background: radial-gradient(ellipse 55% 45% at 50% 0%, rgba(106,90,240,0.28), transparent 70%);
   }
   .theme-marketing .pm-h-section-dark {
     font-family: var(--font-bricolage), sans-serif;
@@ -947,10 +947,10 @@ html {
     mask-image: radial-gradient(ellipse 85% 62% at 50% 28%, black 25%, transparent 78%);
   }
   .theme-marketing .pm-glow-violet {
-    background: radial-gradient(ellipse 60% 50% at 50% 42%, rgba(124,58,237,0.14), transparent 72%);
+    background: radial-gradient(ellipse 60% 50% at 50% 42%, rgba(106,90,240,0.14), transparent 72%);
   }
   .theme-marketing .pm-glow-top {
-    background: radial-gradient(ellipse 70% 55% at 50% 0%, rgba(124,58,237,0.1), transparent 70%);
+    background: radial-gradient(ellipse 70% 55% at 50% 0%, rgba(106,90,240,0.1), transparent 70%);
   }
 
   /* ── stats ── */

@@ -43,13 +43,13 @@ export default function ContactSalesPage() {
                 <ul className="mt-8 space-y-4">
                   <li>
                     <p className="pm-small font-semibold uppercase tracking-[0.14em]">Prefer email?</p>
-                    <a href="mailto:hello@growthdialer.com" className="mt-1 inline-block font-medium text-[#6d28d9] underline-offset-2 hover:underline">
+                    <a href="mailto:hello@growthdialer.com" className="mt-1 inline-block font-medium text-[#5a49e6] underline-offset-2 hover:underline">
                       hello@growthdialer.com
                     </a>
                   </li>
                   <li>
                     <p className="pm-small font-semibold uppercase tracking-[0.14em]">Ready to dive in?</p>
-                    <a href={APP_SIGNUP} className="mt-1 inline-block font-medium text-[#6d28d9] underline-offset-2 hover:underline">
+                    <a href={APP_SIGNUP} className="mt-1 inline-block font-medium text-[#5a49e6] underline-offset-2 hover:underline">
                       Start free
                     </a>
                     <span className="pm-small"> — no credit card.</span>

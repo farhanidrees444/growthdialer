@@ -130,7 +130,7 @@ export function PersonaCards() {
           {PERSONAS.cards.map((p, i) => (
             <Reveal key={p.role} delay={i * 80} className="h-full">
               <GlowCard className="pm-card pm-card-hover flex h-full flex-col p-7">
-                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#6d28d9]">{p.role}</p>
+                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#5a49e6]">{p.role}</p>
                 <h3 className="pm-h-card mt-4">{p.headline}</h3>
                 <p className="pm-body mt-3 flex-1 !text-[14.5px]">{p.body}</p>
               </GlowCard>
@@ -198,7 +198,7 @@ export function HowItWorks() {
    No connector is live yet: every pill carries its real status. */
 const STACK_STATUS = {
   live: { dot: 'bg-emerald-500', label: STATUS_LABEL.live, text: 'text-emerald-700' },
-  beta: { dot: 'bg-[#6d28d9]', label: STATUS_LABEL.beta, text: 'text-[#6d28d9]' },
+  beta: { dot: 'bg-[#5a49e6]', label: STATUS_LABEL.beta, text: 'text-[#5a49e6]' },
   dev: { dot: 'bg-amber-500', label: STATUS_LABEL.dev, text: 'text-amber-700' },
   roadmap: { dot: 'bg-zinc-300', label: STATUS_LABEL.roadmap, text: 'text-zinc-500' },
 } as const;
@@ -616,7 +616,7 @@ function ShowcaseCopy({ active, railScale }: { active: number; railScale?: Motio
           <div key={s.label} className="mx-step flex gap-5" data-active={active === i}>
             <span className="mx-step-dot mt-1" aria-hidden />
             <div>
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6d28d9]">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5a49e6]">
                 {String(i + 1).padStart(2, '0')} · {s.label}
               </p>
               <h3 className="pm-h-card mt-1.5">{s.title}</h3>
@@ -708,7 +708,7 @@ export function ProofBand() {
                     'pm-lift h-full rounded-[1.4rem] border p-6',
                     live
                       ? 'pm-card'
-                      : 'border-dashed border-[#6d28d9]/40 bg-[#6d28d9]/[0.03]'
+                      : 'border-dashed border-[#5a49e6]/40 bg-[#5a49e6]/[0.03]'
                   )}
                 >
                   <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em]">
@@ -716,10 +716,10 @@ export function ProofBand() {
                       aria-hidden
                       className={cn(
                         'h-1.5 w-1.5 rounded-full',
-                        live ? 'pm-pulse-dot bg-emerald-500' : 'bg-[#6d28d9]'
+                        live ? 'pm-pulse-dot bg-emerald-500' : 'bg-[#5a49e6]'
                       )}
                     />
-                    <span className={live ? 'text-emerald-700' : 'text-[#6d28d9]'}>
+                    <span className={live ? 'text-emerald-700' : 'text-[#5a49e6]'}>
                       {STATUS_LABEL[p.status]}
                     </span>
                   </p>
@@ -738,7 +738,7 @@ export function ProofBand() {
             {PROOF.facts.map((f, i) => (
               <span key={f}>
                 {i > 0 && (
-                  <span aria-hidden className="mx-3 font-bold text-[#6d28d9]">
+                  <span aria-hidden className="mx-3 font-bold text-[#5a49e6]">
                     ·
                   </span>
                 )}
@@ -815,20 +815,20 @@ export function ModesBento({
                 <div className="mt-6 rounded-2xl border border-zinc-950/[0.07] bg-zinc-50/70 p-4">
                   <div className="flex items-center justify-between text-[12px]">
                     <span className="font-semibold text-zinc-900">Power session · Q3 follow-ups</span>
-                    <span className="font-mono font-semibold text-[#6d28d9]">47 / 200</span>
+                    <span className="font-mono font-semibold text-[#5a49e6]">47 / 200</span>
                   </div>
                   <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-zinc-950/[0.07]">
-                    <div className="h-full w-[23%] rounded-full bg-[#6d28d9]" />
+                    <div className="h-full w-[23%] rounded-full bg-[#5a49e6]" />
                   </div>
                   <div className="mt-3 flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#6d28d9] text-[12px] font-bold text-white">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#5a49e6] text-[12px] font-bold text-white">
                       SM
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-semibold text-zinc-900">Sales Manager</p>
                       <p className="truncate text-[11.5px] text-zinc-500">Calling now…</p>
                     </div>
-                    <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#6d28d9] px-3 py-1.5 text-[11px] font-semibold text-white">
+                    <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#5a49e6] px-3 py-1.5 text-[11px] font-semibold text-white">
                       <span className="pm-pulse-dot h-1.5 w-1.5 rounded-full bg-white" /> Calling
                     </span>
                   </div>
@@ -850,7 +850,7 @@ export function ModesBento({
                     <p className="truncate text-[13.5px] font-semibold text-zinc-900">VP Sales</p>
                     <p className="truncate text-[12px] text-zinc-500">Enterprise · Outbound</p>
                   </div>
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#6d28d9] text-white shadow-[0_8px_20px_-6px_rgba(109,40,217,0.6)]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#5a49e6] text-white shadow-[0_8px_20px_-6px_rgba(90,73,230,0.6)]">
                     <Phone className="h-4 w-4" />
                   </span>
                 </div>
@@ -884,7 +884,7 @@ export function DarkIntelligence({
       <div aria-hidden className="pm-dark-grid absolute inset-0" />
       <div
         aria-hidden
-        className="absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(124,58,237,0.24),transparent_70%)]"
+        className="absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(106,90,240,0.24),transparent_70%)]"
       />
       <div aria-hidden className="mx-dark-sheen" />
       <Aurora dark className="opacity-60" />

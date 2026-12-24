@@ -11,10 +11,12 @@ import { cn } from '@/lib/utils';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-export function Navbar({ signupLabel = "Start free trial" }: { signupLabel?: string } = {}) {
+export function Navbar({ signupLabel = "Start free trial", tone = "light" }: { signupLabel?: string; /** onBrand: white on a violet page, until the page is scrolled. */ tone?: "light" | "onBrand" } = {}) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [drop, setDrop] = useState<string | null>(null);
+  const white = tone === 'onBrand' && !scrolled;
+  const linkTone = white ? 'text-white hover:bg-white/15' : 'text-zinc-600 hover:bg-zinc-950/[0.04] hover:text-zinc-950';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -24,12 +26,7 @@ export function Navbar({ signupLabel = "Start free trial" }: { signupLabel?: str
   }, []);
 
   return (
-    <motion.header
-      initial={{ y: -28, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.8, ease: EASE }}
-      className="fixed inset-x-0 top-0 z-50"
-    >
+    <header className="fixed inset-x-0 top-0 z-50">
       <div
         className={cn(
           'mx-auto mt-4 flex h-[68px] max-w-7xl items-center justify-between gap-6 rounded-[1.1rem] px-4 transition-all duration-300 sm:px-5',
@@ -39,7 +36,7 @@ export function Navbar({ signupLabel = "Start free trial" }: { signupLabel?: str
         )}
         style={{ maxWidth: 'min(80rem, calc(100% - 2rem))' }}
       >
-        <BrandLogo href="/" showText size="nav" priority wordmarkTone="onLight" className="shrink-0" />
+        <BrandLogo href="/" showText size="nav" priority wordmarkTone={white ? "onDark" : "onLight"} className="shrink-0" />
 
         <nav className="hidden items-center gap-1 lg:flex" onMouseLeave={() => setDrop(null)}>
           {TOP_NAV.map((item) =>
@@ -47,7 +44,7 @@ export function Navbar({ signupLabel = "Start free trial" }: { signupLabel?: str
               <div key={item.label} className="relative" onMouseEnter={() => setDrop(item.label)}>
                 <button
                   type="button"
-                  className="flex items-center gap-1 rounded-full px-4 py-2.5 text-[14.5px] font-medium text-zinc-600 transition-colors hover:bg-zinc-950/[0.04] hover:text-zinc-950"
+                  className={cn('flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2.5 text-[14.5px] font-medium transition-colors xl:px-4', linkTone)}
                   aria-expanded={drop === item.label}
                 >
                   {item.label}
@@ -81,7 +78,7 @@ export function Navbar({ signupLabel = "Start free trial" }: { signupLabel?: str
               <Link
                 key={item.label}
                 href={item.href}
-                className="rounded-full px-4 py-2.5 text-[14.5px] font-medium text-zinc-600 transition-colors hover:bg-zinc-950/[0.04] hover:text-zinc-950"
+                className={cn('whitespace-nowrap rounded-full px-3 py-2.5 text-[14.5px] font-medium transition-colors xl:px-4', linkTone)}
               >
                 {item.label}
               </Link>
@@ -92,11 +89,11 @@ export function Navbar({ signupLabel = "Start free trial" }: { signupLabel?: str
         <div className="hidden items-center gap-2 lg:flex">
           <a
             href={APP_SIGNIN}
-            className="rounded-full px-4 py-2.5 text-[14.5px] font-medium text-zinc-600 transition-colors hover:text-zinc-950"
+            className={cn('whitespace-nowrap rounded-full px-4 py-2.5 text-[14.5px] font-medium transition-colors', linkTone)}
           >
             Log in
           </a>
-          <a href={APP_SIGNUP} className="pm-btn pm-btn-primary !px-5 !py-2.5 !text-[14px]">
+          <a href={APP_SIGNUP} className={cn('pm-btn whitespace-nowrap !px-5 !py-2.5 !text-[14px]', white ? 'pm-btn-white' : 'pm-btn-primary')}>
             {signupLabel}
             <ArrowRight className="h-4 w-4" />
           </a>
@@ -153,7 +150,7 @@ export function Navbar({ signupLabel = "Start free trial" }: { signupLabel?: str
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.header>
+    </header>
   );
 }
 
@@ -195,7 +192,7 @@ export function Footer({ signupLabel = "Start free trial" }: { signupLabel?: str
             <p className="pm-body mt-5 max-w-xs">{FOOTER_TAGLINE}</p>
             <a
               href={APP_SIGNUP}
-              className="mt-6 inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#6d28d9] transition-colors hover:text-[#7c3aed]"
+              className="mt-6 inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#5a49e6] transition-colors hover:text-[#6a5af0]"
             >
               {signupLabel} <ArrowRight className="h-4 w-4" />
             </a>

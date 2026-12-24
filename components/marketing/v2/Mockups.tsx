@@ -13,8 +13,8 @@ const CALL_STATES = [
   { label: 'Connected', dot: 'bg-emerald-500', text: 'text-emerald-700' },
   { label: 'Recording', dot: 'bg-red-500', text: 'text-red-600', pulse: true },
   { label: 'Call ended', dot: 'bg-zinc-400', text: 'text-zinc-500' },
-  { label: 'Transcript ready', dot: 'bg-[#6d28d9]', text: 'text-[#6d28d9]' },
-  { label: 'Summary ready', dot: 'bg-[#6d28d9]', text: 'text-[#6d28d9]' },
+  { label: 'Transcript ready', dot: 'bg-[#5a49e6]', text: 'text-[#5a49e6]' },
+  { label: 'Summary ready', dot: 'bg-[#5a49e6]', text: 'text-[#5a49e6]' },
 ] as const;
 
 function CallStateCycle() {
@@ -84,7 +84,7 @@ export function LiveBadge({ label = 'Live call · AI listening' }: { label?: str
 }
 
 /* ── Animated waveform (CSS only) ─────────────────────── */
-export function Waveform({ bars = 40, color = '#6d28d9', className }: { bars?: number; color?: string; className?: string }) {
+export function Waveform({ bars = 40, color = '#5a49e6', className }: { bars?: number; color?: string; className?: string }) {
   return (
     <div className={cn('flex h-10 items-center gap-[3px]', className)} aria-hidden>
       {Array.from({ length: bars }).map((_, i) => (
@@ -124,7 +124,7 @@ export function DialerConsole() {
               className={cn(
                 'rounded-xl border p-3',
                 q.state === 'active'
-                  ? 'border-[#6d28d9]/25 bg-white shadow-[0_4px_16px_-8px_rgba(109,40,217,0.35)]'
+                  ? 'border-[#5a49e6]/25 bg-white shadow-[0_4px_16px_-8px_rgba(90,73,230,0.35)]'
                   : 'border-zinc-950/[0.05] bg-white/60'
               )}
             >
@@ -132,7 +132,7 @@ export function DialerConsole() {
               <p className="truncate text-[11.5px] text-zinc-500">{q.role}</p>
               <p className={cn(
                 'mt-1.5 text-[10.5px] font-semibold uppercase tracking-wider',
-                q.state === 'active' ? 'text-[#6d28d9]' : q.state === 'done' ? 'text-emerald-600' : 'text-zinc-400'
+                q.state === 'active' ? 'text-[#5a49e6]' : q.state === 'done' ? 'text-emerald-600' : 'text-zinc-400'
               )}>
                 {q.state === 'active' ? 'On call' : q.state === 'done' ? 'Done ✓' : 'Queued'}
               </p>
@@ -144,7 +144,7 @@ export function DialerConsole() {
       {/* active call */}
       <div className="p-5 sm:p-7">
         <div className="flex items-center gap-4">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#6d28d9]/10 text-[#6d28d9]">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#5a49e6]/10 text-[#5a49e6]">
             <Phone className="h-6 w-6" />
           </span>
           <div className="min-w-0 flex-1">
@@ -173,7 +173,7 @@ export function DialerConsole() {
               className={cn(
                 'rounded-xl border px-3 py-2.5 text-center text-[12.5px] font-semibold',
                 i === 0
-                  ? 'border-[#6d28d9]/30 bg-[#6d28d9]/[0.07] text-[#6d28d9]'
+                  ? 'border-[#5a49e6]/30 bg-[#5a49e6]/[0.07] text-[#5a49e6]'
                   : 'border-zinc-950/[0.07] bg-white text-zinc-600'
               )}
             >
@@ -186,7 +186,7 @@ export function DialerConsole() {
       {/* Summary of the last call */}
       <div className="border-t border-zinc-950/[0.06] bg-zinc-50/60 p-4 md:border-l md:border-t-0">
         <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
-          <Sparkles className="h-3.5 w-3.5 text-[#6d28d9]" /> Last call · summary
+          <Sparkles className="h-3.5 w-3.5 text-[#5a49e6]" /> Last call · summary
         </p>
         <ul className="mt-3 space-y-2.5 text-[12.5px] leading-relaxed text-zinc-700">
           <li className="rounded-xl bg-white p-3 shadow-sm">Asked for team pricing and onboarding timeline.</li>
@@ -217,7 +217,7 @@ export function ParallelDial() {
     <div className="p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between">
         <p className="text-[13px] font-semibold text-zinc-900">Parallel session · 5 lines</p>
-        <span className="pm-chip !text-[11px]"><Zap className="h-3 w-3 text-[#6d28d9]" /> Skips voicemail</span>
+        <span className="pm-chip !text-[11px]"><Zap className="h-3 w-3 text-[#5a49e6]" /> Skips voicemail</span>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {legs.map((leg) => (
@@ -262,7 +262,7 @@ export function AiBrief() {
     <div className="p-5 sm:p-6">
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-2 text-[13px] font-semibold text-zinc-900">
-          <Sparkles className="h-4 w-4 text-[#6d28d9]" /> Call summary
+          <Sparkles className="h-4 w-4 text-[#5a49e6]" /> Call summary
         </p>
         <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">Interested</span>
       </div>
@@ -295,7 +295,7 @@ export function NumberHealth() {
   return (
     <div className="p-5 sm:p-6">
       <p className="flex items-center gap-2 text-[13px] font-semibold text-zinc-900">
-        <ShieldCheck className="h-4 w-4 text-[#6d28d9]" /> Number health
+        <ShieldCheck className="h-4 w-4 text-[#5a49e6]" /> Number health
       </p>
       <div className="mt-4 space-y-3">
         {nums.map((x) => (
@@ -358,7 +358,7 @@ export function AnalyticsSnap() {
           <div key={`${x.d}-${i}`} className="flex flex-1 flex-col items-center">
             <div className="flex w-full flex-1 items-end">
               <div
-                className="w-full rounded-t-lg bg-gradient-to-t from-[#6d28d9]/25 to-[#6d28d9]"
+                className="w-full rounded-t-lg bg-gradient-to-t from-[#5a49e6]/25 to-[#5a49e6]"
                 style={{ height: `${x.v}%` }}
               />
             </div>
@@ -387,12 +387,12 @@ export function TranscriptStream({ lines = SAMPLE_TALK }: { lines?: SaidLine[] }
         <div
           className={cn(
             'rounded-2xl border p-3.5',
-            l.ai ? 'border-[#6d28d9]/20 bg-[#6d28d9]/[0.05]' : 'border-zinc-950/[0.06] bg-zinc-50/70'
+            l.ai ? 'border-[#5a49e6]/20 bg-[#5a49e6]/[0.05]' : 'border-zinc-950/[0.06] bg-zinc-50/70'
           )}
         >
           <p className={cn(
             'text-[10.5px] font-semibold uppercase tracking-[0.14em]',
-            l.ai ? 'text-[#6d28d9]' : 'text-zinc-400'
+            l.ai ? 'text-[#5a49e6]' : 'text-zinc-400'
           )}>
             {l.who}
           </p>
@@ -445,14 +445,14 @@ export function PowerQueue() {
             className={cn(
               'flex items-center gap-3 rounded-2xl border p-3.5',
               r.active
-                ? 'border-[#6d28d9]/25 bg-[#6d28d9]/[0.05] shadow-[0_8px_24px_-12px_rgba(109,40,217,0.4)]'
+                ? 'border-[#5a49e6]/25 bg-[#5a49e6]/[0.05] shadow-[0_8px_24px_-12px_rgba(90,73,230,0.4)]'
                 : 'border-zinc-950/[0.06] bg-zinc-50/60',
               r.done && 'opacity-60'
             )}
           >
             <span className={cn(
               'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[13px] font-bold',
-              r.active ? 'bg-[#6d28d9] text-white' : 'bg-zinc-950/[0.05] text-zinc-500'
+              r.active ? 'bg-[#5a49e6] text-white' : 'bg-zinc-950/[0.05] text-zinc-500'
             )}>
               {r.name.split(' ').map((w) => w[0]).join('')}
             </span>
@@ -461,7 +461,7 @@ export function PowerQueue() {
               <p className="truncate text-[12px] text-zinc-500">{r.meta}</p>
             </div>
             {r.active ? (
-              <span className="flex items-center gap-1.5 rounded-full bg-[#6d28d9] px-3 py-1.5 text-[11.5px] font-semibold text-white">
+              <span className="flex items-center gap-1.5 rounded-full bg-[#5a49e6] px-3 py-1.5 text-[11.5px] font-semibold text-white">
                 <span className="pm-pulse-dot h-1.5 w-1.5 rounded-full bg-white" /> Calling
               </span>
             ) : r.done ? (
@@ -493,7 +493,7 @@ export function ClickToCall() {
             className={cn(
               'flex items-center gap-3 px-4 py-3.5',
               i !== 2 && 'border-b border-zinc-950/[0.05]',
-              i === 0 ? 'bg-[#6d28d9]/[0.045]' : 'bg-white'
+              i === 0 ? 'bg-[#5a49e6]/[0.045]' : 'bg-white'
             )}
           >
             <div className="min-w-0 flex-1">
@@ -505,7 +505,7 @@ export function ClickToCall() {
             </div>
             <span className={cn(
               'flex h-10 w-10 items-center justify-center rounded-full transition-transform',
-              i === 0 ? 'bg-[#6d28d9] text-white shadow-[0_8px_20px_-6px_rgba(109,40,217,0.6)]' : 'bg-zinc-950/[0.05] text-zinc-500'
+              i === 0 ? 'bg-[#5a49e6] text-white shadow-[0_8px_20px_-6px_rgba(90,73,230,0.6)]' : 'bg-zinc-950/[0.05] text-zinc-500'
             )}>
               <Phone className="h-4 w-4" />
             </span>
@@ -570,20 +570,20 @@ function FanLegCard({ leg }: { leg: (typeof FAN_LEGS)[number] }) {
     <div
       className={cn(
         'w-40 shrink-0 rounded-xl border p-3 sm:w-44',
-        leg.tone === 'live' && 'border-[#6d28d9]/35 bg-[#6d28d9]/[0.06] shadow-[0_8px_24px_-12px_rgba(109,40,217,0.45)]',
+        leg.tone === 'live' && 'border-[#5a49e6]/35 bg-[#5a49e6]/[0.06] shadow-[0_8px_24px_-12px_rgba(90,73,230,0.45)]',
         leg.tone === 'amber' && 'border-amber-500/25 bg-amber-50/60',
         leg.tone === 'zinc' && 'border-zinc-950/[0.07] bg-zinc-50/60'
       )}
     >
       <p className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-zinc-400">
-        {leg.tone === 'live' && <span className="pm-pulse-dot h-1.5 w-1.5 rounded-full bg-[#6d28d9]" />}
+        {leg.tone === 'live' && <span className="pm-pulse-dot h-1.5 w-1.5 rounded-full bg-[#5a49e6]" />}
         {leg.line}
       </p>
       <p className="mt-1 truncate text-[13px] font-semibold text-zinc-900">{leg.who}</p>
       <p
         className={cn(
           'mt-0.5 truncate text-[11.5px] font-medium',
-          leg.tone === 'live' && 'text-[#6d28d9]',
+          leg.tone === 'live' && 'text-[#5a49e6]',
           leg.tone === 'amber' && 'text-amber-700',
           leg.tone === 'zinc' && 'text-zinc-500'
         )}
@@ -597,7 +597,7 @@ function FanLegCard({ leg }: { leg: (typeof FAN_LEGS)[number] }) {
 export function ParallelFan({ className }: { className?: string }) {
   return (
     <figure className={cn('not-prose', className)}>
-      <div className="overflow-hidden rounded-[1.6rem] border border-zinc-950/[0.08] bg-white shadow-[0_2px_4px_rgba(9,9,11,0.04),0_32px_64px_-24px_rgba(109,40,217,0.18)]">
+      <div className="overflow-hidden rounded-[1.6rem] border border-zinc-950/[0.08] bg-white shadow-[0_2px_4px_rgba(9,9,11,0.04),0_32px_64px_-24px_rgba(90,73,230,0.18)]">
         {/* header */}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-zinc-950/[0.06] px-5 py-4 sm:px-6">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -605,7 +605,7 @@ export function ParallelFan({ className }: { className?: string }) {
             <CallStateCycle />
           </div>
           <span className="pm-chip !gap-1.5 !text-[11px]">
-            <span className="font-bold text-[#6d28d9]">5 lines</span>
+            <span className="font-bold text-[#5a49e6]">5 lines</span>
             <span aria-hidden>→</span>
             <span className="font-semibold text-zinc-600">1 conversation</span>
           </span>
@@ -614,7 +614,7 @@ export function ParallelFan({ className }: { className?: string }) {
         {/* desktop: the fan */}
         <div aria-hidden={false} className="hidden px-5 py-6 sm:block sm:px-6">
           <div className="grid grid-cols-[60px_1fr] gap-x-2">
-            <div className="row-span-5 flex flex-col items-center justify-center gap-3 rounded-2xl bg-gradient-to-b from-[#7c3aed] via-[#6d28d9] to-[#5b21b6] py-5 text-white shadow-[0_12px_28px_-10px_rgba(109,40,217,0.6)]">
+            <div className="row-span-5 flex flex-col items-center justify-center gap-3 rounded-2xl bg-gradient-to-b from-[#6a5af0] via-[#5a49e6] to-[#4534c9] py-5 text-white shadow-[0_12px_28px_-10px_rgba(90,73,230,0.6)]">
               <Phone className="h-5 w-5" />
               <span className="text-[10px] font-bold tracking-[0.28em] [writing-mode:vertical-rl]">YOU</span>
             </div>
@@ -625,7 +625,7 @@ export function ParallelFan({ className }: { className?: string }) {
                   <path
                     d={fanPath(i)}
                     fill="none"
-                    stroke={leg.tone === 'live' ? '#6d28d9' : leg.tone === 'amber' ? '#f59e0b' : '#d4d4d8'}
+                    stroke={leg.tone === 'live' ? '#5a49e6' : leg.tone === 'amber' ? '#f59e0b' : '#d4d4d8'}
                     strokeWidth={leg.tone === 'live' ? 5 : 2.5}
                     strokeLinecap="round"
                     opacity={leg.tone === 'live' ? 1 : 0.9}
@@ -658,7 +658,7 @@ export function ParallelFan({ className }: { className?: string }) {
                 className={cn(
                   'flex items-center gap-3 px-4 py-3',
                   i > 0 && 'border-t border-zinc-950/[0.05]',
-                  leg.tone === 'live' && 'bg-[#6d28d9]/[0.05]'
+                  leg.tone === 'live' && 'bg-[#5a49e6]/[0.05]'
                 )}
               >
                 <span className="w-14 shrink-0 text-[10.5px] font-bold uppercase tracking-[0.12em] text-zinc-400">
@@ -669,7 +669,7 @@ export function ParallelFan({ className }: { className?: string }) {
                   <p
                     className={cn(
                       'truncate text-[11.5px] font-medium',
-                      leg.tone === 'live' && 'text-[#6d28d9]',
+                      leg.tone === 'live' && 'text-[#5a49e6]',
                       leg.tone === 'amber' && 'text-amber-700',
                       leg.tone === 'zinc' && 'text-zinc-500'
                     )}
@@ -677,11 +677,11 @@ export function ParallelFan({ className }: { className?: string }) {
                     {leg.status}
                   </p>
                 </div>
-                {leg.tone === 'live' && <span className="pm-pulse-dot h-2 w-2 shrink-0 rounded-full bg-[#6d28d9]" />}
+                {leg.tone === 'live' && <span className="pm-pulse-dot h-2 w-2 shrink-0 rounded-full bg-[#5a49e6]" />}
               </div>
             ))}
           </div>
-          <div className="mt-3 rounded-2xl bg-[#6d28d9] p-4 text-white shadow-[0_16px_32px_-12px_rgba(109,40,217,0.55)]">
+          <div className="mt-3 rounded-2xl bg-[#5a49e6] p-4 text-white shadow-[0_16px_32px_-12px_rgba(90,73,230,0.55)]">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-white/70">One conversation</p>
             <p className="mt-1 text-[14px] font-semibold">SDR · connected 03:18 — you’re talking</p>
             <Waveform bars={26} color="#ffffff" className="mt-2 h-7 opacity-70" />
