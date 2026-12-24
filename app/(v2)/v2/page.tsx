@@ -13,14 +13,15 @@ import type { DayCall } from '@/lib/v2/day-line';
 import { LoadError, PageHeader, dayTime } from '@/components/v2/ui';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { DayLine } from '@/components/v2/day-line';
-import { Pop, Select } from '@/components/v2/controls';
+import { Pop } from '@/components/v2/controls';
 import { useTexts } from '@/components/v2/texts';
 import { KIND } from '@/components/v2/top-tools';
 import { Pic } from '@/components/v2/pic';
 import { TOUR_SEEN } from '@/components/v2/tour';
 import { useNav } from '@/components/v2/nav-context';
 import { ago } from '@/components/v2/ago';
-import { RESULTS, giveResult, readSkipped } from '@/components/v2/results';
+import { readSkipped } from '@/components/v2/results';
+import { ResultPick } from '@/components/v2/when-field';
 import type { QueueLead } from '@/components/v2/queue-table';
 import { createClient } from '@/lib/supabase/client';
 import { useSupabaseSession } from '@/lib/supabase/hooks';
@@ -32,6 +33,7 @@ interface HomeData {
   needsReply: Array<{ id: string; contact: string; type: string; at: string; note?: string | null; number?: string | null }>;
   waiting?: number;
   callbacks: Array<{ id: string; name: string; company: string | null; due: string }>;
+  meetings?: Array<{ id: string; name: string; company: string | null; due: string }>;
   setup?: SetupState;
 }
 interface ListNow { next?: QueueLead[]; due: number; ready: number; booked: number; later: number }
@@ -60,16 +62,17 @@ function daySentence(day: HomeData['day']): { first: string; rest: string } {
 function WaitingRow({ t, now, onDone }: { t: Todo; now: number; onDone: (t: Todo) => void }) {
   const { icon: Icon, label } = KIND[t.kind];
   const late = t.kind === 'callback' && new Date(t.at).getTime() < now;
+  const promised = t.kind === 'callback' || t.kind === 'meeting';
   const said = deskWords(t.note);
-  const what = t.kind === 'callback' ? `Call promised for ${timeOf(t.at)}` : t.kind === 'text' ? t.note ?? '' : said ?? label;
+  const what = t.kind === 'callback' ? `Call promised for ${timeOf(t.at)}` : t.kind === 'meeting' ? `Meeting at ${timeOf(t.at)}${t.company ? `, ${t.company}` : ''}` : t.kind === 'text' ? t.note ?? '' : said ?? label;
   return (
     <li className="hrow" data-late={late}>
       <Icon size={17} aria-hidden="true" className="hrow-icon" />
-      <div className="hrow-main"><b><Who name={t.who} />{t.kind !== 'callback' && <em className="num">{ago(t.at)}</em>}</b><small title={t.note ?? undefined}>{what}</small></div>
-      {t.kind === 'callback' ? <Link href={`/v2/dialer?lead=${t.leadId}`} className="btn btn-sm no-underline">Call</Link>
+      <div className="hrow-main"><b><Who name={t.who} />{!promised && <em className="num">{ago(t.at)}</em>}</b><small title={t.note ?? undefined}>{what}</small></div>
+      {promised ? <Link href={`/v2/dialer?lead=${t.leadId}`} className="btn btn-sm no-underline">Call</Link>
         : t.kind === 'text' ? <Link href="/v2/texts" className="btn btn-sm no-underline" onClick={() => hand('gd_v2_text_number', t.number!)}>Reply</Link>
         : <Link href={`/v2/inbox?call=${t.id}`} className="btn btn-sm no-underline">{t.kind === 'voicemail' ? 'Listen' : 'Open'}</Link>}
-      {t.kind !== 'callback' && <button type="button" className="btn btn-icon btn-ghost" aria-label={`Mark ${t.who} as done`} title={t.kind === 'text' ? 'Mark as read' : 'Mark as done'} onClick={() => onDone(t)}><Check size={16} aria-hidden="true" /></button>}
+      {!promised && <button type="button" className="btn btn-icon btn-ghost" aria-label={`Mark ${t.who} as done`} title={t.kind === 'text' ? 'Mark as read' : 'Mark as done'} onClick={() => onDone(t)}><Check size={16} aria-hidden="true" /></button>}
     </li>
   );
 }
@@ -173,7 +176,7 @@ export default function HomePage() {
     }
   };
   const todoAll = data ? todayList({
-    waiting: data.needsReply, callbacks: data.callbacks,
+    waiting: data.needsReply, callbacks: data.callbacks, meetings: data.meetings,
     texts: (texts.threads ?? []).map((t) => ({ number: t.number, body: t.last.body, at: t.last.created_at, unread: t.unread })),
   }) : [];
   const todo = todoAll.filter((t) => !cleared.includes(t.key));
@@ -184,9 +187,9 @@ export default function HomePage() {
   // Talks that ended without a result. Picking one saves it on the call and on the lead.
   const [saved, setSaved] = useState<string[]>([]);
   useEffect(() => { queueMicrotask(() => setSaved((v) => [...v, ...readSkipped()])); }, []);
-  const saveResult = async (u: Unfinished, value: string) => {
+  const saveResult = async (u: Unfinished, save: () => Promise<boolean>, value: string) => {
     setSaved((v) => [...v, u.id]);
-    if (await giveResult(u.id, value)) { if (value !== 'skip') { void load(); void loadList(); } }
+    if (await save()) { if (value !== 'skip') { void load(); void loadList(); } }
     else setSaved((v) => v.filter((id) => id !== u.id));
   };
   const unfinished = (data?.open ?? []).filter((u) => !saved.includes(u.id));
@@ -290,7 +293,7 @@ export default function HomePage() {
                 {unfinished.slice(0, 4).map((u) => (
                   <li key={u.id} className="hrow">
                     <div className="hrow-main"><b><Link href={`/v2/calls?call=${u.id}`}><Who name={u.contact} /></Link></b><small>Talked {formatDuration(u.seconds)}, {dayTime(u.at)}</small></div>
-                    <Select label={`Result for ${u.contact}`} placeholder="Result" value="" onChange={(v) => void saveResult(u, v)} options={RESULTS} />
+                    <ResultPick call={u.id} who={u.contact} number={u.number} onPick={(save, v) => void saveResult(u, save, v)} />
                   </li>
                 ))}
               </ul>

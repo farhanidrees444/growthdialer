@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
   const askedNumber = E164.test(params.get('number') ?? '') ? params.get('number')! : null;
   if (!askedLead && !askedNumber) return NextResponse.json({ error: 'Nobody was named.' }, { status: 400 });
 
-  let find = ctx.supabase.from('leads').select('id, phone, source, created_at, callback_at, status').eq('user_id', ctx.userId).is('deleted_at', null).limit(1);
+  let find = ctx.supabase.from('leads').select('id, name, phone, source, created_at, callback_at, meeting_at, status').eq('user_id', ctx.userId).is('deleted_at', null).limit(1);
   find = askedLead ? find.eq('id', askedLead) : find.eq('phone', askedNumber!);
   const { data: lead } = await find.maybeSingle();
   const phone = askedNumber ?? (E164.test(lead?.phone ?? '') ? (lead!.phone as string) : null);
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
     else if (typeof meta.to === 'string') items.push({ kind: 'status', id: a.id as string, at: a.created_at as string, to: meta.to });
   }
   if (lead?.created_at) items.push({ kind: 'added', id: `added-${lead.id}`, at: lead.created_at as string, list: (lead.source as string | null) ?? null });
-  return NextResponse.json({ leadId: lead?.id ?? null, callbackAt: lead?.status === 'callback' ? lead.callback_at ?? null : null, items });
+  return NextResponse.json({ leadId: lead?.id ?? null, callbackAt: lead?.status === 'callback' ? lead.callback_at ?? null : null, meetingAt: lead && !['not_interested', 'do_not_call', 'wrong_number'].includes(lead.status ?? '') ? lead.meeting_at ?? null : null, name: lead?.name ?? null, items });
 }
 
 /** Write a note on a lead. */

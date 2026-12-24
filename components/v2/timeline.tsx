@@ -6,6 +6,7 @@ import { Bot, MessageSquare, PhoneIncoming, PhoneMissed, PhoneOutgoing, Play, St
 import { toast } from 'sonner';
 import { dispositionLabel } from '@/components/v2/ui';
 import { listName, STATUS } from '@/components/v2/lead-words';
+import { addToCalendar } from '@/components/v2/when-field';
 import { formatDuration } from '@/lib/v2/call-view';
 import { deskWords, saidSomething } from '@/lib/v2/receptionist';
 import { callWords, timelineRows, type TimelineItem, type TimelineRow } from '@/lib/v2/timeline';
@@ -43,7 +44,7 @@ function Long({ text }: { text: string }) {
  * `until` leaves out everything from that moment on, so a live call does not show itself as history.
  */
 export function LeadTimeline({ number, leadId, write = false, skip, until, empty = 'Nothing yet. The first call starts this history.' }: { number?: string | null; leadId?: string | null; write?: boolean; skip?: string; until?: number; empty?: string }) {
-  const [data, setData] = useState<{ key: string; leadId: string | null; callbackAt: string | null; items: TimelineItem[] } | null>(null);
+  const [data, setData] = useState<{ key: string; leadId: string | null; callbackAt: string | null; meetingAt?: string | null; name?: string | null; items: TimelineItem[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const [note, setNote] = useState('');
@@ -56,7 +57,7 @@ export function LeadTimeline({ number, leadId, write = false, skip, until, empty
     try {
       const res = await fetch(`/api/v2/timeline?${query}`, { credentials: 'same-origin', signal });
       if (!res.ok) throw new Error(String(res.status));
-      setData({ key: query, ...((await res.json()) as { leadId: string | null; callbackAt: string | null; items: TimelineItem[] }) });
+      setData({ key: query, ...((await res.json()) as { leadId: string | null; callbackAt: string | null; meetingAt?: string | null; name?: string | null; items: TimelineItem[] }) });
       setFailed(false);
     } catch { if (!signal?.aborted) setFailed(true); }
   }, [query]);
@@ -97,6 +98,8 @@ export function LeadTimeline({ number, leadId, write = false, skip, until, empty
           {note.trim() && <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save note'}</button>}
         </form>
       )}
+      {ready?.meetingAt && <p className="tl-next" data-kind="meeting">Meeting {new Date(ready.meetingAt) < new Date() ? 'was on' : 'on'} {new Date(ready.meetingAt).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+        {new Date(ready.meetingAt) > new Date() && <button type="button" className="link" onClick={() => addToCalendar({ id: ready.leadId ?? 'meeting', at: new Date(ready.meetingAt!), who: ready.name || number || 'a lead', number })}>Add to calendar</button>}</p>}
       {ready?.callbackAt && <p className="tl-next">Call back {new Date(ready.callbackAt) < new Date() ? 'was due' : 'on'} {new Date(ready.callbackAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>}
       {failed && !ready ? <p className="mute m-0">We could not load the history. <button type="button" className="link" onClick={() => void load()}>Try again</button></p>
         : !query ? <p className="mute m-0">{empty}</p>

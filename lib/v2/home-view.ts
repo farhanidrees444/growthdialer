@@ -1,6 +1,6 @@
 /** Words for the Home screen, worked out from the day's real numbers only. */
 
-export type TodoKind = 'message' | 'callback' | 'voicemail' | 'missed' | 'text';
+export type TodoKind = 'meeting' | 'message' | 'callback' | 'voicemail' | 'missed' | 'text';
 export interface Todo {
   key: string; kind: TodoKind; who: string; at: string;
   /** The call, lead or number behind this row. */
@@ -12,11 +12,12 @@ export interface Todo {
 export interface TodoInput {
   waiting: Array<{ id: string; contact: string; type: string; note?: string | null; at: string; number?: string | null }>;
   callbacks: Array<{ id: string; name: string; company: string | null; due: string }>;
+  meetings?: Array<{ id: string; name: string; company: string | null; due: string }>;
   texts: Array<{ number: string; body: string; at: string; unread: number }>;
 }
 
 /**
- * Everyone who needs you today, in the order to handle them: messages people left, calls you promised,
+ * Everyone who needs you today, in the order to handle them: meetings, messages people left, calls you promised,
  * calls you missed, then new texts. Inside a group the order given is kept.
  */
 export function todayList(input: TodoInput): Todo[] {
@@ -26,6 +27,7 @@ export function todayList(input: TodoInput): Todo[] {
     who: w.contact, at: w.at, note: w.note ?? null, number: w.number ?? null,
   }));
   return [
+    ...(input.meetings ?? []).map((m): Todo => ({ ...base, key: `m${m.id}`, id: m.id, kind: 'meeting', who: m.name, at: m.due, leadId: m.id, company: m.company })),
     ...calls.filter((c) => c.kind === 'message'),
     ...input.callbacks.map((c): Todo => ({ ...base, key: `l${c.id}`, id: c.id, kind: 'callback', who: c.name, at: c.due, leadId: c.id, company: c.company })),
     ...calls.filter((c) => c.kind !== 'message'),

@@ -901,3 +901,8 @@
 }
 .v2 .lc-script { border-top: 1px solid var(--line); padding-top: 18px; display: flex; flex-direction: column; gap: 10px; } .v2 .lc-script .script-text { max-width: 74ch; }
 .v2 .side-tabs:has(.seg > button:only-child) { display: none; }
+
+/* A time you agree on: your clock in the field, their clock below it. */
+.v2 .when { display: flex; flex-direction: column; gap: 5px; max-width: 320px; } .v2 .when .field { max-width: 260px; } .v2 .when small { font-size: 13px; line-height: 18px; color: var(--mute); } .v2 .when small b { display: inline; font-weight: 600; color: var(--ink); }
+.v2 .when-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; padding: 4px 0 8px; } .v2 .when-ask .when { flex: 1 0 100%; } .v2 .hrow:has(.when-ask), .v2 .bell-task:has(.when-ask) { flex-wrap: wrap; } .v2 .hrow:has(.when-ask) .hrow-main { flex: 1 0 100%; } .v2 .bell-task .when-ask { padding: 4px 8px 12px 38px; }
+.v2 .tl-next[data-kind=meeting] { color: var(--violet) !important; } .v2 .tl-next .link { margin-left: 10px; font-weight: 500; }

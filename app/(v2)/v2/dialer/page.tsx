@@ -33,6 +33,8 @@ import { usePhone } from '@/components/v2/phone';
 import { endText, talkSeconds } from '@/lib/v2/engine/machine';
 import { formatDuration } from '@/lib/v2/call-view';
 import { countryName, phoneInfo, timeThere } from '@/lib/v2/phone-info';
+import { pickedTime } from '@/lib/v2/when';
+import { WhenField, meetingSaved } from '@/components/v2/when-field';
 
 type Lead = Pick<QueueLead, 'id' | 'name' | 'company' | 'title' | 'phone' | 'status' | 'notes' | 'email'>;
 
@@ -150,6 +152,7 @@ export default function DialerPage() {
   const [notes, setNotes] = useState('');
   const [result, setResult] = useState<string | null>(null);
   const [callbackAt, setCallbackAt] = useState('');
+  const [meetingAt, setMeetingAt] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveState, setSaveState] = useState<{ ok: boolean; text: string } | null>(null);
   const [newName, setNewName] = useState('');
@@ -218,6 +221,7 @@ export default function DialerPage() {
     setNotes('');
     setResult(null);
     setCallbackAt('');
+    setMeetingAt('');
     setSaveState(null);
     setNewName('');
     setNewCompany('');
@@ -639,6 +643,7 @@ export default function DialerPage() {
       setSaveState({ ok: false, text: 'Choose a date and time for the call back.' });
       return;
     }
+    const meeting = outcome === 'meeting_booked' ? pickedTime(meetingAt) : null;
     setSaving(true);
     setSaveState(null);
     try {
@@ -651,6 +656,7 @@ export default function DialerPage() {
               disposition: outcome,
               notes: notes.trim() || undefined,
               callback_at: outcome === 'callback' ? new Date(callbackAt).toISOString() : undefined,
+              meeting_at: meeting?.toISOString(),
             }),
           })
         : await fetch(`/api/calls/${id}/notes`, {
@@ -659,6 +665,7 @@ export default function DialerPage() {
           });
       if (!res.ok) throw new Error(String(res.status));
       setSaveState({ ok: true, text: outcome ? 'Saved' : 'Notes saved' });
+      if (meeting) meetingSaved({ id, at: meeting, who: callName ?? phoneInfo(callNumber).text, number: callNumber });
       if (outcome) track('call_dispositioned', { disposition: safeSlug(outcome), source: 'dialer', mode: par ? 'parallel' : power ? 'power' : 'manual' });
       if (outcome) {
         setLog((l) => l.map((c) => (c.key === String(session.key) ? { ...c, result: outcome, name: session.leadName ?? c.name } : c)));
@@ -1044,11 +1051,8 @@ export default function DialerPage() {
                   </button>
                 ))}
               </div>
-              {result === 'callback' && (
-                <label className="formrow" style={{ maxWidth: 260 }}>Call back on
-                  <input id="dialer-callback" type="datetime-local" value={callbackAt} onChange={(e) => { setCallbackAt(e.target.value); setSaveState(null); }} className="field" />
-                </label>
-              )}
+              {result === 'callback' && <WhenField id="dialer-callback" label="Call back on" value={callbackAt} onChange={(v) => { setCallbackAt(v); setSaveState(null); }} number={callNumber} />}
+              {result === 'meeting_booked' && <WhenField id="dialer-meeting" label="When is the meeting? You can leave it empty." value={meetingAt} onChange={(v) => { setMeetingAt(v); setSaveState(null); }} number={callNumber} />}
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
               {ended ? (

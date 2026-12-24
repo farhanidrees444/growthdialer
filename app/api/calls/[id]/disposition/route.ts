@@ -24,6 +24,10 @@ export async function POST(
     if (!parsed.ok) return parsed.response;
     const { disposition, notes, callback_at, meeting_at } = parsed.data;
 
+    if ([callback_at, meeting_at].some((t) => t && Number.isNaN(Date.parse(t)))) {
+      return NextResponse.json({ error: 'Choose a real date and time.' }, { status: 400 });
+    }
+
     const userId = user.id;
     const access = await requireWorkspaceFromRequest(request, supabase, user.id, { body: rawBody });
     if (isWorkspaceError(access)) return access;
@@ -89,12 +93,12 @@ export async function POST(
         updatedNotes = updatedNotes ? `${updatedNotes}\n${entry}` : entry;
       }
 
-      const keepsInterest = currentLead?.disposition === 'interested' && (disposition === 'voicemail' || disposition === 'gatekeeper');
+      const keepsInterest = (currentLead?.disposition === 'interested' || currentLead?.disposition === 'meeting_booked') && (disposition === 'voicemail' || disposition === 'gatekeeper');
       // A voicemail noticed by itself is not a result someone gave.
       const isFirstDisposition = !call.disposition || call.disposition === 'got_voicemail';
       const leadUpdate: Record<string, unknown> = {
         status: keepsInterest ? currentLead?.status ?? leadStatus : leadStatus,
-        // Kept next to the status: the status alone cannot say "interested". Reaching only a voicemail or a gatekeeper later does not take that back.
+        // Kept next to the status: the status alone cannot say "interested". A booked meeting counts too. Reaching only a voicemail or a gatekeeper later does not take that back.
         ...(keepsInterest ? {} : { disposition }),
         last_called_at: now,
         ...(isFirstDisposition
@@ -103,7 +107,7 @@ export async function POST(
         ...(updatedNotes !== null ? { notes: updatedNotes } : {}),
         ...(meta?.sets_dnc ? { dnc: true } : {}),
         ...(meta?.triggers_callback && callback_at ? { callback_at } : {}),
-        ...(meta?.triggers_meeting && meeting_at ? { meeting_at } : {}),
+        ...(meta?.triggers_meeting ? { meeting_at: meeting_at ?? null } : {}),
       };
 
       if (disposition === 'wrong_number') {

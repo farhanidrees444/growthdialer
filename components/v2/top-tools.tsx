@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Bell, Bot, CircleHelp, Compass, Clock, CreditCard, Keyboard, LogOut, Mail, MessageSquare, PhoneMissed, RefreshCw, Search, UserRound, Voicemail, type LucideIcon } from 'lucide-react';
+import { Bell, Bot, CalendarCheck, CircleHelp, Compass, Clock, CreditCard, Keyboard, LogOut, Mail, MessageSquare, PhoneMissed, RefreshCw, Search, UserRound, Voicemail, type LucideIcon } from 'lucide-react';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { useNav, type TrialNow } from '@/components/v2/nav-context';
 import { useCallAlerts } from '@/components/v2/call-alert';
@@ -23,6 +23,7 @@ const initials = (name: string) => name.split(/[\s@.]+/).filter(Boolean).slice(0
 /** How each kind of waiting person is drawn and named, on Home and in the notifications. */
 export const KIND: Record<TodoKind, { icon: LucideIcon; label: string }> = {
   message: { icon: Bot, label: 'Left a message with your receptionist' },
+  meeting: { icon: CalendarCheck, label: 'Meeting' },
   callback: { icon: Clock, label: 'You promised a call' },
   voicemail: { icon: Voicemail, label: 'Left a voicemail' },
   missed: { icon: PhoneMissed, label: 'Called and got no answer' },

@@ -5,11 +5,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Bell, Bot, Check, ChevronRight, Clock, ListChecks, MessageSquare, PhoneMissed, Tag, UserRoundPlus, UsersRound, Voicemail, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { ago } from '@/components/v2/ago';
-import { Pop, Select } from '@/components/v2/controls';
+import { Pop } from '@/components/v2/controls';
 import { useNav } from '@/components/v2/nav-context';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { Pic } from '@/components/v2/pic';
-import { RESULTS, giveResult, readSkipped } from '@/components/v2/results';
+import { readSkipped } from '@/components/v2/results';
+import { ResultPick } from '@/components/v2/when-field';
 import { countNew, type BellEvent, type EventKind, type Task } from '@/lib/v2/bell';
 import { formatDuration } from '@/lib/v2/call-view';
 import { phoneInfo } from '@/lib/v2/phone-info';
@@ -87,9 +88,9 @@ export function NotificationBell() {
       if (on) toast('Done', { action: { label: 'Undo', onClick: () => void done(t, false) } });
     } catch { setGone((g) => (on ? g.filter((k) => k !== t.key) : [...g, t.key])); toast.error('We could not save this. Try again.'); }
   };
-  const result = async (t: Task, value: string) => {
+  const result = async (t: Task, save: () => Promise<boolean>) => {
     setGone((g) => [...g, t.key]);
-    if (!(await giveResult(t.id, value))) setGone((g) => g.filter((k) => k !== t.key));
+    if (!(await save())) setGone((g) => g.filter((k) => k !== t.key));
   };
 
   const words = (t: Task): { title: string; more: string } => {
@@ -138,7 +139,7 @@ export function NotificationBell() {
                       {t.kind === 'caller' ? <button type="button" className="tick-btn" aria-label={`Mark ${t.who} as done`} title="Mark as done" onClick={() => void done(t)}><Check size={13} aria-hidden="true" /></button>
                         : <span className="tick-btn" data-still aria-hidden="true">{t.kind === 'callback' ? <Clock size={13} /> : t.kind === 'text' ? <MessageSquare size={12} /> : t.kind === 'result' ? <Tag size={12} /> : <ListChecks size={12} />}</span>}
                       <button type="button" className="bell-item" onClick={() => openTask(t)}><span className="note-text"><b>{w.title}</b><small>{w.more}</small></span>{t.kind !== 'result' && <ChevronRight size={16} aria-hidden="true" className="bell-go" />}</button>
-                      {t.kind === 'result' && <Select label={`Result for ${t.who}`} placeholder="Result" value="" onChange={(v) => void result(t, v)} options={RESULTS} />}
+                      {t.kind === 'result' && <ResultPick call={t.id} who={named(t.who)} number={t.number} onPick={(save) => void result(t, save)} />}
                     </li>
                   );
                 })}</ul>}

@@ -95,6 +95,7 @@ export async function GET(request: NextRequest) {
     .from('leads')
     .select('id, name, company, phone, callback_at')
     .eq('user_id', user.id)
+    .eq('status', 'callback').is('deleted_at', null)
     .not('callback_at', 'is', null)
     .lte('callback_at', endOfWindow)
     .order('callback_at', { ascending: true })
@@ -111,6 +112,16 @@ export async function GET(request: NextRequest) {
       due: lead.callback_at as string,
     }));
 
+  // Meetings of today, until an hour after they began. A lead that said no is left out.
+  const { data: meetingRows, error: meetingErr } = await supabase
+    .from('leads').select('id, name, company, phone, meeting_at').eq('user_id', user.id).is('deleted_at', null)
+    .not('status', 'in', '(not_interested,do_not_call,wrong_number)')
+    .gte('meeting_at', new Date(now.getTime() - 3600_000).toISOString()).lte('meeting_at', endOfWindow)
+    .order('meeting_at', { ascending: true }).limit(20);
+  if (meetingErr) console.warn('[v2/home] meetings query skipped:', meetingErr.message);
+  const meetings = (meetingRows ?? []).filter((lead) => localDayHour(lead.meeting_at as string, timeZone).day <= today)
+    .map((lead) => ({ id: lead.id as string, name: (lead.name as string | null)?.trim() || (lead.phone as string | null) || 'Lead', company: (lead.company as string | null) ?? null, due: lead.meeting_at as string }));
+
   // What a new account still has to do before it can call.
   const [numbers, leadCount, firstCall] = await Promise.all([
     supabase.from('purchased_numbers').select('id', { count: 'exact', head: true }).eq('user_id', user.id).neq('status', 'released'),
@@ -119,5 +130,5 @@ export async function GET(request: NextRequest) {
   ]);
   const setup = { hasNumber: (numbers.count ?? 0) > 0 || Boolean(await trialCallerNumber(supabase, user.id)), hasLeads: (leadCount.count ?? 0) > 0, hasCalled: (firstCall.count ?? 0) > 0 };
 
-  return NextResponse.json({ timeZone, today, day: drawn ? { date: drawn, isToday: drawn === today, calls } : null, open: open.slice(0, 5), openCount: open.length, needsReply, waiting: waitingList.length, callbacks, setup, leads: leadCount.count ?? 0 });
+  return NextResponse.json({ timeZone, today, day: drawn ? { date: drawn, isToday: drawn === today, calls } : null, open: open.slice(0, 5), openCount: open.length, needsReply, waiting: waitingList.length, callbacks, meetings, setup, leads: leadCount.count ?? 0 });
 }

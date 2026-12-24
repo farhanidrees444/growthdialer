@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     supabase.from('calls').select('id, direction, status, disposition, answered_at, duration_seconds, from_number, to_number, created_at, started_at, leads:lead_id (name, company)')
       .eq('user_id', user.id).neq('direction', 'inbound').gte('created_at', new Date(now.getTime() - 3 * 86_400_000).toISOString()).order('created_at', { ascending: false }).limit(1000),
     supabase.from('text_messages').select('id, their_number, body, read_at, created_at').eq('user_id', user.id).eq('direction', 'incoming').gte('created_at', week).order('created_at', { ascending: false }).limit(60),
-    supabase.from('leads').select('id, name, phone, callback_at').eq('user_id', user.id).is('deleted_at', null).not('callback_at', 'is', null).lte('callback_at', new Date(now.getTime() + 86_400_000).toISOString()).order('callback_at', { ascending: true }).limit(20),
+    supabase.from('leads').select('id, name, phone, callback_at').eq('user_id', user.id).eq('status', 'callback').is('deleted_at', null).not('callback_at', 'is', null).lte('callback_at', new Date(now.getTime() + 86_400_000).toISOString()).order('callback_at', { ascending: true }).limit(20),
     waitingCallers(supabase, user.id),
     teamOf(supabase, user.id),
     supabase.from('activities').select('id, metadata, created_at').eq('user_id', user.id).eq('type', 'import').gte('created_at', week).order('created_at', { ascending: false }).limit(10),
