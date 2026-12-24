@@ -9,11 +9,8 @@ import { initAnalytics } from "./lib/analytics/client";
 Sentry.init({
   dsn: "https://60fb19c95d0013b0e7eb4323b7018b7d@o4511438645624832.ingest.us.sentry.io/4511438647197696",
 
-  // Add optional integrations for additional features
-  integrations: [Sentry.replayIntegration()],
-
-  // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
-  tracesSampleRate: 1,
+  // One page load in ten is timed. Errors are always sent.
+  tracesSampleRate: 0.1,
   // Enable logs to be sent to Sentry
   enableLogs: true,
 
@@ -29,6 +26,14 @@ Sentry.init({
   // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#sendDefaultPii
   sendDefaultPii: false, // no IPs, cookies or user PII in error reports
 });
+
+// The session recorder is large, so it loads after the page is up and running.
+const addReplay = () => {
+  void import("./lib/analytics/replay").then((m) => Sentry.addIntegration(m.replayIntegration())).catch(() => undefined);
+};
+const whenQuiet = () => ("requestIdleCallback" in window ? window.requestIdleCallback(addReplay, { timeout: 8000 }) : setTimeout(addReplay, 3000));
+if (document.readyState === "complete") whenQuiet();
+else window.addEventListener("load", whenQuiet, { once: true });
 
 // Product analytics (no-op without NEXT_PUBLIC_POSTHOG_KEY or with DNT/GPC set).
 initAnalytics();

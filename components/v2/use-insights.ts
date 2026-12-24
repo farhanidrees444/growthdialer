@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { pollWhileVisible } from '@/lib/v2/poll';
 import type { Insights } from '@/lib/v2/insights';
 
 export interface LatestCall {
@@ -25,8 +26,8 @@ export function useInsights(days: number, person = '') {
   useEffect(() => {
     const stop = new AbortController();
     queueMicrotask(() => void load(stop.signal));
-    const timer = window.setInterval(() => void load(stop.signal), 60_000);
-    return () => { stop.abort(); window.clearInterval(timer); };
+    const rest = pollWhileVisible(() => void load(stop.signal), 60_000);
+    return () => { stop.abort(); rest(); };
   }, [load]);
   return { data, failed, stale: data !== null && (data.days !== days || data.person !== person), reload: () => void load() };
 }

@@ -14,6 +14,7 @@ import { ResultPick } from '@/components/v2/when-field';
 import { countNew, type BellEvent, type EventKind, type Task } from '@/lib/v2/bell';
 import { formatDuration } from '@/lib/v2/call-view';
 import { phoneInfo } from '@/lib/v2/phone-info';
+import { pollWhileVisible } from '@/lib/v2/poll';
 
 const SEEN = 'gd_v2_bell_at';
 const readSeen = () => { try { return Number(localStorage.getItem(SEEN)) || 0; } catch { return 0; } };
@@ -56,8 +57,7 @@ export function NotificationBell() {
   // Read again when somebody calls or writes, and every few minutes for promised calls that come due.
   useEffect(() => {
     queueMicrotask(() => void load());
-    const timer = window.setInterval(() => void load(), 180_000);
-    return () => window.clearInterval(timer);
+    return pollWhileVisible(() => void load(), 180_000);
   }, [load, waiting.calls, waiting.texts]);
 
   const events = data?.events ?? [];
