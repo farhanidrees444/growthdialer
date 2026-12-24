@@ -61,6 +61,8 @@ export async function dialVoiceLeg(params: {
   headers?: Array<{ name: string; value: string }>;
   /** The call ends by itself after this long. */
   timeLimitSecs?: number;
+  /** Join a live call as its supervisor instead of making a call of its own. */
+  supervise?: { callControlId: string; role: 'monitor' | 'whisper' | 'barge' };
 }): Promise<TelnyxActionResult> {
   const webhookUrl = resolveVoiceWebhookUrl();
   if (!webhookUrl) {
@@ -83,6 +85,7 @@ export async function dialVoiceLeg(params: {
 
     if (params.headers?.length) body.custom_headers = params.headers;
     if (params.timeLimitSecs) body.time_limit_secs = params.timeLimitSecs;
+    if (params.supervise) { body.supervise_call_control_id = params.supervise.callControlId; body.supervisor_role = params.supervise.role; }
     if (params.clientState) {
       body.client_state = Buffer.from(JSON.stringify(params.clientState)).toString('base64');
     }

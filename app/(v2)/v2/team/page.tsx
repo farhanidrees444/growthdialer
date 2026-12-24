@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ChartColumn, Ellipsis, History, Link2, Trash2, UserPlus, UserRoundCog } from 'lucide-react';
+import { ChartColumn, Ellipsis, Headphones, History, Link2, Trash2, UserPlus, UserRoundCog } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, LoadError, PageHeader, Tabs, ago } from '@/components/v2/ui';
 import { Menu, MenuItem, Pop } from '@/components/v2/controls';
@@ -11,6 +11,7 @@ import { InviteForm, LinkReady, sendTeam, type NewLink } from '@/components/v2/i
 import { useNav } from '@/components/v2/nav-context';
 import { Pic } from '@/components/v2/pic';
 import { useSaved } from '@/components/v2/saved';
+import { ListenBar, useListen } from '@/components/v2/listen-bar';
 import { OnPhone, useLiveNow } from '@/components/v2/live-now';
 import { useTeam } from '@/components/v2/use-team';
 import { formatDuration } from '@/lib/v2/call-view';
@@ -32,7 +33,8 @@ export default function TeamPage() {
   const [busy, setBusy] = useState(false);
   const people = data?.people ?? [];
   const role = data?.role ?? me?.role ?? 'owner';
-  const live = useLiveNow(data !== null && data.role !== 'rep' && people.length > 1);
+  const listen = useListen();
+  const { live, canListen } = useLiveNow(data !== null && data.role !== 'rep' && people.length > 1);
   const free = data ? Math.max(0, data.seats - people.length) : 0;
   const of = (p: TeamPerson) => data?.numbers.find((n) => n.userId === p.userId);
   // The one who called most comes first; people who have not joined yet are at the end.
@@ -69,6 +71,7 @@ export default function TeamPage() {
           ? <Pop label="Invite someone" width={380} open={inviting} onOpenChange={setInviting} focusId="invite-email" triggerClass="btn btn-lg btn-primary" trigger={<><UserPlus size={16} aria-hidden="true" />Invite</>}>{inviting ? <InviteForm onMade={() => void reload()} /> : null}</Pop>
           : <span className="mute keep-wide">{data.paid ? 'Every seat is used' : 'A trial has room for 5 people'}</span>)}
       </PageHeader>
+      <ListenBar listen={listen} />
       {failed && !data ? <div className="q-scroll bleed bleed-pad"><div className="py-4"><LoadError retry={() => void reload()} /></div></div> : alone ? (
         <div className="q-scroll bleed">
           <div className="start">
@@ -83,7 +86,7 @@ export default function TeamPage() {
       ) : (
         <div className="q-scroll bleed" data-stale={stale}>
           <table className="q q-team">
-            <thead><tr><th scope="col" className="c-who">Person</th><th scope="col" style={{ width: 160 }}>Calls made</th><th scope="col" className="n" style={{ width: 84 }}>Picked up</th><th scope="col" className="n" style={{ width: 112 }}>Conversations</th><th scope="col" className="n" style={{ width: 80 }}>Meetings</th><th scope="col" className="n" style={{ width: 84 }}>Talk time</th><th scope="col" style={{ width: 190, paddingLeft: 28 }}>Now</th><th scope="col" style={{ width: 60 }}><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col" className="c-who">Person</th><th scope="col" style={{ width: 160 }}>Calls made</th><th scope="col" className="n" style={{ width: 84 }}>Picked up</th><th scope="col" className="n" style={{ width: 112 }}>Conversations</th><th scope="col" className="n" style={{ width: 80 }}>Meetings</th><th scope="col" className="n" style={{ width: 84 }}>Talk time</th><th scope="col" style={{ width: 250, paddingLeft: 28 }}>Now</th><th scope="col" style={{ width: 60 }}><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {!data ? Array.from({ length: 4 }, (_, i) => <tr key={i} aria-hidden="true"><th className="c-who"><div className="who"><span className="skel" style={{ width: 32, height: 32, borderRadius: '50%' }} /><span className="skel" style={{ width: 130, height: 12 }} /></div></th><td colSpan={7}><span className="skel" style={{ width: '80%', height: 12 }} /></td></tr>)
                 : rows.map((p) => {
@@ -99,7 +102,7 @@ export default function TeamPage() {
                         <>
                           <td className="t-made"><div className="share num"><b style={{ minWidth: 34 }}>{t.made.toLocaleString()}</b><i aria-hidden="true"><u style={{ width: `${(t.made / most) * 100}%` }} /></i></div><span className="cmp num">{n ? `${n.before.made.toLocaleString()} ${BEFORE[range]}` : ''}</span></td>
                           <td className="n num" data-k="Picked up">{t.made ? `${rate(t.pickups, t.made)}%` : ''}</td><td className="n num" data-k="Conversations">{t.conversations || ''}</td><td className="n num" data-k="Meetings">{t.meetings ? <b style={{ color: 'var(--violet)' }}>{t.meetings}</b> : ''}</td><td className="n num" data-k="Talk time">{t.talkSeconds ? formatDuration(t.talkSeconds) : ''}</td>
-                          <td className="t-last">{on ? <OnPhone now={on} /> : <span className="mute">{n?.lastCallAt ? `Last call ${ago(n.lastCallAt)}` : 'No calls yet'}</span>}</td>
+                          <td className="t-last">{on ? <div className="now-cell"><OnPhone now={on} />{canListen && !self && on.state === 'talking' && listen.now?.id !== p.userId && <button type="button" className="btn btn-sm" aria-label={`Listen to ${p.name}’s call`} onClick={(e) => { e.stopPropagation(); void listen.start(p.userId!, p.name); }}><Headphones size={14} aria-hidden="true" />Listen</button>}</div> : <span className="mute">{n?.lastCallAt ? `Last call ${ago(n.lastCallAt)}` : 'No calls yet'}</span>}</td>
                         </>
                       ) : <td colSpan={6} className="t-wait">{p.expiresAt && new Date(p.expiresAt) < new Date() ? 'The link has ended. Make a new one.' : `Waiting for them to join. The link works until ${p.expiresAt ? new Date(p.expiresAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}.`}</td>}
                       <td className="t-act" onClick={(e) => e.stopPropagation()}>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { listenOn } from '@/lib/v2/listen-server';
 import { liveNow, type LiveRow } from '@/lib/v2/team-live';
 import { teamOf } from '@/lib/v2/team-of';
 
@@ -25,5 +26,6 @@ export async function GET() {
   if (error) { console.error('[v2/team/live] calls failed:', error.message); return NextResponse.json({ error: 'Could not load this' }, { status: 500 }); }
   // Only calls made since they joined the team.
   const rows = ((data ?? []) as unknown as LiveRow[]).filter((r) => { const at = joined.get(r.user_id); return !at || Date.parse(r.created_at) >= Date.parse(at); });
-  return NextResponse.json({ live: liveNow(rows, now) }, { headers: { 'Cache-Control': 'no-store' } });
+  const live = liveNow(rows, now);
+  return NextResponse.json({ live, listen: live.some((x) => x.state === 'talking' && x.id !== user.id) && await listenOn(db, team.ownerId) }, { headers: { 'Cache-Control': 'no-store' } });
 }

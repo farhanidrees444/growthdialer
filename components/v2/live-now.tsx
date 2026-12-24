@@ -8,8 +8,9 @@ import type { LiveNow } from '@/lib/v2/team-live';
 const EVERY = 6000;
 
 /** Asks who is on the phone, again and again while the page is in view. */
-export function useLiveNow(on: boolean): LiveNow[] {
+export function useLiveNow(on: boolean): { live: LiveNow[]; canListen: boolean } {
   const [live, setLive] = useState<LiveNow[]>([]);
+  const [canListen, setCanListen] = useState(false);
   useEffect(() => {
     if (!on) return undefined;
     let alive = true, misses = 0;
@@ -18,9 +19,9 @@ export function useLiveNow(on: boolean): LiveNow[] {
       try {
         const res = await fetch('/api/v2/team/live', { credentials: 'same-origin', cache: 'no-store' });
         if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as { live: LiveNow[] };
+        const body = (await res.json()) as { live: LiveNow[]; listen?: boolean };
         misses = 0;
-        if (alive) setLive(body.live);
+        if (alive) { setLive(body.live); setCanListen(body.listen === true); }
       } catch { misses += 1; if (alive && misses > 2) setLive([]); }
     };
     queueMicrotask(() => void ask());
@@ -29,7 +30,7 @@ export function useLiveNow(on: boolean): LiveNow[] {
     document.addEventListener('visibilitychange', back);
     return () => { alive = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', back); };
   }, [on]);
-  return live;
+  return { live, canListen };
 }
 
 /** "On a call 2:13", and with whom. */

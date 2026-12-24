@@ -74,6 +74,10 @@ interface PhoneApi {
   closeLine: () => void;
   openLineState: 'off' | 'opening' | 'ready';
   /** Who the server says is on the line. A safety net for news that got lost. */
+  /** Be on a colleague's call. The server rings this browser with the same key; nothing shows as an incoming call. */
+  startListening: (key: string, tell: (state: 'on' | 'off') => void) => void;
+  stopListening: () => void;
+  listenMic: (on: boolean) => void;
   syncLine: (session: string, leg: { id: string; phone: string; name: string | null; call: string | null } | null) => void;
   /** Go on past a voicemail without waiting for it to be detected. */
   skipVoicemail: () => void;
@@ -193,6 +197,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   const setAutoAnswer = useCallback((on: boolean) => { autoAnswerRef.current = on; }, []);
   const waitingRef = useRef<{ call: Call; timer: number } | null>(null);
   const ownLineRef = useRef<OwnLine | null>(null);
+  const listenRef = useRef<{ key: string; handles: Call[]; mic: boolean; tell: (state: 'on' | 'off') => void } | null>(null);
   const [openLineState, setOpenLineState] = useState<'off' | 'opening' | 'ready'>('off');
   // What we know about the current or last call's saved record.
   const recordRef = useRef<{ dbId: string | null; ids: string[] }>({ dbId: null, ids: [] });
@@ -224,6 +229,41 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       void connectRef.current();
     }, delay);
   }, []);
+
+  // ── On a colleague's call ──────────────────────────────────────
+  const stopListening = useCallback(() => {
+    const ear = listenRef.current;
+    listenRef.current = null;
+    for (const c of ear?.handles ?? []) if (!gone(c)) void c.hangup().catch(() => undefined);
+  }, []);
+  const listenMic = useCallback((on: boolean) => {
+    const ear = listenRef.current;
+    if (!ear) return;
+    ear.mic = on;
+    for (const c of ear.handles) if (!gone(c)) { if (on) c.unmuteAudio(); else c.muteAudio(); }
+  }, []);
+  const startListening = useCallback<PhoneApi['startListening']>((key, tell) => {
+    stopListening();
+    const ear = { key, handles: [] as Call[], mic: false, tell };
+    listenRef.current = ear;
+    window.setTimeout(() => { if (listenRef.current === ear && !ear.handles.some((c) => !gone(c))) { listenRef.current = null; tell('off'); } }, 25_000);
+  }, [stopListening]);
+  const onListenLine = useCallback((ear: NonNullable<typeof listenRef.current>, call: Call) => {
+    if (!ear.handles.includes(call)) ear.handles.push(call);
+    if (call.state === 'ringing') {
+      const pickUp = () => { const newest = listenRef.current === ear ? ear.handles.filter((c) => c.state === 'ringing').pop() : null; if (newest) void newest.answer().catch(() => undefined); };
+      for (const ms of [30, 700, 1600]) window.setTimeout(pickUp, ms);
+    } else if (call.state === 'active') {
+      if (!ear.mic) call.muteAudio();
+      attachAudio(call);
+      ear.tell('on');
+    } else if (gone(call)) {
+      window.setTimeout(() => { if (listenRef.current === ear && !ear.handles.some((c) => !gone(c))) { listenRef.current = null; ear.tell('off'); } }, 1800);
+    }
+  }, [attachAudio]);
+  // Your own call comes first.
+  const ownCall = Boolean(state.call && state.call.phase !== 'ended' && !(state.call.direction === 'incoming' && state.call.phase === 'ringing'));
+  useEffect(() => { if (ownCall && listenRef.current) { const { tell } = listenRef.current; stopListening(); tell('off'); } }, [ownCall, stopListening]);
 
   // ── Your open line ─────────────────────────────────────────────
   const lineCall = useCallback((): Call | null => {
@@ -318,6 +358,9 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       if (w.__gdPhoneTrace.length > 200) w.__gdPhoneTrace.shift();
     } catch { /* ignore */ }
 
+    const ear = listenRef.current, earKey = header(call, 'X-GD-Listen');
+    if (ear && (earKey === ear.key || ear.handles.some((c) => c.id === call.id))) { onListenLine(ear, call); return; }
+    if (earKey) return;
     const own = ownLineRef.current, lineKey = header(call, 'X-GD-Line');
     if (own && (own.handles.includes(call) || own.handles.some((c) => c.id === call.id) || lineKey === own.key)) { onOwnLine(own, call); return; }
     // The line of another tab: that tab picks it up.
@@ -485,7 +528,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       default:
         break;
     }
-  }, [attachAudio, onOwnLine]);
+  }, [onListenLine, attachAudio, onOwnLine]);
 
   const connect = useCallback(async () => {
     if (!aliveRef.current) return;
@@ -506,7 +549,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       // Applies to answered (incoming) calls too; no microphone prompt happens here.
       void client.setAudioSettings(micSettings()).catch(() => undefined);
       clientRef.current = client;
-      if (previous && !callRef.current && !ownLineRef.current) { try { previous.disconnect(); } catch { /* ignore */ } }
+      if (previous && !callRef.current && !ownLineRef.current && !listenRef.current) { try { previous.disconnect(); } catch { /* ignore */ } }
 
       client.on('telnyx.ready', () => {
         if (clientRef.current !== client) return;
@@ -529,7 +572,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       if (refreshTimer.current !== null) window.clearTimeout(refreshTimer.current);
       refreshTimer.current = window.setTimeout(() => {
         // Refresh the sign-in before it expires, but never in the middle of a call.
-        const retry = () => (callRef.current || ownLineRef.current ? window.setTimeout(retry, 30_000) : void connectRef.current());
+        const retry = () => (callRef.current || ownLineRef.current || listenRef.current ? window.setTimeout(retry, 30_000) : void connectRef.current());
         retry();
       }, TOKEN_REFRESH_MS);
     } catch (err) {
@@ -861,8 +904,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<PhoneApi>(() => ({
     state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer, callerId, quality, micStream, chooseMic, chooseSpeaker,
-    openLine, closeLine, openLineState, syncLine, skipVoicemail,
-  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer, callerId, quality, micStream, chooseMic, chooseSpeaker, openLine, closeLine, openLineState, syncLine, skipVoicemail]);
+    openLine, closeLine, openLineState, syncLine, skipVoicemail, startListening, stopListening, listenMic,
+  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer, callerId, quality, micStream, chooseMic, chooseSpeaker, openLine, closeLine, openLineState, syncLine, skipVoicemail, startListening, stopListening, listenMic]);
 
   return (
     <PhoneContext.Provider value={api}>

@@ -77,6 +77,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true });
   }
 
+  // A manager listening to a colleague is not a call of its own: nothing is answered, saved or billed for it.
+  if (decodeClientState(readClientState(payload))?.gd_listen) return NextResponse.json({ received: true });
+
   // The receptionist's conversation: saved on the call's record, then the call is ended.
   if (eventType === 'call.ai_gather.ended' || eventType === 'call.ai_gather.message_history_updated' || eventType === 'call.ai_gather.partial_results') {
     if (eventType !== 'call.ai_gather.partial_results') waitUntil(saveReceptionist(eventType, callControlId, payload).catch((err) => console.error('[receptionist] failed:', err)));

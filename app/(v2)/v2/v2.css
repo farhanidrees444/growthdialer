@@ -916,3 +916,8 @@
 /* Who is on the phone right now, in the Team list. */
 .v2 .on-phone { display: block; min-width: 0; line-height: 1.35; } .v2 .on-phone b { display: flex; align-items: center; gap: 7px; font-weight: 600; white-space: nowrap; } .v2 .on-phone b > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--violet); } .v2 .on-phone[data-state=talking] b > i { background: var(--ok); } .v2 .on-phone small { display: block; padding-left: 15px; font-size: 13px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 767px) { .v2 .q-team .on-phone { display: flex; flex-direction: column; align-items: flex-end; } .v2 .q-team .on-phone small { max-width: 100%; padding: 0; font-size: 12px; } }
+
+/* On a colleague's live call. */
+.v2 .now-cell { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .v2 .now-cell .on-phone { flex: 1; }
+.v2 .listen-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 24px; background: var(--tint); border-bottom: 1px solid #dcd7fb; } .v2 .listen-bar > svg { flex: none; color: var(--violet); } .v2 .listen-who { flex: 1 1 180px; min-width: 0; line-height: 1.35; } .v2 .listen-who b { display: block; font-weight: 600; } .v2 .listen-who small { font-size: 13px; color: var(--mute); }
+@media (max-width: 767px) { .v2 .listen-bar { padding: 10px 14px; } }
