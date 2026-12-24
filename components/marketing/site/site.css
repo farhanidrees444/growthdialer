@@ -84,3 +84,9 @@
 @media (max-width: 1020px) { .gd-docs { grid-template-columns: minmax(0, 1fr); } .gd-docs nav { position: static; } } @media (max-width: 760px) { .gd-log > li { grid-template-columns: minmax(0, 1fr); } }
 .gd-article .pm-body a, .gd-article .pm-body a:visited { color: #4534c9; text-decoration: underline; text-decoration-color: #b8b0fb; text-underline-offset: 3px; } .gd-article .pm-body a:hover { text-decoration-color: currentColor; }
 .gd-article .pm-btn-primary { background: #5a49e6 !important; box-shadow: none !important; } .gd-article .pm-btn-primary:hover { background: #4534c9 !important; }
+
+/* A rep's day on the home page: the pain in large type, what changes beside it. */
+.gd-day { list-style: none; margin: 56px 0 0; padding: 0; } .gd-day li { display: grid; grid-template-columns: 104px minmax(0, 6fr) minmax(0, 5fr); gap: 10px 48px; align-items: baseline; padding: 34px 0; border-top: 1px solid var(--line); } .gd-day li:last-child { border-bottom: 1px solid var(--line); }
+.gd-day time { font: 650 1.125rem/1 var(--display); font-variant-numeric: tabular-nums; color: var(--violet); } .gd-day h3 { font-size: clamp(1.4rem, 2.3vw, 1.9rem); } .gd-day p { margin: 0; font-size: 1.0625rem; line-height: 1.6; color: var(--mute); }
+.gd-src { text-decoration: underline; text-decoration-color: #b8b0fb; text-underline-offset: 3px; }
+@media (max-width: 860px) { .gd-day li { grid-template-columns: minmax(0, 1fr); padding: 26px 0; } }

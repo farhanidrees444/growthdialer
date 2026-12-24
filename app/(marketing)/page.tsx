@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, Check, ChevronDown } from 'lucide-react';
 import './home.css';
+import '@/components/marketing/site/site.css';
+import { RepReport } from '@/components/marketing/site/Pictures';
 import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
 import { FAQS } from '@/components/marketing/v2/copy';
 import { JsonLd } from '@/components/marketing/v2/JsonLd';
@@ -18,9 +20,9 @@ import { TRIAL_MINUTES } from '@/lib/v2/trial';
 import { withShareMeta } from '@/lib/marketing/share-metadata';
 
 export const metadata: Metadata = withShareMeta({
-  title: { absolute: 'GrowthDialer: the sales dialer that calls your list for you' },
+  title: { absolute: 'GrowthDialer: the sales dialer that skips the voicemails' },
   description:
-    `Power and parallel dialing in your browser, call transcripts and summaries, and a receptionist for missed calls. From ${STARTING_PRICE.monthly} a seat each month, or ${STARTING_PRICE.annual} a month when billed yearly. ${TRIAL_DAYS}-day free trial, no credit card.`,
+    `Stop spending the day on ringing and voicemail. GrowthDialer calls your list, puts you through to people who pick up and writes up the call. From ${STARTING_PRICE.monthly} a seat each month, or ${STARTING_PRICE.annual} a month when billed yearly. ${TRIAL_DAYS}-day free trial, no credit card.`,
   alternates: { canonical: 'https://growthdialer.com' },
 });
 
@@ -37,6 +39,15 @@ const FAQ_JSON_LD = {
 const PRO = PLAN_PRICES.find((p) => p.id === 'pro')!;
 const IN_WORK = (['hubspot', 'salesforce', 'zapier', 'slack'] as const).filter((id) => FEATURES[id].status === 'dev').map((id) => FEATURES[id].name);
 
+/** One rep's day, as reps and buyers describe it, and what changes. Say only what the app does today. */
+const DAY = [
+  { at: '9:40', pain: 'Thirty calls in. Two people said hello.', fix: 'Up to five phones ring at once and you get the first person who picks up. Voicemails end by themselves.' },
+  { at: '11:15', pain: 'The third no in a row. You check your email instead of dialing.', fix: 'You don’t have to talk yourself into the next call. Say how the last one went, and the next phone rings.' },
+  { at: '1:30', pain: 'That buyer from Tuesday calls back. You’re on another call.', fix: 'The AI Receptionist picks up, asks what it is about and leaves you the message.' },
+  { at: '3:00', pain: 'Nobody has answered for an hour. Is it the list, or is it your number?', fix: 'You see how often people pick up on each number you call from, so you know which one to rest.' },
+  { at: '5:45', pain: 'The calls are done. The notes aren’t.', fix: 'Each recorded call is already written up, with a summary and the next step.' },
+];
+
 const STEPS = [
   { title: 'Make an account', body: `Use Google or your email. You get ${TRIAL_MINUTES} minutes of calls and a GrowthDialer number to call from, so there is nothing to buy first.` },
   { title: 'Bring your list', body: 'Upload the CSV you already have. Names, companies and numbers are matched for you, and numbers that cannot be dialed are set aside.' },
@@ -52,8 +63,8 @@ export default function LandingPage() {
 
         <section className="gd-hero">
           <div className="gd-wrap">
-            <h1><span>Call five people at once.</span> <span>Talk to the one who picks up.</span></h1>
-            <p className="gd-lede">GrowthDialer is the sales dialer that works through your list for you, moves past the voicemails, and writes up the call when you hang up.</p>
+            <h1><span>Your day is going</span> <span>to voicemail.</span></h1>
+            <p className="gd-lede">GrowthDialer is the sales dialer that calls up to five people at once and gives you the one who says hello. When you hang up, the notes are written.</p>
             <div className="gd-cta">
               <a href={APP_SIGNUP} className="gd-btn" data-kind="white">Start free trial<ArrowRight size={18} aria-hidden="true" /></a>
               <p>{TRIAL_DAYS} days and {TRIAL_MINUTES} minutes of calls. No credit card.</p>
@@ -63,21 +74,22 @@ export default function LandingPage() {
         <div className="gd-stage-wrap"><div className="gd-wrap"><DialerDemo /></div></div>
 
         <section className="gd-sec">
-          <div className="gd-wrap gd-two">
-            <div>
-              <h2>How much of your day is spent listening to it ring?</h2>
-              <p className="gd-body">Most calls are never picked up, and each one still takes its turn. Move the sliders to your own numbers.</p>
-            </div>
-            <RingTime />
+          <div className="gd-wrap">
+            <h2>If you sell by phone, you know this day</h2>
+            <ol className="gd-day">
+              {DAY.map((d) => <li key={d.at}><time>{d.at}</time><h3>{d.pain}</h3><p>{d.fix}</p></li>)}
+            </ol>
+            <p className="gd-small">Several phones at once is part of Pro. The receptionist and the written notes come with Growth and Pro. <Link href="/pricing">See what each plan has</Link></p>
           </div>
         </section>
 
-        <section className="gd-sec gd-soft" id="how-it-works">
-          <div className="gd-wrap">
-            <h2>From sign-up to your first call</h2>
-            <ol className="gd-steps">
-              {STEPS.map((s) => <li key={s.title}><h3>{s.title}</h3><p>{s.body}</p></li>)}
-            </ol>
+        <section className="gd-sec gd-soft">
+          <div className="gd-wrap gd-two">
+            <div>
+              <h2>How long do you listen to it ring?</h2>
+              <p className="gd-body">Nobody puts this number in a report, but you feel it by lunch. Move the sliders to your own day.</p>
+            </div>
+            <RingTime />
           </div>
         </section>
 
@@ -85,24 +97,24 @@ export default function LandingPage() {
           <div className="gd-wrap">
             <div className="gd-feat">
               <div>
-                <h2>One call ends, the next one starts</h2>
-                <p className="gd-body">Say how it went with one key and the power dialer moves to the next person. The result, your notes and the recording stay on the lead, so you never type up a call twice.</p>
-                <p className="gd-in">The power dialer is in every plan and in the free trial. Recording comes with every plan.</p>
+                <h2>The hardest call is the next one</h2>
+                <p className="gd-body">After a few no’s the phone gets heavy. The power dialer takes that decision away. Press one key for how it went, and the next person on your list is ringing. You keep your rhythm, and nobody on the list gets forgotten.</p>
+                <p className="gd-in">In every plan and in the free trial</p>
               </div>
               <PowerList />
             </div>
             <div className="gd-feat" data-flip>
               <div>
-                <h2>Hang up, and the notes are written</h2>
-                <p className="gd-body">Each recorded call comes back as a transcript, a short summary and the next step. The recording sits beside them, so you can check what was really said.</p>
+                <h2>Finish your calls and go home</h2>
+                <p className="gd-body">In <a className="gd-src" href="https://www.pipedrive.com/en/newsroom/the-modern-salesperson-is-becoming-a-data-entry-clerk" target="_blank" rel="noopener noreferrer nofollow">a 2026 survey of 1,000 people in US sales and marketing</a>, 85% said they work late at least once a week. Typing up calls shouldn’t be the reason. Hang up, and you get the transcript, a short summary and the next step, with the recording beside them so you can check.</p>
                 <p className="gd-in">Growth and Pro</p>
               </div>
               <CallRecord />
             </div>
             <div className="gd-feat">
               <div>
-                <h2>They call back. Someone answers.</h2>
-                <p className="gd-body">When you can’t pick up, the AI Receptionist does. It says what it is, asks who is calling and why, and puts the message in your Inbox. English for now.</p>
+                <h2>You called 80 times. They called back once.</h2>
+                <p className="gd-body">That one call is worth more than the next 80, and it always comes at the wrong moment. If you can’t pick up, the AI Receptionist does. It says what it is, asks who is calling and why, and puts the message in your Inbox. English for now.</p>
                 <p className="gd-in">Growth, {LIMITS.growth.receptionistMinutes} minutes a month. Pro, {LIMITS.pro.receptionistMinutes} minutes a month.</p>
               </div>
               <MissedCall />
@@ -110,22 +122,42 @@ export default function LandingPage() {
             <div className="gd-pair">
               <div>
                 <NumberCare />
-                <h3>Know when a number is worn out</h3>
-                <p className="gd-body">See how often people pick up on each number you own, from your own calls. Each number also stops at 100 calls a day.</p>
+                <h3>Notice a tired number before your week is gone</h3>
+                <p className="gd-body">Call too much from one number and people stop answering it. You see pickups for each number you own, and each one stops at 100 calls a day so it doesn’t wear out as fast.</p>
               </div>
               <div>
                 <CallHours />
-                <h3>Never wake a prospect</h3>
-                <p className="gd-body">The dialer checks the clock where they are and only calls between 8 AM and 9 PM. Anyone marked Do Not Call leaves every list.</p>
+                <h3>No more 6 AM apologies</h3>
+                <p className="gd-body">The dialer checks the clock where they are and only calls between 8 AM and 9 PM. Someone who said “don’t call me again” leaves every list.</p>
               </div>
             </div>
           </div>
         </section>
 
+        <section className="gd-sec gd-soft">
+          <div className="gd-wrap gd-feat">
+            <div>
+              <h2>You run the team. You hear about a bad week on Friday.</h2>
+              <p className="gd-body">See today who is calling, who is getting through and who has gone quiet. Then open the recording and listen to what happened, so you coach the call and not the call count.</p>
+              <p className="gd-in">In every plan</p>
+            </div>
+            <RepReport />
+          </div>
+        </section>
+
+        <section className="gd-sec" id="how-it-works">
+          <div className="gd-wrap">
+            <h2>You could be calling before a demo gets booked</h2>
+            <ol className="gd-steps">
+              {STEPS.map((s) => <li key={s.title}><h3>{s.title}</h3><p>{s.body}</p></li>)}
+            </ol>
+          </div>
+        </section>
+
         <section className="gd-sec gd-dark" id="pricing">
           <div className="gd-wrap">
-            <h2>The price is on the page</h2>
-            <p className="gd-body">Here is what dialers that call several people at once say about their price in public.</p>
+            <h2>You shouldn’t need a sales call to buy a sales dialer</h2>
+            <p className="gd-body">So our price is right here, one person can start alone, and you can cancel any time. This is what other dialers that call several people at once say in public.</p>
             <div className="gd-table">
               <table>
                 <thead><tr><th scope="col">Dialer</th><th scope="col">Price for one person</th><th scope="col">How you start</th></tr></thead>
@@ -155,7 +187,7 @@ export default function LandingPage() {
           <div className="gd-wrap gd-two">
             <div>
               <h2>What you can’t do here yet</h2>
-              <p className="gd-body">Better to hear it now than after you sign up. Until the CRM connections are ready, lists come in and calls go out as CSV files.</p>
+              <p className="gd-body">You have been sold features that weren’t there. We would rather tell you now. Until the CRM connections are ready, lists come in and calls go out as CSV files.</p>
               <p className="gd-body"><Link href="/roadmap" className="gd-link">See the roadmap<ArrowRight size={16} aria-hidden="true" /></Link></p>
             </div>
             <div className="gd-yet">
