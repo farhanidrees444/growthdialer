@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import { buildQueue, type QueueRow, type QueueTab } from '@/lib/v2/queue-view';
+import { phoneInfo } from '@/lib/v2/phone-info';
 import { callResult, type CallRowLite, isConnected } from '@/lib/v2/call-view';
 
 const TABS = new Set(['all', 'callbacks', 'new', 'tried']);
@@ -57,6 +58,15 @@ export async function GET(request: NextRequest) {
   const queue = buildQueue(rows, {
     tab, q: (params.get('q') ?? '').slice(0, 80), area: params.get('area') ?? '', named: params.get('named') === '1',
   });
+  // Home only needs to know how many people can be called, and where they are.
+  if (params.get('only') === 'counts') {
+    const places = new Map<string, number>();
+    for (const r of queue.ready) { const place = phoneInfo(r.phone).place; if (place) places.set(place, (places.get(place) ?? 0) + 1); }
+    return NextResponse.json({
+      due: queue.due.length, ready: queue.ready.length, booked: queue.booked.length, later: queue.later.length, fresh: queue.counts.new,
+      places: [...places.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([name, count]) => ({ name, count })),
+    });
+  }
   const shown = {
     due: queue.due.slice(0, SHOW.due), ready: queue.ready.slice(0, SHOW.ready),
     booked: queue.booked.slice(0, SHOW.booked), later: queue.later.slice(0, SHOW.later),

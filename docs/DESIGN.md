@@ -59,3 +59,11 @@ No floating widgets and no modals over a live call.
 ## Build order
 1. Tokens, font, sidebar and panel. 2. Track and transcript components. 3. Dialer: ready, ringing, live. Stop and show screenshots.
 4. Outcome and Calls. 5. Home, Leads, Numbers, Coaching.
+
+## Data on Home and Reports (24 December 2026)
+Studied: Nooks (dialer, reporting), JustCall dashboard, Aircall outbound report, Orum glossary.
+- A number never stands alone: it has the change against the time before (`Delta`), a small line of the last days (`Spark`) and a note. When there is nothing to compare with, no change is shown.
+- All numbers come from `lib/v2/insights.ts` through `/api/v2/insights`. A conversation is a pick-up of 30 seconds or more, or a shorter one with a good result.
+- Charts and tables share `components/v2/charts.tsx`: gridlines with round numbers, two shades of violet, a dark tip on hover and on arrow keys.
+- Advice (`adviceFrom`) needs enough calls before it speaks, and always has one action.
+- Lists that hold data can be exported, show the columns the user picks, and keep saved views on the device.

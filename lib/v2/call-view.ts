@@ -117,11 +117,14 @@ export function mergeLegs<T extends CallRowLite>(rows: T[]): T[] {
   const out: T[] = [];
   for (const row of rows) {
     const at = new Date(row.started_at ?? row.created_at).getTime();
-    const twinIndex = out.findIndex((kept) => {
-      if (kept.direction !== row.direction || counterpart(kept) !== counterpart(row)) return false;
-      const keptAt = new Date(kept.started_at ?? kept.created_at).getTime();
-      return Math.abs(keptAt - at) <= 20_000;
-    });
+    // Newest first: a twin can only be among the calls just before this one, so look back a few minutes and stop.
+    let twinIndex = -1;
+    for (let i = out.length - 1; i >= 0; i -= 1) {
+      const kept = out[i];
+      const gap = Math.abs(new Date(kept.started_at ?? kept.created_at).getTime() - at);
+      if (gap <= 20_000 && kept.direction === row.direction && counterpart(kept) === counterpart(row)) twinIndex = i;
+      if (gap > 300_000) break;
+    }
     if (twinIndex === -1) {
       out.push(row);
       continue;

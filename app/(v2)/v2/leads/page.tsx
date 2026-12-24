@@ -1,20 +1,22 @@
 'use client';
 
-import { useSaved } from '@/components/v2/saved';
+import { useSaved, useSavedValue } from '@/components/v2/saved';
+import { saveCsv } from '@/components/v2/save-csv';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUpDown, Phone, Trash2, Upload, Users, X } from 'lucide-react';
+import { ArrowUpDown, Bookmark, Columns3, Download, Phone, Trash2, Upload, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, LoadError, PageHeader, SearchField, ago } from '@/components/v2/ui';
 import { LeadDrawer, LeadName, Result, SET_STATUS, STATUS, StatusTag, canCall, sendLead } from '@/components/v2/lead';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
 import { phoneInfo } from '@/lib/v2/phone-info';
-import { Select } from '@/components/v2/controls';
+import { Menu, MenuCheck, MenuCheckMark, Pop, Select } from '@/components/v2/controls';
 import { isTyping, keysBlocked } from '@/components/v2/nav-context';
 
 interface Lead {
   id: string; name: string | null; company: string | null; title: string | null; phone: string | null;
+  email?: string | null; notes?: string | null; addedAt?: string | null;
   status: string; callbackAt: string | null; calls: number; lastCallAt: string | null; lastCallAnswered: boolean; lastResult: string | null;
 }
 interface LeadsData { leads: Lead[]; total: number; page: number; pageSize: number }
@@ -26,7 +28,33 @@ const FILTERS: Array<[string, string]> = [
 const SORTS: Array<[string, string]> = [
   ['newest', 'Newest first'], ['oldest', 'Oldest first'], ['name_az', 'Name A to Z'], ['name_za', 'Name Z to A'], ['company_az', 'Company A to Z'],
 ];
+const day = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+/** Columns after the name. The user picks which to show; the choice stays on this device. */
+const COLUMNS: Array<{ id: string; label: string; width: number; className: string; show: (l: Lead) => React.ReactNode }> = [
+  { id: 'phone', label: 'Phone', width: 196, className: 'c-phone', show: (l) => <PhoneNumber value={l.phone} /> },
+  { id: 'place', label: 'Location', width: 150, className: 'c-place', show: (l) => phoneInfo(l.phone).place },
+  { id: 'title', label: 'Job title', width: 170, className: 'c-more', show: (l) => l.title },
+  { id: 'email', label: 'Email', width: 220, className: 'c-more', show: (l) => l.email },
+  { id: 'status', label: 'Status', width: 140, className: 'c-status', show: (l) => <StatusTag status={l.status} /> },
+  { id: 'calls', label: 'Calls', width: 70, className: 'c-more num', show: (l) => l.calls || <span className="mute">0</span> },
+  { id: 'last', label: 'Last result', width: 210, className: 'c-last', show: (l) => <Result value={l.lastResult} note={l.lastCallAt ? ago(l.lastCallAt).toLowerCase() : undefined} /> },
+  { id: 'callback', label: 'Call back on', width: 130, className: 'c-more num', show: (l) => day(l.callbackAt) },
+  { id: 'added', label: 'Added', width: 130, className: 'c-more num', show: (l) => day(l.addedAt) },
+];
+const USUAL = ['phone', 'place', 'status', 'last'];
+const isColumns = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => COLUMNS.some((c) => c.id === x));
+/** A search, a status and a sort order, saved under a name. */
+interface View { name: string; q: string; status: string; sort: string }
+const isViews = (v: unknown): v is View[] => Array.isArray(v) && v.every((x) => typeof x === 'object' && x !== null && typeof (x as View).name === 'string' && typeof (x as View).q === 'string');
+
 export default function LeadsPage() {
+  const [columns, setColumns] = useSavedValue<string[]>('gd_v2_leads_columns', USUAL, isColumns);
+  const [views, setViews] = useSavedValue<View[]>('gd_v2_leads_views', [], isViews);
+  const [naming, setNaming] = useState(false);
+  const [viewName, setViewName] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const shownColumns = COLUMNS.filter((c) => columns.includes(c.id));
   const router = useRouter();
   const [data, setData] = useState<LeadsData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -110,20 +138,72 @@ export default function LeadsPage() {
   }, [leads, cursor, openId, router]);
   useEffect(() => { document.querySelector('[data-cursor=true]')?.scrollIntoView({ block: 'nearest' }); }, [cursor]);
 
+  const inView = views.findIndex((v) => v.q === q && v.status === status && v.sort === sort);
+  const openView = (v: View | null) => { setInput(v?.q ?? ''); setQ(v?.q ?? ''); setStatus(v?.status ?? ''); if (v) setSort(v.sort); setPage(0); };
+  const saveView = () => {
+    const name = viewName.trim().slice(0, 30);
+    if (!name) return;
+    setViews([...views.filter((v) => v.name !== name), { name, q, status, sort }].slice(-8));
+    setNaming(false); setViewName(''); toast(`View saved: ${name}`);
+  };
+  const exportLeads = async () => {
+    setExporting(true);
+    try {
+      const all: Lead[] = [];
+      for (let n = 0; n < 40; n += 1) {
+        const res = await fetch(`/api/v2/leads?all=1&page=${n}&q=${encodeURIComponent(q)}&status=${status}&sort=${sort}`, { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(String(res.status));
+        const part = (await res.json()) as LeadsData;
+        all.push(...part.leads);
+        if (all.length >= part.total || part.leads.length === 0) break;
+      }
+      saveCsv('GrowthDialer leads', ['Name', 'Company', 'Job title', 'Phone', 'Email', 'Location', 'Status', 'Calls', 'Last call', 'Last result', 'Call back on', 'Added', 'Notes'],
+        all.map((l) => [l.name, l.company, l.title, l.phone, l.email, phoneInfo(l.phone).place, STATUS[l.status] ?? l.status, l.calls, l.lastCallAt, l.lastResult?.replace(/_/g, ' '), l.callbackAt, l.addedAt, l.notes]));
+    } catch { toast.error('We could not export your leads. Try again.'); } finally { setExporting(false); }
+  };
   const clear = () => { setInput(''); setStatus(''); setPage(0); };
   const empty = data && leads.length === 0;
 
   return (
     <div className="fit">
       <PageHeader title="Leads" sub={data ? `${data.total.toLocaleString()} ${data.total === 1 ? 'lead' : 'leads'}${filtered ? ' match' : ''}` : ''}>
+        {data && data.total > 0 && <button type="button" className="btn btn-lg" disabled={exporting} onClick={() => void exportLeads()}><Download size={16} aria-hidden="true" />{exporting ? 'Exporting…' : 'Export'}</button>}
         <Link href="/v2/leads/import" className="btn btn-lg btn-primary no-underline"><Upload size={16} aria-hidden="true" />Import leads</Link>
       </PageHeader>
+      {views.length > 0 && (
+        <nav className="view-tabs bleed" aria-label="Saved views">
+          <button type="button" aria-current={!filtered && inView < 0 ? 'page' : undefined} onClick={() => openView(null)}>All leads</button>
+          {views.map((v, i) => (
+            <span key={v.name}>
+              <button type="button" aria-current={i === inView ? 'page' : undefined} onClick={() => openView(v)}>{v.name}</button>
+              {i === inView && <button type="button" className="view-x" aria-label={`Remove the view ${v.name}`} title="Remove this view" onClick={() => { setViews(views.filter((x) => x.name !== v.name)); toast(`View removed: ${v.name}`, { action: { label: 'Undo', onClick: () => setViews(views) } }); }}><X size={13} aria-hidden="true" /></button>}
+            </span>
+          ))}
+        </nav>
+      )}
       <div className="q-tools bleed">
         <div className="w-[260px] max-md:w-auto max-md:flex-1"><SearchField id="lead-search" label="Find a lead" value={input} onChange={setInput} placeholder="Find a lead" /></div>
         <Select label="Filter by status" value={status} onChange={(v) => { setStatus(v); setPage(0); }} className={status ? '' : 'btn-dashed'} options={FILTERS.map(([value, label]) => ({ value, label }))} />
         {filtered && <button type="button" className="btn btn-ghost" onClick={clear}>Clear</button>}
+        {filtered && inView < 0 && (
+          <Pop label="Save this view" triggerClass="btn btn-ghost keep-wide" align="start" width={300} focusId="view-name" open={naming} onOpenChange={setNaming} trigger={<><Bookmark size={15} aria-hidden="true" />Save view</>}>
+            <form className="view-name" onSubmit={(e) => { e.preventDefault(); saveView(); }}>
+              <input id="view-name" className="field" aria-label="Name of the view" placeholder="Name, for example Hot leads" maxLength={30} value={viewName} onChange={(e) => setViewName(e.target.value)} />
+              <button type="submit" className="btn btn-primary" disabled={!viewName.trim()}>Save</button>
+            </form>
+          </Pop>
+        )}
         <span className="flex-1" />
         <Select label="Sort leads" value={sort} onChange={(v) => { setSort(v); setPage(0); }} icon={<ArrowUpDown size={15} aria-hidden="true" />} className="no-chev keep-wide" options={SORTS.map(([value, label]) => ({ value, label }))} />
+        <span className="keep-wide">
+          <Menu label="Choose columns" triggerClass="btn btn-icon36" trigger={<Columns3 size={15} aria-hidden="true" />} width={200}>
+            {COLUMNS.map((c) => (
+              <MenuCheck key={c.id} className="mi" checked={columns.includes(c.id)} onCheckedChange={() => setColumns(columns.includes(c.id) ? columns.filter((x) => x !== c.id) : [...columns, c.id])} closeOnClick={false}>
+                {c.label}<MenuCheckMark className="tick" keepMounted={false}>✓</MenuCheckMark>
+              </MenuCheck>
+            ))}
+          </Menu>
+        </span>
       </div>
 
       {failed && !data ? <div className="q-scroll bleed bleed-pad"><div className="py-4"><LoadError retry={() => void load()} /></div></div> : empty ? (
@@ -135,15 +215,12 @@ export default function LeadsPage() {
         </div>
       ) : (
         <div className="q-scroll bleed">
-          <table className="q">
+          <table className="q" style={{ minWidth: 340 + shownColumns.reduce((w, c) => w + c.width, 0) }}>
             <thead>
               <tr>
                 <th scope="col" className="c-pick" style={{ width: 48 }}><input type="checkbox" aria-label="Select every lead on this page" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(leads.map((l) => l.id)))} /></th>
                 <th scope="col" className="c-who">Lead</th>
-                <th scope="col" className="c-phone" style={{ width: 196 }}>Phone</th>
-                <th scope="col" className="c-place" style={{ width: 150 }}>Location</th>
-                <th scope="col" className="c-status" style={{ width: 140 }}>Status</th>
-                <th scope="col" className="c-last" style={{ width: 210 }}>Last result</th>
+                {shownColumns.map((c) => <th key={c.id} scope="col" className={c.className} style={{ width: c.width }}>{c.label}</th>)}
                 <th scope="col" style={{ width: 68 }}><span className="sr-only">Call</span></th>
               </tr>
             </thead>
@@ -152,8 +229,8 @@ export default function LeadsPage() {
                 <tr key={i} aria-hidden="true">
                   <td className="c-pick"><span className="skel" style={{ width: 17, height: 17 }} /></td>
                   <th className="c-who"><div className="who"><span className="skel" style={{ width: 30, height: 30, borderRadius: '50%' }} /><span className="skel" style={{ width: 90 + ((i * 37) % 60), height: 12 }} /></div></th>
-                  <td className="c-phone"><span className="skel" style={{ width: 128, height: 12 }} /></td><td className="c-place"><span className="skel" style={{ width: '60%', height: 12 }} /></td>
-                  <td className="c-status"><span className="skel" style={{ width: 70, height: 20 }} /></td><td className="c-last"><span className="skel" style={{ width: '65%', height: 12 }} /></td><td />
+                  {shownColumns.map((c) => <td key={c.id} className={c.className}><span className="skel" style={{ width: '65%', height: 12 }} /></td>)}
+                  <td />
                 </tr>
               )) : leads.map((l, i) => {
                 const info = phoneInfo(l.phone);
@@ -170,10 +247,7 @@ export default function LeadsPage() {
                         </div>
                       </div>
                     </th>
-                    <td className="c-phone"><PhoneNumber value={l.phone} /></td>
-                    <td className="c-place">{info.place}</td>
-                    <td className="c-status"><StatusTag status={l.status} /></td>
-                    <td className="c-last"><Result value={l.lastResult} note={l.lastCallAt ? ago(l.lastCallAt).toLowerCase() : undefined} /></td>
+                    {shownColumns.map((c) => <td key={c.id} className={c.className}>{c.show(l)}</td>)}
                     <td>{canCall(l) && <Link href={`/v2/dialer?lead=${l.id}`} className="call-dot" aria-label={`Call ${l.name ?? info.text}`} title="Call" onClick={(e) => e.stopPropagation()}><Phone size={15} aria-hidden="true" /></Link>}</td>
                   </tr>
                 );

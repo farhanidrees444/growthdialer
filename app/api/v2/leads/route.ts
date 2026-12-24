@@ -120,6 +120,8 @@ export async function GET(request: NextRequest) {
   const sort = SORTS[params.get('sort') ?? ''] ?? SORTS.newest;
   const statuses = STATUS_FILTER[params.get('status') ?? ''];
 
+  // An export reads everything that matches, 500 at a time.
+  const size = params.get('all') === '1' ? 500 : PAGE;
   let query = supabase
     .from('leads')
     .select('*', { count: 'exact' })
@@ -127,7 +129,7 @@ export async function GET(request: NextRequest) {
     .is('deleted_at', null)
     .order(sort.column, { ascending: sort.ascending, nullsFirst: false })
     .order('id', { ascending: true })
-    .range(page * PAGE, page * PAGE + PAGE - 1);
+    .range(page * size, page * size + size - 1);
   if (statuses) query = query.in('status', statuses);
   const id = params.get('id') ?? '';
   if (/^[0-9a-f-]{36}$/i.test(id)) query = query.eq('id', id);
@@ -142,14 +144,14 @@ export async function GET(request: NextRequest) {
   const rows = (data ?? []) as Array<Record<string, unknown>>;
   const ids = rows.map((r) => r.id as string);
   const lastCall = new Map<string, { at: string; answered: boolean; count: number; result: string }>();
-  if (ids.length) {
+  for (let i = 0; i < ids.length; i += 100) {
     const { data: calls } = await supabase
       .from('calls')
       .select('id, lead_id, direction, status, disposition, answered_at, duration_seconds, from_number, to_number, created_at')
       .eq('user_id', user.id)
-      .in('lead_id', ids)
+      .in('lead_id', ids.slice(i, i + 100))
       .order('created_at', { ascending: false })
-      .limit(2000);
+      .limit(1000);
     for (const c of calls ?? []) {
       const key = c.lead_id as string;
       const prev = lastCall.get(key);
@@ -168,6 +170,9 @@ export async function GET(request: NextRequest) {
       company: str(r.company),
       title: str(r.title) ?? str(r.job_title),
       phone: str(r.phone),
+      email: str(r.email),
+      notes: str(r.notes),
+      addedAt: str(r.created_at),
       status: str(r.status) ?? 'new',
       callbackAt: str(r.callback_at),
       calls: lastCall.get(id)?.count ?? 0,
@@ -177,5 +182,5 @@ export async function GET(request: NextRequest) {
     };
   });
 
-  return NextResponse.json({ leads, total: count ?? leads.length, page, pageSize: PAGE });
+  return NextResponse.json({ leads, total: count ?? leads.length, page, pageSize: size });
 }

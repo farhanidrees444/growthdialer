@@ -19,6 +19,8 @@ interface CallRowFull extends CallRowLite {
   handled_at: string | null;
 }
 
+const MAX = 3000;
+
 /** Calls page and Inbox: one row per call, newest first. */
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -32,25 +34,30 @@ export async function GET(request: NextRequest) {
   const days = Math.min(90, Math.max(1, Number(params.get('days') ?? 14)));
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
 
-  const { data, error } = await supabase
-    .from('calls')
-    .select(`id, direction, status, disposition, answered_at, duration_seconds,
-      from_number, to_number, created_at, started_at, lead_id, notes,
-      recording_url, recording_supabase_path, recording_duration_seconds, telnyx_webrtc_leg_id, transcript, ai_summary, handled_at,
-      leads:lead_id (name, company)`)
-    .eq('user_id', user.id)
-    .gte('created_at', since)
-    .order('created_at', { ascending: false })
-    .limit(1500);
-
-  if (error) {
-    console.error('[v2/calls] query failed:', error.message);
-    return NextResponse.json({ error: 'Could not load your calls' }, { status: 500 });
+  // The database hands out 1,000 rows at a time.
+  const data: unknown[] = [];
+  for (let from = 0; from < MAX; from += 1000) {
+    const { data: rows, error } = await supabase
+      .from('calls')
+      .select(`id, direction, status, disposition, answered_at, duration_seconds,
+        from_number, to_number, created_at, started_at, lead_id, notes,
+        recording_url, recording_supabase_path, recording_duration_seconds, telnyx_webrtc_leg_id, transcript, ai_summary, handled_at,
+        leads:lead_id (name, company)`)
+      .eq('user_id', user.id)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .range(from, from + 999);
+    if (error) {
+      console.error('[v2/calls] query failed:', error.message);
+      return NextResponse.json({ error: 'Could not load your calls' }, { status: 500 });
+    }
+    data.push(...(rows ?? []));
+    if ((rows ?? []).length < 1000) break;
   }
 
   // Transcripts and summaries are part of the bigger plans. A message the receptionist took is always shown.
   const { limits } = await planOf(supabase, user.id);
-  const calls = mergeLegs((data ?? []) as unknown as CallRowFull[]).map((row) => {
+  const calls = mergeLegs(data as CallRowFull[]).map((row) => {
     const result = callResult(row);
     const seconds = (result === 'voicemail' ? row.recording_duration_seconds ?? row.duration_seconds : row.duration_seconds) ?? 0;
     // Calls made in the browser are recorded on our user's leg, incoming calls on the caller's.
@@ -78,5 +85,5 @@ export async function GET(request: NextRequest) {
   });
 
   // `capped` tells the page the oldest calls of a long range may be missing.
-  return NextResponse.json({ calls, days, capped: (data ?? []).length >= 1500, transcriptsLocked: !limits.transcripts });
+  return NextResponse.json({ calls, days, capped: data.length >= MAX, transcriptsLocked: !limits.transcripts });
 }

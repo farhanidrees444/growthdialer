@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpDown, ChevronLeft, History, Phone, PhoneIncoming, PhoneOutgoing, Play } from 'lucide-react';
+import { Download, ArrowUpDown, ChevronLeft, History, Phone, PhoneIncoming, PhoneOutgoing, Play } from 'lucide-react';
 import { formatDuration } from '@/lib/v2/call-view';
 import { useCalls, type CallItem } from '@/components/v2/use-calls';
 import { Avatar, LoadError, PageHeader, SearchField, Tabs, dayTime } from '@/components/v2/ui';
@@ -12,6 +12,7 @@ import { Player } from '@/components/v2/player';
 import { Result, resultOf } from '@/components/v2/lead';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { useSaved } from '@/components/v2/saved';
+import { saveCsv } from '@/components/v2/save-csv';
 import { isTyping, keysBlocked, useNav } from '@/components/v2/nav-context';
 import { plansWith } from '@/lib/v2/plan';
 
@@ -20,7 +21,8 @@ type Sort = 'newest' | 'oldest' | 'longest';
 const isNumber = (v: string) => /^\+\d{7,15}$/.test(v);
 
 export default function CallsPage() {
-  const { calls, failed, reload } = useCalls(14);
+  const [days, setDays] = useSaved<'14' | '30' | '90'>('gd_v2_calls_days', '14', ['14', '30', '90']);
+  const { calls, failed, reload } = useCalls(Number(days));
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useSaved<Sort>('gd_v2_calls_sort', 'newest', ['newest', 'oldest', 'longest']);
   const [query, setQuery] = useState('');
@@ -43,6 +45,15 @@ export default function CallsPage() {
   }, [calls, filter, sort, query]);
 
   const [onPhone, setOnPhone] = useState(false);
+  // Home and Reports open this page on one call, or on the calls behind a number.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const show = params.get('show'), id = params.get('call');
+    queueMicrotask(() => {
+      if (show && ['incoming', 'outgoing', 'connected', 'recorded'].includes(show)) setFilter(show as Filter);
+      if (id) { setOpen(id); setOnPhone(true); }
+    });
+  }, []);
 
   // Keys: / search, J and K move, Enter opens the call.
   useEffect(() => {
@@ -72,7 +83,10 @@ export default function CallsPage() {
 
   return (
     <div className="fit">
-      <PageHeader title="Calls" sub="The last 14 days" />
+      <PageHeader title="Calls" sub={calls ? `${calls.length.toLocaleString()} in the last ${days} days` : ''}>
+        <Select label="Period" value={days} onChange={(v) => setDays(v as '14' | '30' | '90')} options={[{ value: '14', label: 'Last 14 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }]} />
+        {shown.length > 0 && <button type="button" className="btn" onClick={() => saveCsv('GrowthDialer calls', ['When', 'Who', 'Company', 'Number', 'Direction', 'Result', 'Outcome', 'Seconds', 'Summary', 'Notes'], shown.map((c) => [c.at, c.contact, c.company, c.number, c.direction, c.result.replace(/_/g, ' '), c.disposition?.replace(/_/g, ' '), c.seconds, c.summary, c.notes]))}><Download size={15} aria-hidden="true" />Export</button>}
+      </PageHeader>
       {failed && !calls ? <div className="q-scroll bleed bleed-pad"><div className="py-4"><LoadError retry={() => void reload()} /></div></div> : (
         <div className="split split-wide bleed" data-open={onPhone}>
           <section className="split-list" aria-label="Calls">

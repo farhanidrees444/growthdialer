@@ -9,10 +9,11 @@ import type { ReactNode } from 'react';
  * fills the panel and does not scroll; a block marked `scroll` scrolls inside.
  * On a phone the columns stack and the panel scrolls as usual.
  */
-export function Dashboard({ header, children, side }: { header: ReactNode; children: ReactNode; side?: ReactNode }) {
+export function Dashboard({ header, top, children, side }: { header: ReactNode; /** A full-width row above the columns, such as the numbers. */ top?: ReactNode; children: ReactNode; side?: ReactNode }) {
   return (
-    <div className="fit">
+    <div className={top ? 'long' : 'fit'}>
       {header}
+      {top}
       <div className={`dash bleed ${side ? 'dash-2' : ''}`}>
         <div className="dash-main bleed-pad">{children}</div>
         {side && <aside className="dash-side">{side}</aside>}

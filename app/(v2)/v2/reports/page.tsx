@@ -1,18 +1,21 @@
 'use client';
 
-import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChartColumn } from 'lucide-react';
+import { ChartColumn, Download } from 'lucide-react';
 import { LoadError, PageHeader, Tabs, dispositionLabel } from '@/components/v2/ui';
-import { useCalls } from '@/components/v2/use-calls';
-import { formatDuration, localDayHour } from '@/lib/v2/call-view';
-import { summarizeRange } from '@/lib/v2/report-view';
+import { PhoneNumber } from '@/components/v2/phone-number';
+import { ActivityChart, ChartKey, Delta, Funnel, Kpis } from '@/components/v2/charts';
+import { useInsights, type InsightsData } from '@/components/v2/use-insights';
+import { useSaved } from '@/components/v2/saved';
+import { saveCsv } from '@/components/v2/save-csv';
+import { formatDuration } from '@/lib/v2/call-view';
+import { adviceFrom, change, rate, type Slice, type Tally } from '@/lib/v2/insights';
 
 type Range = '7' | '30' | '90';
 const RANGES: Array<{ value: Range; label: string }> = [
-  { value: '7', label: 'Last 7 days' },
-  { value: '30', label: 'Last 30 days' },
-  { value: '90', label: 'Last 90 days' },
+  { value: '7', label: '7 days' },
+  { value: '30', label: '30 days' },
+  { value: '90', label: '90 days' },
 ];
 
 function hourLabel(hour: number): string {
@@ -27,24 +30,39 @@ function shortDay(day: string): string {
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DAYS_LONG = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
-const RAMP = ['#f0eefe', '#ddd3f5', '#b9a2ec', '#7c4de8', '#4b39d6'];
+const RAMP = ['#f0eefe', '#dcd8fb', '#b3a9f3', '#7768eb', '#4b39d6'];
 /** Fewer calls than this in one hour say nothing about the hour. */
 const ENOUGH = 3;
 
+/** Numbers or places side by side: how much they were used, and how often people picked up. */
+function Rank({ rows, name, first }: { rows: Array<Slice & { talkSeconds?: number }>; name: (key: string) => React.ReactNode; first: string }) {
+  const top = Math.max(1, ...rows.map((x) => rate(x.pickups, x.made)));
+  return (
+    <table className="q q-rank">
+      <thead><tr><th scope="col">{first}</th><th scope="col" className="n" style={{ width: 70 }}>Calls</th><th scope="col" style={{ width: '38%', paddingLeft: 28 }}>Picked up</th></tr></thead>
+      <tbody>
+        {rows.map((x) => (
+          <tr key={x.key}>
+            <th scope="row" style={{ fontWeight: 500 }}>{name(x.key)}</th>
+            <td className="n num">{x.made.toLocaleString()}</td>
+            <td style={{ paddingLeft: 28 }}><div className="share num"><b>{rate(x.pickups, x.made)}%</b><i aria-hidden="true"><u style={{ width: `${(rate(x.pickups, x.made) / top) * 100}%` }} /></i></div></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function exportReport(d: InsightsData) {
+  saveCsv(`GrowthDialer report ${d.days} days`, ['Day', 'Calls made', 'Picked up', 'Conversations', 'Interested', 'Meetings', 'Talk seconds', 'Incoming', 'Incoming answered'],
+    d.daily.slice(-d.days).map((x) => [x.day, x.made, x.pickups, x.conversations, x.interested, x.meetings, x.talkSeconds, x.incoming, x.answered]));
+}
+
 export default function ReportsPage() {
-  const [range, setRange] = useState<Range>('30');
-  const days = Number(range);
-  const { calls, failed, capped, reload } = useCalls(days);
+  const [range, setRange] = useSaved<Range>('gd_v2_report_range', '30', ['7', '30', '90']);
+  const { data, failed, stale, reload } = useInsights(Number(range));
+  const report = data?.report ?? null;
 
-  const report = useMemo(() => {
-    if (!calls) return null;
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const toLocal = (iso: string) => localDayHour(iso, timeZone);
-    const today = toLocal(new Date().toISOString()).day;
-    return summarizeRange(calls, toLocal, today, days);
-  }, [calls, days]);
-
-  const dayPeak = Math.max(1, ...(report?.byDay.map((d) => d.calls) ?? [1]));
   // Show the working day; if calls were made outside it, show those hours too.
   const used = (report?.byHour ?? []).filter((h) => h.calls > 0).map((h) => h.hour);
   const from = Math.min(8, ...used), to = Math.max(17, ...used);
@@ -54,55 +72,53 @@ export default function ReportsPage() {
   let best: { day: number; hour: number; value: number } | null = null;
   if (report) for (const d of days7) for (const h of hours) { const c = report.grid[d][h]; if (c.calls >= ENOUGH && (!best || share(c) > best.value)) best = { day: d, hour: h, value: share(c) }; }
   const top = best?.value || 1;
-  const resultTotal = report?.results.reduce((sum, x) => sum + x.count, 0) ?? 0;
   const resultPeak = Math.max(1, ...(report?.results.map((x) => x.count) ?? [1]));
-  const nothing = report !== null && report.outgoing === 0 && report.incoming.total === 0;
-  const labelEvery = days <= 7 ? 1 : days <= 30 ? 7 : 14;
+  const resultTotal = report?.results.reduce((sum, x) => sum + x.count, 0) ?? 0;
+  const nothing = data && data.now.made + data.now.incoming === 0;
+  const vs = `the ${range} days before`;
+  const delta = (pick: (t: Tally) => number) => (data ? <Delta value={change(pick(data.now), pick(data.before))} vs={vs} /> : null);
+  const line = (pick: (t: Tally) => number) => data?.daily.map(pick);
+  const tips = data ? adviceFrom(data) : [];
 
   return (
-    <div className="fit" style={{ overflowY: 'auto' }}>
-      <PageHeader title="Reports" sub="Times are in your local time">
-        <Tabs value={range} onChange={setRange} options={RANGES} label="Report period" />
+    <div className="long">
+      <PageHeader title="Reports" sub={data?.capped ? 'Showing your latest 10,000 calls' : `Compared with ${vs}`}>
+        <Tabs label="Period" value={range} onChange={setRange} options={RANGES} />
+        {data && !nothing && <button type="button" className="btn btn-lg" onClick={() => exportReport(data)}><Download size={16} aria-hidden="true" />Export</button>}
       </PageHeader>
-      {failed && !calls && <div className="py-4"><LoadError retry={() => void reload()} /></div>}
-      {capped && <div role="status" className="strip bleed">This period has more calls than one report can hold, so the oldest days may be incomplete. Choose a shorter period for exact numbers.</div>}
-
-      {!report && !failed && <div className="flex flex-col gap-6 py-6"><span className="skel" style={{ height: 60 }} /><span className="skel" style={{ height: 200 }} /><span className="skel" style={{ height: 240 }} /></div>}
-
-      {report && nothing && (
+      {failed && !data && <div className="py-4"><LoadError retry={reload} /></div>}
+      {!data && !failed && <><div className="kpis bleed">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="kpi"><span className="skel" style={{ height: 12, width: 80 }} /><span className="skel" style={{ height: 26, width: 64, marginTop: 10 }} /><span className="skel" style={{ height: 12, width: 100, marginTop: 14 }} /></div>)}</div><div className="rep-part"><span className="skel" style={{ height: 260, width: '100%' }} /></div></>}
+      {nothing && (
         <div className="empty">
           <span className="empty-pic"><ChartColumn size={26} aria-hidden="true" /></span>
           <h2>No calls in this period</h2><p>Make some calls from the Dialer, or choose a longer period.</p>
           <Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline">Open the Dialer</Link>
         </div>
       )}
-
-      {report && !nothing && (
-        <>
-          <div className="stats stats-5 bleed">
-            <div><div className="n num">{report.outgoing.toLocaleString()}</div><div className="l">Calls made</div><small>{Math.round(report.outgoing / Math.max(1, report.byDay.filter((d) => d.calls > 0).length))} on a calling day</small></div>
-            <div><div className="n num">{report.connected.toLocaleString()}</div><div className="l">Conversations</div><small>{report.connectRate}% picked up</small></div>
-            <div><div className="n num">{formatDuration(report.talkSeconds)}</div><div className="l">Talk time</div><small>{formatDuration(report.avgTalkSeconds)} average</small></div>
-            <div><div className="n num">{report.meetings.toLocaleString()}</div><div className="l">Meetings booked</div>{report.meetings > 0 && <small>1 in {Math.max(1, Math.round(report.connected / report.meetings))} conversations</small>}</div>
-            <div><div className="n num">{report.incoming.total ? `${Math.round((report.incoming.answered / report.incoming.total) * 100)}%` : '0'}</div><div className="l">Incoming answered</div><small>{report.incoming.answered} of {report.incoming.total}</small></div>
+      {data && report && !nothing && (
+        <div className="rep hq bleed" data-stale={stale}>
+          <Kpis items={[
+            { label: 'Calls made', value: data.now.made.toLocaleString(), delta: delta((t) => t.made), note: `${Math.round(data.now.made / Math.max(1, report.byDay.filter((d) => d.calls > 0).length))} on a calling day`, line: line((t) => t.made) },
+            { label: 'Picked up', value: `${rate(data.now.pickups, data.now.made)}%`, delta: <Delta value={data.before.made ? rate(data.now.pickups, data.now.made) - rate(data.before.pickups, data.before.made) : null} unit=" pts" vs={vs} />, note: `${data.now.pickups.toLocaleString()} calls`, line: line((t) => rate(t.pickups, t.made)) },
+            { label: 'Conversations', value: data.now.conversations.toLocaleString(), delta: delta((t) => t.conversations), note: '30 sec or more', line: line((t) => t.conversations) },
+            { label: 'Talk time', value: formatDuration(data.now.talkSeconds), delta: delta((t) => t.talkSeconds), note: data.now.pickups + data.now.answered > 0 ? `${formatDuration(data.now.talkSeconds / (data.now.pickups + data.now.answered))} a call` : undefined, line: line((t) => t.talkSeconds) },
+            { label: 'Meetings booked', value: data.now.meetings.toLocaleString(), delta: delta((t) => t.meetings), note: data.now.meetings ? `1 in ${Math.round(data.now.made / data.now.meetings)} calls` : undefined, line: line((t) => t.meetings) },
+          ]} />
+          <div className="rep-two">
+            <section className="rep-part">
+              <div className="block-head"><h2>Calls by day</h2><ChartKey /></div>
+              <ActivityChart slices={data.series} label={shortDay} long={shortDay} height={210} summary={`${data.now.made} calls made, ${data.now.pickups} picked up. Use the arrow keys to read each day.`} />
+            </section>
+            <section className="rep-part">
+              <div className="block-head"><h2>What to do next</h2></div>
+              {tips.length === 0 ? <p className="mute m-0">Nothing stands out yet. Advice shows here once an hour or a number has enough calls to be sure.</p> : (
+                <ul className="advice">{tips.map((t) => <li key={t.kind}><b>{t.text}</b><span>{t.more}</span><Link href={t.href} className="link">{t.action}</Link></li>)}</ul>
+              )}
+            </section>
           </div>
-
-          <section className="r-part bleed">
-            <div className="block-head"><h2>Calls per day</h2><span className="flex gap-4"><span className="key v">Picked up</span><span className="key">No pickup</span></span></div>
-            <div className="dbars" role="img" aria-label={`Calls made per day over the last ${days} days. ${report.outgoing} calls, ${report.connected} picked up.`} style={{ gap: days > 30 ? 2 : 6 }}>
-              {report.byDay.map((d) => (
-                <div key={d.day} title={`${shortDay(d.day)}: ${d.calls} calls, ${d.connected} picked up`}>
-                  <u data-none={d.calls === 0} style={{ height: d.calls ? `${Math.max(3, ((d.calls - d.connected) / dayPeak) * 100)}%` : 3 }} />
-                  {d.connected > 0 && <i style={{ height: `${(d.connected / dayPeak) * 100}%` }} />}
-                </div>
-              ))}
-            </div>
-            <div className="dlabels" aria-hidden="true">{report.byDay.map((d, i) => ((report.byDay.length - 1 - i) % labelEvery === 0 ? <span key={d.day} style={{ left: `${((i + 0.5) / report.byDay.length) * 100}%` }}>{shortDay(d.day)}</span> : null))}</div>
-          </section>
-
-          <div className="r-two bleed">
-            <section>
-              <div className="block-head"><h2>When people pick up{best && best.value > 0 && <span className="mute">{DAYS_LONG[best.day]} at {hourLabel(best.hour)} work best: {best.value}% of calls</span>}</h2></div>
+          <div className="rep-two">
+            <section className="rep-part">
+              <div className="block-head"><h2>When people pick up{best && best.value > 0 && <span className="mute">{DAYS_LONG[best.day]} at {hourLabel(best.hour)} work best: {best.value}%</span>}</h2></div>
               <div className="heat-scroll"><div className="heat" style={{ gridTemplateColumns: `40px repeat(${hours.length}, minmax(34px, 1fr))` }}>
                 {days7.map((d) => (
                   <div key={d} style={{ display: 'contents' }}>
@@ -119,7 +135,20 @@ export default function ReportsPage() {
               </div></div>
               <p className="mute" style={{ margin: '12px 0 0', fontSize: 12 }}>Percent of calls picked up. An hour needs at least {ENOUGH} calls before it shows a number.</p>
             </section>
-            <section>
+            <section className="rep-part"><div className="block-head"><h2>From call to meeting</h2></div><Funnel t={data.now} /></section>
+          </div>
+          <div className="rep-two rep-even">
+            <section className="rep-part">
+              <div className="block-head"><h2>Your numbers</h2><Link href="/v2/numbers">Manage</Link></div>
+              {data.numbers.length === 0 ? <p className="mute m-0">No calls made in this period.</p> : <Rank rows={data.numbers.slice(0, 8)} first="Called from" name={(k) => <PhoneNumber value={k} />} />}
+            </section>
+            <section className="rep-part">
+              <div className="block-head"><h2>Where you called</h2></div>
+              {data.places.length === 0 ? <p className="mute m-0">No calls made in this period.</p> : <Rank rows={data.places} first="Place" name={(k) => k} />}
+            </section>
+          </div>
+          <div className="rep-two rep-even">
+            <section className="rep-part">
               <div className="block-head"><h2>How calls ended<span className="mute">{resultTotal} {resultTotal === 1 ? 'result' : 'results'}</span></h2></div>
               {report.results.length === 0 ? <p className="mute m-0">No call has a result yet. Pick one in the Dialer when a call ends.</p> : report.results.map((x) => (
                 <div key={x.key} className="rrow">
@@ -128,17 +157,15 @@ export default function ReportsPage() {
                   <b className="num">{x.count.toLocaleString()}</b>
                 </div>
               ))}
-              {report.incoming.total > 0 && (
-                <>
-                  <div className="block-head" style={{ marginTop: 24 }}><h2>Incoming calls<span className="mute">{report.incoming.total}</span></h2></div>
-                  {([['Answered', report.incoming.answered, 'var(--ok)'], ['Voicemail', report.incoming.voicemail, 'var(--wait)'], ['Missed', report.incoming.missed, 'var(--bad)']] as Array<[string, number, string]>).map(([label, n, color]) => (
-                    <div key={label} className="rrow"><span>{label}</span><div><i style={{ width: `${(n / report.incoming.total) * 100}%`, background: color }} /></div><b className="num">{n}</b></div>
-                  ))}
-                </>
-              )}
+            </section>
+            <section className="rep-part">
+              <div className="block-head"><h2>Incoming calls<span className="mute">{report.incoming.total}</span></h2><Link href="/v2/calls?show=incoming">See them</Link></div>
+              {report.incoming.total === 0 ? <p className="mute m-0">Nobody called you in this period.</p> : ([['Answered', report.incoming.answered, 'var(--ok)'], ['Voicemail', report.incoming.voicemail, 'var(--wait)'], ['Missed', report.incoming.missed, 'var(--bad)']] as Array<[string, number, string]>).map(([label, n, color]) => (
+                <div key={label} className="rrow"><span>{label}</span><div><i style={{ width: `${(n / report.incoming.total) * 100}%`, background: color }} /></div><b className="num">{n}</b></div>
+              ))}
             </section>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

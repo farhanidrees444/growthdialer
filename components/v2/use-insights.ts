@@ -1,0 +1,32 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import type { Insights } from '@/lib/v2/insights';
+
+export interface LatestCall {
+  id: string; contact: string; company: string | null; number: string | null; direction: 'incoming' | 'outgoing'; result: string;
+  disposition: string | null; seconds: number; at: string; message: boolean; recorded: boolean;
+}
+export interface InsightsData extends Insights { latest: LatestCall[]; desk: { calls: number; seconds: number }; capped?: boolean }
+
+/** The numbers for Home and Reports, read again every minute. While a new period loads the old one stays, dimmed. */
+export function useInsights(days: number) {
+  const [data, setData] = useState<InsightsData | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const res = await fetch(`/api/v2/insights?days=${days}&tz=${encodeURIComponent(tz)}`, { credentials: 'same-origin', signal });
+      if (!res.ok) throw new Error(String(res.status));
+      setData((await res.json()) as InsightsData);
+      setFailed(false);
+    } catch { if (!signal?.aborted) setFailed(true); }
+  }, [days]);
+  useEffect(() => {
+    const stop = new AbortController();
+    queueMicrotask(() => void load(stop.signal));
+    const timer = window.setInterval(() => void load(stop.signal), 60_000);
+    return () => { stop.abort(); window.clearInterval(timer); };
+  }, [load]);
+  return { data, failed, stale: data !== null && data.days !== days, reload: () => void load() };
+}
