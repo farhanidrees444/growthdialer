@@ -2,14 +2,14 @@
  * Browser analytics (product analytics only — errors stay in the error tracker).
  *
  * Safe by default:
- * - no-op when NEXT_PUBLIC_POSTHOG_KEY is unset, outside the browser, or when
+ * - no-op when no key is set (see posthogKey), outside the browser, or when
  *   the visitor sends Do-Not-Track / Global Privacy Control;
  * - session replay masks every input and all text, and blocks media;
  * - autocapture never records element text or attributes;
  * - every event, pageview and person property passes through `scrubCapture`.
  */
 import posthog, { type CaptureResult } from 'posthog-js';
-import { scrubProperties, sanitizeUrl } from './privacy';
+import { inCookielessRegion, scrubProperties, sanitizeUrl } from './privacy';
 import { googleEvent, googleId, initGoogle } from './google';
 import { WORKSPACE_GROUP, type AnalyticsEventName, type AnalyticsEvents, type DialMode, type FirstTouch } from './events';
 
@@ -24,7 +24,8 @@ let counting = false;
 let activeDialMode: DialMode | null = null;
 
 function posthogKey(): string {
-  return process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim() ?? '';
+  // Two names for one key: ours, and the one the hosting marketplace fills in. Written out in full so the build can inline them.
+  return process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim() || process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim() || '';
 }
 
 function privacySignalSet(): boolean {
@@ -46,7 +47,9 @@ function safeStorage(): Storage | null {
 /** before_send hook: scrub properties, person properties and URLs on every event. */
 function scrubCapture(cr: CaptureResult | null): CaptureResult | null {
   if (!cr) return cr;
-  cr.properties = scrubProperties(cr.properties);
+  // `token` is our own public project key. Without it the event is refused, so it goes back in after the scrub.
+  const { token } = cr.properties;
+  cr.properties = { ...scrubProperties(cr.properties), token };
   if (cr.$set) cr.$set = scrubProperties(cr.$set);
   if (cr.$set_once) cr.$set_once = scrubProperties(cr.$set_once);
   return cr;
@@ -97,6 +100,9 @@ export function initAnalytics() {
       api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || DEFAULT_HOST,
       ui_host: process.env.NEXT_PUBLIC_POSTHOG_UI_HOST?.trim() || undefined,
       person_profiles: 'identified_only',
+      // We have no consent banner, so visitors in Europe are counted without cookies or stored ids.
+      persistence: inCookielessRegion() ? 'memory' : 'localStorage+cookie',
+      disable_session_recording: inCookielessRegion(),
       capture_pageview: 'history_change',
       capture_pageleave: 'if_capture_pageview',
       respect_dnt: true,

@@ -30,7 +30,7 @@ Sentry.init({
   sendDefaultPii: false, // no IPs, cookies or user PII in error reports
 });
 
-// Product analytics (no-op without NEXT_PUBLIC_POSTHOG_KEY or with DNT/GPC set).
+// Product analytics (no-op without a key or with DNT/GPC set).
 initAnalytics();
 
 export function onRouterTransitionStart(...args: Parameters<typeof Sentry.captureRouterTransitionStart>) {

@@ -30,3 +30,8 @@ test('no cookies in Europe, no ads anywhere', () => {
   assert.equal(rules[0].analytics_storage, 'denied'); assert.ok(rules[0].region.includes('DE') && rules[0].region.includes('GB'));
   for (const r of rules) assert.deepEqual([r.ad_storage, r.ad_user_data, r.ad_personalization], ['denied', 'denied', 'denied']);
 });
+test('Europe is counted without cookies, by time zone', async () => {
+  const { inCookielessRegion } = await import('../lib/analytics/privacy.ts');
+  for (const zone of ['Europe/Berlin', 'Europe/London', 'Atlantic/Canary', 'Asia/Nicosia', '']) assert.equal(inCookielessRegion(zone), true, zone);
+  for (const zone of ['America/New_York', 'Asia/Karachi', 'Australia/Sydney']) assert.equal(inCookielessRegion(zone), false, zone);
+});
