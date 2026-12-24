@@ -9,6 +9,7 @@ import { useCalls, type CallItem } from '@/components/v2/use-calls';
 import { Avatar, PageHeader, ago } from '@/components/v2/ui';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { callsWith } from '@/components/v2/lead';
+import { useNav } from '@/components/v2/nav-context';
 import { Pic } from '@/components/v2/pic';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { Conversation, useTexts } from '@/components/v2/texts';
@@ -28,6 +29,7 @@ const SETUP: Record<string, { text: string; action?: string; bad?: boolean }> = 
 
 export default function TextsPage() {
   const router = useRouter();
+  const { limits, role } = useNav();
   const { calls } = useCalls(14);
   const texts = useTexts();
   const [open, setOpen] = useState<string | null>(null);
@@ -49,10 +51,22 @@ export default function TextsPage() {
     return () => { alive = false; };
   }, []);
 
+  // Texts go out from your own number, and that comes with a plan.
+  const locked = limits.numbers === 0 && texts.threads !== null && texts.threads.length === 0;
   const step = setup ? SETUP[setup] : null;
   return (
     <div className="fit">
       <PageHeader title="Texts" sub={texts.unread > 0 ? `${texts.unread} new ${texts.unread === 1 ? 'text' : 'texts'}` : 'Texts and calls with each person, in one place'} />
+      {locked ? (
+        <div className="q-scroll bleed">
+          <div className="empty">
+            <Pic name="texts" />
+            <h2 className="h22">Texts go out from your own number</h2>
+            <p>Your business number comes with a plan. People can then text you back, and texts and calls with each person stand together here.</p>
+            {role === 'admin' && <Link href="/v2/billing" className="btn btn-lg btn-primary no-underline">See plans</Link>}
+          </div>
+        </div>
+      ) : <>
       {step && (
         <div className={`strip bleed ${step.bad ? 'bad' : ''}`} role="status">
           <span style={{ display: 'block', flex: '1 1 300px' }}>{step.text}</span>
@@ -63,6 +77,7 @@ export default function TextsPage() {
         threads={texts.threads} calls={calls} open={open} setOpen={setOpen} reload={() => void texts.reload()}
         call={(number) => { try { sessionStorage.setItem('gd_v2_dial_number', number); } catch { /* the Dialer opens empty */ } router.push('/v2/dialer'); }}
       />
+      </>}
     </div>
   );
 }

@@ -255,7 +255,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
             <Menu label="More pages" side="top" align="end" width={220} triggerClass="more" trigger={<><Ellipsis size={19} aria-hidden="true" />More</>}>
               {places.filter((p) => p.more).map((p) => <MenuItem key={p.id} className="mi" onClick={() => router.push(p.href)}><p.icon size={17} aria-hidden="true" />{p.label}</MenuItem>)}
               <MenuItem className="mi only-mobile" onClick={() => { void createClient().auth.signOut().finally(() => { window.location.href = '/login'; }); }}><LogOut size={17} aria-hidden="true" />Sign out</MenuItem>
-              {team?.role === 'owner' && shownPlan && !shownPlan.paid && <MenuItem className="mi" onClick={() => router.push('/v2/billing')}><CircleArrowUp size={17} aria-hidden="true" />{shownPlan.text === 'Trial' ? 'Upgrade' : 'Choose a plan'}<span className="hint">{shownPlan.text}</span></MenuItem>}
+              {team?.role === 'owner' && shownPlan && !shownPlan.paid && <MenuItem className="mi" onClick={() => router.push('/v2/billing')}><CircleArrowUp size={17} aria-hidden="true" />{shownPlan.text === 'Trial' ? 'Upgrade' : 'Choose a plan'}<span className="hint">{trial && !trial.over ? `${Math.max(0, trial.minutes - trial.usedMinutes)} min left` : shownPlan.text}</span></MenuItem>}
             </Menu>
           </nav>
 

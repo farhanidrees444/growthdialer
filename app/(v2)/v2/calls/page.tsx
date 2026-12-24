@@ -185,7 +185,7 @@ export default function CallsPage() {
                 </div>
               ) : (
                 <table className="q q-calls">
-                  <thead><tr><th scope="col" className="c-who">Who</th><th scope="col" className="c-res" style={{ width: closed ? 160 : 174 }}>Result</th>{closed && <><th scope="col" className="c-len" style={{ width: 84 }}>Length</th>{!narrow && <th scope="col" style={{ width: 160 }}>Location</th>}<th scope="col" style={{ width: narrow ? '34%' : '30%' }}>What was said</th></>}<th scope="col" style={{ width: 118 }}>When</th></tr></thead>
+                  <thead><tr><th scope="col" className="c-who">Who</th><th scope="col" className="c-res" style={{ width: closed ? 160 : 196 }}>Result</th>{closed && <><th scope="col" className="c-len" style={{ width: 84 }}>Length</th>{!narrow && <th scope="col" style={{ width: 160 }}>Location</th>}<th scope="col" style={{ width: narrow ? '34%' : '30%' }}>What was said</th></>}<th scope="col" style={{ width: 118 }}>When</th></tr></thead>
                   <tbody>
                     {!calls ? Array.from({ length: 12 }, (_, i) => <tr key={i} aria-hidden="true"><th className="c-who"><div className="who"><span className="skel" style={{ width: 28, height: 28, borderRadius: '50%' }} /><span className="skel" style={{ width: 90 + ((i * 37) % 60), height: 12 }} /></div></th><td className="c-res"><span className="skel" style={{ width: '70%', height: 12 }} /></td>{closed && <><td className="c-len" />{!narrow && <td />}<td /></>}<td /></tr>)
                       : shownRows.map((c, i) => {

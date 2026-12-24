@@ -19,7 +19,7 @@ import { LeadTimeline } from '@/components/v2/timeline';
 import { Pic } from '@/components/v2/pic';
 import { splitNotes } from '@/lib/v2/timeline';
 import { LeadDrawer, Result, StatusTag, callsWith, listName, resultOf, sendLead } from '@/components/v2/lead';
-import { QueueTable, COLUMNS, type ColumnId, type QueueData, type QueueLead } from '@/components/v2/queue-table';
+import { QueueTable, COLUMNS, type ColumnId, type QueueData, type QueueLead, useWide } from '@/components/v2/queue-table';
 import { LiveList, RingingStage, type ListLine, type SessionCall, type StageLane } from '@/components/v2/dialing-stage';
 import { ScriptCard } from '@/components/v2/script-card';
 import { WordList, useLiveWords } from '@/components/v2/live-words';
@@ -681,7 +681,8 @@ export default function DialerPage() {
   const liveWords = useLiveWords(session?.key ?? null, talking, async () => (par ? winner?.call_id ?? null : findCallRecord()));
   // Who picked up: a person, their voicemail, or a phone that asks who is calling.
   const machine = session?.direction === 'outgoing' ? machineHeard(liveWords.words) : null;
-  const sideNow = side === 'words' && !liveWords.on && !liveWords.needsRecording ? 'lead' : side;
+  const wide = useWide();
+  const sideNow = side === 'script' && wide ? 'lead' : side === 'words' && !liveWords.on && !liveWords.needsRecording ? 'lead' : side;
   const heard = [...liveWords.words].reverse().find((w) => w.who !== 'you') ?? null;
   const inProgress = Boolean(session && session.phase !== 'ended');
   useFocusMode(Boolean(session || power || par));
@@ -993,7 +994,7 @@ export default function DialerPage() {
         )}
         <div className="lc bleed">
           <section>
-            <div className="side-tabs"><Tabs label="Beside the call" value={sideNow} onChange={setSide} options={[{ value: 'lead' as const, label: 'Lead' }, { value: 'script' as const, label: 'Script' }, ...(liveWords.on || liveWords.needsRecording ? [{ value: 'words' as const, label: 'Words' }] : [])]} /></div>
+            <div className="side-tabs"><Tabs label="Beside the call" value={sideNow} onChange={setSide} options={[{ value: 'lead' as const, label: 'Lead' }, ...(wide ? [] : [{ value: 'script' as const, label: 'Script' }]), ...(liveWords.on || liveWords.needsRecording ? [{ value: 'words' as const, label: 'Words' }] : [])]} /></div>
             {sideNow === 'words' ? <WordList needsRecording={liveWords.needsRecording} words={liveWords.words} them={callName?.split(' ')[0] ?? 'Them'} /> : sideNow === 'script' ? <ScriptCard name={callName} company={person?.company ?? null} /> : <>
             {before[0] && <div className="lasttime"><b>Last time</b><span><Result value={resultOf(before[0])} note={ago(before[0].at).toLowerCase()} /></span>{(before[0].notes || before[0].summary) && <p>{before[0].notes || before[0].summary}</p>}</div>}
             {splitNotes(person?.notes).own && <div className="lasttime"><b>About them</b><p>{splitNotes(person?.notes).own}</p></div>}
@@ -1068,6 +1069,7 @@ export default function DialerPage() {
               {saveState && <span role={saveState.ok ? 'status' : 'alert'} style={{ color: saveState.ok ? 'var(--ok)' : 'var(--bad)' }}>{saveState.text}</span>}
               {upNext.length > 0 && <span className="mute ml-auto truncate">Next: {upNext.slice(0, 3).map((l) => l.name ?? phoneInfo(l.phone).text).join(', ')}</span>}
             </div>
+            {wide && <div className="lc-script"><h2 className="h15">Script</h2><ScriptCard name={callName} company={person?.company ?? null} /></div>}
           </section>
         </div>
         {drawer}

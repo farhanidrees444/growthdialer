@@ -1,5 +1,5 @@
 /**
- * Website and product numbers in Google Analytics. Off until NEXT_PUBLIC_GA_ID is set.
+ * Website and product numbers in Google Analytics. Counts only on growthdialer.com and its app, so test copies stay out.
  * Sends page addresses without their query (campaign names stay) and the coarse events of events.ts, nothing about leads or calls.
  * Visitors from the EEA, the UK and Switzerland are counted without cookies: we have no consent banner.
  */
@@ -12,10 +12,15 @@ type Win = Window & { dataLayer?: unknown[]; gtag?: Gtag };
 const GOOGLE_NAME: Record<string, string> = { signed_up: 'sign_up', checkout_started: 'begin_checkout', plan_bought: 'purchase' };
 const NO_COOKIES = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'GB', 'CH'];
 
+/** Public, like on any website. NEXT_PUBLIC_GA_ID replaces it. */
+const OUR_ID = 'G-F3MP7DFMRM';
+const OURS = /(^|\.)growthdialer\.com$/;
+
 let on = false;
 
 export const googleId = (): string => {
-  const id = process.env.NEXT_PUBLIC_GA_ID?.trim() ?? '';
+  if (typeof window === 'undefined' || !OURS.test(window.location.hostname)) return '';
+  const id = process.env.NEXT_PUBLIC_GA_ID?.trim() || OUR_ID;
   return /^G-[A-Z0-9]{6,14}$/.test(id) ? id : '';
 };
 export const googleName = (event: string): string => GOOGLE_NAME[event] ?? event;

@@ -882,3 +882,22 @@
 @media (max-width: 1099px) { .v2 .topbar-row > .tools > .tool-trial { display: none; } }
 .v2 .menu-trial { padding: 10px 10px 12px; display: flex; flex-direction: column; gap: 9px; } .v2 .menu-trial > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--mute); } .v2 .menu-trial > div b, .v2 .menu-trial > div > :last-child { color: var(--ink); font-weight: 600; } .v2 .menu-trial .use-meter { width: 100%; margin-top: -3px; } .v2 .menu-trial p { margin: 0; font-size: 13px; line-height: 1.5; }
 .v2 .plan-lock { gap: 6px; height: 26px; text-decoration: none; } .v2 a.plan-lock:hover { background: #dcd6fb; }
+/* Audit, 25 Dec 2026. Notes start four lines tall and grow with what is typed, so the results stand right under them. */
+@media (min-width: 768px) { .v2 .lc-notes { flex: 0 0 auto; min-height: 0; } .v2 .lc-notes textarea { flex: none; field-sizing: content; min-height: 128px; max-height: 42vh; } }
+.v2 .who-noted { display: flex; align-items: center; gap: 6px; min-width: 0; } .v2 .who-noted > span { display: inline-flex; color: var(--mute); flex: none; }
+.v2 .q-team { min-width: 860px; } .v2 .q-team .t-last { padding-left: 28px; }
+@media (max-width: 767px) {
+  /* The period goes on a line of its own, so the bell stays beside the title. */
+  .v2 .topbar-row > .seg { order: 100; flex: 1 0 100%; } .v2 .topbar-row > .seg button { flex: 1; }
+  /* One person per block: name and calls, then four numbers with their names. */
+  .v2 .q-team { min-width: 0; display: block; } .v2 .q-team thead { display: none; } .v2 .q-team tbody, .v2 .q-team tfoot { display: block; }
+  .v2 .q-team tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 8px; padding: 14px; border-bottom: 1px solid var(--line1); }
+  .v2 .q-team tr > td, .v2 .q-team tr > th { display: block; width: auto !important; height: auto; padding: 0 !important; border: 0; text-align: left; position: static; }
+  .v2 .q-team tr > .c-who { grid-column: 1 / 4; } .v2 .q-team tr > .t-act { grid-column: 4; justify-self: end; }
+  .v2 .q-team tr > .t-made { grid-column: 1 / 4; grid-row: 2; padding-top: 8px !important; } .v2 .q-team tr > .t-last { grid-column: 4; grid-row: 2; padding-top: 8px !important; font-size: 12px; text-align: right; } .v2 .q-team tr > .t-wait { grid-column: 1 / -1; white-space: normal; }
+  .v2 .q-team tr > .c-who { grid-row: 1; } .v2 .q-team tr > .t-act { grid-row: 1; }
+  .v2 .q-team [data-k]::before { content: attr(data-k); display: block; font-size: 11px; font-weight: 400; color: var(--mute); } .v2 .q-team [data-k]:empty { visibility: hidden; }
+  .v2 .q-team tfoot tr > :last-child { grid-column: 1 / -1; }
+}
+.v2 .lc-script { border-top: 1px solid var(--line); padding-top: 18px; display: flex; flex-direction: column; gap: 10px; } .v2 .lc-script .script-text { max-width: 74ch; }
+.v2 .side-tabs:has(.seg > button:only-child) { display: none; }

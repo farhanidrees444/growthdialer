@@ -42,6 +42,10 @@ const shortDay = (iso: string) => {
 const NARROW = '(max-width: 1360px)';
 const watchWidth = (changed: () => void) => { const m = window.matchMedia(NARROW); m.addEventListener('change', changed); return () => m.removeEventListener('change', changed); };
 
+const WIDE = '(min-width: 1024px)';
+const watchWide = (changed: () => void) => { const m = window.matchMedia(WIDE); m.addEventListener('change', changed); return () => m.removeEventListener('change', changed); };
+/** Room for the script under the notes, beside the lead. */
+export const useWide = () => useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => true);
 export const useNarrow = () => useSyncExternalStore(watchWidth, () => window.matchMedia(NARROW).matches, () => false);
 
 /** The queue as one full-width table: promised calls first, then everyone inside calling hours, then who waits. */
@@ -79,8 +83,8 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
           <div className="who">
             <Avatar name={l.name} />
             <div className="min-w-0">
-              <LeadName name={l.name} place={info.place} />
-              {(why || l.company || l.title || l.notes) && <small className="who-line">{why && <span className={`tag tag-${why.tone} why`}>{why.label}</span>}{(l.company || l.title) && !(why && narrow) && <span className="truncate">{[l.title, l.company].filter(Boolean).join(', ')}</span>}{l.notes && <NotebookPen size={12} aria-label="Has notes" />}</small>}
+              {l.notes ? <span className="who-noted"><LeadName name={l.name} place={info.place} /><span title="Has notes"><NotebookPen size={12} aria-label="Has notes" /></span></span> : <LeadName name={l.name} place={info.place} />}
+              {(why || l.company || l.title) && <small className="who-line">{why && <span className={`tag tag-${why.tone} why`}>{why.label}</span>}{(l.company || l.title) && !(why && narrow) && <span className="truncate">{[l.title, l.company].filter(Boolean).join(', ')}</span>}</small>}
               <small className="c-mobile"><Flag code={info.country} width={16} />{l.name ? [info.place, time].filter(Boolean).join(', ') : info.text}</small>
             </div>
           </div>
