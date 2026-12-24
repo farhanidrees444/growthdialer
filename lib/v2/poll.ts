@@ -7,8 +7,10 @@
 export function pollWhileVisible(task: () => void, ms: number): () => void {
   let last = Date.now();
   const run = () => { last = Date.now(); task(); };
-  const timer = setInterval(() => { if (document.visibilityState === 'visible') run(); }, ms);
-  const back = () => { if (document.visibilityState === 'visible' && Date.now() - last >= ms) run(); };
+  const start = () => setInterval(() => { if (document.visibilityState === 'visible') run(); }, ms);
+  let timer = start();
+  // Catching up starts a new round, so a turn that was due anyway does not ask a second time.
+  const back = () => { if (document.visibilityState === 'visible' && Date.now() - last >= ms) { clearInterval(timer); timer = start(); run(); } };
   document.addEventListener('visibilitychange', back);
   return () => { clearInterval(timer); document.removeEventListener('visibilitychange', back); };
 }

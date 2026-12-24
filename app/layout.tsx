@@ -24,7 +24,7 @@ const dmSans = localFont({
 const jetbrainsMono = localFont({
   src: "./fonts/jetbrains-mono.woff2",
   variable: "--font-jetbrains",
-  preload: false, // only small labels use it
+  preload: false, // the app and sign-in pages do not use it; some marketing pages do, for labels
   weight: "100 800",
   display: "swap",
 });

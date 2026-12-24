@@ -15,8 +15,9 @@ test('asks on time in view, not at all in the background, and once on coming bac
   const stop = pollWhileVisible(() => { n += 1; }, 1000);
   t.mock.timers.tick(3000); assert.equal(n, 3);
   p.show(false); t.mock.timers.tick(60_000); assert.equal(n, 3);
-  p.show(true); assert.equal(n, 4);
-  stop(); t.mock.timers.tick(5000); assert.equal(n, 4); assert.equal(p.heard.size, 0);
+  t.mock.timers.tick(900); p.show(true); assert.equal(n, 4);
+  t.mock.timers.tick(900); assert.equal(n, 4); t.mock.timers.tick(100); assert.equal(n, 5);
+  stop(); t.mock.timers.tick(5000); assert.equal(n, 5); assert.equal(p.heard.size, 0);
 });
 test('a quick look away and back asks for nothing extra', (t) => {
   const p = page(t); let n = 0;
@@ -33,4 +34,5 @@ test('the sign-in check covers pages, not API calls or files', () => {
 test('the heartbeat that lets a hidden tab ring is never paused', () => {
   const src = readFileSync(new URL('../components/v2/phone.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /pollWhileVisible/);
+  assert.match(src, /setInterval\(\(\) => send\(navigator\.onLine \? current\(\) : 'offline'\), HEARTBEAT_MS\)/);
 });
