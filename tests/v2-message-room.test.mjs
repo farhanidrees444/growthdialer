@@ -70,8 +70,32 @@ test('a room is made only when messages are left, and only for accounts it is op
   assert.deepEqual(now(), { key: 'k', id: 'line1', ready: true });
   delete process.env.MESSAGE_ROOM_OWNER_IDS;
 });
+test('the greeting can end before the detection: the message is left all the same', async () => {
+  const r = round(['a', 'b'], withRoom);
+  world.message = true;
+  await up('a'); await up('b');
+  await handleParallelGreetingEnded(db, 'v3:a');
+  assert.deepEqual([did(LEAVE), did('message'), did(JOIN), r.leg('a').status], [['v3:a'], ['v3:a'], ['v3:a', 'v3:b'], 'voicemail']);
+  await handleParallelLegAmd(db, 'v3:a', 'machine', null, 'a');
+  assert.deepEqual([did('message').length, r.ended()], [1, []]);
+});
+test('a browser closed while the room is made does not get its line back', async () => {
+  process.env.MESSAGE_ROOM_OWNER_IDS = 'all';
+  const r = round(['a'], { vm_drop_enabled: true, queue_config: { line: { key: 'k', id: 'line1', ready: false } } });
+  world.onRoom = () => { r.session().queue_config.line = null; };
+  await lineAnswered(db, 's', 'k', 'line1');
+  assert.equal(r.session().queue_config.line, null);
+  delete process.env.MESSAGE_ROOM_OWNER_IDS;
+});
+test('the first owner has rooms, others do not yet', async () => {
+  const line = { vm_drop_enabled: true, queue_config: { line: { key: 'k', id: 'line1', ready: false } } };
+  const owner = round(['a'], { ...line, user_id: '03bbeb3b-0447-4db4-8fde-7a8afaac4a3f' });
+  await lineAnswered(db, 's', 'k', 'line1');
+  assert.equal(owner.session().queue_config.line.room, 'room1');
+});
 test('the time from pickup to the line is kept once for each call', async () => {
   round(['a', 'b']);
+  await up('a');
   await up('a');
   assert.deepEqual(world.rows.map((x) => [x.call_control_id, x.event_type, x.telnyx_status]), [['v3:a', 'line.joined', 'user:u']]);
   assert.ok(world.rows[0].answer_response_time_ms >= 0);

@@ -171,7 +171,7 @@ export async function dialParallelBatch(
     }
 
     try {
-      const handle = await provider.makeCall({
+      const place = () => provider.makeCall({
         tenantId: userId,
         agentId: userId,
         to: e164,
@@ -184,6 +184,12 @@ export async function dialParallelBatch(
         parallelSessionId: session.id,
         parallelLegId: legRow.id,
         trust,
+      });
+      // Too many requests in one second is not the same as no free line: that passes, so it is asked once more.
+      const handle = await place().catch(async (err) => {
+        if (!(err instanceof TelephonyHttpError) || err.status !== 429) throw err;
+        await new Promise((done) => setTimeout(done, 1100));
+        return place();
       });
 
       const { data: updatedLeg } = await supabase
@@ -255,6 +261,12 @@ export async function dialParallelBatch(
     .filter((leg): leg is ParallelDialLeg => Boolean(leg));
 
   const placed = legs.filter((leg) => leg.telnyx_call_id);
+  if (full && placed.length === 0) {
+    // As if this round never happened: these people are still to be called.
+    await supabase.from('parallel_dial_legs').delete().eq('session_id', session.id).eq('batch_number', batchNumber);
+    await supabase.from('parallel_dial_sessions').update({ status: 'active' }).eq('id', session.id).eq('status', 'dialing');
+    throw new LinesFullError();
+  }
   await supabase
     .from('parallel_dial_sessions')
     .update({
@@ -266,11 +278,6 @@ export async function dialParallelBatch(
   // None of the calls could be placed.
   if (placed.length === 0) {
     await supabase.from('parallel_dial_sessions').update({ status: 'active' }).eq('id', session.id).eq('status', 'dialing');
-    if (full) {
-      // As if this round never happened: these people are still to be called.
-      await supabase.from('parallel_dial_legs').delete().eq('session_id', session.id).eq('batch_number', batchNumber);
-      throw new LinesFullError();
-    }
   } else {
     const { data: now } = await supabase.from('parallel_dial_sessions').select('status').eq('id', session.id).maybeSingle();
     // Paused or stopped while the calls were going out.

@@ -28,7 +28,8 @@ export function comesBack(legs: RoundLeg[]): Set<string> {
   return new Set(legs.map((l) => l.lead_id).filter((id): id is string => Boolean(id) && !out.has(id as string)));
 }
 
-/** The voice service says that no more calls fit at this moment. Its words differ, so the known ones are looked for. */
+/** The voice service says that no more calls fit at this moment. Its words differ, so the known ones are looked for.
+ * A 429 that is still there after a second try counts too: the round waits, and nobody is used up. */
 export function noRoom(status: number, body: string): boolean {
   return status === 429 || ((status === 403 || status === 422 || status === 503) && /channel limit|concurrent|calls? limit|limit (exceeded|reached)|too many calls/i.test(body));
 }

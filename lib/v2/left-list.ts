@@ -14,9 +14,10 @@ export function readLeft<L extends { id: string }>(raw: string | null, user: str
   if (!raw || !user) return null;
   try {
     const kept = JSON.parse(raw) as { user?: unknown; at?: unknown; queue?: unknown; next?: unknown };
-    if (kept.user !== user || typeof kept.at !== 'number' || now - kept.at > KEEP_MS) return null;
-    if (!Array.isArray(kept.queue) || typeof kept.next !== 'number' || kept.next < 0 || kept.next >= kept.queue.length) return null;
-    return { queue: kept.queue as L[], next: kept.next };
+    if (kept.user !== user || typeof kept.at !== 'number' || kept.at > now || now - kept.at > KEEP_MS) return null;
+    if (!Array.isArray(kept.queue) || !Number.isInteger(kept.next) || (kept.next as number) < 0 || (kept.next as number) >= kept.queue.length) return null;
+    if (!kept.queue.every((l) => l && typeof l === 'object' && typeof (l as { id?: unknown }).id === 'string')) return null;
+    return { queue: kept.queue as L[], next: kept.next as number };
   } catch {
     return null;
   }

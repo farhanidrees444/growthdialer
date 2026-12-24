@@ -18,6 +18,9 @@ export async function GET() {
     .eq('event_type', ON_LINE).eq('telnyx_status', ownerMark(user.id))
     .gte('received_at', new Date(Date.now() - DAYS * 86_400_000).toISOString())
     .order('received_at', { ascending: false }).limit(1000);
-  if (error) console.error('[v2/pickup-time]', error.message);
+  if (error) {
+    console.error('[v2/pickup-time]', error.message);
+    return NextResponse.json({ error: 'Could not load this right now' }, { status: 500 });
+  }
   return NextResponse.json({ time: pickupTime((data ?? []).map((r) => r.answer_response_time_ms as number | null).filter((ms): ms is number => ms !== null)) });
 }

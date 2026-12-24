@@ -32,7 +32,7 @@ test('only a full line counts as full', () => {
 test('a line nobody reports about is found; one on the user\'s line never is', () => {
   const at = (s) => new Date(s * 1000).toISOString();
   const l = (id, status, made, more = {}) => ({ id, status, is_winner: false, telnyx_call_id: id, created_at: at(made), updated_at: at(made), ...more });
-  const legs = [l('old', 'ringing', 0), l('new', 'ringing', 40), l('talk', 'answered', 0, { is_winner: true }), l('unclear', 'answered', 0), l('just', 'answered', 0, { updated_at: at(50) }), l('over', 'no_answer', 0)];
+  const legs = [l('old', 'ringing', 0), l('new', 'ringing', 40), l('talk', 'answered', 0, { is_winner: true }), l('unclear', 'answered', 0), l('just', 'answered', 0, { updated_at: at(50) }), l('over', 'no_answer', 0), l('next', 'answered', 0, { hangup_cause: 'person_waits' })];
   assert.deepEqual(silentLegs(legs, 70_000).map((x) => x.id), ['old', 'unclear']);
 });
 test('the wait after a pickup', () => {
@@ -50,6 +50,9 @@ test('a list left in the middle is only for the one who was dialing, and only to
   assert.equal(readLeft(raw, 'someone', 2000), null);
   assert.equal(readLeft(raw, 'me', 1000 + 13 * 3600_000), null);
   assert.equal(readLeft('{broken', 'me', 1), null);
+  assert.equal(readLeft(raw, 'me', 500), null);
+  assert.equal(readLeft(writeLeft({ queue: [{ id: 'a' }, null], next: 0 }, 'me', 1), 'me', 2), null);
+  assert.equal(readLeft(writeLeft({ queue: [{ id: 'a' }, { id: 'b' }], next: 0.5 }, 'me', 1), 'me', 2), null);
   assert.equal(readLeft(writeLeft({ queue: [{ id: 'a' }], next: 1 }, 'me', 1), 'me', 2), null);
 });
 test('a list goes on past one person, but stops for a limit that concerns everyone', () => {

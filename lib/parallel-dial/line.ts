@@ -74,8 +74,11 @@ export async function ensureLine(supabase: SupabaseClient, session: { id: string
 /** The browser picked up its line. */
 export async function lineAnswered(supabase: SupabaseClient, sessionId: string, key: string, id: string): Promise<void> {
   const { data: session } = await supabase.from('parallel_dial_sessions').select('user_id, vm_drop_enabled').eq('id', sessionId).maybeSingle();
-  const room = session?.vm_drop_enabled && roomsOn(session.user_id as string) ? await openRoom(id, key) : null;
-  await saveLine(supabase, sessionId, () => ({ key, id, ready: true, ...(room ? { room } : {}) }));
+  if (!session?.vm_drop_enabled || !roomsOn(session.user_id as string)) { await saveLine(supabase, sessionId, () => ({ key, id, ready: true })); return; }
+  // Written down first: if the browser is closed while the room is made, the line stays gone.
+  await saveLine(supabase, sessionId, () => ({ key, id, ready: false }));
+  const room = await openRoom(id, key);
+  await saveLine(supabase, sessionId, (now) => (now?.id === id ? { key, id, ready: true, ...(room ? { room } : {}) } : undefined));
 }
 
 /** The line is gone: the browser was closed or lost its connection. */

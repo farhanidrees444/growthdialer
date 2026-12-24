@@ -17,12 +17,12 @@ const stubs = {
     export const telnyxCallActionDetailed = async (id, action, body) => { const w = globalThis.__round; w.actions.push([action, id, body.call_control_id, body.park_after_unbridge]); if (action === 'bridge' && w.joinFails > 0) { w.joinFails -= 1; return { ok: false, status: 422 }; } return { ok: true }; };`,
   '@/lib/telephony/telnyx/http': `
     export class TelephonyHttpError extends Error { constructor(status, body) { super('voice'); this.status = status; this.body = body; } }
-    export const telephonyRequest = async (path, init) => { const w = globalThis.__round, b = JSON.parse(init.body); w.actions.push([path, b.call_control_id]); if (w.roomFails && path.endsWith(w.roomFails)) throw new TelephonyHttpError(422, 'no'); return { data: { id: 'room1' } }; };`,
+    export const telephonyRequest = async (path, init) => { const w = globalThis.__round, b = JSON.parse(init.body); w.actions.push([path, b.call_control_id]); if (path === '/conferences') w.onRoom?.(); if (w.roomFails && path.endsWith(w.roomFails)) throw new TelephonyHttpError(422, 'no'); return { data: { id: 'room1' } }; };`,
   '@/lib/webhooks/log-call-event': `export const logCallEvent = async (_s, row) => { globalThis.__round.rows.push(row); };`,
   '@/lib/supabase/service': `export const createServiceClient = () => ({ channel: () => ({ send: async (m) => { globalThis.__round.news.push(m.payload); return 'ok'; } }), removeChannel: async () => {} });`,
   '@/lib/voicemail/drop-on-call': `export const savedMessage = async () => globalThis.__round.message ? { id: 'm' } : null; export const playMessageAndHangup = async (_s, _u, id) => { globalThis.__round.actions.push(['message', id]); };`,
   '@/lib/phone': `export const toE164 = (x) => x;`,
-  '@/lib/dialer/queue-query': `export const fetchDialerQueueLeads = async (_s, _u, c) => ({ data: globalThis.__round.leads.filter((l) => c.onlyIds.includes(l.id)), error: null });`,
+  '@/lib/dialer/queue-query': `export const fetchDialerQueueLeads = async (_s, _u, c) => ({ data: globalThis.__round.leads.filter((l) => !c.onlyIds || c.onlyIds.includes(l.id)), error: null });`,
   '@/lib/dialer/resolve-caller-id': `export const noteCallerIdUsed = () => {}; export const prefetchUserCallerNumbers = async () => ({ numbers: [{ phone_number: '+15415550100' }] }); export const resolveCallerIdFromCache = () => ({ fromNumber: '+15415550100', allCapped: false });`,
   '@/lib/dialer/caller-id-caps': `export const CALLER_ID_CAP_MESSAGE = 'cap', CALLER_ID_CAP_REASON = 'caller_id_cap';`,
   '@/lib/compliance/workspace-trust': `export const resolveWorkspaceOutboundTrust = async () => ({});`,
@@ -76,7 +76,7 @@ class Query {
 export const db = { from: (table) => new Query(table) };
 
 export function round(legs, more = {}) {
-  Object.assign(world, { actions: [], news: [], recorded: [], rows: [], joinFails: 0, roomFails: null, message: false });
+  Object.assign(world, { actions: [], news: [], recorded: [], rows: [], joinFails: 0, roomFails: null, onRoom: null, message: false });
   world.tables = {
     parallel_dial_sessions: [{ id: 's', user_id: 'u', workspace_id: null, status: 'dialing', total_connects: 0, vm_drop_enabled: false, amd_enabled: true, queue_config: { tab: 'queue', line: { key: 'k', id: 'line1', ready: true } }, ...more }],
     parallel_dial_legs: legs.map((id, i) => ({ id, session_id: 's', call_id: `call-${id}`, lead_id: id, lead_name: id, phone: `+1415555010${i}`, telnyx_call_id: `v3:${id}`, status: 'ringing', is_winner: false, batch_number: 1, hangup_cause: null, updated_at: '' })),

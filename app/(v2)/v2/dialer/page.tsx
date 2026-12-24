@@ -386,7 +386,9 @@ export default function DialerPage() {
       setLead(target);
       setNumber(target.phone);
       setDialError(null);
-      const outcome = await dial(target.phone, target.id);
+      const outcome = await dial(target.phone, target.id, () => powerRun.current === run);
+      // Paused, stopped or moved on while it was being checked: nobody was called.
+      if (!outcome.ok && powerRun.current !== run) return;
       if (!outcome.ok && outcome.skip) {
         // Only this person cannot be called. The list goes on, unless it was paused or stopped meanwhile.
         setPower((p) => (p ? { ...p, skipped: p.skipped + 1 } : p));
@@ -404,25 +406,26 @@ export default function DialerPage() {
 
   // A list left in the middle can be gone on with after a reload, or after a look at another page.
   const [left, setLeft] = useState<LeftList<Lead> | null>(null);
-  const userId = useRef('');
+  const [userId, setUserId] = useState('');
   useEffect(() => {
     let alive = true;
     void createClient().auth.getSession().then(({ data }) => {
       if (!alive) return;
-      userId.current = data.session?.user.id ?? '';
-      try { setLeft(readLeft<Lead>(sessionStorage.getItem(LEFT_LIST), userId.current, Date.now())); } catch { /* nothing kept */ }
+      const id = data.session?.user.id ?? '';
+      try { setLeft(readLeft<Lead>(sessionStorage.getItem(LEFT_LIST), id, Date.now())); } catch { /* nothing kept */ }
+      setUserId(id);
     }).catch(() => undefined);
     return () => { alive = false; };
   }, []);
   const forgetLeft = useCallback(() => { setLeft(null); try { sessionStorage.removeItem(LEFT_LIST); } catch { /* nothing kept */ } }, []);
   useEffect(() => {
-    if (!power || !userId.current) return;
+    if (!power || !userId) return;
     const next = power.finished ? power.queue.length : power.stage === 'on_call' ? power.index + 1 : power.index;
     try {
       if (next >= power.queue.length) sessionStorage.removeItem(LEFT_LIST);
-      else sessionStorage.setItem(LEFT_LIST, writeLeft({ queue: power.queue, next }, userId.current, Date.now()));
+      else sessionStorage.setItem(LEFT_LIST, writeLeft({ queue: power.queue, next }, userId, Date.now()));
     } catch { /* it is just not kept */ }
-  }, [power]);
+  }, [power, userId]);
   const stopPower = () => { powerRun.current += 1; setCountdown(null); setPower(null); forgetLeft(); };
   const goOnWithLeft = () => {
     if (!left || live) return;
@@ -462,12 +465,15 @@ export default function DialerPage() {
     }
   };
 
-  const nextLead = () => {
+  const goTo = (index: number) => {
     if (!power || live) return;
     setCountdown(null);
     setPower({ ...power, paused: false, quick: 0 });
-    void dialAt(power.queue, power.index + 1, session?.key ?? null);
+    void dialAt(power.queue, index, session?.key ?? null);
   };
+  const nextLead = () => { if (power) goTo(power.index + 1); };
+  /** After a pause: on with the next one, or with the one whose call had not gone out yet. */
+  const resumeList = () => { if (power) goTo(power.stage === 'on_call' ? power.index + 1 : power.index); };
   const retryLead = () => {
     if (!power || live) return;
     setPower({ ...power, paused: false, quick: 0 });
@@ -966,7 +972,7 @@ export default function DialerPage() {
     power.paused
       ? (power.retry
           ? <button type="button" className="btn btn-lg" onClick={retryLead} disabled={live}>Try this lead again</button>
-          : <button type="button" className="btn btn-lg btn-primary" onClick={nextLead} disabled={live}><Play size={15} aria-hidden="true" />Resume</button>)
+          : <button type="button" className="btn btn-lg btn-primary" onClick={resumeList} disabled={live}><Play size={15} aria-hidden="true" />Resume</button>)
       : <button type="button" className="btn btn-lg" onClick={() => { powerRun.current += 1; setCountdown(null); setPower({ ...power, paused: true }); }}><Pause size={15} aria-hidden="true" />{live ? 'Pause after this call' : 'Pause'}</button>
   ) : null;
   const notice = powerError ?? (power

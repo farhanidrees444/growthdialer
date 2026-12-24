@@ -5,7 +5,7 @@
  * so the user hears whoever picks up at once, and a voicemail is taken away from them and still gets the message.
  */
 import { telnyxCallActionDetailed } from '@/lib/inbound/telnyx-actions';
-import { telephonyRequest } from '@/lib/telephony/telnyx/http';
+import { TelephonyHttpError, telephonyRequest } from '@/lib/telephony/telnyx/http';
 import { openFor } from '@/lib/v2/first-owners';
 
 /** Not proven on a real call yet: the owner's account first, then `MESSAGE_ROOM_OWNER_IDS=all`. */
@@ -24,7 +24,10 @@ export async function openRoom(lineId: string, key: string): Promise<string | nu
     return made.data?.id ?? null;
   } catch (err) {
     console.error('[LINE] no room:', err);
-    return null;
+    if (err instanceof TelephonyHttpError) return null;
+    // No answer in time: it may have been made all the same, and then the line is in it.
+    const found = await telephonyRequest<{ data?: Array<{ id?: string }> }>(`/conferences?filter[name]=${encodeURIComponent(`gd-line-${key}`)}&filter[status]=in_progress`, { signal: AbortSignal.timeout(4000) }).catch(() => null);
+    return found?.data?.[0]?.id ?? null;
   }
 }
 

@@ -45,7 +45,7 @@ test('a session that was stopped places no calls', async () => {
 test('when all lines are busy nobody is used up', async () => {
   const r = start(['a', 'b'], async () => { throw new TelephonyHttpError(403, 'User channel limit exceeded D1'); });
   await assert.rejects(r.go(), LinesFullError);
-  assert.deepEqual([world.tables.parallel_dial_legs.length, r.session().status, r.session().total_dialed], [0, 'active', 0]);
+  assert.deepEqual([world.tables.parallel_dial_legs.length, r.session().status, r.session().total_dialed, r.session().total_batches], [0, 'active', 0, 0]);
 });
 test('when only some fit, the round goes on with those', async () => {
   const r = start(['a', 'b'], async (p) => { if (p.leadId === 'b') throw new TelephonyHttpError(403, 'User channel limit exceeded D1'); });
@@ -56,4 +56,10 @@ test('a round whose only call ended while it was being written down is over', as
   const r = start(['a'], async (p) => { await handleParallelLegHangup(db, 'v3:a', 'user_busy', p.parallelLegId); });
   await r.go();
   assert.deepEqual([r.of('a').status, r.session().status], ['busy', 'active']);
+});
+test('too many requests in one second is tried again, not taken for full lines', async () => {
+  let asked = 0;
+  const r = start(['a'], async () => { asked += 1; if (asked === 1) throw new TelephonyHttpError(429, '90103'); });
+  const { legs, full } = await r.go();
+  assert.deepEqual([asked, full, legs[0].status], [2, false, 'ringing']);
 });

@@ -19,6 +19,8 @@ export async function closeSilentLegs(supabase: SupabaseClient, session: { id: s
       .eq('id', leg.id).eq('status', leg.status).eq('is_winner', false).select('id').maybeSingle();
     if (!data) return;
     console.warn('[PARALLEL] no word about a line, closed:', leg.id, leg.status);
+    const at = new Date(now).toISOString();
+    if (leg.call_id) await supabase.from('calls').update({ status: 'completed', ended_at: at, updated_at: at }).eq('id', leg.call_id).is('ended_at', null);
     if (leg.telnyx_call_id) await hangupCallControl(leg.telnyx_call_id);
   }));
   await releaseSessionIfIdle(supabase, session.id);

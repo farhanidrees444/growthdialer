@@ -115,8 +115,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Calls we place to a browser arrive at its own sign-in name, never at a phone number. */
 const ringsBrowser = (to: string | undefined) => /^(sip:)?gencred/i.test(to ?? '');
 
-/** The line of a several-lines round this event belongs to, known before the line's own id is saved. */
-const legIdOf = (state: Record<string, unknown> | null): string | null => (typeof state?.parallel_leg_id === 'string' ? state.parallel_leg_id : null);
+/** The line of a several-lines round this event belongs to, known before the line's own id is saved. The user's own side carries that id too, but is not that call. */
+const legIdOf = (state: Record<string, unknown> | null): string | null => (typeof state?.parallel_leg_id === 'string' && !state.gd_parallel_bridge ? state.parallel_leg_id : null);
 
 /**
  * Missed inbound call → in-app notification + device push for the row's user

@@ -51,7 +51,8 @@ const END_CARD_MS = 4000;
 
 interface PhoneApi {
   state: EngineState;
-  dial: (number: string, leadId?: string | null) => Promise<{ ok: true } | { ok: false; error: string; /** Only this person cannot be called: a list can go on with the next one. */ skip?: boolean }>;
+  /** `wanted` is asked again just before the call goes out: false means it was stopped meanwhile. */
+  dial: (number: string, leadId?: string | null, wanted?: () => boolean) => Promise<{ ok: true } | { ok: false; error: string; /** Only this person cannot be called: a list can go on with the next one. */ skip?: boolean }>;
   answer: () => void;
   decline: () => void;
   hangup: () => void;
@@ -641,7 +642,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
 
   /** Trial calls end by themselves; the server says after how long. */
   const maxSecondsRef = useRef<number | null>(null);
-  const dial = useCallback<PhoneApi['dial']>(async (number, leadId) => {
+  const dial = useCallback<PhoneApi['dial']>(async (number, leadId, wanted) => {
     const client = clientRef.current;
     if (!client || stateRef.current.line !== 'ready') return { ok: false, error: 'Your line is still connecting. Try again in a moment.' };
     if (stateRef.current.call && stateRef.current.call.phase !== 'ended') return { ok: false, error: 'You are already on a call.' };
@@ -662,6 +663,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       return { ok: false, error: 'We could not reach the server. Check your connection.' };
     }
     if (!from) return { ok: false, error: 'You have no number to call from yet. Open Numbers to connect one.' };
+    if (wanted && !wanted()) return { ok: false, error: 'Stopped.' };
     setCallerId(from);
 
     try {
