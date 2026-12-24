@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { teamOf } from '@/lib/v2/team-of';
 import { planOf } from '@/lib/v2/plan-server';
 import { MIN_TOP_UP, monthStart } from '@/lib/v2/wallet';
+import { TOP_UP_AMOUNTS, topUpReady } from '@/lib/billing/top-up';
 
 /** The calling balance, this month's included minutes, and the latest entries (owner only). Read-only. */
 export async function GET() {
@@ -22,7 +23,7 @@ export async function GET() {
   ]);
   if (wallet.error || used.error) return NextResponse.json({ ready: false, balance: 0, minTopUp: MIN_TOP_UP, month: { usedMinutes: 0, includedMinutes: limits.callMinutes }, entries: [] });
   return NextResponse.json({
-    ready: true, balance: Number(wallet.data?.balance ?? 0), minTopUp: MIN_TOP_UP,
+    ready: true, canAdd: team.role === 'owner' && topUpReady(), amounts: TOP_UP_AMOUNTS, balance: Number(wallet.data?.balance ?? 0), minTopUp: MIN_TOP_UP,
     month: { usedMinutes: Math.ceil(Number(used.data ?? 0) / 60), includedMinutes: limits.callMinutes },
     entries: (entries.data ?? []).map((e) => ({ id: e.id, kind: e.kind, amount: Number(e.amount), note: e.note, at: e.created_at })),
   });

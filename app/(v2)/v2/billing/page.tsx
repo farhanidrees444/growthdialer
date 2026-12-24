@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Check, Minus, Plus } from 'lucide-react';
 import { LoadError, PageHeader, Tabs } from '@/components/v2/ui';
 import { SetRow } from '@/components/v2/set';
+import { CallingBalance } from '@/components/v2/calling-balance';
 import { BILLING_CATALOG, purchaseTotal, type BillingCycle, type BillingPlan } from '@/lib/billing/catalog';
 import { FEATURES, LIMITS } from '@/lib/v2/plan';
 
@@ -229,6 +230,7 @@ export default function BillingPage() {
           <div style={{ maxWidth: 860, paddingBottom: 32 }}>
             <SetRow id="change" title="Plan and seats" text="To change your plan or seats, contact support so you are not billed twice." />
             {numbersRow}
+            <CallingBalance />
             <div className="pt-7">{paymentList}</div>
           </div>
         </>
