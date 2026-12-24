@@ -1,3 +1,4 @@
+import { midnightOf, workDay, type WorkDay } from '@/lib/v2/work-day';
 import { trialCallerNumber } from '@/lib/v2/trial-number';
 import { NextRequest, NextResponse } from 'next/server';
 import { deskName, isDeskMessage } from '@/lib/v2/receptionist';
@@ -51,7 +52,8 @@ export async function GET(request: NextRequest) {
   }
 
   const rows = mergeLegs((callRows ?? []) as unknown as CallRowLite[]);
-  const dayOf = (row: CallRowLite) => localDayHour(row.started_at ?? row.created_at, timeZone).day;
+  // Due today, or in the next hours of a night shift.
+  const dueNow = (at: string) => localDayHour(at, timeZone).day <= today || Date.parse(at) - now.getTime() < 6 * 3600_000;
 
   // The same callers as in the Inbox and its badge. Home still works without them.
   const waiters = await waitingCallers(supabase, user.id);
@@ -59,8 +61,16 @@ export async function GET(request: NextRequest) {
   const waitingList = 'error' in waiters ? [] : waiters.list;
   const firstWaiting = waitingList.slice(0, 8);
   // The day to draw: today, or the last day with calls when today has none yet.
-  const drawn = rows.some((row) => dayOf(row) === today) ? today : rows[0] ? dayOf(rows[0]) : null;
-  const drawnRows = drawn ? rows.filter((row) => dayOf(row) === drawn).slice(0, 400) : [];
+  // A night of work is one day: midnight does not cut it in two.
+  const timeOf = (row: CallRowLite) => Date.parse(row.started_at ?? row.created_at);
+  const made = rows.filter((row) => row.direction !== 'inbound').map(timeOf);
+  const shift = workDay(made, now.getTime(), midnightOf(now.getTime(), timeZone));
+  const inside = (d: WorkDay) => rows.filter((row) => timeOf(row) >= d.from && timeOf(row) <= d.to);
+  const isToday = inside(shift).length > 0;
+  const latest = rows.length ? Math.max(...rows.map(timeOf)) : 0;
+  const drawnDay = isToday ? shift : workDay(made, latest, midnightOf(latest, timeZone));
+  const drawnRows = rows.length ? inside(drawnDay).slice(0, 400) : [];
+  const drawn = drawnRows.length ? localDayHour(new Date(drawnDay.from).toISOString(), timeZone).day : null;
   // Messages the receptionist took say what the caller wanted, so Home can show it.
   const ask = [...new Set([...firstWaiting.map((t) => t.latest.id), ...drawnRows.filter((row) => row.direction === 'inbound').map((row) => row.id)])].slice(0, 200);
   const { data: texts } = ask.length ? await supabase.from('calls').select('id, transcript, ai_summary').in('id', ask) : { data: [] };
@@ -103,7 +113,7 @@ export async function GET(request: NextRequest) {
   if (callbackErr) console.warn('[v2/home] callbacks query skipped:', callbackErr.message);
 
   const callbacks = (callbackRows ?? [])
-    .filter((lead) => localDayHour(lead.callback_at as string, timeZone).day <= today)
+    .filter((lead) => dueNow(lead.callback_at as string))
     .slice(0, 6)
     .map((lead) => ({
       id: lead.id as string,
@@ -119,7 +129,7 @@ export async function GET(request: NextRequest) {
     .gte('meeting_at', new Date(now.getTime() - 3600_000).toISOString()).lte('meeting_at', endOfWindow)
     .order('meeting_at', { ascending: true }).limit(20);
   if (meetingErr) console.warn('[v2/home] meetings query skipped:', meetingErr.message);
-  const meetings = (meetingRows ?? []).filter((lead) => localDayHour(lead.meeting_at as string, timeZone).day <= today)
+  const meetings = (meetingRows ?? []).filter((lead) => dueNow(lead.meeting_at as string))
     .map((lead) => ({ id: lead.id as string, name: (lead.name as string | null)?.trim() || (lead.phone as string | null) || 'Lead', company: (lead.company as string | null) ?? null, due: lead.meeting_at as string }));
 
   // What a new account still has to do before it can call.
@@ -130,5 +140,5 @@ export async function GET(request: NextRequest) {
   ]);
   const setup = { hasNumber: (numbers.count ?? 0) > 0 || Boolean(await trialCallerNumber(supabase, user.id)), hasLeads: (leadCount.count ?? 0) > 0, hasCalled: (firstCall.count ?? 0) > 0 };
 
-  return NextResponse.json({ timeZone, today, day: drawn ? { date: drawn, isToday: drawn === today, calls } : null, open: open.slice(0, 5), openCount: open.length, needsReply, waiting: waitingList.length, callbacks, meetings, setup, leads: leadCount.count ?? 0 });
+  return NextResponse.json({ timeZone, today, day: drawn ? { date: drawn, isToday, night: drawnDay.night, calls } : null, open: open.slice(0, 5), openCount: open.length, needsReply, waiting: waitingList.length, callbacks, meetings, setup, leads: leadCount.count ?? 0 });
 }

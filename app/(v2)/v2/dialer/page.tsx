@@ -35,6 +35,7 @@ import { usePhone } from '@/components/v2/phone';
 import { endText, talkSeconds } from '@/lib/v2/engine/machine';
 import { formatDuration } from '@/lib/v2/call-view';
 import { countryName, phoneInfo, timeThere } from '@/lib/v2/phone-info';
+import { midnightOf, workDay } from '@/lib/v2/work-day';
 import { pickedTime } from '@/lib/v2/when';
 import { WhenField, meetingSaved } from '@/components/v2/when-field';
 
@@ -871,8 +872,10 @@ export default function DialerPage() {
   const spokeCount = par ? par.connects : log.filter((c) => !['no_answer', 'voicemail', 'got_voicemail', 'missed', 'stopped'].includes(c.result)).length;
   const upNext = power ? power.queue.slice(power.index + (power.stage === 'on_call' || session || power.paused ? 1 : 0), power.index + 14) : [];
 
-  const today = new Date().toDateString();
-  const todayCalls = (allCalls ?? []).filter((c) => new Date(c.at).toDateString() === today);
+  // The same day as on Home: a night shift is not cut at midnight.
+  const clock = new Date().getTime();
+  const shift = workDay((allCalls ?? []).filter((c) => c.direction === 'outgoing').map((c) => Date.parse(c.at)), clock, midnightOf(clock));
+  const todayCalls = (allCalls ?? []).filter((c) => Date.parse(c.at) >= shift.from);
   const resting = (n: { today: number; cap: number }) => n.today >= n.cap;
 
   const pauseButton = par ? (
@@ -1217,7 +1220,7 @@ export default function DialerPage() {
       />
 
       <footer className="q-foot bleed">
-        <span><b>{todayCalls.filter((c) => c.direction === 'outgoing').length}</b> calls today</span>
+        <span><b>{todayCalls.filter((c) => c.direction === 'outgoing').length}</b> calls {shift.night ? 'this shift' : 'today'}</span>
         <span><b>{todayCalls.filter((c) => c.direction === 'outgoing' && c.result === 'connected').length}</b> picked up</span>
         <span><b>{todayCalls.filter((c) => c.disposition === 'meeting_booked').length}</b> {todayCalls.filter((c) => c.disposition === 'meeting_booked').length === 1 ? 'meeting' : 'meetings'}</span>
       </footer>

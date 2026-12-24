@@ -4,10 +4,10 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { daySpan, hourTicks, placeMarks, type DayCall } from '@/lib/v2/day-line';
 import { formatDuration } from '@/lib/v2/call-view';
+import { midnightOf } from '@/lib/v2/work-day';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { RESULT_STYLE, dispositionLabel } from '@/components/v2/ui';
 
-const hourOf = (iso: string) => { const d = new Date(iso); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
 const hourName = (h: number) => `${h % 12 || 12} ${h % 24 < 12 ? 'AM' : 'PM'}`;
 const nameOf = (who: string) => (/^\+\d{7,15}$/.test(who) ? phoneInfo(who).text : who);
 
@@ -18,7 +18,10 @@ const nameOf = (who: string) => (/^\+\d{7,15}$/.test(who) ? phoneInfo(who).text 
 export function DayLine({ calls, now }: { calls: DayCall[]; now: Date | null }) {
   const router = useRouter();
   const [on, setOn] = useState<string | null>(null);
-  const span = daySpan(calls.map((c) => hourOf(c.at)), now ? now.getHours() : null);
+  // Hours count on past midnight, so a night shift stays one line.
+  const base = midnightOf(Math.min(...calls.map((c) => Date.parse(c.at))));
+  const hourOf = (iso: string) => (Date.parse(iso) - base) / 3600_000;
+  const span = daySpan(calls.map((c) => hourOf(c.at)), now ? Math.floor(hourOf(now.toISOString())) : null);
   const nowAt = now ? ((hourOf(now.toISOString()) - span.from) / (span.to - span.from)) * 100 : null;
   const marks = placeMarks(calls, hourOf, span, nowAt === null ? 99.4 : Math.min(99.4, Math.max(6, nowAt - 0.7)));
   const order = [...marks].sort((a, b) => a.left - b.left);

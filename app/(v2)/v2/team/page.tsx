@@ -11,6 +11,7 @@ import { InviteForm, LinkReady, sendTeam, type NewLink } from '@/components/v2/i
 import { useNav } from '@/components/v2/nav-context';
 import { Pic } from '@/components/v2/pic';
 import { useSaved } from '@/components/v2/saved';
+import { OnPhone, useLiveNow } from '@/components/v2/live-now';
 import { useTeam } from '@/components/v2/use-team';
 import { formatDuration } from '@/lib/v2/call-view';
 import { rate, type Tally } from '@/lib/v2/insights';
@@ -31,6 +32,7 @@ export default function TeamPage() {
   const [busy, setBusy] = useState(false);
   const people = data?.people ?? [];
   const role = data?.role ?? me?.role ?? 'owner';
+  const live = useLiveNow(data !== null && data.role !== 'rep' && people.length > 1);
   const free = data ? Math.max(0, data.seats - people.length) : 0;
   const of = (p: TeamPerson) => data?.numbers.find((n) => n.userId === p.userId);
   // The one who called most comes first; people who have not joined yet are at the end.
@@ -61,7 +63,7 @@ export default function TeamPage() {
 
   return (
     <div className="fit">
-      <PageHeader title="Team" sub={data && !alone ? `${people.length} of ${data.seats} ${data.seats === 1 ? 'seat' : 'seats'} used` : ''}>
+      <PageHeader title="Team" sub={data && !alone ? `${people.length} of ${data.seats} ${data.seats === 1 ? 'seat' : 'seats'} used${live.length ? `, ${live.length} on the phone now` : ''}` : ''}>
         {!alone && <Tabs label="Period" value={range} onChange={setRange} options={[{ value: '1', label: 'Today' }, { value: '7', label: '7 days' }, { value: '30', label: '30 days' }]} />}
         {data && !alone && (free > 0
           ? <Pop label="Invite someone" width={380} open={inviting} onOpenChange={setInviting} focusId="invite-email" triggerClass="btn btn-lg btn-primary" trigger={<><UserPlus size={16} aria-hidden="true" />Invite</>}>{inviting ? <InviteForm onMade={() => void reload()} /> : null}</Pop>
@@ -81,10 +83,11 @@ export default function TeamPage() {
       ) : (
         <div className="q-scroll bleed" data-stale={stale}>
           <table className="q q-team">
-            <thead><tr><th scope="col" className="c-who">Person</th><th scope="col" style={{ width: 160 }}>Calls made</th><th scope="col" className="n" style={{ width: 84 }}>Picked up</th><th scope="col" className="n" style={{ width: 112 }}>Conversations</th><th scope="col" className="n" style={{ width: 80 }}>Meetings</th><th scope="col" className="n" style={{ width: 84 }}>Talk time</th><th scope="col" style={{ width: 128, paddingLeft: 28 }}>Last call</th><th scope="col" style={{ width: 60 }}><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col" className="c-who">Person</th><th scope="col" style={{ width: 160 }}>Calls made</th><th scope="col" className="n" style={{ width: 84 }}>Picked up</th><th scope="col" className="n" style={{ width: 112 }}>Conversations</th><th scope="col" className="n" style={{ width: 80 }}>Meetings</th><th scope="col" className="n" style={{ width: 84 }}>Talk time</th><th scope="col" style={{ width: 190, paddingLeft: 28 }}>Now</th><th scope="col" style={{ width: 60 }}><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {!data ? Array.from({ length: 4 }, (_, i) => <tr key={i} aria-hidden="true"><th className="c-who"><div className="who"><span className="skel" style={{ width: 32, height: 32, borderRadius: '50%' }} /><span className="skel" style={{ width: 130, height: 12 }} /></div></th><td colSpan={7}><span className="skel" style={{ width: '80%', height: 12 }} /></td></tr>)
                 : rows.map((p) => {
+                  const on = live.find((x) => x.id === p.userId);
                   const n = of(p), self = p.userId === data.me, joined = p.status === 'active';
                   const t = n?.now ?? empty;
                   const can = mayChange(role, p.role);
@@ -96,7 +99,7 @@ export default function TeamPage() {
                         <>
                           <td className="t-made"><div className="share num"><b style={{ minWidth: 34 }}>{t.made.toLocaleString()}</b><i aria-hidden="true"><u style={{ width: `${(t.made / most) * 100}%` }} /></i></div><span className="cmp num">{n ? `${n.before.made.toLocaleString()} ${BEFORE[range]}` : ''}</span></td>
                           <td className="n num" data-k="Picked up">{t.made ? `${rate(t.pickups, t.made)}%` : ''}</td><td className="n num" data-k="Conversations">{t.conversations || ''}</td><td className="n num" data-k="Meetings">{t.meetings ? <b style={{ color: 'var(--violet)' }}>{t.meetings}</b> : ''}</td><td className="n num" data-k="Talk time">{t.talkSeconds ? formatDuration(t.talkSeconds) : ''}</td>
-                          <td className="t-last"><span className="mute">{n?.lastCallAt ? ago(n.lastCallAt) : 'No calls yet'}</span></td>
+                          <td className="t-last">{on ? <OnPhone now={on} /> : <span className="mute">{n?.lastCallAt ? `Last call ${ago(n.lastCallAt)}` : 'No calls yet'}</span>}</td>
                         </>
                       ) : <td colSpan={6} className="t-wait">{p.expiresAt && new Date(p.expiresAt) < new Date() ? 'The link has ended. Make a new one.' : `Waiting for them to join. The link works until ${p.expiresAt ? new Date(p.expiresAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}.`}</td>}
                       <td className="t-act" onClick={(e) => e.stopPropagation()}>

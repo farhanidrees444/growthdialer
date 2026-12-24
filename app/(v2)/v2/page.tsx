@@ -28,7 +28,7 @@ import { useSupabaseSession } from '@/lib/supabase/hooks';
 
 interface Unfinished { id: string; contact: string; company: string | null; number: string | null; seconds: number; at: string }
 interface HomeData {
-  day: { date: string; isToday: boolean; calls: DayCall[] } | null;
+  day: { date: string; isToday: boolean; night?: boolean; calls: DayCall[] } | null;
   open: Unfinished[]; openCount: number;
   needsReply: Array<{ id: string; contact: string; type: string; at: string; note?: string | null; number?: string | null }>;
   waiting?: number;
@@ -53,8 +53,8 @@ function daySentence(day: HomeData['day']): { first: string; rest: string } {
   const meetings = made.filter((c) => c.label === 'meeting_booked').length;
   const rest = [up > 0 ? `${up.toLocaleString()} picked up` : made.length > 0 ? 'nobody picked up yet' : '', talk > 0 ? `${formatDuration(talk)} of talking` : '', meetings > 0 ? `${plural(meetings, 'meeting')} booked` : ''].filter(Boolean).join(', ');
   if (!day) return { first: 'No calls this week yet.', rest: 'Every call you make shows here as a mark, as tall as the talk was long.' };
-  if (day.isToday) return { first: `${plural(made.length, 'call')} today`, rest };
-  const name = new Date(`${day.date}T12:00:00`).toLocaleDateString([], { weekday: 'long' });
+  if (day.isToday) return { first: `${plural(made.length, 'call')} ${day.night ? 'this shift' : 'today'}`, rest };
+  const name = new Date(`${day.date}T12:00:00`).toLocaleDateString([], { weekday: 'long' }) + (day.night ? ' night' : '');
   return { first: 'No calls yet today.', rest: `On ${name} you made ${plural(made.length, 'call')}${rest ? `: ${rest}` : ''}.` };
 }
 
