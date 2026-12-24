@@ -24,6 +24,8 @@ import { voiceLog } from '@/lib/voice/structured-log';
 import { voiceSessionLog } from '@/lib/voice/session-log';
 import type { FastAnswerResult } from '@/lib/telnyx/fast-answer';
 import { markWebhookProcessed } from '@/lib/telephony/telnyx/webhook-log';
+import { placedByBrowser, readPermit } from '@/lib/v2/call-permit';
+import { readCallControlAppId } from '@/lib/telephony/telnyx/env';
 import { logCallEvent } from '@/lib/webhooks/log-call-event';
 import { logInboundCallStep } from '@/lib/inbound/call-step-log';
 
@@ -311,6 +313,18 @@ async function processTelnyxWebhookBackground(
           toNumber,
         });
         } else {
+        // A browser places its own calls: the server must have allowed this one, from this number.
+        let allowedUser: string | null = null;
+        if (placedByBrowser(payload, readCallControlAppId())) {
+          const permit = await readPermit(supabase, normalizeE164(payload.from ?? ''), toNumber);
+          allowedUser = permit.userId;
+          if (!allowedUser && !permit.unknown) {
+            console.warn('[WEBHOOK] browser call without a permit — ending it:', callControlId);
+            const { hangupCallControl } = await import('@/lib/parallel-dial/agent-bridge');
+            await hangupCallControl(callControlId);
+            return;
+          }
+        }
         // ── OUTBOUND CALL — update existing row only (WebRTC dial route owns insert) ──
         const { data: existingOutbound } = await supabase
           .from('calls')
@@ -333,14 +347,15 @@ async function processTelnyxWebhookBackground(
         } else {
           const fromNumber = normalizeE164(payload.from ?? '');
           const toNumber = normalizeE164(payload.to ?? '');
-          const ownedFrom = fromNumber
+          const ownedFrom = fromNumber && !allowedUser
             ? await getCachedNumberOwner(supabase, fromNumber)
             : null;
 
-          if (ownedFrom?.user_id) {
-            const userId = ownedFrom.user_id as string;
+          // The permit names the caller, also when they call from their own phone number.
+          if (allowedUser || ownedFrom?.user_id) {
+            const userId = allowedUser ?? (ownedFrom!.user_id as string);
             const workspaceId =
-              (ownedFrom.workspace_id as string | null | undefined)
+              (ownedFrom?.workspace_id as string | null | undefined)
               ?? await resolveUserWorkspaceId(supabase, userId);
             // The browser may have registered this call first under its own
             // id. Adopt that row (keep its lead) instead of adding a second one.

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
+import { writePermit } from '@/lib/v2/call-permit';
 import { normalizePhone } from '@/lib/phone';
 import { normalizeE164 } from '@/lib/inbound/phone';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
@@ -104,6 +106,13 @@ export async function POST(request: NextRequest) {
           { error: 'This is the number you call from. Call another phone to test it.', code: 'DIAL_BLOCKED', reason: 'own_number' },
           { status: 403 },
         );
+      }
+      if (caller.fromNumber) {
+        // The voice service's report of this call is checked against the permit; without one the call is ended.
+        const service = createServiceClient();
+        if (!service || !(await writePermit(service, { userId, from: normalizeE164(caller.fromNumber) ?? caller.fromNumber, to: e164 }))) {
+          return NextResponse.json({ error: 'We could not start this call. Try again.' }, { status: 503 });
+        }
       }
       return NextResponse.json({
         allowed: true,
