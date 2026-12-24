@@ -4,9 +4,9 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, Minus, Plus } from 'lucide-react';
-import { LoadError, PageHeader, Tabs } from '@/components/v2/ui';
+import { Drawer, LoadError, PageHeader, Tabs } from '@/components/v2/ui';
 import { SetRow } from '@/components/v2/set';
-import { CallingBalance } from '@/components/v2/calling-balance';
+import { AddFunds, BalanceHistory, useWallet } from '@/components/v2/calling-balance';
 import { BILLING_CATALOG, purchaseTotal, type BillingCycle, type BillingPlan } from '@/lib/billing/catalog';
 import { FEATURES, LIMITS } from '@/lib/v2/plan';
 
@@ -57,7 +57,21 @@ export default function BillingPage() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [checkout, setCheckout] = useState<{ plan: BillingPlan; sessionId: string; intentId: string } | null>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
-  const checkoutRef = useRef<HTMLDivElement | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [list, setList] = useState<'payments' | 'balance'>('payments');
+  const { wallet, reload: reloadWallet } = useWallet();
+  const fundsTimers = useRef<number[]>([]);
+  // The balance changes when the payment is confirmed, a few seconds after paying.
+  const fundsPaid = useCallback(() => {
+    setMsg({ ok: true, text: 'Thank you. Your balance updates as soon as the payment is confirmed.' });
+    setList('balance');
+    fundsTimers.current = [3000, 8000, 20000].map((ms) => window.setTimeout(() => void reloadWallet(), ms));
+  }, [reloadWallet]);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('funds')) { window.history.replaceState(null, '', window.location.pathname); queueMicrotask(fundsPaid); }
+    return () => fundsTimers.current.forEach((t) => window.clearTimeout(t));
+  }, [fundsPaid]);
 
   const load = useCallback(async () => {
     try {
@@ -145,7 +159,6 @@ export default function BillingPage() {
       if (res.status === 409) { setMsg({ ok: false, text: 'You started a payment for a different choice earlier. Go back to that choice to finish it, or ask us to clear it. You have not been charged.' }); return; }
       if (!res.ok || !j.sessionId || !j.intentId) throw new Error(String(res.status));
       setCheckout({ plan, sessionId: j.sessionId, intentId: j.intentId });
-      window.setTimeout(() => checkoutRef.current?.scrollIntoView({ block: 'start' }), 50);
     } catch {
       setMsg({ ok: false, text: 'We could not start the payment. You have not been charged. Try again.' });
     } finally {
@@ -194,17 +207,8 @@ export default function BillingPage() {
   const changeSeats = (n: number) => { setSeats(Math.min(500, Math.max(1, Math.round(n || 1)))); setCheckout(null); };
   const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   const total = purchaseTotal(plan, cycle, seats);
-  const paymentList = (
-    <div>
-      <h2 className="h15">Payments</h2>
-      {!paid || (payments && payments.length === 0) ? <p className="mute m-0 mt-1">Your payments are listed here after the first one.</p>
-        : payments === null ? <span className="skel mt-3 block" style={{ height: 60 }} />
-        : payments.map((p) => (
-            <div key={p.id} className="set-row" style={{ minHeight: 48, padding: '8px 0' }}><span className="set-text">{longDate(p.date)}</span><span className="mute">{[p.status ? p.status.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : '', p.paymentMethod].filter(Boolean).join(', ')}</span><b className="num font-semibold">{money(p.amount, p.currency)}</b></div>
-          ))}
-    </div>
-  );
-  const numbersRow = <SetRow id="nums" title="Phone numbers" text={numbers === null ? `${BILLING_CATALOG[plan].name} holds ${LIMITS[plan].numbers}.` : `You have ${numbers}. ${BILLING_CATALOG[plan].name} holds ${LIMITS[plan].numbers}${numbers > LIMITS[plan].numbers ? ', so you keep yours but cannot add more' : ''}.`}><Link href="/v2/numbers" className="btn btn-40 no-underline">Manage numbers</Link></SetRow>;
+  const seatWord = (n: number) => `${n} ${n === 1 ? 'seat' : 'seats'}`;
+  const closeChoosing = () => { setChoosing(false); setCheckout(null); };
 
   return (
     <div className="fit" style={{ overflowY: 'auto' }}>
@@ -214,93 +218,115 @@ export default function BillingPage() {
       {waiting && <div role="status" className="strip bleed">Confirming your subscription. This takes a few seconds…</div>}
       {!data && !failed && <div className="flex flex-col gap-5 py-6"><span className="skel" style={{ height: 40 }} /><span className="skel" style={{ height: 180 }} /><span className="skel" style={{ height: 160 }} /></div>}
 
-      {data && paid && planInfo && (
+      {data && (
         <>
           <div className="plan-now bleed">
-            <div className="grow">
-              <h2 className="h22">{planInfo.name} <span className={`tag ${data.cancelAtPeriodEnd ? 'tag-amber' : 'tag-green'}`} style={{ verticalAlign: 'middle', marginLeft: 6 }}>{data.cancelAtPeriodEnd ? 'Ends soon' : 'Active'}</span></h2>
-              <p className="mute m-0 mt-1">{data.seats} {data.seats === 1 ? 'seat' : 'seats'}, billed {data.billingCycle === 'annual' ? 'once a year' : 'every month'}.{data.currentPeriodEnd ? ` ${data.cancelAtPeriodEnd ? 'Your plan ends on' : 'Renews on'} ${longDate(data.currentPeriodEnd)}.` : ''}</p>
-            </div>
-            {confirmCancel && !data.cancelAtPeriodEnd ? (
-              <><span>Turn off renewal? You keep the plan until {longDate(data.currentPeriodEnd) || 'the end of this period'}.</span><button type="button" className="btn btn-40 btn-end" disabled={busy !== null} onClick={() => void manage('cancel')}>{busy === 'cancel' ? 'Working…' : 'Turn it off'}</button><button type="button" className="btn btn-40" onClick={() => setConfirmCancel(false)}>Keep it on</button></>
+            {paid && planInfo ? (
+              <>
+                <div className="grow">
+                  <h2 className="h22">{planInfo.name} <span className={`tag ${data.cancelAtPeriodEnd ? 'tag-amber' : 'tag-green'}`} style={{ verticalAlign: 'middle', marginLeft: 6 }}>{data.cancelAtPeriodEnd ? 'Ends soon' : 'Active'}</span></h2>
+                  <p className="mute m-0 mt-1">{seatWord(data.seats)}, billed {data.billingCycle === 'annual' ? 'once a year' : 'every month'}.{data.currentPeriodEnd ? ` ${data.cancelAtPeriodEnd ? 'Your plan ends on' : 'Renews on'} ${longDate(data.currentPeriodEnd)}.` : ''}</p>
+                </div>
+                {confirmCancel && !data.cancelAtPeriodEnd ? (
+                  <><span>Turn off renewal? You keep the plan until {longDate(data.currentPeriodEnd) || 'the end of this period'}.</span><button type="button" className="btn btn-40 btn-end" disabled={busy !== null} onClick={() => void manage('cancel')}>{busy === 'cancel' ? 'Working…' : 'Turn it off'}</button><button type="button" className="btn btn-40" onClick={() => setConfirmCancel(false)}>Keep it on</button></>
+                ) : (
+                  <><button type="button" className="btn btn-40" disabled={busy !== null} onClick={() => void openPayments()}>{busy === 'portal' ? 'Opening…' : 'Payment details'}</button>{data.cancelAtPeriodEnd ? <button type="button" className="btn btn-40 btn-primary" disabled={busy !== null} onClick={() => void manage('keep')}>{busy === 'keep' ? 'Working…' : 'Keep my plan'}</button> : <button type="button" className="btn btn-40" disabled={busy !== null} onClick={() => setConfirmCancel(true)}>Turn off renewal</button>}</>
+                )}
+              </>
             ) : (
-              <><button type="button" className="btn btn-40" disabled={busy !== null} onClick={() => void openPayments()}>{busy === 'portal' ? 'Opening…' : 'Payment details'}</button>{data.cancelAtPeriodEnd ? <button type="button" className="btn btn-40 btn-primary" disabled={busy !== null} onClick={() => void manage('keep')}>{busy === 'keep' ? 'Working…' : 'Keep my plan'}</button> : <button type="button" className="btn btn-40" onClick={() => setConfirmCancel(true)}>Turn off renewal</button>}</>
+              <>
+                <div className="grow">
+                  <h2 className="h22">{free ? 'Free trial' : 'No plan yet'}</h2>
+                  <p className="mute m-0 mt-1">{started ? `You started paying for ${BILLING_CATALOG[started.plan].name}, ${seatWord(started.seats)}, ${started.cycle === 'annual' ? 'yearly' : 'monthly'}. You have not been charged.` : free ? 'Everything but the AI Receptionist is open, and no card is on file.' : 'Choose a plan to keep calling.'}</p>
+                </div>
+                <button type="button" className="btn btn-lg btn-primary" disabled={waiting !== null} onClick={() => setChoosing(true)}>{started ? 'Finish your payment' : 'Choose a plan'}</button>
+              </>
             )}
           </div>
-          <div style={{ maxWidth: 860, paddingBottom: 32 }}>
-            <SetRow id="change" title="Plan and seats" text="To change your plan or seats, contact support so you are not billed twice." />
-            {numbersRow}
-            <CallingBalance />
-            <div className="pt-7">{paymentList}</div>
-          </div>
-        </>
-      )}
 
-      {data && !paid && (
-        <>
-          <div className="plan-now bleed">
-            <div className="grow"><h2 className="h15">{free ? 'You are on the free trial' : 'You do not have a plan yet'}</h2><p className="mute m-0">{free ? 'Everything but the AI Receptionist is open, and no card is on file. Choose a plan when you are ready.' : 'Choose a plan to keep calling.'}</p></div>
-            <Tabs label="How often you pay" value={cycle} onChange={(v) => { setCycle(v); setCheckout(null); }} options={[{ value: 'monthly', label: 'Monthly' }, { value: 'annual', label: 'Yearly, save 20%' }]} />
+          <div style={{ maxWidth: 860, paddingBottom: 32 }}>
+            {paid && <SetRow id="change" title="Plan and seats" text="To change your plan or seats, contact support so you are not billed twice." />}
+            {wallet?.ready && (
+              <SetRow id="mins" title="Calls to the US and Canada" text={`${wallet.month.usedMinutes.toLocaleString('en-US')} of ${wallet.month.includedMinutes.toLocaleString('en-US')} minutes used this month. They are part of ${paid ? 'your plan' : 'the trial'}.`}>
+                <span className="meter" role="img" aria-label={`${Math.min(100, Math.round((wallet.month.usedMinutes / Math.max(1, wallet.month.includedMinutes)) * 100))}% used`}><span style={{ width: `${Math.min(100, (wallet.month.usedMinutes / Math.max(1, wallet.month.includedMinutes)) * 100)}%` }} /></span>
+              </SetRow>
+            )}
+            {wallet?.ready && (
+              <SetRow id="bal" title="Calling balance" text="Pays for calls to other countries, and for calls after the month's minutes are used.">
+                <b className="num h22" style={{ color: wallet.balance < 0 ? 'var(--bad)' : undefined }}>{usd(wallet.balance)}</b>
+                {wallet.canAdd && <button type="button" className="btn btn-40" onClick={() => setAdding(true)}>Add funds</button>}
+              </SetRow>
+            )}
+            <SetRow id="nums" title="Phone numbers" text={numbers === null ? `${BILLING_CATALOG[paid && planInfo ? data.plan as BillingPlan : plan].name} holds ${LIMITS[paid && planInfo ? data.plan as BillingPlan : plan].numbers}.` : `You have ${numbers}.${paid && planInfo ? ` ${planInfo.name} holds ${LIMITS[data.plan as BillingPlan].numbers}.` : ''}`}><Link href="/v2/numbers" className="btn btn-40 no-underline">Manage numbers</Link></SetRow>
+
+            <div className="pt-7">
+              <Tabs label="History" value={list} onChange={setList} options={[{ value: 'payments', label: 'Payments' }, { value: 'balance', label: 'Balance history' }]} />
+              <div className="pt-3">
+                {list === 'balance' ? <BalanceHistory entries={wallet?.entries ?? []} />
+                  : !paid || (payments && payments.length === 0) ? <p className="mute m-0 mt-1">Your plan payments are listed here after the first one.</p>
+                  : payments === null ? <span className="skel mt-3 block" style={{ height: 60 }} />
+                  : payments.map((p) => (
+                      <div key={p.id} className="set-row" style={{ minHeight: 48, padding: '8px 0' }}><span className="set-text">{longDate(p.date)}</span><span className="mute">{[p.status ? p.status.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : '', p.paymentMethod].filter(Boolean).join(', ')}</span><b className="num font-semibold">{money(p.amount, p.currency)}</b></div>
+                    ))}
+              </div>
+            </div>
           </div>
-          <fieldset className="plans bleed">
-            <legend className="sr-only">Plan</legend>
-            {PLANS.map((key) => {
-              const p = BILLING_CATALOG[key];
-              return (
-                <label key={key} data-on={plan === key}>
-                  <span className="name"><input type="radio" name="plan" checked={plan === key} onChange={() => { setPlan(key); setCheckout(null); }} />{p.name}</span>
-                  <span className="price"><b className="num">${cycle === 'annual' ? p.annual : p.monthly}</b><span className="mute">per seat each month</span></span>
-                  <span className="about">{p.description}</span>
-                  <ul className="plan-list">{FEATURES[key].map((f) => <li key={f}><Check size={15} aria-hidden="true" />{f}</li>)}</ul>
-                  <small className="mute">{cycle === 'annual' ? `$${p.monthly} if you pay monthly` : `$${p.annual} if you pay for a year`}</small>
-                </label>
-              );
-            })}
-          </fieldset>
-          <div className="with-aside bleed">
-            <section>
-              <div style={{ marginTop: -14 }}>
-                <SetRow id="seats" title="Seats" text="One for each person who makes calls.">
-                  <div className="flex items-center gap-1">
+
+          {wallet?.ready && <AddFunds open={adding} onClose={() => setAdding(false)} wallet={wallet} sandbox={Boolean(data.sandbox)} onPaid={fundsPaid} />}
+
+          <Drawer wide open={choosing && !paid} onClose={closeChoosing} title={checkout ? `Pay for ${BILLING_CATALOG[checkout.plan].name}` : 'Choose a plan'} sub={checkout ? 'You are charged only after you confirm below.' : 'Every plan includes calls to the US and Canada. Change or cancel any time.'}>
+            {checkout ? (
+              <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+                <div className="mx-auto max-w-[620px]">
+                  <div className="sum"><span>{BILLING_CATALOG[checkout.plan].name}, {seatWord(seats)}, {cycle === 'annual' ? 'paid for one year' : 'paid monthly'}</span><b className="num">{usd(total)}</b></div>
+                  <div className="sum line"><span>{cycle === 'annual' ? 'Renews every year at' : 'Renews every month at'}</span><b className="num">{usd(total)}</b></div>
+                  <div className="mt-4 rounded-xl p-4" style={{ background: '#111114', color: '#ededef' }}>
+                    <SecureCheckout
+                      configurationId={checkout.sessionId}
+                      sandbox={Boolean(data.sandbox)}
+                      returnUrl={`${window.location.origin}/checkout/complete?intent=${checkout.intentId}`}
+                      onComplete={() => { setWaiting(checkout.intentId); closeChoosing(); }}
+                    />
+                  </div>
+                  <button type="button" className="btn mt-4" onClick={() => setCheckout(null)}>Back to plans</button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                  <div className="px-6 pb-4"><Tabs label="How often you pay" value={cycle} onChange={(v) => setCycle(v)} options={[{ value: 'monthly', label: 'Monthly' }, { value: 'annual', label: 'Yearly, save 20%' }]} /></div>
+                  <fieldset className="plans" style={{ borderTop: '1px solid var(--line)' }}>
+                    <legend className="sr-only">Plan</legend>
+                    {PLANS.map((key) => {
+                      const p = BILLING_CATALOG[key];
+                      return (
+                        <label key={key} data-on={plan === key}>
+                          <span className="name"><input type="radio" name="plan" checked={plan === key} onChange={() => setPlan(key)} />{p.name}</span>
+                          <span className="price"><b className="num">${cycle === 'annual' ? p.annual : p.monthly}</b><span className="mute">per seat each month</span></span>
+                          <ul className="plan-list">{FEATURES[key].map((f) => <li key={f}><Check size={15} aria-hidden="true" />{f}</li>)}<li><Check size={15} aria-hidden="true" />{LIMITS[key].callMinutes.toLocaleString('en-US')} US and Canada minutes a month</li></ul>
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                </div>
+                <footer className="plan-foot">
+                  <div className="flex items-center gap-2">
+                    <span id="seats-label" className="t">Seats</span>
                     <button type="button" className="btn btn-40 w-10 !px-0" aria-label="One seat less" disabled={seats <= 1} onClick={() => changeSeats(seats - 1)}><Minus size={15} aria-hidden="true" /></button>
                     <input aria-labelledby="seats-label" inputMode="numeric" value={seats} onChange={(e) => changeSeats(Number(e.target.value.replace(/\D/g, '')))} className="num seats" />
                     <button type="button" className="btn btn-40 w-10 !px-0" aria-label="One seat more" onClick={() => changeSeats(seats + 1)}><Plus size={15} aria-hidden="true" /></button>
                   </div>
-                </SetRow>
-                {numbersRow}
-              </div>
-              <CallingBalance />
-              <div className="pt-7">{paymentList}</div>
-            </section>
-            <aside style={{ gap: 4 }}>
-              <h2 className="h15 mb-2">Your total</h2>
-              <div className="sum"><span>{BILLING_CATALOG[plan].name}, {seats} {seats === 1 ? 'seat' : 'seats'} {cycle === 'annual' ? 'for a year' : 'each month'}</span><b className="num">{usd(total)}</b></div>
-              <div className="sum line"><span>That works out to</span><b className="num">{usd(cycle === 'annual' ? total / 12 : total)} a month</b></div>
-              {started && !sameAsStarted && <p role="status" className="m-0 mt-4" style={{ color: 'var(--wait)' }}>You started paying for {BILLING_CATALOG[started.plan].name}, {started.seats} {started.seats === 1 ? 'seat' : 'seats'}, {started.cycle === 'annual' ? 'yearly' : 'monthly'}. Finish that one first. <button type="button" className="link" onClick={() => { setPlan(started.plan); setCycle(started.cycle); setSeats(started.seats); setCheckout(null); }}>Go back to it</button></p>}
-              <button type="button" className="btn btn-lg btn-primary mt-5" style={{ minHeight: 48 }} disabled={busy !== null || waiting !== null || Boolean(started && !sameAsStarted)} onClick={() => void choose(plan)}>{busy === plan ? 'Preparing…' : started && sameAsStarted ? 'Finish your payment' : 'Continue to payment'}</button>
-              <p className="mute m-0 mt-2 text-center text-xs">You are charged only after you confirm on the payment form.</p>
-            </aside>
-          </div>
+                  <div className="grow">
+                    {started && !sameAsStarted
+                      ? <span role="status" style={{ color: 'var(--wait)' }}>You started paying for {BILLING_CATALOG[started.plan].name}, {seatWord(started.seats)}, {started.cycle === 'annual' ? 'yearly' : 'monthly'}. Finish that one first. <button type="button" className="link" onClick={() => { setPlan(started.plan); setCycle(started.cycle); setSeats(started.seats); }}>Go back to it</button></span>
+                      : <><b className="num">{usd(total)}</b> <span className="mute">{cycle === 'annual' ? `for one year, ${usd(total / 12)} a month` : 'a month'} for {BILLING_CATALOG[plan].name}, {seatWord(seats)}</span></>}
+                  </div>
+                  <button type="button" className="btn btn-lg btn-primary" disabled={busy !== null || Boolean(started && !sameAsStarted)} onClick={() => void choose(plan)}>{busy === plan ? 'Preparing…' : 'Continue to payment'}</button>
+                </footer>
+              </>
+            )}
+          </Drawer>
         </>
-      )}
-
-      {checkout && data && (
-        <div ref={checkoutRef} className="bleed bleed-pad" style={{ paddingTop: 24, paddingBottom: 32, borderTop: '1px solid var(--line)' }}>
-          <div className="mx-auto max-w-[760px]">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="h15 flex-1">Pay for {BILLING_CATALOG[checkout.plan].name}: {usd(purchaseTotal(checkout.plan, cycle, seats))} {cycle === 'annual' ? 'for one year' : 'a month'}</h2>
-              <button type="button" className="btn" onClick={() => setCheckout(null)}>Cancel</button>
-            </div>
-            <div className="mt-4 rounded-xl p-4" style={{ background: '#111114', color: '#ededef' }}>
-              <SecureCheckout
-                configurationId={checkout.sessionId}
-                sandbox={Boolean(data.sandbox)}
-                returnUrl={`${window.location.origin}/checkout/complete?intent=${checkout.intentId}`}
-                onComplete={() => { setWaiting(checkout.intentId); setCheckout(null); }}
-              />
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );

@@ -38,10 +38,8 @@ export async function POST(request: NextRequest) {
         release_method: 'buy_now',
       },
       metadata: { growthdialer_top_up: user.id, growthdialer_amount: String(amount) },
-      redirect_url: `${origin}/v2/billing?funds=1`,
     }, { idempotencyKey: randomUUID() });
-    if (!config.purchase_url) throw new Error('no purchase url');
-    return NextResponse.json({ url: config.purchase_url });
+    return NextResponse.json({ sessionId: config.id, amount });
   } catch (err) {
     console.error('[top-up] could not start:', err instanceof Error ? err.message : err);
     return NextResponse.json({ error: 'Could not start the payment. Please try again.' }, { status: 502 });

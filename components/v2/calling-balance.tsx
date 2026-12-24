@@ -1,73 +1,94 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
-import { SetRow } from '@/components/v2/set';
-import { Select } from '@/components/v2/controls';
+import { Drawer } from '@/components/v2/ui';
 
-interface Entry { id: string; kind: string; amount: number; note: string | null; at: string }
-interface Wallet { ready: boolean; canAdd?: boolean; amounts?: number[]; balance: number; month: { usedMinutes: number; includedMinutes: number }; entries: Entry[] }
+const SecureCheckout = dynamic(() => import('@/components/billing/secure-checkout').then((m) => m.SecureCheckout), {
+  ssr: false,
+  loading: () => <div className="px-2 py-10 text-center text-sm text-[#a1a1aa]">Loading secure payment…</div>,
+});
 
-const usd = (n: number, digits = 2) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits });
+export interface WalletEntry { id: string; kind: string; amount: number; note: string | null; at: string }
+export interface Wallet { ready: boolean; canAdd?: boolean; amounts?: number[]; balance: number; month: { usedMinutes: number; includedMinutes: number }; entries: WalletEntry[] }
+
+export const usd = (n: number, digits = 2) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits });
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const place = (code: string | null) => { try { return code ? new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code : ''; } catch { return code ?? ''; } };
-const what = (e: Entry) => (e.kind === 'top_up' ? 'Funds added' : e.kind === 'call' ? `Call${e.note ? ` to ${place(e.note)}` : ''}` : e.kind === 'text' ? 'Text' : e.kind === 'number' ? 'Phone number' : 'Adjustment');
+const what = (e: WalletEntry) => (e.kind === 'top_up' ? 'Funds added' : e.kind === 'call' ? `Call${e.note ? ` to ${place(e.note)}` : ''}` : e.kind === 'text' ? 'Text' : e.kind === 'number' ? 'Phone number' : 'Adjustment');
 
-/** The prepaid balance for calls the plan does not cover. Shown on Plan and billing. */
-export function CallingBalance() {
+/** The prepaid balance for calls the plan does not cover, and this month's included minutes. */
+export function useWallet() {
   const [wallet, setWallet] = useState<Wallet | null>(null);
-  const [amount, setAmount] = useState('25');
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-
   const load = useCallback(async () => {
     try {
       const res = await fetch('/api/v2/wallet', { credentials: 'same-origin', cache: 'no-store' });
       if (res.ok) setWallet((await res.json()) as Wallet);
     } catch { /* the rest of the page still works */ }
   }, []);
+  useEffect(() => { queueMicrotask(() => void load()); }, [load]);
+  return { wallet, reload: load };
+}
 
-  useEffect(() => {
-    queueMicrotask(() => void load());
-    // Back from paying: the balance changes when the payment is confirmed, a few seconds later.
-    if (!new URLSearchParams(window.location.search).has('funds')) return;
-    queueMicrotask(() => setNote({ ok: true, text: 'Thank you. Your balance updates as soon as the payment is confirmed.' }));
-    window.history.replaceState(null, '', window.location.pathname);
-    const timers = [3000, 8000, 20000].map((ms) => window.setTimeout(() => void load(), ms));
-    return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [load]);
-
-  const add = async () => {
-    setBusy(true); setNote(null);
-    try {
-      const res = await fetch('/api/v2/wallet/top-up', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: Number(amount) }) });
-      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (res.ok && data.url) { window.location.assign(data.url); return; }
-      setNote({ ok: false, text: data.error && res.status < 500 ? data.error : 'We could not start the payment. Try again.' });
-    } catch { setNote({ ok: false, text: 'We could not start the payment. Check your connection and try again.' }); }
-    setBusy(false);
-  };
-
-  if (!wallet?.ready) return null;
-  const { usedMinutes, includedMinutes } = wallet.month;
+/** Every change to the balance, newest first. */
+export function BalanceHistory({ entries }: { entries: WalletEntry[] }) {
+  if (entries.length === 0) return <p className="mute m-0 mt-1">Funds you add and calls paid from your balance are listed here.</p>;
   return (
-    <div className="pt-7">
-      <h2 className="h15">Calling balance</h2>
-      {note && <div role={note.ok ? 'status' : 'alert'} className={`mt-2 ${note.ok ? 'mute' : 'text-[var(--bad)]'}`}>{note.text}</div>}
-      <SetRow id="bal" title={usd(wallet.balance)} text="Pays for calls to countries outside the US and Canada, and for calls after your plan's minutes are used.">
-        {wallet.canAdd && (
-          <span className="flex items-center gap-2">
-            <Select label="Amount to add" value={amount} onChange={setAmount} className="btn-40" options={(wallet.amounts ?? []).map((a) => ({ value: String(a), label: usd(a, 0) }))} />
-            <button type="button" className="btn btn-40 btn-primary" disabled={busy} onClick={() => void add()}>{busy ? 'Opening…' : 'Add funds'}</button>
-          </span>
-        )}
-      </SetRow>
-      <SetRow id="mins" title="Calls to the US and Canada" text={`${usedMinutes.toLocaleString('en-US')} of ${includedMinutes.toLocaleString('en-US')} minutes used this month. They are part of your plan.`} />
-      {wallet.entries.map((e) => (
+    <div>
+      {entries.map((e) => (
         <div key={e.id} className="set-row" style={{ minHeight: 48, padding: '8px 0' }}>
           <span className="set-text">{what(e)}</span><span className="mute">{day(e.at)}</span>
           <b className="num font-semibold">{e.amount > 0 ? '+' : '−'}{usd(Math.abs(e.amount), Math.abs(e.amount) < 1 ? 4 : 2)}</b>
         </div>
       ))}
     </div>
+  );
+}
+
+/** Pick an amount, then pay on the form inside the app. The balance changes when the payment is confirmed. */
+export function AddFunds({ open, onClose, wallet, sandbox, onPaid }: { open: boolean; onClose: () => void; wallet: Wallet; sandbox: boolean; onPaid: () => void }) {
+  const amounts = wallet.amounts ?? [];
+  const [amount, setAmount] = useState(25);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [session, setSession] = useState<string | null>(null);
+  const close = () => { setSession(null); setError(''); onClose(); };
+
+  const start = async () => {
+    setBusy(true); setError('');
+    try {
+      const res = await fetch('/api/v2/wallet/top-up', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount }) });
+      const data = (await res.json().catch(() => ({}))) as { sessionId?: string; error?: string };
+      if (res.ok && data.sessionId) setSession(data.sessionId);
+      else setError(data.error && res.status < 500 ? data.error : 'We could not start the payment. You have not been charged. Try again.');
+    } catch { setError('We could not start the payment. Check your connection and try again.'); }
+    setBusy(false);
+  };
+
+  return (
+    <Drawer open={open} onClose={close} title="Add funds" sub={`Your balance is ${usd(wallet.balance)}.`}>
+      {!session ? (
+        <>
+          <p className="mute m-0">Your balance pays for calls to countries outside the US and Canada, and for calls after your plan&apos;s minutes are used. It does not expire.</p>
+          <fieldset className="amounts">
+            <legend className="sr-only">Amount to add</legend>
+            {amounts.map((a) => (
+              <label key={a} data-on={amount === a}><input type="radio" name="amount" checked={amount === a} onChange={() => setAmount(a)} /><b className="num">{usd(a, 0)}</b></label>
+            ))}
+          </fieldset>
+          {error && <p role="alert" className="m-0 mt-3" style={{ color: 'var(--bad)' }}>{error}</p>}
+          <button type="button" className="btn btn-lg btn-primary mt-5 w-full" style={{ minHeight: 48 }} disabled={busy} onClick={() => void start()}>{busy ? 'Preparing…' : `Continue to pay ${usd(amount, 0)}`}</button>
+          <p className="mute m-0 mt-2 text-center text-xs">You are charged only after you confirm on the payment form.</p>
+        </>
+      ) : (
+        <>
+          <div className="sum"><span>Calling balance</span><b className="num">{usd(amount)}</b></div>
+          <div className="mt-4 rounded-xl p-4" style={{ background: '#111114', color: '#ededef' }}>
+            <SecureCheckout configurationId={session} sandbox={sandbox} returnUrl={`${window.location.origin}/v2/billing?funds=1`} onComplete={() => { close(); onPaid(); }} />
+          </div>
+          <button type="button" className="btn mt-4" onClick={() => setSession(null)}>Change the amount</button>
+        </>
+      )}
+    </Drawer>
   );
 }
