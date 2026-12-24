@@ -5,16 +5,16 @@ import { useCycle } from './motion';
 import { cn } from '@/lib/utils';
 
 /* ── hero micro-animation: the connected line's call state cycles
-      Ringing → Connected → Recording → Transcript → Buying signal →
-      AI brief → loop (~14s). Decorative only (aria-hidden); the static
+      Ringing → Connected → Recording → Call ended → Transcript →
+      Summary → loop (~14s). Decorative only (aria-hidden); the static
       "Connected" state shows under reduced motion. ─────────── */
 const CALL_STATES = [
   { label: 'Ringing…', dot: 'bg-zinc-400', text: 'text-zinc-500' },
   { label: 'Connected', dot: 'bg-emerald-500', text: 'text-emerald-700' },
   { label: 'Recording', dot: 'bg-red-500', text: 'text-red-600', pulse: true },
-  { label: 'Transcript live', dot: 'bg-[#6d28d9]', text: 'text-[#6d28d9]' },
-  { label: 'Buying signal', dot: 'bg-amber-500', text: 'text-amber-700' },
-  { label: 'AI brief ready', dot: 'bg-[#6d28d9]', text: 'text-[#6d28d9]' },
+  { label: 'Call ended', dot: 'bg-zinc-400', text: 'text-zinc-500' },
+  { label: 'Transcript ready', dot: 'bg-[#6d28d9]', text: 'text-[#6d28d9]' },
+  { label: 'Summary ready', dot: 'bg-[#6d28d9]', text: 'text-[#6d28d9]' },
 ] as const;
 
 function CallStateCycle() {
@@ -92,9 +92,9 @@ export function Waveform({ bars = 40, color = '#6d28d9', className }: { bars?: n
           key={i}
           className="pm-wave-bar w-[3px] rounded-full"
           style={{
-            height: `${28 + Math.abs(Math.sin(i * 1.7)) * 72}%`,
+            height: `${(28 + Math.abs(Math.sin(i * 1.7)) * 72).toFixed(1)}%`,
             background: color,
-            opacity: 0.35 + Math.abs(Math.sin(i * 2.3)) * 0.65,
+            opacity: Number((0.35 + Math.abs(Math.sin(i * 2.3)) * 0.65).toFixed(2)),
             animationDelay: `${(i % 12) * 0.12}s`,
             animationDuration: `${1.2 + (i % 5) * 0.18}s`,
           }}
@@ -157,7 +157,7 @@ export function DialerConsole() {
           <Waveform bars={52} />
         </div>
         <div className="mt-4 flex items-center justify-center gap-2.5">
-          {['Mute', 'Hold', 'Transfer'].map((a) => (
+          {['Mute', 'Hold', 'Keypad'].map((a) => (
             <span key={a} className="rounded-full border border-zinc-950/[0.08] bg-white px-4 py-2 text-[12.5px] font-medium text-zinc-600">
               {a}
             </span>
@@ -183,15 +183,15 @@ export function DialerConsole() {
         </div>
       </div>
 
-      {/* AI brief */}
+      {/* Summary of the last call */}
       <div className="border-t border-zinc-950/[0.06] bg-zinc-50/60 p-4 md:border-l md:border-t-0">
         <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
-          <Sparkles className="h-3.5 w-3.5 text-[#6d28d9]" /> AI brief · live
+          <Sparkles className="h-3.5 w-3.5 text-[#6d28d9]" /> Last call · summary
         </p>
         <ul className="mt-3 space-y-2.5 text-[12.5px] leading-relaxed text-zinc-700">
           <li className="rounded-xl bg-white p-3 shadow-sm">Asked for team pricing and onboarding timeline.</li>
           <li className="rounded-xl bg-white p-3 shadow-sm">
-            <span className="font-semibold text-emerald-700">Buying signal:</span> replacing spreadsheet call tracking.
+            <span className="font-semibold text-zinc-900">Why:</span> they track calls in a spreadsheet today.
           </li>
           <li className="rounded-xl bg-white p-3 shadow-sm">
             <span className="font-semibold text-zinc-900">Next step:</span> send 12-seat annual proposal.
@@ -199,7 +199,7 @@ export function DialerConsole() {
         </ul>
         <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-600/15 bg-emerald-50/70 px-3 py-2.5">
           <Brain className="h-4 w-4 shrink-0 text-emerald-600" />
-          <p className="text-[12px] font-medium text-emerald-800">Positive intent · pricing discussed</p>
+          <p className="text-[12px] font-medium text-emerald-800">Interested · call back Thursday</p>
         </div>
       </div>
     </div>
@@ -210,14 +210,14 @@ export function DialerConsole() {
 export function ParallelDial() {
   const legs = [
     { name: 'VP Sales', status: 'Ringing', tone: 'zinc', icon: Phone },
-    { name: 'Sales Manager', status: 'Voicemail · dropped', tone: 'amber', icon: Voicemail },
+    { name: 'Sales Manager', status: 'Voicemail · skipped', tone: 'amber', icon: Voicemail },
     { name: 'SDR', status: 'Connected · you’re talking', tone: 'emerald', icon: Mic },
   ];
   return (
     <div className="p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between">
         <p className="text-[13px] font-semibold text-zinc-900">Parallel session · 5 lines</p>
-        <span className="pm-chip !text-[11px]"><Zap className="h-3 w-3 text-[#6d28d9]" /> AMD active</span>
+        <span className="pm-chip !text-[11px]"><Zap className="h-3 w-3 text-[#6d28d9]" /> Skips voicemail</span>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {legs.map((leg) => (
@@ -251,25 +251,24 @@ export function ParallelDial() {
           </div>
         ))}
       </div>
-      <p className="pm-small mt-4 text-center">Answering machine detected on line 2 — your voicemail was dropped automatically. You only talk to humans.</p>
+      <p className="pm-small mt-4 text-center">Line 2 reached a voicemail and was let go. You talk to the person who picked up.</p>
     </div>
   );
 }
 
-/* ── AI call brief card ───────────────────────────────── */
+/* ── AI call summary card ───────────────────────────────── */
 export function AiBrief() {
   return (
     <div className="p-5 sm:p-6">
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-2 text-[13px] font-semibold text-zinc-900">
-          <Sparkles className="h-4 w-4 text-[#6d28d9]" /> Call brief · ready 8s after hang-up
+          <Sparkles className="h-4 w-4 text-[#6d28d9]" /> Call summary
         </p>
-        <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">Positive</span>
+        <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">Interested</span>
       </div>
       <div className="mt-4 space-y-2.5">
         {[
           ['Summary', 'Prospect compared us against their spreadsheet workflow. Wants pricing for 12 seats and a 2-week onboarding plan.'],
-          ['Objection', '“We tried a dialer before — reps hated the admin.” → Answered: dispositions take one click, notes write themselves.'],
           ['Next step', 'Send annual proposal for 12 seats by Thursday. Owner: rep.'],
         ].map(([k, v]) => (
           <div key={k} className="rounded-xl border border-zinc-950/[0.06] bg-zinc-50/70 p-3.5">
@@ -280,7 +279,7 @@ export function AiBrief() {
       </div>
       <div className="mt-4 flex items-center gap-3 rounded-xl bg-zinc-950 p-3.5 text-white">
         <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
-        <p className="text-[12.5px]">Synced to CRM · logged on the lead timeline with recording attached.</p>
+        <p className="text-[12.5px]">Saved on the lead’s history, next to the recording.</p>
       </div>
     </div>
   );
@@ -289,9 +288,9 @@ export function AiBrief() {
 /* ── Number health ────────────────────────────────────── */
 export function NumberHealth() {
   const nums = [
-    { n: '+1 (415) 555-0132', score: 92, label: 'Excellent' },
-    { n: '+1 (415) 555-0184', score: 78, label: 'Good' },
-    { n: '+1 (212) 555-0119', score: 41, label: 'At risk' },
+    { n: '+1 (415) 555-0132', score: 92, label: 'Good' },
+    { n: '+1 (415) 555-0184', score: 70, label: 'Watch' },
+    { n: '+1 (212) 555-0119', score: 41, label: 'Rest it' },
   ];
   return (
     <div className="p-5 sm:p-6">
@@ -309,7 +308,7 @@ export function NumberHealth() {
                 x.score <= 80 && x.score > 60 && 'bg-amber-500/10 text-amber-700',
                 x.score <= 60 && 'bg-red-500/10 text-red-700'
               )}>
-                {x.score} · {x.label}
+                {x.label}
               </span>
             </div>
             <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-zinc-950/[0.07]">
@@ -321,7 +320,7 @@ export function NumberHealth() {
           </div>
         ))}
       </div>
-      <p className="pm-small mt-4">Spam-risk and carrier reputation scored continuously. Rotate before carriers decide for you.</p>
+      <p className="pm-small mt-4">Worked out from your own calls: how often people pick up on each number.</p>
     </div>
   );
 }
@@ -372,12 +371,15 @@ export function AnalyticsSnap() {
 }
 
 /* ── Transcript stream ────────────────────────────────── */
-export function TranscriptStream() {
-  const lines = [
-    { who: 'Rep', text: 'What would make switching dialers worth it for your team?' },
-    { who: 'Buyer', text: 'Honestly? If my reps stop complaining about admin work.' },
-    { who: 'AI', text: 'Pain confirmed: admin burden · Intent: positive', ai: true },
-  ];
+type SaidLine = { who: string; text: string; ai?: boolean };
+
+const SAMPLE_TALK: SaidLine[] = [
+  { who: 'Rep', text: 'What would make switching dialers worth it for your team?' },
+  { who: 'Buyer', text: 'Honestly? If my reps stop complaining about admin work.' },
+  { who: 'Summary', text: 'Reps lose time to admin work. Open to a look next week.', ai: true },
+];
+
+export function TranscriptStream({ lines = SAMPLE_TALK }: { lines?: SaidLine[] }) {
   return (
     <div className="space-y-2.5 p-5 sm:p-6">
       {lines.map((l, i) => (
@@ -400,6 +402,17 @@ export function TranscriptStream() {
       ))}
     </div>
   );
+}
+
+/* ── The AI Receptionist taking a message ─────────────── */
+const RECEPTIONIST_TALK: SaidLine[] = [
+  { who: 'Receptionist', text: 'Nobody is free right now. What are you calling about?', ai: true },
+  { who: 'Caller', text: 'It’s Dana from Ridge Dental. I’d like the price for twelve seats.' },
+  { who: 'In your Inbox', text: 'Dana from Ridge Dental called about: the price for twelve seats. Call back tomorrow at 10.', ai: true },
+];
+
+export function ReceptionistTalk() {
+  return <TranscriptStream lines={RECEPTIONIST_TALK} />;
 }
 
 /* ── Reveal-wrapped mockup helper ─────────────────────── */
@@ -499,7 +512,7 @@ export function ClickToCall() {
           </div>
         ))}
       </div>
-      <p className="pm-small mt-4 text-center">One click on any number — in your list, your CRM, anywhere — and you’re talking.</p>
+      <p className="pm-small mt-4 text-center">One click on a number in your list, and you’re talking.</p>
     </div>
   );
 }
@@ -508,7 +521,7 @@ export function ClickToCall() {
 export function ComplianceCard() {
   const items = [
     { t: 'DNC respected everywhere', d: 'Flagged leads leave every queue instantly.' },
-    { t: 'Recordings + transcripts stored', d: 'Every recorded call, searchable by lead.' },
+    { t: 'Recordings kept', d: 'Every recorded call, on the lead it belongs to.' },
     { t: 'Disposition history', d: 'Full outcome log on each lead’s timeline.' },
   ];
   return (
@@ -539,7 +552,7 @@ export function ComplianceCard() {
    purpose-built stacked list so nothing collides at 390px. */
 const FAN_LEGS = [
   { line: 'Line 1', who: 'VP Sales', status: 'Ringing', tone: 'zinc' as const },
-  { line: 'Line 2', who: 'Sales Manager', status: 'Voicemail · dropped', tone: 'amber' as const },
+  { line: 'Line 2', who: 'Sales Manager', status: 'Voicemail · skipped', tone: 'amber' as const },
   { line: 'Line 3', who: 'SDR', status: 'Connected · 03:18', tone: 'live' as const },
   { line: 'Line 4', who: 'Account Executive', status: 'Ringing', tone: 'zinc' as const },
   { line: 'Line 5', who: 'Founder', status: 'Ringing', tone: 'zinc' as const },
@@ -679,7 +692,7 @@ export function ParallelFan({ className }: { className?: string }) {
         <div className="border-t border-zinc-950/[0.06] bg-zinc-50/70 px-5 py-4 sm:px-6">
           <p className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-zinc-600">
             <Voicemail className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            Answering-machine detection dropped your voicemail on line 2 — you only ever talk to humans.
+            Line 2 reached a voicemail and was let go. You talk to the person who picked up.
           </p>
         </div>
       </div>

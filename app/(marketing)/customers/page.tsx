@@ -10,28 +10,28 @@ import { APP_SIGNUP, MARKETING_SITE } from '@/lib/marketing/navigation';
 export const metadata: Metadata = {
   title: { absolute: 'Customers — Who GrowthDialer Is For' },
   description:
-    'Outbound teams use GrowthDialer for power dialing, AI call summaries, HubSpot logging, and manager coaching. No invented testimonials — see who it’s built for and join early access.',
+    'Who GrowthDialer is built for: sales reps, founders, and agencies who live on the phone. No invented testimonials. See if it fits and join early.',
   alternates: { canonical: `${MARKETING_SITE}/customers` },
 };
 
 const SDR_POINTS = [
   'Morning power sessions with auto-advance — reps talk, the dialer advances',
-  'Eight standard dispositions, so every call is categorized the same way',
-  'Connect rate and talk time in analytics, no shadowing every dial',
-  'Call summaries and recordings sync to the HubSpot timeline',
+  'The same outcomes for everyone, so every call is sorted the same way',
+  'Calls, pickups, and talk time per rep, without shadowing every dial',
+  'Transcripts and summaries on Growth and Pro, next to each recording',
 ];
 
 const FOUNDER_POINTS = [
   'One seat, one tool — no per-seat sprawl while you’re the whole sales team',
-  'Every call logged and summarized automatically, no assistant required',
-  'Up to five parallel lines when a campaign needs real volume',
+  'Every call logged by itself, and missed calls answered on Growth and Pro',
+  'Up to five people called at once on Pro when a campaign needs volume',
   '7-day trial with no credit card — judge it on your own calls',
 ];
 
 const AGENCY_POINTS = [
-  'Isolated workspaces per client — separate numbers, leads, and call logs',
-  'Managers switch accounts from a single login',
-  'Per-client dispositions keep reporting clean across accounts',
+  'One lead list per client, and reports you can filter by person',
+  'Roles for owner, managers, and reps, with a number for each person',
+  'Calls and leads export as CSV for each client’s report',
 ];
 
 export default function CustomersPage() {
@@ -147,10 +147,10 @@ export default function CustomersPage() {
                       <p className="pm-eyebrow">03 · Agencies</p>
                     </div>
                     <h3 className="pm-h-section mt-4 !text-[clamp(1.4rem,2.6vw,1.9rem)]">
-                      One login. Every client kept separate.
+                      One team. A list for every client.
                     </h3>
                     <p className="pm-body mt-4 max-w-md">
-                      Outbound agencies run campaigns for multiple clients at once. GrowthDialer keeps each client’s numbers, leads, and call logs isolated — while your team works from a single login.
+                      Outbound agencies run campaigns for multiple clients at once. Keep each client’s leads in their own list, give each rep a number, and export the calls for the client’s report.
                     </p>
                     <Link
                       href="/contact-sales"

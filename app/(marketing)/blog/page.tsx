@@ -70,7 +70,7 @@ const POSTS: Post[] = [
     no: '01',
     title: '7 Best AI Sales Dialers in 2026: Honest Reviews',
     excerpt:
-      'We evaluated the major AI dialers on what they ship today — dial modes, recording quality, CRM sync, and real workspace cost. No vendor benchmarks we can’t verify, no star ratings we didn’t earn.',
+      'The major AI dialers compared from their public pages: dial modes, recording, CRM connections, and price. No benchmarks we can’t verify, no star ratings we didn’t earn.',
     date: 'April 9, 2026',
     readTime: '18 min read',
     topic: 'Buying guides',
@@ -118,7 +118,7 @@ const TOPICS = [
 const FACTS = [
   { value: '3', label: 'Dialing modes — manual, power, parallel' },
   { value: '8', label: 'Disposition outcomes built in' },
-  { value: '5', label: 'Parallel lines per rep, on every plan' },
+  { value: '5', label: 'Parallel lines per rep, on Pro' },
   { value: '7-day', label: 'Free trial — no credit card' },
 ];
 

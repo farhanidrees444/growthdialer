@@ -9,7 +9,7 @@ const SLUG = 'ringcentral';
 export const metadata: Metadata = {
   title: { absolute: 'GrowthDialer vs RingCentral — AI Dialer Comparison' },
   description:
-    'Compare GrowthDialer vs RingCentral: power dialing, AI call intelligence, live coaching floor, and per-seat pricing. 7-day free trial, no credit card.',
+    'Compare GrowthDialer vs RingCentral: power and parallel dialing, AI call summaries, AI Receptionist, and per-seat pricing. 7-day free trial, no credit card.',
   alternates: { canonical: `${MARKETING_SITE}/compare/vs-ringcentral` },
   openGraph: {
     title: 'GrowthDialer vs RingCentral',

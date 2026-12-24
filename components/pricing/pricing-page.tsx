@@ -9,7 +9,6 @@ import { useSupabaseSession } from "@/lib/supabase/hooks";
 import {
   PLAN_ORDER,
   PLAN_LABELS,
-  type FeatureKey,
   type PlanKey,
 } from "@/lib/plan/plan-gates";
 import { cn } from "@/lib/utils";
@@ -17,7 +16,7 @@ import { APP_SIGNUP } from "@/components/marketing/v2/copy";
 import { Faq, SectionHead } from "@/components/marketing/v2/Sections";
 import { BILLING_CATALOG } from "@/lib/billing/catalog";
 import { ANNUAL_DISCOUNT_PCT, TRIAL_DAYS, usd } from "@/lib/marketing/plan-pricing";
-import { STATUS_LABEL } from "@/lib/marketing/feature-status";
+import { LIMITS, type Limits } from "@/lib/v2/plan";
 import { Reveal } from "@/components/ui/reveal";
 
 type PaidPlan = "starter" | "growth" | "pro";
@@ -27,108 +26,81 @@ const PAID_PLANS: PaidPlan[] = ["starter", "growth", "pro"];
 
 const PRICE = BILLING_CATALOG;
 
+/** Every line here is read from the plan table the app itself uses (lib/v2/plan.ts), so the page cannot promise more than a plan opens. */
 const PLAN_COPY = {
   starter: {
     title: "Starter",
     eyebrow: "Solo reps",
-    description:
-      "Dial faster from your browser, keep a recording and transcript of every recorded call, and log calls to HubSpot.",
+    description: "The power dialer, your Inbox, and recordings, for one person who calls.",
     features: [
-      "Get through your list faster — parallel dialing rings up to 5 numbers at once",
       "Stay on the phone, not the keypad — power dialing and click-to-call in the browser",
-      "Find what was said later — recordings and transcripts",
-      "Skip the voicemail greetings — voicemail detection",
-      "Keep HubSpot current — calls logged when you disposition",
-      "Call from a local number (up to 1)",
+      "Go back to what was said — call recording",
+      "Leave a message with one key — voicemail drop",
+      "Call back everyone you missed — Inbox and voicemail",
+      "Call at the right time — calling hours and do-not-call checks on every call",
+      "Call from 1 local number",
     ],
   },
   growth: {
     title: "Growth",
     eyebrow: "Growing sales teams",
-    description:
-      "Everything in Starter, plus notes that write themselves and the data to coach your team.",
+    description: "Everything in Starter, plus notes that write themselves and a receptionist for the calls you miss.",
     features: [
-      "Skip the note-taking — AI summary after each recorded call",
-      "See which calls went well — AI call scoring",
-      "Spot who needs help — coaching dashboard and leaderboard",
-      `Follow up on schedule — call sequences (${STATUS_LABEL.beta.toLowerCase()})`,
-      "Call from up to 3 local numbers",
+      "Skip the note-taking — transcript and AI summary of every recorded call",
+      `Never miss a caller — AI Receptionist, ${LIMITS.growth.receptionistMinutes} minutes a month`,
+      `Call from up to ${LIMITS.growth.numbers} local numbers`,
     ],
   },
   pro: {
     title: "Pro",
     eyebrow: "High-volume teams",
-    description:
-      "Everything in Growth, plus live coaching on calls in progress and priority support.",
+    description: "Everything in Growth, plus the parallel dialer for people who call all day.",
     features: [
-      "Help a rep mid-call — listen, whisper, barge, or take over",
-      "See who's on a call right now — live monitor",
-      "Coaching without the prep — weekly coaching reports",
-      "Let reps review their own calls — self-coaching view",
-      "Get answers sooner — priority support",
-      "No cap on local numbers",
+      `Get through your list faster — parallel dialing rings up to ${LIMITS.pro.lines} people at once`,
+      "Skip the voicemail greetings — voicemail detection on every line",
+      `More time with the AI Receptionist — ${LIMITS.pro.receptionistMinutes} minutes a month`,
+      `Call from up to ${LIMITS.pro.numbers} local numbers`,
     ],
   },
 } as const;
 
-const FEATURE_ROWS: Array<{
-  section: string;
-  rows: Array<{
-    label: string;
-    key?: FeatureKey;
-    values?: Record<PaidPlan, string | boolean>;
-  }>;
-}> = [
+type PlanValues = Record<PaidPlan, string | boolean>;
+const ALL: PlanValues = { starter: true, growth: true, pro: true };
+const each = (read: (l: Limits) => string | boolean): PlanValues => ({ starter: read(LIMITS.starter), growth: read(LIMITS.growth), pro: read(LIMITS.pro) });
+
+const FEATURE_ROWS: Array<{ section: string; rows: Array<{ label: string; values: PlanValues }> }> = [
   {
-    section: "Dialing",
+    section: "Calling",
     rows: [
-      { label: "AI dialer", key: "ai_dialer" },
-      {
-        label: "Parallel dialing (up to 5 lines)",
-        values: { starter: true, growth: true, pro: true },
-      },
-      { label: "Unlimited calls", key: "unlimited_calls" },
-      { label: "Voicemail detection", key: "voicemail_detection" },
-      {
-        label: "Local numbers",
-        values: { starter: "1", growth: "3", pro: "Unlimited" },
-      },
-      { label: "Sequences", key: "sequences" },
+      { label: "Power dialer and click-to-call", values: ALL },
+      { label: "Parallel dialer", values: each((l) => (l.lines > 1 ? `Up to ${l.lines} lines` : false)) },
+      { label: "Voicemail drop", values: ALL },
+      { label: "Local numbers", values: each((l) => String(l.numbers)) },
+      { label: "Number health and daily cap", values: ALL },
+      { label: "Calling hours and do-not-call checks", values: ALL },
     ],
   },
   {
-    section: "AI Intelligence",
+    section: "Incoming calls",
     rows: [
-      { label: "Recordings", key: "recordings" },
-      { label: "Transcripts", key: "transcripts" },
-      { label: "AI call scoring", key: "ai_call_scoring" },
-      { label: "Post-call summaries", key: "post_call_summaries" },
+      { label: "Inbox, voicemail, and ringing your own phone", values: ALL },
+      { label: "AI Receptionist, minutes a month", values: each((l) => (l.receptionist ? String(l.receptionistMinutes) : false)) },
     ],
   },
   {
-    section: "Coaching",
+    section: "After the call",
     rows: [
-      { label: "Coaching dashboard", key: "coaching_dashboard" },
-      { label: "Live monitor", key: "live_monitor" },
-      { label: "Whisper, barge, takeover", key: "whisper_barge_takeover" },
-      { label: "Weekly coaching reports", key: "weekly_coaching_reports" },
-      { label: "Self-coaching view", key: "self_coaching_view" },
+      { label: "Recordings of calls over 30 seconds", values: ALL },
+      { label: "Transcripts and AI summaries", values: each((l) => l.transcripts) },
+      { label: "One history per lead", values: ALL },
     ],
   },
   {
     section: "Team",
     rows: [
-      { label: "Leaderboard", key: "leaderboard" },
-      { label: "HubSpot call logging", key: "crm_sync" },
-      { label: "Priority support", key: "priority_support" },
-    ],
-  },
-  {
-    section: "Platform",
-    rows: [
-      { label: "API access", key: "api_access" },
-      { label: "Webhooks", key: "webhooks" },
-      { label: "Advanced integrations", key: "integrations_nango" },
+      { label: "Reports for each person", values: ALL },
+      { label: "Owner, manager, and rep roles", values: ALL },
+      { label: "Import and export as CSV", values: ALL },
     ],
   },
 ];
@@ -140,7 +112,7 @@ const COMPETITORS = [
   { name: "Kixie", note: "Calling and SMS for CRM workflows" },
   {
     name: "GrowthDialer",
-    note: "AI dialer, coaching, and no annual lock-in",
+    note: "Power and parallel dialer, AI Receptionist, no annual lock-in",
     highlight: true,
   },
 ];
@@ -163,12 +135,16 @@ const FAQS = [
     a: "Your data stays in your workspace. Features that aren’t part of your new plan lock until you upgrade again.",
   },
   {
-    q: "Which plan includes coaching?",
-    a: "Growth includes the coaching dashboard and leaderboard. Pro adds live coaching: managers can listen to live calls, whisper to the rep, barge in, or take over, plus weekly coaching reports.",
+    q: "Which plan has the parallel dialer?",
+    a: `Pro. It rings up to ${LIMITS.pro.lines} people at once and connects you to the one who picks up. Starter and Growth use the power dialer, which calls your list one person after another. You can try both during the free trial.`,
+  },
+  {
+    q: "What does the AI Receptionist do?",
+    a: `It answers the calls you miss, in English. It asks who is calling, why, and when to call back, and puts the message in your Inbox. It starts with a paid Growth plan (${LIMITS.growth.receptionistMinutes} minutes a month) or Pro plan (${LIMITS.pro.receptionistMinutes} minutes a month) and is not part of the free trial. When the minutes are used up, missed calls go to voicemail until the next month.`,
   },
   {
     q: "Are CRM integrations live?",
-    a: `HubSpot is ${STATUS_LABEL.live.toLowerCase()} on every plan and logs each call to the contact when you disposition it. Salesforce and other connectors are ${STATUS_LABEL.dev.toLowerCase()}, and a public API and webhooks are on the roadmap. Recordings, transcripts, and disposition history stay exportable in the meantime.`,
+    a: "Not yet. HubSpot, Salesforce, and other connectors are in development, and a public API and webhooks are on the roadmap. Today you import leads and export leads and calls as CSV files.",
   },
 ] as const;
 
@@ -180,117 +156,8 @@ function planIndex(plan: PlanKey) {
   return PLAN_ORDER.indexOf(plan);
 }
 
-/**
- * Honesty overrides (statuses from lib/marketing/feature-status.ts):
- * sequences are in beta; the public API, webhooks, and advanced
- * integrations are on the roadmap and not included in any plan yet.
- */
-function included(
-  plan: PaidPlan,
-  row: { key?: FeatureKey; values?: Record<PaidPlan, string | boolean> },
-) {
-  if (row.key === "sequences")
-    return plan === "starter" ? false : STATUS_LABEL.beta;
-  if (
-    row.key === "api_access" ||
-    row.key === "webhooks" ||
-    row.key === "integrations_nango"
-  )
-    return plan === "pro" ? STATUS_LABEL.roadmap : false;
-  if (row.values) return row.values[plan];
-  if (!row.key) return false;
-  const value = {
-    starter: {
-      ai_dialer: true,
-      unlimited_calls: true,
-      recordings: true,
-      transcripts: true,
-      voicemail_detection: true,
-      local_numbers_limit: 1,
-      crm_sync: true,
-      ai_call_scoring: false,
-      post_call_summaries: false,
-      coaching_dashboard: false,
-      live_monitor: false,
-      whisper_barge_takeover: false,
-      sequences: false,
-      leaderboard: false,
-      weekly_coaching_reports: false,
-      api_access: false,
-      webhooks: false,
-      self_coaching_view: false,
-      integrations_nango: false,
-      priority_support: false,
-    },
-    growth: {
-      ai_dialer: true,
-      unlimited_calls: true,
-      recordings: true,
-      transcripts: true,
-      voicemail_detection: true,
-      local_numbers_limit: 3,
-      crm_sync: true,
-      ai_call_scoring: true,
-      post_call_summaries: true,
-      coaching_dashboard: true,
-      live_monitor: false,
-      whisper_barge_takeover: false,
-      sequences: true,
-      leaderboard: true,
-      weekly_coaching_reports: false,
-      api_access: false,
-      webhooks: false,
-      self_coaching_view: false,
-      integrations_nango: false,
-      priority_support: false,
-    },
-    pro: {
-      ai_dialer: true,
-      unlimited_calls: true,
-      recordings: true,
-      transcripts: true,
-      voicemail_detection: true,
-      local_numbers_limit: -1,
-      crm_sync: true,
-      ai_call_scoring: true,
-      post_call_summaries: true,
-      coaching_dashboard: true,
-      live_monitor: true,
-      whisper_barge_takeover: true,
-      sequences: true,
-      leaderboard: true,
-      weekly_coaching_reports: true,
-      api_access: true,
-      webhooks: true,
-      self_coaching_view: true,
-      integrations_nango: true,
-      priority_support: true,
-    },
-  }[plan][row.key];
-  return typeof value === "number"
-    ? value === -1
-      ? "Unlimited"
-      : String(value)
-    : value;
-}
-
-function StatusChip({ label }: { label: string }) {
-  return (
-    <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
-      {label}
-    </span>
-  );
-}
-
 function FeatureValue({ value }: { value: string | boolean }) {
   if (typeof value === "string") {
-    if (value === STATUS_LABEL.beta || value === STATUS_LABEL.roadmap) {
-      return (
-        <div className="flex justify-center">
-          <StatusChip label={value} />
-        </div>
-      );
-    }
     return <span className="text-sm font-medium text-zinc-700">{value}</span>;
   }
   return value ? (
@@ -368,7 +235,7 @@ function PlanCard({
     >
       {plan === "growth" && (
         <div className="absolute -top-3 left-8 rounded-full bg-zinc-950 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-white">
-          Most popular
+          Recommended
         </div>
       )}
       {current && (
@@ -524,8 +391,8 @@ export function PricingPage({ checkoutAvailable = false }: { checkoutAvailable?:
               Pricing that scales with your sales floor.
             </h1>
             <p className="pm-lead mx-auto mt-6 max-w-2xl">
-              Start with a focused calling workspace. Add call intelligence and
-              a clearer view of your sales floor as your team grows.
+              Start with the power dialer. Add transcripts, summaries, and the AI
+              Receptionist, then the parallel dialer when you call all day.
             </p>
           </Reveal>
           <Reveal delay={120}>
@@ -590,8 +457,8 @@ export function PricingPage({ checkoutAvailable = false }: { checkoutAvailable?:
               Every conversation counts
             </p>
             <h2 className="mt-4 text-2xl sm:text-3xl font-semibold tracking-tight !text-white">
-              Your next stage of growth.{" "}
-              <br />A clearer signal.
+              More conversations.{" "}
+              <br />Fewer notes to type.
             </h2>
             <p className="mt-4 text-sm leading-relaxed !text-zinc-300">
               One workspace for the people, conversations and insights that move
@@ -654,7 +521,7 @@ export function PricingPage({ checkoutAvailable = false }: { checkoutAvailable?:
                       <span className="text-sm text-zinc-700">{row.label}</span>
                       {PAID_PLANS.map((plan) => (
                         <div key={plan} className="text-center">
-                          <FeatureValue value={included(plan, row)} />
+                          <FeatureValue value={row.values[plan]} />
                         </div>
                       ))}
                     </div>

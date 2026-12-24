@@ -107,12 +107,12 @@ const CATEGORY_DEFAULTS: Record<
 
 export const GROWTHDIALER_FEATURES: Record<FeatureKey, boolean | string> = {
   powerDialing: true,
-  parallelDialing: 'Up to 5 lines',
-  aiSummaries: true,
-  conversationIntel: true,
-  liveCoaching: true,
-  crmSync: 'HubSpot (live)',
-  freeTier: true,
+  parallelDialing: 'Up to 5 lines, on Pro',
+  aiSummaries: 'Growth and Pro',
+  conversationIntel: 'Transcripts, Growth and Pro',
+  liveCoaching: 'Roadmap',
+  crmSync: 'In development, CSV today',
+  freeTier: '7-day trial',
   localPresence: true,
   callRecording: true,
 };

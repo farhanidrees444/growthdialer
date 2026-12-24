@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { toE164 } from '@/lib/phone';
-import { receptionistAccess } from '@/lib/v2/receptionist-server';
-import { MAX_BUSINESS, MAX_NOTES, clean } from '@/lib/v2/receptionist';
+import { deskUseOf, receptionistAccess, type DeskAccess } from '@/lib/v2/receptionist-server';
+import { MAX_BUSINESS, MAX_NOTES, clean, type DeskUse } from '@/lib/v2/receptionist';
 import { RECORDING_CONSENT_MODES, parseRecordingConsentMode } from '@/lib/compliance/dial-rules';
 
 type Row = Record<string, unknown> | null;
 
-function shape(row: Row, access: 'open' | 'locked' | 'none') {
+function shape(row: Row, access: 'open' | 'locked', use: DeskUse | null) {
   const forward = typeof row?.inbound_forward_number === 'string' ? row.inbound_forward_number.trim() : '';
   const ring = Number(row?.inbound_ring_seconds);
   return {
@@ -18,15 +18,18 @@ function shape(row: Row, access: 'open' | 'locked' | 'none') {
     recordingNotice: row && 'recording_consent_mode' in row ? parseRecordingConsentMode(row.recording_consent_mode) : null,
     ringSeconds: Number.isFinite(ring) && ring >= 10 ? Math.min(60, ring) : 25,
     missedCallEmail: row?.missed_call_notify !== false,
-    // null = not open for this account, or its database cannot store it yet.
+    // null = its database cannot store it yet.
     // `locked` = the account's plan does not include it; the page then shows which plans do.
     receptionist: access === 'locked' ? { on: false, business: '', notes: '', locked: true }
       : access === 'open' && (!row || 'receptionist_enabled' in row)
-      ? { on: row?.receptionist_enabled === true, business: clean(row?.receptionist_business, MAX_BUSINESS), notes: typeof row?.receptionist_notes === 'string' ? row.receptionist_notes.slice(0, MAX_NOTES) : '' }
+      ? { on: row?.receptionist_enabled === true, business: clean(row?.receptionist_business, MAX_BUSINESS), notes: typeof row?.receptionist_notes === 'string' ? row.receptionist_notes.slice(0, MAX_NOTES) : '', use }
       : null,
     available: true,
   };
 }
+
+const minutesOf = (supabase: Awaited<ReturnType<typeof createClient>>, userId: string, desk: DeskAccess) =>
+  (desk.access === 'open' ? deskUseOf(supabase, userId, desk.minutes).catch((err) => { console.warn('[v2/settings] receptionist minutes skipped:', err instanceof Error ? err.message : err); return null; }) : Promise.resolve(null));
 
 /** Version 2 settings: calling, recording and alerts. */
 export async function GET() {
@@ -39,7 +42,8 @@ export async function GET() {
     console.error('[v2/settings] load failed:', error.message);
     return NextResponse.json({ error: 'Could not load your settings' }, { status: 500 });
   }
-  return NextResponse.json(shape(data as Row, await receptionistAccess(supabase, user.id)));
+  const desk = await receptionistAccess(supabase, user.id);
+  return NextResponse.json(shape(data as Row, desk.access, await minutesOf(supabase, user.id, desk)));
 }
 
 export async function POST(request: NextRequest) {
@@ -54,8 +58,8 @@ export async function POST(request: NextRequest) {
   if (typeof body.recordCalls === 'boolean') patch.recording_mode = body.recordCalls ? 'always' : 'manual';
   if (typeof body.missedCallEmail === 'boolean') patch.missed_call_notify = body.missedCallEmail;
 
-  const access = await receptionistAccess(supabase, user.id);
-  if (access === 'open') {
+  const desk = await receptionistAccess(supabase, user.id);
+  if (desk.access === 'open') {
     if (typeof body.receptionistBusiness === 'string') patch.receptionist_business = clean(body.receptionistBusiness, MAX_BUSINESS) || null;
     if (typeof body.receptionistNotes === 'string') patch.receptionist_notes = body.receptionistNotes.trim().slice(0, MAX_NOTES) || null;
     if (typeof body.receptionistOn === 'boolean') {
@@ -119,5 +123,5 @@ export async function POST(request: NextRequest) {
     console.error('[v2/settings] save failed:', error.message);
     return NextResponse.json({ error: 'Could not save this setting' }, { status: 500 });
   }
-  return NextResponse.json(shape(data as Row, access));
+  return NextResponse.json(shape(data as Row, desk.access, await minutesOf(supabase, user.id, desk)));
 }

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { ArrowRight, BellPlus, Check, Mail } from 'lucide-react';
 import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
 import { Faq, RiskBullets } from '@/components/marketing/v2/Sections';
@@ -14,13 +13,13 @@ import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'Integrations — HubSpot Live, More Connectors in Development',
+  title: 'Integrations — CSV Today, CRM Connectors in Development',
   description:
-    'HubSpot is live today. Salesforce, Pipedrive, Slack, Zapier and more are in development — join the waitlist for your stack.',
+    'Move leads and calls in and out as CSV today. HubSpot, Salesforce, Pipedrive, Slack, and Zapier connectors are in development. Join the waitlist for yours.',
   alternates: { canonical: `${MARKETING_SITE}/integrations` },
   openGraph: {
     title: 'GrowthDialer Integrations',
-    description: 'HubSpot is live. More CRM and automation connectors are in development — join the waitlist for yours.',
+    description: 'CSV in and out today. CRM and automation connectors are in development, HubSpot first.',
     url: `${MARKETING_SITE}/integrations`,
     type: 'website',
   },
@@ -41,7 +40,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 const INTEGRATIONS_FAQS = [
   {
     q: 'Which integrations are live today?',
-    a: 'HubSpot — calls, dispositions, and recordings log to contact timelines after every dial. Everything else on this page is in development and waitlist-only.',
+    a: 'None yet. You can import leads and export leads and calls as CSV files, which every CRM can read. The connectors on this page are in development, HubSpot first.',
   },
   {
     q: 'How does the waitlist work?',
@@ -151,9 +150,9 @@ export default function IntegrationsMarketingPage() {
             </Reveal>
             <Reveal delay={160}>
               <p className="pm-lead mx-auto mt-6 max-w-2xl">
-                One integration is live today. Nine more are in development and
-                waitlist-only. This page is the board of record — no live badges
-                on things that aren&apos;t.
+                Today you move leads and calls as CSV files. Direct connections are in
+                development, HubSpot first, and none of them gets a live badge before
+                it works.
               </p>
             </Reveal>
             <Reveal delay={240}>
@@ -183,64 +182,45 @@ export default function IntegrationsMarketingPage() {
           </div>
         </section>
 
-        {/* ── Live now ──────────────────────────────────────────── */}
+        {/* ── What works today ──────────────────────────────────── */}
         <section className="pm-section-tight">
           <div className="pm-container">
             <Reveal>
               <div className="mb-6 flex flex-wrap items-center gap-3">
-                <h2 className="pm-h-group">Live now</h2>
+                <h2 className="pm-h-group">Works today</h2>
                 <StatusChip status="live" />
               </div>
             </Reveal>
-            {live.map((brand, i) => (
-              <Reveal key={brand.id} delay={i * 80}>
-                <article className="relative overflow-hidden rounded-3xl border border-emerald-600/20 bg-gradient-to-br from-emerald-50/80 via-white to-white p-8 sm:p-10">
-                  <div className="flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="max-w-xl">
-                      <div className="flex items-center gap-4">
-                        <span
-                          className="flex h-14 w-14 items-center justify-center rounded-2xl"
-                          style={{ backgroundColor: `${brand.color}1A`, color: brand.color }}
-                        >
-                          <brand.Icon className="h-7 w-7" />
-                        </span>
-                        <div>
-                          <h3 className="font-display text-2xl font-semibold tracking-tight text-zinc-950">
-                            {brand.name}
-                          </h3>
-                          <p className="mt-0.5 text-sm font-medium text-emerald-700">
-                            Connected in one click, inside your trial
-                          </p>
-                        </div>
-                      </div>
-                      <p className="pm-body mt-5">{brand.description}</p>
-                      <ul className="mt-5 space-y-2.5">
-                        {[
-                          'Calls log to contact timelines automatically',
-                          'Dispositions sync after every dial',
-                          'Recordings attached where your team already works',
-                        ].map((point) => (
-                          <li key={point} className="flex items-start gap-2.5 text-sm text-zinc-700">
-                            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-700">
-                              <Check className="h-3 w-3" strokeWidth={3} />
-                            </span>
-                            {point}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="shrink-0">
-                      <a href={APP_SIGNUP} className="pm-btn pm-btn-primary">
-                        Connect {brand.name} <ArrowRight className="h-4 w-4" />
-                      </a>
-                      <p className="pm-caption mt-3 text-center sm:text-left">
-                        7-day trial · No credit card
-                      </p>
-                    </div>
+            <Reveal delay={80}>
+              <article className="relative overflow-hidden rounded-3xl border border-emerald-600/20 bg-gradient-to-br from-emerald-50/80 via-white to-white p-8 sm:p-10">
+                <div className="flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="max-w-xl">
+                    <h3 className="font-display text-2xl font-semibold tracking-tight text-zinc-950">CSV in, CSV out</h3>
+                    <p className="pm-body mt-3">Every CRM can export and read a CSV file, so you can start today with the list you already have.</p>
+                    <ul className="mt-5 space-y-2.5">
+                      {[
+                        'Import a list and match its columns to your leads',
+                        'Export your leads with their status and notes',
+                        'Export your calls with outcome and length',
+                      ].map((point) => (
+                        <li key={point} className="flex items-start gap-2.5 text-sm text-zinc-700">
+                          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-700">
+                            <Check className="h-3 w-3" strokeWidth={3} />
+                          </span>
+                          {point}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                </article>
-              </Reveal>
-            ))}
+                  <div className="shrink-0">
+                    <a href={APP_SIGNUP} className="pm-btn pm-btn-primary">
+                      Import your list <ArrowRight className="h-4 w-4" />
+                    </a>
+                    <p className="pm-caption mt-3 text-center sm:text-left">7-day trial · No credit card</p>
+                  </div>
+                </div>
+              </article>
+            </Reveal>
           </div>
         </section>
 
@@ -384,13 +364,13 @@ export default function IntegrationsMarketingPage() {
             <Reveal>
               <p className="pm-eyebrow pm-eyebrow-centered !text-violet-300">Integrations</p>
               <h2 className="pm-h-section-dark mx-auto max-w-3xl">
-                Start with HubSpot live.{' '}
+                Start with your list today.{' '}
                 <br />
                 Shape what ships next.
               </h2>
               <p className="pm-lead-dark mx-auto mt-5 max-w-xl">
-                Connect the one CRM that&apos;s ready today — and put your stack
-                on the board for tomorrow.
+                Import a CSV and call. Put your CRM on the board, and we&apos;ll
+                tell you when its connector is ready.
               </p>
             </Reveal>
             <Reveal delay={140}>

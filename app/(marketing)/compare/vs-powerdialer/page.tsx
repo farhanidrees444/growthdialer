@@ -9,7 +9,7 @@ const SLUG = 'powerdialer';
 export const metadata: Metadata = {
   title: { absolute: 'GrowthDialer vs PowerDialer — AI Dialer Comparison' },
   description:
-    'Compare GrowthDialer vs PowerDialer: power dialing, AI call intelligence, live coaching floor, and per-seat pricing. 7-day free trial, no credit card.',
+    'Compare GrowthDialer vs PowerDialer: power and parallel dialing, AI call summaries, AI Receptionist, and per-seat pricing. 7-day free trial, no credit card.',
   alternates: { canonical: `${MARKETING_SITE}/compare/vs-powerdialer` },
   openGraph: {
     title: 'GrowthDialer vs PowerDialer',
@@ -29,7 +29,7 @@ export default function VsPowerDialerPage() {
         pickThem:
           'PowerDialer has served insurance and B2C outbound teams for years. If your team is settled on its workflows and your numbers are healthy, churning for churn\u2019s sake is a bad trade.',
         pickUs:
-          'Pick GrowthDialer if you want the same power-dial motion with AI summaries, pre-call briefs, and a live coaching floor included — 7-day free trial, no credit card, monthly billing.',
+          'Pick GrowthDialer if you want the same power-dial motion with AI summaries on Growth and Pro and a receptionist for missed calls — 7-day free trial, no credit card, monthly billing.',
       }}
     />
   );

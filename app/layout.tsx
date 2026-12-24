@@ -55,17 +55,18 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "GrowthDialer — AI Sales Dialer & Conversation Intelligence",
+    default: "GrowthDialer — AI Sales Dialer",
     template: "%s | GrowthDialer",
   },
   description:
-    "GrowthDialer is the AI sales dialer that records, transcribes and analyzes every call — turning conversations into summaries, sentiment and next steps automatically. 7-day free trial, no credit card.",
+    "GrowthDialer is a sales dialer that calls your list for you, writes the transcript and summary, and answers the calls you miss. 7-day free trial, no credit card.",
   keywords: [
     "AI sales dialer",
     "AI call summaries",
     "call recording software",
     "B2B dialer software",
-    "conversation intelligence",
+    "parallel dialer",
+    "AI receptionist",
     "sales calling platform",
   ],
   authors: [{ name: "GrowthDialer" }],
@@ -89,7 +90,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "GrowthDialer — AI Sales Dialer",
-    description: "Record, transcribe and analyze every call. GrowthDialer turns conversations into AI summaries, sentiment and next steps — automatically.",
+    description: "Power and parallel dialing, call transcripts, AI summaries, and a receptionist for the calls you miss.",
     type: "website",
     url: "https://growthdialer.com",
     images: [
@@ -104,7 +105,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "GrowthDialer — AI Sales Dialer",
-    description: "Record, transcribe and analyze every call. GrowthDialer turns conversations into AI summaries, sentiment and next steps — automatically.",
+    description: "Power and parallel dialing, call transcripts, AI summaries, and a receptionist for the calls you miss.",
     images: ["https://growthdialer.com/og-image.png"],
   },
 };
@@ -114,7 +115,7 @@ const softwareApplicationSchema = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "GrowthDialer",
-  "description": "AI Sales Dialer that records, transcribes and analyzes every call.",
+  "description": "Sales dialer with power and parallel dialing, call recording, transcripts, AI summaries, and an AI Receptionist.",
   "url": "https://growthdialer.com",
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Web",
@@ -140,7 +141,7 @@ const organizationSchema = {
   "name": "GrowthDialer",
   "url": "https://growthdialer.com",
   "logo": "https://growthdialer.com/logo.png",
-  "description": "AI sales dialer that records, transcribes and analyzes every call, turning conversations into summaries, sentiment and next steps.",
+  "description": "Sales dialer with power and parallel dialing, call recording, transcripts, AI summaries, and an AI Receptionist.",
   "foundingDate": "2024",
   "sameAs": [
     "https://twitter.com/growthdialer",

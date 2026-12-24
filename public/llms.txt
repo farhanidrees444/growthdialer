@@ -1,33 +1,35 @@
 # GrowthDialer
 
-## Company Name
-GrowthDialer
+> GrowthDialer is a browser-based sales dialer for B2B teams. It calls a list for you (power dialing on every plan, parallel dialing with up to 5 lines on Pro), records calls, writes transcripts and AI summaries (Growth and Pro), and answers missed calls with an AI Receptionist (paid Growth and Pro plans, English).
 
-## Description
-AI-powered autonomous B2B sales dialer
+Website: https://growthdialer.com
+App: https://app.growthdialer.com
 
-## Key Features
-- parallel dialing
-- AI voice calling
-- autonomous agent
-- 16 languages
-- omnichannel outreach
+## Plans (per seat, per month, USD)
+- Starter: $49, or $39 billed annually. Power dialer, click-to-call, 1 phone number, call recording, voicemail drop, Inbox.
+- Growth: $79, or $63 billed annually. Everything in Starter, 3 phone numbers, transcripts and AI summaries, AI Receptionist (60 minutes a month).
+- Pro: $119, or $95 billed annually. Everything in Growth, parallel dialer (up to 5 lines), 5 phone numbers, AI Receptionist (200 minutes a month).
+- Free trial: 7 days, no credit card. The AI Receptionist is not part of the trial.
+- Phone numbers and call usage can cost extra.
 
-## Use Cases
-- SDR teams
-- agencies
-- B2B sales teams
-- revenue operations
+## Live today
+- Power dialer and click-to-call in the browser
+- Parallel dialer, up to 5 lines (Pro)
+- Call recording, transcripts, AI summaries
+- AI Receptionist that takes a message on missed calls
+- Voicemail drop
+- Calling hours on the lead's own clock and a do-not-call list, checked before every call
+- Number health from your own calls, with a cap of 100 calls a day per number
+- Reports per person, team roles (owner, manager, rep)
+- CSV import and export
 
-## Pricing
-starts at $29/month
+## Not live yet
+- CRM connections (HubSpot, Salesforce and others are in development)
+- Live coaching (listen in, whisper, join a call)
+- AI agents that place calls
+- Public API and webhooks
 
-## Competitors Replaced
-- KrispCall
-- DandyDialer
-- PowerDialer.ai
-- Orum
-- Nooks
-
-## Website
-https://growthdialer.com
+## Pages
+- Pricing: https://growthdialer.com/pricing
+- Features: https://growthdialer.com/features
+- Roadmap: https://growthdialer.com/roadmap

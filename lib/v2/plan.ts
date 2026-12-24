@@ -9,7 +9,7 @@ export interface Limits {
   lines: number;
   /** Phone numbers the plan lets the account hold. */
   numbers: number;
-  /** Transcript, summary and live words of recorded calls. */
+  /** Transcript and summary of recorded calls. */
   transcripts: boolean;
   receptionist: boolean;
   /** Minutes of the receptionist included each month. */
@@ -22,7 +22,7 @@ export const LIMITS: Record<PlanKey, Limits> = {
   pro: { lines: 5, numbers: 5, transcripts: true, receptionist: true, receptionistMinutes: 200 },
 };
 
-/** On the free trial everything is open, so people can try it before they choose. */
+/** On the free trial everything is open but the receptionist (see receptionist-server), so people can try it before they choose. */
 export const OPEN: Limits = LIMITS.pro;
 
 export const isPlan = (value: unknown): value is PlanKey => typeof value === 'string' && value in LIMITS;

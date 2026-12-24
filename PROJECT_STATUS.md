@@ -8,6 +8,15 @@
 
 ---
 
+## Read this first (24 Dec 2026)
+
+- The app is `/v2`. Signed-in requests to the old dashboard addresses go to their new page (`lib/v2/old-pages.ts`, `proxy.ts`). The lists below describe the old app.
+- What a plan opens is one table: `lib/v2/plan.ts`. The Billing page, the server and the public pricing page read it.
+- What the website may say is `lib/marketing/feature-status.ts`; `tests/v2-site-claims.test.mjs` fails when the site promises something the app does not have.
+- The AI Receptionist comes with paid Growth and Pro, and stops at the plan's minutes each month (then voicemail).
+
+---
+
 ## What GrowthDialer Is
 
 AI-powered sales dialer SaaS for outbound teams. Core loop: **import leads → dial (manual or power) → disposition → analytics/recordings**. Built for solo reps and small teams with workspace/team scaffolding for scale.

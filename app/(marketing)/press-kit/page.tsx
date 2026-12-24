@@ -72,10 +72,9 @@ export default function PressKitPage() {
                   <h2 className="pm-h-card !text-[1.25rem]">Boilerplate</h2>
                   <p className="pm-body mt-4 !text-[14.5px]">
                     GrowthDialer is an AI sales dialer for B2B sales teams. It combines three
-                    dialing modes — manual, power, and parallel — with call recording,
-                    transcription, and AI-written summaries, plus HubSpot call logging on every
-                    disposition. Eight built-in dispositions and multi-step call sequences turn phone
-                    conversations into searchable data without manual note-taking.
+                    ways to call (click-to-call, power, and parallel) with call recording,
+                    transcripts, AI-written summaries, and an AI Receptionist that takes a message
+                    when nobody can pick up.
                   </p>
                 </article>
               </Reveal>

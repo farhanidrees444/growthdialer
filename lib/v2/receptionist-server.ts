@@ -2,31 +2,47 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
 import { telephonyRequest, TelephonyHttpError } from '@/lib/telephony/telnyx/http';
-import { CUT_SHORT, GOODBYE, MAX_TURNS, MAX_UNANSWERED, SILENT, unanswered, MESSAGE_FIELDS, clean, earlySummary, greeting, instructions, summaryOf, transcriptOf, turnsIn, MAX_BUSINESS, MAX_NOTES, type Desk } from '@/lib/v2/receptionist';
+import { CUT_SHORT, GOODBYE, MAX_TURNS, MAX_UNANSWERED, SILENT, unanswered, MESSAGE_FIELDS, clean, earlySummary, greeting, instructions, summaryOf, transcriptOf, turnsIn, deskSpent, deskUse, monthStart, MAX_BUSINESS, MAX_NOTES, type Desk, type DeskUse } from '@/lib/v2/receptionist';
 import { sendPushToUser } from '@/lib/push/send';
 import { planOf } from '@/lib/v2/plan-server';
 import { escapeHtml, sendEmail } from '@/lib/email/send';
 
-/** It costs money per minute: on for the owner's account first, or whoever the server settings name. */
-const FIRST_USERS = '03bbeb3b-0447-4db4-8fde-7a8afaac4a3f';
-export function receptionistAllowed(userId: string): boolean {
-  const allowed = (process.env.RECEPTIONIST_USER_IDS || FIRST_USERS).split(',').map((s) => s.trim());
+/** Every minute costs money, so on the free trial it is open only for the accounts named here. Paid plans have it by plan. */
+const TRIAL_USERS = '03bbeb3b-0447-4db4-8fde-7a8afaac4a3f';
+export function receptionistOnTrial(userId: string): boolean {
+  const allowed = (process.env.RECEPTIONIST_USER_IDS || TRIAL_USERS).split(',').map((s) => s.trim());
   return allowed.includes('all') || allowed.includes(userId);
 }
 
-/** This user's receptionist, or null when it is off, not allowed or not set up in the database yet. */
-/** Paying accounts get it with their plan. On the trial it is open for the first accounts only, because every minute costs money. */
-export async function receptionistAccess(supabase: SupabaseClient, userId: string): Promise<'open' | 'locked' | 'none'> {
+export interface DeskAccess { access: 'open' | 'locked'; minutes: number }
+
+/** Whether this account has the receptionist, and the minutes a month its plan includes. */
+export async function receptionistAccess(supabase: SupabaseClient, userId: string): Promise<DeskAccess> {
   const { plan, limits } = await planOf(supabase, userId);
-  if (plan === 'trial') return receptionistAllowed(userId) ? 'open' : 'none';
-  return limits.receptionist ? 'open' : 'locked';
+  const open = plan === 'trial' ? receptionistOnTrial(userId) : limits.receptionist;
+  return { access: open ? 'open' : 'locked', minutes: open ? limits.receptionistMinutes : 0 };
 }
 
+/** What this person's receptionist has used this month. */
+export async function deskUseOf(supabase: SupabaseClient, userId: string, minutes: number, now = new Date()): Promise<DeskUse> {
+  const { data, error } = await supabase
+    .from('calls').select('duration_seconds, created_at, started_at, ended_at')
+    .eq('user_id', userId).gte('created_at', monthStart(now).toISOString()).like('transcript', 'Receptionist:%').limit(1000);
+  if (error) throw new Error(error.message);
+  return deskUse(data ?? [], minutes, now);
+}
+
+/** This user's receptionist, or null when it is off, not in the plan, or has used its minutes for the month. Null means plain voicemail. */
 export async function deskFor(supabase: SupabaseClient, userId: string): Promise<Desk | null> {
-  if ((await receptionistAccess(supabase, userId)) !== 'open') return null;
+  const { access, minutes } = await receptionistAccess(supabase, userId);
+  if (access !== 'open') return null;
   const { data } = await supabase.from('user_settings').select('*').eq('user_id', userId).maybeSingle();
   const row = data as Record<string, unknown> | null;
   if (row?.receptionist_enabled !== true) return null;
+  if (deskSpent(await deskUseOf(supabase, userId, minutes))) {
+    console.log('[receptionist] minutes used up this month, voicemail instead');
+    return null;
+  }
   return { business: clean(row.receptionist_business, MAX_BUSINESS), notes: clean(row.receptionist_notes, MAX_NOTES) };
 }
 

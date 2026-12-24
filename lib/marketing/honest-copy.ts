@@ -20,35 +20,34 @@ export const MARKETING_STATS = [
 
 /** Shipped and testable in production today */
 export const LIVE_TODAY = [
-  'Browser dialer: power, parallel, and click-to-call',
-  'Call recording, AI transcription, and call summaries',
-  'Conversation intelligence: sentiment, intent, and keywords on recorded calls',
-  'AI call brief before each dial',
-  'Live coaching: listen, whisper, barge, and takeover',
-  'Leads import, dispositions, analytics, call logs',
-  'HubSpot OAuth + call logging on disposition',
-  'Team workspaces + role-based access',
-  'Number health monitoring',
-  'Voicemail library + drop on live calls',
+  'Browser dialer: power and click-to-call on every plan, parallel on Pro',
+  'Call recording on every plan; transcripts and AI summaries on Growth and Pro',
+  'AI Receptionist that answers missed calls and takes a message (Growth and Pro)',
+  'Inbox for missed calls and voicemail',
+  'Lead import, call outcomes, notes, and one history per lead',
+  'Reports per person: calls, pickups, talk time, best hours',
+  'Team invites with owner, manager, and rep roles',
+  'Number health from your own calls, with a daily cap per number',
+  'Voicemail drop: leave your recorded message with one key',
+  'Calling hours and a do-not-call list, checked before every call',
 ] as const;
 
 /** In the product, still limited or being hardened */
 export const BETA_TODAY = [
-  'Sequences (call + wait cadences)',
-  'Inbound browser ringing (routing in Settings)',
+  'Text messages to US numbers (needs a carrier registration first)',
 ] as const;
 
 /** Waitlist connectors and reliability work being built now */
 export const IN_PROGRESS = [
-  'Salesforce + additional CRM connectors (waitlist)',
-  'Recording + AI pipeline reliability at scale',
-  'Inbound audio polish',
+  'HubSpot, then Salesforce and other CRM connectors (waitlist)',
+  'Faster connect on the parallel dialer',
 ] as const;
 
 /** Not shipped — label clearly on site */
 export const ROADMAP_NOT_LIVE = [
-  'AI receptionist (answers inbound calls)',
-  'AI voice agents (outbound qualification)',
+  'Live coaching: listen in, whisper, join a call',
+  'Sequences (call and wait steps)',
+  'AI voice agents that place calls',
   'Public REST API + webhooks',
   'SOC 2 certification',
   'Bring-your-own-number porting',
@@ -61,7 +60,7 @@ export const NO_VANITY_METRICS =
   'We do not publish customer counts, star ratings, or performance guarantees we cannot verify. Start a free trial and judge the product on your own calls.';
 
 export const AUTHOR_BIO =
-  'Written by the GrowthDialer team from hands-on product testing and outbound practice. Live features are separated from roadmap items in every guide.';
+  'Written by the GrowthDialer team from building and using our own dialer. Live features are separated from roadmap items in every guide.';
 
 export const BLOG_CTA =
   `Start a 7-day free trial, no credit card — dial, record, and test AI summaries on your own calls. Plans start at ${planPriceLine('starter')}.`;

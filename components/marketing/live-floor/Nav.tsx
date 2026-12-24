@@ -13,7 +13,7 @@ const PRODUCT_FEATURES = [
   { icon: Target, label: 'AI Dialer', href: '/features/ai', desc: '3-mode focus stage' },
   { icon: Zap, label: 'Power Dialer', href: '/features', desc: 'Queue & parallel dial' },
   { icon: BarChart3, label: 'Analytics', href: '/features', desc: 'Connect rate & talk time' },
-  { icon: Headphones, label: 'Coaching', href: '/features/salesfloor', desc: 'Live manager floor' },
+  { icon: Headphones, label: 'AI Receptionist', href: '/features#receptionist', desc: 'Answers the calls you miss' },
 ];
 
 export function Nav() {
@@ -112,9 +112,9 @@ export function Nav() {
                           <span className="mb-2 inline-flex rounded-full bg-[#7C3AED]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#6D28D9]">
                             What&apos;s new
                           </span>
-                          <p className="text-sm font-medium text-zinc-950">AI Call Briefs</p>
+                          <p className="text-sm font-medium text-zinc-950">AI Receptionist</p>
                           <p className="mt-1 text-[12px] leading-relaxed text-zinc-500">
-                            Context before every dial — company, intent and last touch in one glance.
+                            Missed calls get answered, and the message lands in your Inbox.
                           </p>
                           <Link
                             href="/features/ai"

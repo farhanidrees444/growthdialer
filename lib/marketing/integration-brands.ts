@@ -24,7 +24,7 @@ export type IntegrationBrand = {
   description: string;
 };
 
-/** Real brand marks for marketing — HubSpot is live in product today. */
+/** Real brand marks for marketing. None is live in the app yet; set `live` only when customers can connect it. */
 export const INTEGRATION_BRANDS: IntegrationBrand[] = [
   {
     id: 'hubspot',
@@ -32,8 +32,7 @@ export const INTEGRATION_BRANDS: IntegrationBrand[] = [
     Icon: SiHubspot,
     color: '#FF7A59',
     category: 'crm',
-    live: true,
-    description: 'Log calls, dispositions, and recordings to contact timelines after every dial.',
+    description: 'Bring in your contacts and write each call back to the contact.',
   },
   {
     id: 'salesforce',
@@ -105,6 +104,6 @@ export const INTEGRATION_BRANDS: IntegrationBrand[] = [
     Icon: SiNotion,
     color: '#FFFFFF',
     category: 'productivity',
-    description: 'Push AI summaries and notes to your workspace.',
+    description: 'Send AI summaries and notes to your pages.',
   },
 ];

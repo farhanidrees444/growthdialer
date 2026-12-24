@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 export const metadata: Metadata = {
   title: 'Roadmap — What Ships Next',
   description:
-    'GrowthDialer product roadmap: what’s live today, what’s in beta, what’s in development, and what’s planned (including the AI receptionist). Labeled honestly, updated as we ship.',
+    'GrowthDialer product roadmap: what’s live today, what’s in beta, what’s in development, and what’s planned. Labeled honestly, updated as we ship.',
   alternates: { canonical: `${MARKETING_SITE}/roadmap` },
 };
 
@@ -163,7 +163,7 @@ export default function RoadmapPage() {
                 >
                   the changelog <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
-                . Join the integration waitlist from your workspace Integrations tab.
+                . Waiting for a CRM connector? Ask for it on the integrations page.
               </p>
             </Reveal>
           </div>

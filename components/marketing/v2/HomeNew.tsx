@@ -35,9 +35,9 @@ import { Marquee, useCycle, useIsCoarsePointer } from './motion';
 const CAPABILITIES = [
   'Power Dialing',
   'Parallel Dialing',
-  'AI Call Intelligence',
+  'AI Call Summaries',
   'Call Recording',
-  'Live Coaching',
+  'AI Receptionist',
   'Number Health',
 ];
 
@@ -78,7 +78,7 @@ const NEW_STEPS = [
   'Power or parallel dial',
   'Connect with humans',
   'Conversation captured',
-  'AI creates call brief',
+  'AI writes the summary',
   'Outcome logged',
   'Next call',
 ];
@@ -360,17 +360,17 @@ export function IntentRoadmap() {
   );
 }
 
-/* ══ 4 · AI voice agents — ROADMAP ════════════════════════ */
+/* ══ 4 · AI voice: the receptionist is live, agents that place calls are not ════════════════════════ */
 const AGENT_CARDS = [
   {
-    title: 'AI Sales Agent',
-    body: 'Designed for qualification, follow-up, and repetitive outbound conversations.',
-    status: featureLabel('aiVoiceAgents'),
+    title: 'AI Receptionist',
+    body: 'Answers the calls you miss, asks who is calling, why, and when to call back, and puts the message in your Inbox. English only for now. On paid Growth and Pro plans.',
+    status: featureLabel('aiReceptionist'),
   },
   {
-    title: 'AI Receptionist',
-    body: 'Designed to answer inbound calls when your team is unavailable and route conversations intelligently.',
-    status: featureLabel('aiReceptionist'),
+    title: 'AI Sales Agent',
+    body: 'Designed to place calls on its own for first qualification and follow-up.',
+    status: featureLabel('aiVoiceAgents'),
   },
   {
     title: 'Human Handoff',
@@ -417,20 +417,20 @@ function VoiceLoop() {
         <div className={cn('transition-all duration-500', p >= 2 ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0')}>
           <p className="rounded-xl rounded-tl-sm bg-[#6d28d9]/[0.07] px-4 py-2.5 text-[13px] text-zinc-700">
             <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#6d28d9]">AI&nbsp;·&nbsp;</span>
-            Thanks for calling — are you looking to speed up your outbound?
+            Hi, you’ve reached Northwind. I’m an automated assistant. Nobody is free right now. What are you calling about?
           </p>
         </div>
         <div className={cn('transition-all delay-300 duration-500', p >= 2 ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0')}>
           <p className="ml-auto max-w-[85%] rounded-xl rounded-tr-sm bg-zinc-950/[0.05] px-4 py-2.5 text-[13px] text-zinc-700">
             <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.1em] text-zinc-400">Caller&nbsp;·&nbsp;</span>
-            Yes — we need more qualified meetings per week.
+            It’s Dana from Ridge Dental. I’d like the price for twelve seats. Tomorrow at ten works.
           </p>
         </div>
         <div className={cn('grid transition-all duration-500', p >= 3 ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}>
           <div className="overflow-hidden">
             <p className="flex items-center gap-2 rounded-lg bg-amber-500/[0.1] px-3 py-2 text-[12.5px] font-medium text-amber-800">
               <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              Qualification signal detected — high intent
+              Name, reason, and time to call back: noted
             </p>
           </div>
         </div>
@@ -438,7 +438,7 @@ function VoiceLoop() {
           <div className="overflow-hidden">
             <p className="flex items-center gap-2 rounded-lg bg-emerald-500/[0.08] px-3 py-2 text-[12.5px] font-medium text-emerald-800">
               <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              Handing off to your AE — full context attached
+              Message saved in your Inbox, and you get an email
             </p>
           </div>
         </div>
@@ -452,9 +452,9 @@ export function AiAgents() {
     <section className="pm-section pm-divider bg-white">
       <div className="pm-container">
         <SectionHead
-          eyebrow={`AI voice · ${featureLabel('aiVoiceAgents')}`}
-          title="Human reps when it matters. AI when it doesn't."
-          lede="GrowthDialer is expanding toward AI-assisted voice workflows that can handle repetitive conversations while keeping humans in control of important opportunities."
+          eyebrow="AI voice"
+          title="Your reps make the calls. AI picks up the ones you miss."
+          lede="The AI Receptionist is live today. Agents that place calls and hand them to a rep come next."
         />
         <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-14">
           <Reveal delay={140} variant="scale" className="order-2 lg:order-1">
@@ -469,7 +469,9 @@ export function AiAgents() {
                     <span
                       className={cn(
                         'shrink-0 rounded-full px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-[0.1em]',
-                        c.status === 'Roadmap'
+                        c.status === STATUS_LABEL.live
+                          ? 'bg-emerald-500/10 text-emerald-700'
+                          : c.status === STATUS_LABEL.roadmap
                           ? 'bg-zinc-950/[0.05] text-zinc-500'
                           : 'border border-dashed border-[#6d28d9]/40 bg-[#6d28d9]/[0.06] text-[#6d28d9]'
                       )}
@@ -485,7 +487,7 @@ export function AiAgents() {
         </div>
         <Reveal delay={200}>
           <p className="mx-auto mt-10 max-w-2xl text-center text-[13.5px] text-zinc-500">
-            Autonomous AI calling is not live. These workflows are on the roadmap, and humans will always stay in control of handoff.{' '}
+            AI that places calls on its own is not live yet. It is on the roadmap, and a person will always stay in control.{' '}
             <Link href="/roadmap" className="font-semibold text-[#6d28d9] underline-offset-4 hover:underline">
               See the roadmap <ArrowRight className="inline h-3.5 w-3.5" />
             </Link>
@@ -620,7 +622,7 @@ const PILLARS = [
   {
     stage: 'Before the call',
     title: 'Walk in prepared',
-    body: 'Know who you’re calling and what happened last time — the lead’s history and an AI brief are on screen before you dial.',
+    body: 'Know who you’re calling and what happened last time — the lead’s history, notes, and your script are on screen before you dial.',
     chip: 'Context loaded',
   },
   {
@@ -632,8 +634,8 @@ const PILLARS = [
   {
     stage: 'After the call',
     title: 'Skip the after-call admin',
-    body: 'The transcript and outcome land on the lead on every plan; Growth and Pro add an AI summary with next steps.',
-    chip: 'AI brief ready',
+    body: 'The outcome and recording land on the lead. On Growth and Pro, so do the transcript and an AI summary with the next step.',
+    chip: 'Summary saved',
   },
 ];
 

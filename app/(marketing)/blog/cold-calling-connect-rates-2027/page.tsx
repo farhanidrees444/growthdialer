@@ -183,9 +183,9 @@ export default function ConnectRates2027() {
             </li>
             <li className="pm-body pl-1">
               <strong>Check labels on a schedule.</strong> Test-call your own numbers to a few handsets on
-              different networks, or use a reputation-check tool. GrowthDialer runs a spam check on the numbers
-              you buy inside the app, which makes it easier to catch a flagged number before it costs a week of
-              dials.
+              different networks, or use a reputation-check tool. GrowthDialer counts how often people pick up
+              on each of your numbers and stops each one at 100 calls a day, so a tired number shows before it
+              costs a week of dials.
             </li>
             <li className="pm-body pl-1">
               <strong>Retire, don’t churn.</strong> Swapping numbers every few days to dodge labels is a losing
@@ -294,7 +294,7 @@ export default function ConnectRates2027() {
           <h2 className={artH2}>Parallel dialing changes volume, not the rate</h2>
           <p className={artP}>
             Parallel dialers call several numbers at once and connect the rep to whoever answers first. In
-            GrowthDialer that means up to five lines per rep, with answering-machine detection screening out
+            GrowthDialer Pro that means up to five lines per rep, with answering-machine detection screening out
             voicemails and voicemail drop leaving a pre-recorded message where you want one. Similar tools
             exist from Orum, Nooks and others.
           </p>

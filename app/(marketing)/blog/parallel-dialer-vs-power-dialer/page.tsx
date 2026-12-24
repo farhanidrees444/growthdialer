@@ -135,7 +135,7 @@ export default function ParallelVsPower() {
           <p className={artP}>
             Many teams end up using both: parallel for high-volume prospecting into broad segments, power for
             named accounts, callbacks and anything warm. That is why GrowthDialer puts power dialing and parallel
-            dialing (up to five lines) in the same workspace, so the mode can follow the list rather than the other
+            dialing (up to five lines, on Pro) in the same place, so the mode can follow the list rather than the other
             way round.
           </p>
         </section>
@@ -381,8 +381,8 @@ export default function ParallelVsPower() {
             two or three lines rather than the maximum; you can always add more.
           </p>
           <p className={artP}>
-            If you want to run that test without changing tools halfway through, GrowthDialer lets you switch
-            between power and parallel on the same list, with every call and disposition logged in one place.{" "}
+            If you want to run that test without changing tools halfway through, GrowthDialer Pro and the free trial let you switch
+            between power and parallel on the same list, with every call and outcome saved in one place.{" "}
             <a href={APP_SIGNUP} className="font-semibold text-violet-700 hover:underline">
               The 7-day trial needs no card
             </a>

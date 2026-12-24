@@ -13,23 +13,23 @@ import { Reveal } from '@/components/ui/reveal';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import {
   ChapterNav,
-  CoachingStrip,
   DeliverabilityRail,
   DialingBento,
   FeaturePageCta,
   FloorplanHero,
   IntelligenceBand,
+  ReceptionistStrip,
   VoiceAgentRoadmap,
 } from '@/components/marketing/pages/features-floorplan';
 
 export const metadata: Metadata = {
-  title: 'Features — AI Dialer, Power Dialer & Conversation Intelligence',
+  title: 'Features — Power Dialer, Parallel Dialer & AI Receptionist',
   description:
-    'Everything GrowthDialer does today: power and parallel dialing, AI call briefs, conversation intelligence, live coaching floor, and number-health monitoring.',
+    'Everything GrowthDialer does today: power and parallel dialing, call transcripts and AI summaries, an AI Receptionist for missed calls, reports, and number health.',
   alternates: { canonical: `${MARKETING_SITE}/features` },
   openGraph: {
     title: 'GrowthDialer Features',
-    description: 'Dialing, intelligence, coaching, and deliverability — one calling layer for your team.',
+    description: 'Dialing, call notes, number health, and an AI Receptionist in one place.',
     url: `${MARKETING_SITE}/features`,
   },
 };
@@ -38,19 +38,19 @@ const SUBPAGES = [
   {
     icon: BrainCircuit,
     title: 'AI platform',
-    body: 'Stop writing call notes: transcripts, summaries, and sentiment on recorded calls, plus live coaching for managers. The AI voice agent is on the roadmap.',
+    body: 'Stop writing call notes. See what the AI does with a recorded call and with a call you missed, and what it will never do.',
     href: '/features/ai',
   },
   {
     icon: Users,
-    title: 'Salesfloor',
-    body: 'Coach while the call is happening: live monitoring, whisper and barge on Pro, and leaderboards and coaching dashboards on Growth.',
-    href: '/features/salesfloor',
+    title: 'Plans',
+    body: 'See what each plan opens, line by line, and what it costs per seat.',
+    href: '/pricing',
   },
   {
     icon: Plug2,
     title: 'Integrations',
-    body: 'Keep your CRM current without typing: HubSpot call logging is live. More CRM connectors are in development — join the waitlist and we’ll tell you when yours ships.',
+    body: 'CRM connectors are in development, starting with HubSpot. Join the waitlist and we’ll tell you when yours ships. Until then, CSV in and out.',
     href: '/integrations',
   },
 ];
@@ -58,19 +58,19 @@ const SUBPAGES = [
 const FEATURES_FAQS = [
   {
     q: 'Is everything on this page live today?',
-    a: 'Almost. Dialing, recordings, transcripts, AI briefs, analytics, live coaching (listen, whisper, barge), and HubSpot call logging are live. Some are plan-specific: AI post-call summaries and call scoring are on Growth and Pro, live coaching is on Pro. Other CRM connectors are in development and waitlist-only, and we label each one on the site.',
+    a: 'Yes, except what is labeled roadmap or in development. Some parts belong to a plan: parallel dialing is on Pro, and transcripts, AI summaries, and the AI Receptionist are on Growth and Pro. Live coaching, AI that places calls, and CRM connectors are not live yet.',
   },
   {
     q: 'How does the AI work — is it a black box?',
-    a: 'No. The AI call brief shows you the transcript it was written from. Summaries, sentiment, and next steps are generated per recorded call, and every brief links back to the recording it came from.',
+    a: 'No. Each summary is written from one recorded call, and the transcript and recording sit right beside it, so you can check it.',
   },
   {
     q: 'Do I need a phone system to use GrowthDialer?',
-    a: 'No. Calls run in your browser, so a computer and a headset are enough. You buy local numbers in-app and can run a spam-risk check on each one.',
+    a: 'No. Calls run in your browser, so a computer and a headset are enough. You buy local numbers in the app and can call the same day.',
   },
   {
     q: 'What about compliance?',
-    a: 'We give you controls and records, not a certificate. Leads flagged Do Not Call are removed from every dialing queue, the dialer can skip leads outside their local calling hours, and every call, recording, and disposition is logged on the lead timeline as an audit trail. You stay responsible for your own consent and calling rules.',
+    a: 'We give you controls and records, not a certificate. Leads flagged Do Not Call are removed from every dialing queue, calls outside 8 AM to 9 PM on the lead’s own clock are stopped, and every call and outcome is kept on the lead’s history. You stay responsible for your own consent and calling rules.',
   },
 ] as const;
 
@@ -84,7 +84,7 @@ export default function FeaturesPage() {
         <DialingBento />
         <IntelligenceBand />
         <DeliverabilityRail />
-        <CoachingStrip />
+        <ReceptionistStrip />
         <VoiceAgentRoadmap />
 
         <div className="pm-section-tight pm-divider bg-zinc-50/60">
@@ -117,8 +117,8 @@ export default function FeaturesPage() {
         </div>
         <FeaturePageCta
           eyebrow="Get started"
-          title="Walk the whole floor. Free for 7 days."
-          lede="Try dialing, transcripts, coaching, and number health on your own calls — in your browser. No credit card, no phone system."
+          title="Try it on your own list. Free for 7 days."
+          lede="Power and parallel dialing, transcripts, and number health on your own calls, in your browser. No credit card, no phone system."
           secondary={{ label: 'See pricing', href: '/pricing' }}
         />
       </main>

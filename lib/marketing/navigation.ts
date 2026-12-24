@@ -19,9 +19,8 @@ export const TOP_NAV: NavItem[] = [
     href: '/features',
     children: [
       { label: 'All features', href: '/features' },
-      { label: 'AI intelligence', href: '/features/ai' },
+      { label: 'AI on your calls', href: '/features/ai' },
       { label: 'Integrations', href: '/integrations' },
-      { label: 'Live salesfloor', href: '/features/salesfloor' },
     ],
   },
   { label: 'How it Works', href: '/#how-it-works' },

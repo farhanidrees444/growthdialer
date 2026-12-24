@@ -9,7 +9,7 @@ const SLUG = 'nooks';
 export const metadata: Metadata = {
   title: { absolute: 'GrowthDialer vs Nooks — AI Dialer Comparison' },
   description:
-    'Compare GrowthDialer vs Nooks: power dialing, AI call intelligence, live coaching floor, and per-seat pricing. 7-day free trial, no credit card.',
+    'Compare GrowthDialer vs Nooks: power and parallel dialing, AI call summaries, AI Receptionist, and per-seat pricing. 7-day free trial, no credit card.',
   alternates: { canonical: `${MARKETING_SITE}/compare/vs-nooks` },
   openGraph: {
     title: 'GrowthDialer vs Nooks',

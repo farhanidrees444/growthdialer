@@ -107,7 +107,7 @@ export async function sendInboundCallPush(
   await sendPushToUser(supabase, userId, {
     title: 'Incoming call',
     body,
-    url: '/incoming',
+    url: '/v2',
     ttlSeconds: 30,
   });
 }
@@ -127,7 +127,7 @@ export async function sendMissedCallPush(
   await sendPushToUser(supabase, userId, {
     title: 'Missed call',
     body,
-    url: '/call-logs',
+    url: '/v2/inbox',
     ttlSeconds: 60 * 60,
   });
 }

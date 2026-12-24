@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   authors: [{ name: "GrowthDialer Sales Team" }],
   openGraph: {
     title: "SDR Teams and AI: What Actually Ships Today",
-    description: "Post-call AI, parallel dial, and coaching — what GrowthDialer ships vs what's still roadmap.",
+    description: "Post-call AI, parallel dialing, and an AI Receptionist: what GrowthDialer ships vs what's still roadmap.",
     type: "article",
     publishedTime: "2026-04-09T00:00:00Z",
     modifiedTime: "2026-04-09T00:00:00Z",
@@ -133,11 +133,11 @@ const TRANSITION = [
 const OBJECTIONS = [
   {
     obj: 'AI will damage our brand reputation with robocalls',
-    answer: 'Valid concern if executed poorly. But GrowthDialer handles this three ways: (1) compliance-first approach with proper disclosures, (2) human-quality voicemail scripts with your company personality, (3) monitor every call for quality and immediately adjust. The companies hurting their brand are the ones NOT using intelligent automation — they\u2019re getting flagged as spam because of bad call patterns.',
+    answer: 'Valid concern, and it happens when people get called too often or by a robot. Keep a person on every sales call, use your own recorded voicemail, cap how many calls each number makes, and stop calling anyone who asks.',
   },
   {
     obj: 'Our prospects will know they\u2019re talking to AI',
-    answer: 'Prospects care that you sound professional and offer real value — whether notes are AI-generated or hand-typed. GrowthDialer keeps humans on the call; AI handles summaries and prep afterward. Autonomous voice agents are a separate category we have not shipped.',
+    answer: 'Prospects care that you sound professional and offer real value — whether notes are AI-generated or hand-typed. GrowthDialer keeps humans on the call; AI writes the summary afterward. Agents that place calls are a separate category we have not shipped.',
   },
   {
     obj: 'AI won\u2019t understand our complex sales process',
@@ -186,9 +186,9 @@ export default function ReplaceSDRTeamWithAI() {
 
         <ArticleStats
           items={[
-            { value: STARTING_PRICE.monthly, label: `Per seat / mo to start (${STARTING_PRICE.annual} billed annually) — AI summaries included` },
+            { value: STARTING_PRICE.monthly, label: `Per seat / mo to start (${STARTING_PRICE.annual} billed annually). AI summaries start on Growth` },
             { value: `${TRIAL_DAYS} days`, label: 'Free trial to validate before you scale seats' },
-            { value: 'HubSpot', label: 'Live CRM integration today (others in development)' },
+            { value: 'CSV', label: 'How leads and calls move in and out today (CRM connectors in development)' },
           ]}
         />
 
@@ -198,7 +198,7 @@ export default function ReplaceSDRTeamWithAI() {
               '<strong>Humans still close.</strong> AI today removes notes, logging, and prep — not discovery calls.',
               '<strong>Autonomous voice agents</strong> are on GrowthDialer\u2019s roadmap — not in production.',
               '<strong>Compare tools honestly:</strong> dialer + AI summaries vs fully loaded SDR cost — not fictional $200/mo bots.',
-              '<strong>Start on Starter free</strong> — measure time saved on your actual call volume before upgrading.',
+              '<strong>Start with the free trial</strong> and measure time saved on your actual call volume before you pay.',
             ]}
           />
         </div>
@@ -355,7 +355,7 @@ export default function ReplaceSDRTeamWithAI() {
                   <p className="font-bold">{usd(PRO.annualBilled)}/year × 3 = <span className="text-violet-700">{usd(PRO.annualBilled * 3)}</span></p>
                 </div>
                 <p className="text-[12.5px] text-zinc-500">
-                  Includes parallel dial, AI summaries, coaching floor, HubSpot sync — not an autonomous voice agent.
+                  Includes parallel dialing, transcripts, AI summaries, and the AI Receptionist, not an agent that places calls.
                 </p>
                 <div className="border-t border-violet-600/20 pt-4">
                   <p className="text-[12.5px] text-zinc-500">3-year software total</p>
@@ -406,7 +406,7 @@ export default function ReplaceSDRTeamWithAI() {
           <h2 className={artH2}>Step-by-step: how to transition to AI SDRs</h2>
           <p className={artP}>
             This is the critical part. Rushing the transition leads to failure. Here’s the proper approach.
-            One scope note: this playbook covers AI-assisted outbound — summaries, prep, coaching — the
+            One scope note: this playbook covers AI-assisted outbound: summaries, notes, and answered missed calls, the
             kind GrowthDialer ships today. Fully autonomous voice agents are still on our roadmap.
           </p>
           <div className="mt-8 space-y-4">
@@ -487,10 +487,10 @@ export default function ReplaceSDRTeamWithAI() {
               <ul className="mt-4 space-y-2.5 text-[14px] text-zinc-700">
                 {[
                   'Call recording and transcription',
-                  'AI summaries, sentiment, and next steps',
+                  'AI summaries with the next step',
                   'Power / parallel dialing with AMD',
                   'Dispositions and pipeline logging',
-                  'Manager listen-mode coaching on live calls',
+                  'A message taken when nobody can pick up',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2">
                     <span className="mt-0.5 font-bold text-violet-700">✓</span>
@@ -578,7 +578,7 @@ export default function ReplaceSDRTeamWithAI() {
               },
               {
                 q: 'What about compliance and data privacy?',
-                a: 'GrowthDialer includes TCPA compliance tools, GDPR data handling, and state-specific restrictions. But verify with your legal team — we provide the tools, you own compliance responsibility.',
+                a: 'GrowthDialer checks calling hours on the lead’s own clock and your do-not-call list before every call, and can play a recording notice. Verify the rest with your legal team: we provide the tools, you own compliance.',
               },
             ]}
           />

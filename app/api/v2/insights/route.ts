@@ -4,19 +4,13 @@ import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/worksp
 import { MIN_RECORDING_SECONDS, callResult, contactLabel, mergeLegs, type CallRowLite } from '@/lib/v2/call-view';
 import { buildInsights, daysToRead } from '@/lib/v2/insights';
 import { localReader } from '@/lib/v2/local-reader';
+import { deskSeconds } from '@/lib/v2/receptionist';
 import { scopeOf, withinTime } from '@/lib/v2/team-server';
 
 interface Row extends CallRowLite { user_id: string; recording_url: string | null; recording_supabase_path: string | null }
 const PERIODS = new Set([1, 7, 30, 90]);
 const CHUNK = 1000;
 const MAX = 10_000;
-
-/** How long the receptionist talked. Its calls are not answered by a person, so the length comes from when the call began and ended. */
-function deskSeconds(d: { duration_seconds?: unknown; started_at?: unknown; created_at?: unknown; ended_at?: unknown }): number {
-  if (typeof d.duration_seconds === 'number' && d.duration_seconds > 0) return d.duration_seconds;
-  const from = new Date(String(d.started_at ?? d.created_at)).getTime(), to = new Date(String(d.ended_at ?? '')).getTime();
-  return Number.isFinite(from) && Number.isFinite(to) && to > from ? Math.min(1800, Math.round((to - from) / 1000)) : 0;
-}
 
 /** Home and Reports: every number for one period, and the same period before it. An owner or manager can ask for a colleague or for `team`. */
 export async function GET(request: NextRequest) {

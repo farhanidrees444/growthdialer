@@ -9,7 +9,7 @@ const SLUG = 'phoneburner';
 export const metadata: Metadata = {
   title: { absolute: 'GrowthDialer vs PhoneBurner — AI Dialer Comparison' },
   description:
-    'Compare GrowthDialer vs PhoneBurner: power dialing, AI call intelligence, live coaching floor, and per-seat pricing. 7-day free trial, no credit card.',
+    'Compare GrowthDialer vs PhoneBurner: power and parallel dialing, AI call summaries, AI Receptionist, and per-seat pricing. 7-day free trial, no credit card.',
   alternates: { canonical: `${MARKETING_SITE}/compare/vs-phoneburner` },
   openGraph: {
     title: 'GrowthDialer vs PhoneBurner',

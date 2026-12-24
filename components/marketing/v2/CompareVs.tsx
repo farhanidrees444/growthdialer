@@ -17,6 +17,7 @@ import {
   parsePriceNumber,
 } from '@/lib/marketing/pseo-competitors';
 import { buildVsFaqs } from '@/lib/marketing/pseo-content';
+import { planPriceLine } from '@/lib/marketing/plan-pricing';
 
 /* ── Types ─────────────────────────────────────────────── */
 
@@ -32,19 +33,19 @@ export type CompareVerdict = {
 const GD_WINS = [
   {
     title: 'Get through a cold list faster',
-    body: 'Parallel dialing rings up to 5 numbers at once on every plan and connects you to whoever answers.',
+    body: 'On Pro, parallel dialing rings up to 5 numbers at once and connects you to whoever answers.',
   },
   {
-    title: '3 dialing modes in one dialer',
-    body: 'Manual, power, and parallel — switch per list, not per contract.',
+    title: 'Power and parallel in one dialer',
+    body: 'Click-to-call and power dialing on every plan, parallel on Pro. Switch per list.',
   },
   {
-    title: 'AI brief before every dial',
-    body: 'Company context, past notes, and a one-line opener inside the dialer.',
+    title: 'Missed calls get answered',
+    body: 'An AI Receptionist takes a message and puts it in your Inbox. On paid Growth and Pro plans.',
   },
   {
-    title: '8 dispositions built in',
-    body: 'Clean data out of every session — coach from truth, not vibes.',
+    title: 'Notes that write themselves',
+    body: 'Transcript and AI summary of every recorded call on Growth and Pro.',
   },
   {
     title: '7-day free trial',
@@ -57,7 +58,7 @@ const CTA_LINES: Record<PseoCompetitor['category'], string> = {
   'parallel-dialer':
     'Compare connect quality, not just connect counts — run the 7-day trial on your own list.',
   'power-dialer':
-    'Keep your power-dial motion; add AI summaries, pre-call briefs, and a coaching floor.',
+    'Keep your power-dial motion; add AI summaries and a receptionist for missed calls.',
   'conversation-intelligence':
     'Intelligence included with the dialer — not a separate SKU. Try it free for 7 days.',
 };
@@ -72,7 +73,7 @@ function defaultVerdict(competitor: PseoCompetitor): CompareVerdict {
   };
   return {
     pickThem: pickThemByCategory[category],
-    pickUs: `Pick GrowthDialer if you want power + parallel dial (up to 5 lines) with AI summaries, call briefs, and a live coaching floor included — from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually), 7-day free trial, no credit card.`,
+    pickUs: `Pick GrowthDialer if you want a dialer and a phone Inbox in one, with a published price. The power dialer starts at ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually); parallel dialing with up to 5 lines is on Pro at ${planPriceLine('pro')}. 7-day free trial, no credit card.`,
   };
 }
 
@@ -124,7 +125,7 @@ export function CompareVsTemplate({
     ...buildVsFaqs(competitor).map((f) => ({ q: f.question, a: f.answer })),
     {
       q: `Should we switch from ${competitor.name} to GrowthDialer?`,
-      a: `If your team wants AI summaries, pre-call briefs, and a coaching floor bundled with power and parallel dial — and you're comfortable with HubSpot as the live CRM connector while others are in development — run the 7-day trial on your own list and judge it there. If ${competitor.knownFor} is your core need and you're happy, stay.`,
+      a: `If your team wants power and parallel dialing, AI summaries, and answered missed calls in one place, and you can move data as CSV while CRM connectors are in development, run the 7-day trial on your own list and judge it there. If you need a CRM connection or live call coaching today, stay where you are. If ${competitor.knownFor} is your core need and you're happy, stay.`,
     },
     {
       q: 'How honest is this comparison?',
@@ -339,8 +340,8 @@ export function CompareVsTemplate({
                   </div>
                 </div>
                 <p className="pm-caption mt-6 border-t border-zinc-950/[0.06] pt-5 text-center">
-                  GrowthDialer: 7-day free trial, no credit card, monthly billing — workspace
-                  pricing, not per-seat compounding. Competitor pricing is approximate public
+                  GrowthDialer: 7-day free trial, no credit card, monthly billing, priced per
+                  seat. This is the Starter price; parallel dialing is on Pro. Competitor pricing is approximate public
                   list — confirm with {competitor.name} before buying.
                 </p>
               </div>
@@ -419,9 +420,8 @@ export function CompareVsTemplate({
         <section className="px-5 pb-16 lg:px-8">
           <p className="mx-auto max-w-2xl text-center text-[12px] leading-relaxed text-zinc-500">
             Competitor features and pricing reflect public information as of April 2026 — verify
-            with each vendor before purchasing. GrowthDialer facts on this page — 5 parallel
-            lines, 3 dialing modes, 8 dispositions, AI briefs, 7-day trial — are shipped in the
-            product today.
+            with each vendor before purchasing. GrowthDialer facts on this page are in
+            the product today, on the plan named beside them.
           </p>
         </section>
       </main>

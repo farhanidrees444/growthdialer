@@ -16,22 +16,22 @@ export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
       },
       {
         title: 'No context at pickup',
-        body: 'AI call briefs surface company notes and prior activity before the prospect answers — no tab switching.',
+        body: 'Earlier calls, notes, and your script are on screen before the prospect answers, with no tab switching.',
       },
       {
         title: 'Coaching without shadowing',
-        body: 'Managers listen on the live floor, leave feedback, and review recordings with AI summaries instead of sitting shoulder-to-shoulder.',
+        body: 'Managers see calls, pickups, and talk time per rep, then open the recording. On Growth and Pro they can read the summary instead.',
       },
     ],
     capabilities: [
-      'Power dialer with countdown and session stats',
-      'Eight dispositions with callback and meeting scheduling',
-      'Call recording + AI transcription + conversation summaries',
-      'Local presence numbers and spam-risk checks',
-      'HubSpot call logging live — other CRMs in development, CSV export today',
+      'Power dialer that starts the next call by itself, parallel dialing on Pro',
+      'One-click outcomes with callback and meeting times',
+      'Call recording, with transcripts and AI summaries on Growth and Pro',
+      'Local numbers, with a daily cap and a health check from your own calls',
+      'CSV import and export today, CRM connectors in development',
     ],
     outcome:
-      'SDR managers get connect-rate visibility in Analytics while reps spend their shift talking — not typing.',
+      'SDR managers get connect rates per rep in Reports while reps spend their shift talking — not typing.',
   },
   'ae-teams': {
     slug: 'ae-teams',
@@ -39,27 +39,27 @@ export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
     title: 'Every discovery call',
     titleAccent: 'becomes a searchable record.',
     description:
-      'AEs run fewer, higher-stakes calls. GrowthDialer captures the full conversation — transcripts, sentiment shifts, summaries — and links it all to the opportunity.',
+      'AEs run fewer, higher-stakes calls. GrowthDialer keeps the full conversation: recording, transcript, and summary, all on the lead.',
     pains: [
       {
         title: 'Lost nuance in notes',
-        body: 'AEs paraphrase; buyers forget details. Full transcripts and bullet summaries stay on the lead timeline.',
+        body: 'AEs paraphrase; buyers forget details. On Growth and Pro, full transcripts and short summaries stay on the lead.',
       },
       {
         title: 'Handoff gaps from SDR',
         body: 'Prior SDR calls, dispositions, and recordings roll up to one lead profile — no Slack threads to reconstruct context.',
       },
       {
-        title: 'Forecast without evidence',
-        body: 'Sentiment and intent tags from AI analysis give RevOps a signal beyond rep self-reporting.',
+        title: 'Missed calls from buyers',
+        body: 'The AI Receptionist answers when you’re in a meeting, takes a message, and puts it in your Inbox. On paid Growth and Pro plans.',
       },
     ],
     capabilities: [
       'Manual dial + click-to-call from lead detail',
-      'Built-in conversation intelligence when calls are recorded',
-      'Activity timeline with dispositions and notes',
-      'Recording playback with keyword highlights',
-      'Workspace-scoped lead and call history',
+      'Transcript and summary of recorded calls on Growth and Pro',
+      'One history per lead with outcomes and notes',
+      'Listen again, or search the transcript for a word',
+      'Calls that ring in the browser, then on your own phone',
     ],
     outcome:
       'AEs close with full context. Managers review calls asynchronously instead of joining live.',
@@ -78,17 +78,17 @@ export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
       },
       {
         title: 'No funnel visibility',
-        body: 'Analytics breaks down connects, meetings booked, and talk time by rep, date range, and disposition.',
+        body: 'Reports show connects, meetings booked, and talk time by rep, period, and outcome.',
       },
       {
         title: 'Integration backlog',
-        body: 'HubSpot call logging is live today; other CRM connectors are in development. Until yours ships, CSV export keeps every record portable.',
+        body: 'CRM connectors are in development, HubSpot first. Until yours ships, CSV export keeps every record portable.',
       },
     ],
     capabilities: [
-      'Disposition enum shared across the workspace',
-      'Call logs and recordings with workspace isolation',
-      'Dashboard KPIs and date-range analytics',
+      'The same call outcomes for the whole team',
+      'Every call and recording in one place, filtered by person',
+      'Reports by day, hour, person, and number',
       'CSV lead import with field mapping',
       'CRM connectors in development — join the waitlist',
     ],
@@ -99,13 +99,13 @@ export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
     slug: 'agencies',
     eyebrow: 'Agencies',
     title: 'One dialer.',
-    titleAccent: 'Separate workspaces per client.',
+    titleAccent: 'A list for every client.',
     description:
-      'Agencies running outbound for many brands get isolated lead lists, numbers, and reporting per client — without spinning up a new vendor contract each time.',
+      'Agencies running outbound for many brands keep a lead list per client and a number per rep, and export each client’s calls for the report.',
     pains: [
       {
-        title: 'Client data bleed',
-        body: 'Workspace-scoped leads and calls keep Client A separate from Client B at the database level.',
+        title: 'Client lists mixed up',
+        body: 'Each client’s leads stay in their own list, and reps call one list at a time.',
       },
       {
         title: 'Per-seat pricing stacks up',
@@ -113,30 +113,30 @@ export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
       },
       {
         title: 'Proof of performance',
-        body: 'Exportable analytics and recording links give clients evidence of activity without granting dashboard access.',
+        body: 'Export calls with their outcomes as CSV, so clients see the work without getting a login.',
       },
     ],
     capabilities: [
-      'Multi-workspace switching from one login',
-      'Role-based access (owner, admin, manager, agent)',
-      'Per-workspace phone numbers and caller ID',
-      'Team invite flow with email onboarding',
-      'Recording library for QA and client reporting',
+      'A lead list per client',
+      'Roles for owner, managers, and reps',
+      'Phone numbers given to each person',
+      'Team invites by email',
+      'Recordings for quality checks and client reports',
     ],
     outcome:
-      'Agencies onboard a new client workspace in minutes and hand reps a dialer that already matches your playbook.',
+      'Agencies import a new client’s list in minutes and hand reps a dialer they already know.',
   },
   enterprise: {
     slug: 'enterprise',
     eyebrow: 'Enterprise',
     title: 'Outbound at scale',
-    titleAccent: 'with security you can audit.',
+    titleAccent: 'with straight answers.',
     description:
       'Enterprise sales orgs need straight answers about what ships today versus what’s roadmap — and a dialer built to pass procurement and security review.',
     pains: [
       {
         title: 'Procurement needs facts',
-        body: 'We document live features (dialer, recordings, AI briefs) separately from waitlist integrations and roadmap items.',
+        body: 'We document live features (dialer, recordings, AI summaries, AI Receptionist) separately from waitlist integrations and roadmap items.',
       },
       {
         title: 'Global teams',
@@ -144,13 +144,13 @@ export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
       },
       {
         title: 'Compliance',
-        body: 'Call recording with consent workflows, isolated workspaces, DNC flagging, and a full audit trail on every lead.',
+        body: 'Recording notices, a do-not-call list, and calling hours are checked on every call, and every call stays on the lead’s history.',
       },
     ],
     capabilities: [
-      'Growth and Pro tiers with volume pricing on annual plans',
+      'Growth and Pro plans, with annual billing',
       'Browser-based voice with purchased local numbers',
-      'Number health and spam-risk monitoring',
+      'Number health from your own calls, with a daily cap per number',
       'Custom onboarding and security questionnaire support',
       'API and webhooks on the roadmap — talk to us about SLAs',
     ],

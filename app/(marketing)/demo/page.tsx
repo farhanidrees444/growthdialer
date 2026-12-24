@@ -21,7 +21,7 @@ import { MARKETING_SITE } from '@/lib/marketing/navigation';
 export const metadata: Metadata = {
   title: { absolute: 'Product Tour — Walk the GrowthDialer sales floor in 4 minutes' },
   description:
-    'A chapter-by-chapter tour of GrowthDialer: load your queue, dial your way, get AI call briefs, and coach from the live floor. 7-day trial, no credit card.',
+    'A chapter-by-chapter tour of GrowthDialer: load your queue, dial your way, get AI call summaries, and see how the day went. 7-day trial, no credit card.',
   alternates: { canonical: `${MARKETING_SITE}/demo` },
   openGraph: {
     title: 'GrowthDialer Product Tour',
@@ -33,22 +33,21 @@ export const metadata: Metadata = {
 const CHAPTERS = [
   { id: 'chapter-1', num: '01', short: 'Queue', time: '~60 seconds' },
   { id: 'chapter-2', num: '02', short: 'Dial', time: '~60 seconds' },
-  { id: 'chapter-3', num: '03', short: 'Brief', time: '~45 seconds' },
-  { id: 'chapter-4', num: '04', short: 'Coach', time: '~60 seconds' },
+  { id: 'chapter-3', num: '03', short: 'Summary', time: '~45 seconds' },
+  { id: 'chapter-4', num: '04', short: 'Review', time: '~60 seconds' },
 ];
 
 const BRIEF_POINTS = [
   'The summary — what was discussed, in three lines',
-  'The objection — what almost killed it, and the answer that worked',
-  'The next step — owner, deadline, no ambiguity',
-  'The disposition — one click from eight honest outcomes',
+  'The next step — what you promised, written down',
+  'The outcome — one click, saved on the lead',
 ];
 
 const COACH_POINTS = [
   'Every recording, searchable by transcript',
-  'AI briefs on every call — skim in seconds, not hours',
-  'Call logs with dispositions your CRM will actually understand',
-  'The live floor — see who is talking, who is stuck, right now',
+  'AI summaries on Growth and Pro — skim in seconds, not hours',
+  'Every call with its outcome, ready to export as CSV',
+  'Reports per person — calls, pickups, talk time, best hours',
 ];
 
 const DEMO_FAQS = [
@@ -104,7 +103,7 @@ export default function DemoPage() {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
           name: 'GrowthDialer Product Tour',
-          description: 'Chapter-by-chapter tour of the GrowthDialer dialer, AI briefs, and live sales floor.',
+          description: 'Chapter-by-chapter tour of the GrowthDialer dialer, AI summaries, and reports.',
           url: `${MARKETING_SITE}/demo`,
         }}
       />
@@ -129,7 +128,7 @@ export default function DemoPage() {
             <Reveal delay={160}>
               <p className="pm-lead mx-auto mt-6 max-w-2xl">
                 No video. No 2x speed. Four chapters through the real product — the same
-                dialer, briefs, and live floor you open the moment your trial starts.
+                dialer, summaries, and reports you open the moment your trial starts.
               </p>
             </Reveal>
             <Reveal delay={240}>
@@ -168,8 +167,8 @@ export default function DemoPage() {
                 <h2 className="pm-h-section mt-4">Load your queue.</h2>
                 <p className="pm-body mt-4 max-w-lg">
                   Import a CSV and your list is a working queue in seconds — not a
-                  spreadsheet tab you dread opening. Queue, Hot, and Callbacks tabs keep
-                  every rep pointed at the next right call, never at admin.
+                  spreadsheet tab you dread opening. Promised calls come first, and the
+                  dialer always knows who is next.
                 </p>
                 <ChapterCta label="Start your trial and load a list" href={APP_SIGNUP} />
               </Reveal>
@@ -192,8 +191,8 @@ export default function DemoPage() {
               </div>
               <h2 className="pm-h-section mt-4">Dial your way.</h2>
               <p className="pm-body mx-auto mt-4 max-w-xl">
-                Power dial with auto-advance when you want rhythm. Five parallel lines
-                with voicemail drop when you want volume. One click either way — and
+                Power dial with auto-advance when you want rhythm. Up to five people
+                at once on Pro when you want volume. One click either way — and
                 you are talking before your coffee cools.
               </p>
             </Reveal>
@@ -226,8 +225,8 @@ export default function DemoPage() {
                 </div>
                 <h2 className="pm-h-section-dark mt-4">Hang up — notes are done.</h2>
                 <p className="pm-lead-dark mt-4 max-w-lg !text-[1.05rem]">
-                  Eight dispositions, one click. The AI writes the rest before your rep
-                  reaches for the keyboard — briefs that read like a colleague took
+                  One click for the outcome. On Growth and Pro the AI writes the rest,
+                  a summary that reads like a colleague took
                   notes, not a robot.
                 </p>
                 <ul className="mt-8 space-y-3.5">
@@ -244,13 +243,13 @@ export default function DemoPage() {
                   href="/features/ai"
                   className="mt-7 inline-flex items-center gap-1.5 text-sm font-semibold text-violet-300 transition hover:gap-2.5"
                 >
-                  See how the AI brief works <ArrowRight className="h-4 w-4" />
+                  See how the AI summary works <ArrowRight className="h-4 w-4" />
                 </Link>
               </Reveal>
               <Reveal delay={120} variant="scale">
                 <BrowserFrame
                   url="app.growthdialer.com/calls/rec_8f3k2"
-                  badge={<LiveBadge label="Brief ready · 8s after hang-up" />}
+                  badge={<LiveBadge label="Summary ready" />}
                 >
                   <AiBrief />
                 </BrowserFrame>
@@ -266,10 +265,10 @@ export default function DemoPage() {
               <div className="flex justify-center">
                 <ChapterKicker num="04" time={<>~<Counter to={60} /> seconds</>} />
               </div>
-              <h2 className="pm-h-section mt-4">Review and coach.</h2>
+              <h2 className="pm-h-section mt-4">See how the day went.</h2>
               <p className="pm-body mx-auto mt-4 max-w-xl">
                 Managers stop asking “how did the calls go?” Everything worth knowing
-                is already on the floor — recorded, briefed, and logged.
+                is already there: recorded, summarized, and counted.
               </p>
             </Reveal>
             <div className="mt-12 grid items-start gap-10 lg:grid-cols-5 lg:gap-14">
@@ -295,7 +294,7 @@ export default function DemoPage() {
                   ))}
                 </ul>
                 <Reveal delay={340}>
-                  <ChapterCta label="Open the live sales floor" href="/features/salesfloor" />
+                  <ChapterCta label="See everything it does" href="/features" />
                 </Reveal>
               </div>
             </div>

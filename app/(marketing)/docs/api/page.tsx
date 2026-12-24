@@ -10,7 +10,7 @@ import { FEATURES, STATUS_LABEL } from '@/lib/marketing/feature-status';
 export const metadata: Metadata = {
   title: 'Public API — Roadmap',
   description:
-    'A public GrowthDialer REST API and webhooks are on the roadmap and not available yet. Today, HubSpot call logging and CSV import/export move your data in and out.',
+    'A public GrowthDialer REST API and webhooks are on the roadmap and not available yet. Today, CSV import and export move your data in and out.',
   alternates: { canonical: `${MARKETING_SITE}/docs/api` },
 };
 
@@ -21,7 +21,6 @@ const PLANNED = [
 ];
 
 const TODAY = [
-  { title: 'HubSpot call logging', desc: 'Connect HubSpot once and each call is logged to the contact when you disposition it.' },
   { title: 'CSV import', desc: 'Upload leads with column mapping from the Leads page.' },
   { title: 'CSV export', desc: 'Export leads and call history whenever you need them elsewhere.' },
 ];

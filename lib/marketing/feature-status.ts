@@ -5,7 +5,8 @@
  * Every marketing surface that labels a feature — homepage pillars, the
  * "Live today" list, the stack band, AI agent cards, /roadmap, /pricing —
  * reads from here so a feature never carries two different labels.
- * Move a feature between statuses ONLY when it ships in the product.
+ * Move a feature between statuses ONLY when it ships in the product: a customer on
+ * the plan that includes it can open it in the app (/v2) today.
  *
  * - live:    shipped and usable in production today
  * - beta:    in the product, still limited or being hardened
@@ -31,16 +32,17 @@ export const FEATURES = {
   callRecording: { name: 'Call recording', status: 'live' },
   transcription: { name: 'AI transcription', status: 'live' },
   callSummaries: { name: 'AI call summaries', status: 'live' },
-  conversationIntelligence: { name: 'Conversation intelligence', status: 'live' },
-  liveCoaching: { name: 'Live coaching (listen, whisper, barge)', status: 'live' },
+  inbox: { name: 'Missed-call Inbox and voicemail', status: 'live' },
+  conversationIntelligence: { name: 'Reports from your calls', status: 'live' },
+  liveCoaching: { name: 'Live coaching (listen in, whisper, join)', status: 'roadmap' },
   voicemailDrop: { name: 'Voicemail drop', status: 'live' },
   leadManagement: { name: 'Lead management', status: 'live' },
   analytics: { name: 'Analytics', status: 'live' },
   numberHealth: { name: 'Number health', status: 'live' },
-  hubspot: { name: 'HubSpot integration', status: 'live' },
-  sequences: { name: 'Sequences (call cadences)', status: 'beta' },
+  hubspot: { name: 'HubSpot', status: 'dev' },
+  sequences: { name: 'Sequences (call cadences)', status: 'roadmap' },
   aiVoiceAgents: { name: 'AI voice agents', status: 'roadmap' },
-  aiReceptionist: { name: 'AI receptionist', status: 'roadmap' },
+  aiReceptionist: { name: 'AI Receptionist', status: 'live' },
   salesforce: { name: 'Salesforce', status: 'dev' },
   zapier: { name: 'Zapier', status: 'dev' },
   slack: { name: 'Slack', status: 'dev' },
@@ -75,17 +77,17 @@ export const HOME_LIVE_ITEMS = namesWith('live', [
   'transcription',
   'callSummaries',
   'conversationIntelligence',
-  'liveCoaching',
+  'inbox',
+  'aiReceptionist',
   'leadManagement',
-  'analytics',
   'numberHealth',
-  'hubspot',
 ]);
 
 /** Homepage roadmap list, in display order. */
 export const HOME_ROADMAP_ITEMS = namesWith('roadmap', [
   'aiVoiceAgents',
-  'aiReceptionist',
+  'liveCoaching',
+  'sequences',
   'buyerIntent',
   'multichannel',
   'workflowAutomation',

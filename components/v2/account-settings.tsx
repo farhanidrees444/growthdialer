@@ -148,6 +148,9 @@ export function AccountSettings({ user, flash, children }: { user: User | null; 
         <SetRow id="devices" title="Other devices" text={leaving === 'done' ? 'Only this browser is signed in now.' : 'Left yourself signed in somewhere, or lost a laptop? Sign out everywhere but here.'}>
           {leaving === 'done' ? <span className="mute">Signed out</span> : <button type="button" className="btn btn-40" disabled={leaving === 'busy' || !user} onClick={() => void signOutOthers()}>{leaving === 'busy' ? 'One moment…' : 'Sign out the others'}</button>}
         </SetRow>
+        <SetRow id="close" title="Delete your account" text="Your leads, calls, and recordings are deleted for good, your numbers are given back, and your plan ends. Write to us from this email address and we do it for you.">
+          <a className="btn btn-40 no-underline" href={`mailto:hello@growthdialer.com?subject=${encodeURIComponent('Delete my account')}&body=${encodeURIComponent(`Please delete my GrowthDialer account ${user?.email ?? ''}.`)}`}>Write to us</a>
+        </SetRow>
       </SetPart>
     </>
   );

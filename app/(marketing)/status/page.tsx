@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 export const metadata: Metadata = {
   title: { absolute: 'System Status — GrowthDialer uptime' },
   description:
-    'Current operational status for the GrowthDialer web app, dialer, call intelligence, and integrations.',
+    'Current operational status for the GrowthDialer web app, dialer, call notes, and AI Receptionist.',
   alternates: { canonical: `${MARKETING_SITE}/status` },
 };
 
@@ -20,8 +20,8 @@ const SERVICES = [
   { name: 'Marketing site', status: 'operational' as const, note: 'growthdialer.com' },
   { name: 'Outbound calling', status: 'operational' as const, note: 'Browser dialer and call routing' },
   { name: 'Account & data', status: 'operational' as const, note: 'Sign-in, leads, and call history' },
-  { name: 'Call intelligence', status: 'operational' as const, note: 'Recording, transcription, and AI summaries' },
-  { name: 'CRM integration', status: 'operational' as const, note: 'HubSpot call logging' },
+  { name: 'Call notes', status: 'operational' as const, note: 'Recording, transcription, and AI summaries' },
+  { name: 'AI Receptionist', status: 'operational' as const, note: 'Answers missed calls and takes a message' },
 ];
 
 function StatusDot({ status }: { status: 'operational' | 'degraded' | 'outage' }) {

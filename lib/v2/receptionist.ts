@@ -97,3 +97,23 @@ export function deskName(summary: string | null | undefined): string | null {
 export const saidSomething = (summary: string | null | undefined): boolean => Boolean(summary) && !/did not (?:say anything|leave a message)/i.test(summary ?? '');
 /** The message without "Farhan called about:", for places where the name already stands above it. */
 export const deskWords = (summary: string | null | undefined): string | undefined => summary?.replace(/^.{1,60}? called about: */, '').replace(/^./, (c) => c.toUpperCase());
+
+/** How long the receptionist talked. Its calls are not answered by a person, so the length comes from when the call began and ended. */
+export function deskSeconds(d: { duration_seconds?: unknown; started_at?: unknown; created_at?: unknown; ended_at?: unknown }): number {
+  if (typeof d.duration_seconds === 'number' && d.duration_seconds > 0) return d.duration_seconds;
+  const from = new Date(String(d.started_at ?? d.created_at)).getTime(), to = new Date(String(d.ended_at ?? '')).getTime();
+  return Number.isFinite(from) && Number.isFinite(to) && to > from ? Math.min(1800, Math.round((to - from) / 1000)) : 0;
+}
+
+/** The plan's minutes start again on the first of each month (UTC). */
+export const monthStart = (now: Date): Date => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+export const nextMonth = (now: Date): Date => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+
+export interface DeskUse { used: number; included: number; again: string }
+/** Minutes used this month, rounded up, next to what the plan includes. */
+export function deskUse(calls: Array<Parameters<typeof deskSeconds>[0]>, included: number, now: Date): DeskUse {
+  const from = monthStart(now).getTime();
+  const seconds = calls.filter((c) => new Date(String(c.created_at)).getTime() >= from).reduce((s, c) => s + deskSeconds(c), 0);
+  return { used: Math.ceil(seconds / 60), included, again: nextMonth(now).toISOString() };
+}
+export const deskSpent = (use: DeskUse): boolean => use.used >= use.included;

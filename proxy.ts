@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { pageNow } from '@/lib/v2/old-pages'
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -38,17 +39,14 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(login)
   }
 
-  // Version 2 is the app's home. The old dashboard address lands there too.
-  if (user && (authRoutes.includes(path) || path === '/dashboard')) {
-    return NextResponse.redirect(new URL('/v2', request.url))
-  }
-
+  // Signed in: the sign-in pages open the app, and every address of the old app opens its new page.
   if (user) {
-    if (path === '/integrations') {
-      return NextResponse.redirect(new URL('/dashboard/integrations', request.url))
-    }
-    if (path === '/my-numbers') {
-      return NextResponse.redirect(new URL('/numbers', request.url))
+    const now = authRoutes.includes(path) ? '/v2' : pageNow(path)
+    if (now) {
+      const redirect = NextResponse.redirect(new URL(now, request.url))
+      // A session renewed on this request must reach the browser with the redirect too.
+      supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+      return redirect
     }
   }
 

@@ -36,8 +36,8 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-05-12',
     version: '0.8.0',
-    title: 'HubSpot integration live',
-    summary: 'OAuth connect and automatic call logging on disposition.',
+    title: 'HubSpot connection, first version',
+    summary: 'Built and later taken back: it is being redone for the new app and is not available today.',
     tags: ['integration'],
     items: [
       'HubSpot OAuth from workspace Integrations tab',
@@ -48,8 +48,8 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-05-01',
     version: '0.7.0',
-    title: 'Sequences MVP + custom dispositions',
-    summary: 'Multi-step cadences and workspace-specific disposition labels.',
+    title: 'Sequences, first version, and custom outcomes',
+    summary: 'Multi-step cadences. Not part of the new app yet, see the roadmap.',
     tags: ['feature'],
     items: [
       'Sequence builder with call and wait steps',
@@ -60,12 +60,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-04-18',
     version: '0.6.0',
-    title: 'Power dialer + AI briefs',
-    summary: 'Session-based auto-dial with countdown and pre-call AI context.',
+    title: 'Power dialer',
+    summary: 'Session-based auto-dial with countdown.',
     tags: ['feature'],
     items: [
       'Power dial sessions with pause, skip, and queue remaining',
-      'AI brief panel before each connect',
       'Eight default dispositions with callback scheduling',
     ],
   },

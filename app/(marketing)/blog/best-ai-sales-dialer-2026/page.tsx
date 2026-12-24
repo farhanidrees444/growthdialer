@@ -24,12 +24,12 @@ import { Reveal } from "@/components/ui/reveal";
 
 export const metadata: Metadata = {
   title: "7 Best AI Sales Dialers in 2026: Honest Reviews & Comparisons",
-  description: "We evaluated every major AI sales dialer in 2026. Here's our honest, data-backed review of the top 7 platforms — features, pricing, and who each is best for.",
+  description: "Seven AI sales dialers compared from their public pages and prices: features, cost, and who each one fits. Written by the team behind GrowthDialer.",
   keywords: "AI sales dialer, best sales dialer software, AI cold calling tool, sales automation platform",
   authors: [{ name: "GrowthDialer Sales Team" }],
   openGraph: {
     title: "7 Best AI Sales Dialers in 2026: Honest Reviews & Comparisons",
-    description: "We evaluated every major AI sales dialer in 2026. Here's our honest, data-backed review of the top 7 platforms.",
+    description: "Seven AI sales dialers compared from their public pages and prices.",
     type: "article",
     publishedTime: "2026-04-09T00:00:00Z",
     modifiedTime: "2026-04-09T00:00:00Z",
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "7 Best AI Sales Dialers in 2026: Honest Reviews & Comparisons",
-    description: "We evaluated every major AI sales dialer in 2026. Honest reviews and data-backed comparisons of the top 7 platforms.",
+    description: "Seven AI sales dialers compared from their public pages and prices.",
   },
 };
 
@@ -46,7 +46,7 @@ const TOC = [
   { id: "key-takeaways", title: "Key takeaways" },
   { id: "what-makes-different", title: "What makes an AI sales dialer different in 2026?" },
   { id: "methodology", title: "How we evaluated these tools" },
-  { id: "growthdialer", title: "1. GrowthDialer — Best overall AI sales dialer" },
+  { id: "growthdialer", title: "1. GrowthDialer — Our own, for small teams that call every day" },
   { id: "orum", title: "2. Orum — Best for large enterprise teams" },
   { id: "nooks", title: "3. Nooks — Best for SDR productivity" },
   { id: "phoneburner", title: "4. PhoneBurner — Best power dialer" },
@@ -96,7 +96,7 @@ export default function BestAISalesDialers2026() {
     <ArticleShell>
       <ArticleJsonLd
         title="7 Best AI Sales Dialers in 2026: Honest Reviews & Comparisons"
-        description="We evaluated every major AI sales dialer in 2026. Here's our honest, data-backed review of the top 7 platforms — features, pricing, and who each is best for."
+        description="Seven AI sales dialers compared from their public pages and prices: features, cost, and who each one fits. Written by the team behind GrowthDialer."
         slug="best-ai-sales-dialer-2026"
         datePublished="2026-04-09T00:00:00Z"
       />
@@ -105,10 +105,10 @@ export default function BestAISalesDialers2026() {
         title={
           <>
             7 Best AI Sales Dialers in 2026:
-            <span className="block">Honest reviews & comparisons</span>
+            <span className="block">Compared from public information</span>
           </>
         }
-        lede="We evaluated every major AI sales dialer available in 2026. From startup-friendly options to enterprise platforms, we tested hands-on to bring you honest, data-backed reviews that cut through the marketing hype."
+        lede="We compared the AI sales dialers people ask about most, using each vendor’s public pages and prices. GrowthDialer is our own product, so read that entry with this in mind."
         date="April 9, 2026"
         readTime="18 min read"
         wordCount={4200}
@@ -118,7 +118,7 @@ export default function BestAISalesDialers2026() {
       <div className="pm-container-narrow max-w-3xl pb-24">
         <ArticleStats
           items={[
-            { value: '5', label: 'Parallel lines per rep, every GrowthDialer plan' },
+            { value: '5', label: 'Parallel lines per rep on GrowthDialer Pro' },
             { value: `${TRIAL_DAYS} days`, label: 'Free trial — dial, record, AI summaries, no card' },
             { value: STARTING_PRICE.monthly, label: `Per seat / mo to start (${STARTING_PRICE.annual} billed annually)` },
           ]}
@@ -129,7 +129,7 @@ export default function BestAISalesDialers2026() {
         <div id="key-takeaways" className="scroll-mt-28">
           <KeyTakeaways
             items={[
-              '<strong>GrowthDialer</strong> offers the best overall combination of AI capability, ease of use, and pricing for teams of all sizes.',
+              '<strong>GrowthDialer</strong> is our own product. It fits small teams that want power and parallel dialing with AI summaries at a published price.',
               '<strong>Orum</strong> is the top choice for enterprise teams needing advanced customization and dedicated support.',
               '<strong>Parallel dialing</strong> multiplies attempts per hour versus single-line power dial — whether that lifts <em>your</em> connects depends on your list, line count, and AMD tuning, not a vendor benchmark.',
               'AI removes the paperwork around the call — summaries, logging, prep. That admin tail is where most reps actually lose their day.',
@@ -148,14 +148,14 @@ export default function BestAISalesDialers2026() {
           </p>
           <p className={artP}>
             An AI sales dialer in 2026 usually means parallel or power dial plus conversation
-            intelligence — transcripts, summaries, sentiment, and coaching — not necessarily a robot
+            intelligence — transcripts, summaries, and coaching — not necessarily a robot
             that runs the full call alone. We label which tools ship autonomous voice agents vs
             post-call AI only.
           </p>
 
           <Callout tone="amber" title="Important note">
-            GrowthDialer&apos;s AI today is post-call and in-call intelligence (summaries, briefs,
-            coaching) — not an autonomous voice agent. We call out competitors the same way in the
+            GrowthDialer&apos;s AI today writes transcripts and summaries of recorded calls and takes a
+            message on missed calls. It is not an agent that places calls on its own. We call out competitors the same way in the
             table below.
           </Callout>
 
@@ -189,19 +189,15 @@ export default function BestAISalesDialers2026() {
         <section id="methodology">
           <h2 className={artH2}>How we evaluated these tools</h2>
           <p className={artP}>
-            We evaluated each dialer on what it ships today — dial modes, recording, AI summaries,
-            CRM sync, and transparent pricing — not marketing superlatives. Our testing focused on
-            call quality, feature completeness, and time-to-first-call. We label live integrations
-            vs roadmap items for every vendor, including ourselves.
+            We read each vendor’s public pages and compared what they say they ship today: dial modes,
+            recording, AI summaries, CRM connections, and prices. We did not run a side-by-side test of
+            the other products. We label live vs roadmap items, including our own.
           </p>
           <ul className="mt-5 space-y-3">
             {[
-              '<strong>Call quality:</strong> connection rates, audio quality, compliance',
-              '<strong>Features:</strong> AI capabilities, integrations, automation',
-              '<strong>Ease of use:</strong> setup time, learning curve, user interface',
-              '<strong>Support:</strong> documentation, customer service, training',
-              '<strong>Pricing:</strong> value for money, scalability',
-              '<strong>ROI:</strong> actual results, not vendor-supplied claims',
+              '<strong>Features:</strong> ways to dial, AI, connections',
+              '<strong>Pricing:</strong> published price or quote, contract, smallest team',
+              '<strong>Fit:</strong> the size and kind of team it is made for',
             ].map((item, i) => (
               <li key={i} className="flex items-start gap-2.5 text-[14.5px] text-zinc-700">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-600" />
@@ -215,7 +211,7 @@ export default function BestAISalesDialers2026() {
           <Reveal>
             <div className="mt-14 rounded-2xl border border-violet-600/25 bg-violet-600/[0.03] p-7 sm:p-9">
               <h2 className="font-display text-[1.5rem] font-semibold tracking-tight text-zinc-950">
-                1. GrowthDialer — Best overall AI sales dialer
+                1. GrowthDialer — Our own, for small teams that call every day
               </h2>
               <p className="pm-small mt-3">
                 {PRICING_SUMMARY} · details on{' '}
@@ -226,9 +222,9 @@ export default function BestAISalesDialers2026() {
               <p className="pm-small mt-2 !text-zinc-500">{NO_VANITY_METRICS}</p>
 
               <p className={`${artP} !text-zinc-800`}>
-                GrowthDialer is our pick for teams that want a modern dialer with AI on every recorded
-                call — power and parallel modes, live coaching floor, and HubSpot sync — without
-                enterprise seat pricing. Autonomous voice agents are on the roadmap, not in production.
+                GrowthDialer is our own product, so read this entry with that in mind. It fits small teams
+                that want power and parallel dialing, AI call summaries, and an AI Receptionist for missed
+                calls at a published per-seat price. It has no CRM connection and no live coaching yet.
               </p>
 
               <h3 className="mt-8 text-[15px] font-bold text-zinc-950">Ships today</h3>
@@ -245,14 +241,14 @@ export default function BestAISalesDialers2026() {
                 <ProsCons
                   pros={[
                     '7-day free trial, no credit card — validate recording and AI summaries before you pay',
-                    'Parallel dialing (up to 5 lines) with voicemail detection and drop on every plan',
+                    'Parallel dialing (up to 5 lines) with voicemail detection on Pro',
                     'Published per-seat prices — no quote or sales call needed',
-                    'HubSpot integration live; other CRMs labeled on roadmap',
+                    'AI Receptionist answers missed calls on paid Growth and Pro plans',
                   ]}
                   cons={[
                     'Smaller vendor than Orum or Nooks — fewer enterprise references today',
                     'Autonomous AI voice agent not shipped yet (roadmap)',
-                    'HubSpot is the live CRM integration; others coming',
+                    'No CRM connection yet: CSV in and out, HubSpot first in development',
                   ]}
                 />
               </div>
@@ -392,8 +388,8 @@ export default function BestAISalesDialers2026() {
           <ul className="mt-5 space-y-3">
             {[
               '<strong>Small teams (1–5 reps):</strong> Kixie or Nooks — affordable and simple.',
-              '<strong>Growing teams (5–20 reps):</strong> GrowthDialer or Orum — parallel dial with real AI assistance.',
-              '<strong>Large teams (20+ reps):</strong> GrowthDialer Team or PhoneBurner — volume handling without per-minute surprises.',
+              '<strong>Growing teams (5–20 reps):</strong> GrowthDialer or Orum — parallel dialing with AI summaries.',
+              '<strong>Large teams (20+ reps):</strong> Orum or Nooks — made for large sales floors, with CRM connections and live coaching.',
             ].map((item, i) => (
               <li key={i} className="flex items-start gap-2.5 text-[14.5px] text-zinc-700">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-600" />
@@ -413,7 +409,7 @@ export default function BestAISalesDialers2026() {
             items={[
               {
                 q: "What's the difference between parallel dialing and AI autonomous agents?",
-                a: 'Parallel dialing connects your rep to the first human answer across multiple lines. Post-call AI (summaries, sentiment, briefs) helps reps after they talk. Autonomous voice agents — a separate category — are not what GrowthDialer ships today.',
+                a: 'Parallel dialing connects your rep to the first human answer across multiple lines. Post-call AI (transcripts and summaries) helps reps after they talk. Agents that place calls on their own are a separate category, and GrowthDialer does not have one today.',
               },
               {
                 q: 'How much can I save by switching to an AI sales dialer?',
@@ -421,11 +417,11 @@ export default function BestAISalesDialers2026() {
               },
               {
                 q: 'Are AI sales dialers TCPA compliant?',
-                a: 'Quality platforms like GrowthDialer include built-in TCPA compliance features: DNC list scrubbing, consent management, and call recording disclosures. Always verify compliance features before selecting a vendor.',
+                a: 'No software makes you compliant by itself. Look for calling-hour checks on the other person’s clock, your own do-not-call list on every dial path, and recording notices. GrowthDialer has those three; it does not check the national do-not-call registry for you. Ask a lawyer about your own program.',
               },
               {
                 q: 'Can I still use my existing CRM with an AI sales dialer?',
-                a: 'Yes. GrowthDialer integrates with HubSpot today and logs calls automatically. Other CRM connectors are on the roadmap — labeled as such.',
+                a: 'Usually yes, and it is the first thing to check. GrowthDialer moves leads and calls as CSV files today; its CRM connectors, starting with HubSpot, are still in development.',
               },
               {
                 q: 'How long does it take to see results?',

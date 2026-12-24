@@ -5,7 +5,7 @@ import { MARKETING_SITE } from './navigation';
 
 export function buildVsPageMetadata(competitor: PseoCompetitor): Metadata {
   const title = `${competitor.name} Alternative — GrowthDialer AI Sales Dialer`;
-  const description = `Looking for a ${competitor.name} alternative? Meet GrowthDialer — the AI-native power dialer with conversation intelligence, call recording, and per-seat pricing from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL} billed annually). 7-day free trial, no credit card.`;
+  const description = `Looking for a ${competitor.name} alternative? Meet GrowthDialer — a power and parallel dialer with call recording, AI summaries, and per-seat pricing from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL} billed annually). 7-day free trial, no credit card.`;
   const url = `${MARKETING_SITE}/vs/${competitor.slug}`;
 
   return {
@@ -32,7 +32,7 @@ export function buildVsHeroTitle(competitor: PseoCompetitor): string {
 }
 
 export function buildVsHeroSubtitle(competitor: PseoCompetitor): string {
-  return `${competitor.positioning} GrowthDialer adds AI transcription, summaries, sentiment, and a live coaching floor — with per-seat pricing from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually) and a 7-day free trial, no credit card.`;
+  return `${competitor.positioning} GrowthDialer brings power and parallel dialing, AI summaries, and an AI Receptionist into one place, with per-seat pricing from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually) and a 7-day free trial, no credit card.`;
 }
 
 export function buildValueProps(competitor: PseoCompetitor) {
@@ -46,19 +46,19 @@ export function buildValueProps(competitor: PseoCompetitor) {
   return [
     {
       title: 'Intelligence included, not bolted on',
-      description: `${competitor.name} is known for ${competitor.knownFor}. GrowthDialer ships AI summaries, sentiment, and a searchable recording library on every plan — no separate conversation-intelligence SKU.`,
+      description: `${competitor.name} is known for ${competitor.knownFor}. GrowthDialer includes transcripts and AI summaries on Growth and Pro, and recordings on every plan.`,
     },
     {
       title: 'Transparent per-seat pricing',
-      description: `${priceNote} GrowthDialer starts at ${GROWTHDIALER_PRICE}/seat/mo, or ${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually — AI briefs, recording, and transcription included. Sequences are in beta; HubSpot is the live CRM connector and others are in development, labeled on the site.`,
+      description: `${priceNote} GrowthDialer starts at ${GROWTHDIALER_PRICE}/seat/mo, or ${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually — power dialing and recording included. Transcripts, summaries, and the AI Receptionist come with Growth; parallel dialing comes with Pro. CRM connectors are in development.`,
     },
     {
       title: 'Start with a trial, not a contract',
-      description: `Run a 7-day free trial — no credit card — and judge call quality and AI briefs on your own calls. Monthly billing, no annual lock-in.`,
+      description: `Run a 7-day free trial — no credit card — and judge call quality and AI summaries on your own calls. Monthly billing, no annual lock-in.`,
     },
     {
       title: 'Built for managers who review async',
-      description: `Live coaching floor, disposition tracking, and AI insights mean managers coach from recordings — not only live shoulder-surfing.`,
+      description: `Reports per rep, recordings, and AI summaries on Growth and Pro let managers coach from what was said.`,
     },
   ];
 }
@@ -67,7 +67,7 @@ export function buildVsFaqs(competitor: PseoCompetitor) {
   return [
     {
       question: `Is GrowthDialer a good ${competitor.name} alternative?`,
-      answer: `Yes — if you need AI call summaries, conversation intelligence, and workspace pricing alongside power or parallel dialing. ${competitor.name} excels at ${competitor.knownFor}; GrowthDialer adds intelligence on every recorded conversation.`,
+      answer: `Yes, if you want power or parallel dialing, AI call summaries, and a published per-seat price. ${competitor.name} is known for ${competitor.knownFor}. If you need a CRM connection or live call coaching today, GrowthDialer does not have those yet.`,
     },
     {
       question: `How does GrowthDialer pricing compare to ${competitor.name}?`,
@@ -75,7 +75,7 @@ export function buildVsFaqs(competitor: PseoCompetitor) {
     },
     {
       question: `Can I migrate from ${competitor.name} to GrowthDialer?`,
-      answer: `Import leads via CSV, export call history the same way, and run a phased rollout alongside your current stack. HubSpot is the live CRM connector today; others are in development.`,
+      answer: `Import leads via CSV, export call history the same way, and run a phased rollout alongside your current stack. CRM connectors are in development, HubSpot first.`,
     },
   ];
 }

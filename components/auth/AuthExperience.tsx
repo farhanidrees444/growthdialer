@@ -31,7 +31,7 @@ import { cn } from '@/lib/utils';
 type Mode = 'login' | 'signup';
 
 function checkoutNext() {
-  if (typeof window === 'undefined') return '/dashboard';
+  if (typeof window === 'undefined') return '/v2';
   const next = new URLSearchParams(window.location.search).get('next');
   return safeReturnPath(next);
 }

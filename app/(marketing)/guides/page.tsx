@@ -9,7 +9,7 @@ import { APP_SIGNUP, MARKETING_SITE } from '@/lib/marketing/navigation';
 export const metadata: Metadata = {
   title: 'Guides — Outbound sales playbooks',
   description:
-    'Practical guides for power dialing, parallel dial strategy, CRM hygiene, and AI call coaching with GrowthDialer.',
+    'Practical guides for power dialing, parallel dial strategy, clean call records, and calling compliance with GrowthDialer.',
   alternates: { canonical: `${MARKETING_SITE}/guides` },
 };
 
@@ -31,10 +31,10 @@ const GUIDES = [
   },
   {
     icon: BookMarked,
-    title: 'HubSpot + dialer setup',
-    href: '/integrations',
-    description: 'Connect HubSpot, log calls automatically, and keep activity data clean.',
-    readTime: '8 min',
+    title: 'Is this cold call allowed?',
+    href: '/blog/cold-call-compliance-check',
+    description: 'Calling hours, do-not-call lists, and recording notices, checked before you dial.',
+    readTime: '12 min',
   },
 ];
 
@@ -52,7 +52,7 @@ export default function GuidesPage() {
               outbound that scales.
             </>
           }
-          lede="Playbooks from the GrowthDialer team: dialing mechanics, CRM hygiene, and AI call workflows — all written against what the product actually does today."
+          lede="Playbooks from the GrowthDialer team: dialing mechanics, compliance, and AI call notes, all written against what the product actually does today."
         />
 
         <div className="pm-section-tight">

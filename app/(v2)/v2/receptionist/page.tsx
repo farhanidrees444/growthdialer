@@ -5,16 +5,15 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { LoadError, PageHeader, ago } from '@/components/v2/ui';
 import { useCalls } from '@/components/v2/use-calls';
-import { GOODBYE, MAX_BUSINESS, MAX_NOTES, deskName, deskWords, greeting, isDeskMessage, saidSomething } from '@/lib/v2/receptionist';
+import { GOODBYE, MAX_BUSINESS, MAX_NOTES, deskName, deskSpent, deskWords, greeting, isDeskMessage, saidSomething, type DeskUse } from '@/lib/v2/receptionist';
 import { plansWith } from '@/lib/v2/plan';
 import { useInsights } from '@/components/v2/use-insights';
-import { useNav } from '@/components/v2/nav-context';
 import { Pic } from '@/components/v2/pic';
 import { Bot, Check } from 'lucide-react';
 import { useFlash } from '@/components/v2/flash';
 import { inboxThreads } from '@/lib/v2/inbox-view';
 
-interface Desk { on: boolean; business: string; notes: string; locked?: boolean }
+interface Desk { on: boolean; business: string; notes: string; locked?: boolean; use?: DeskUse | null }
 
 export default function ReceptionistPage() {
   const [desk, setDesk] = useState<Desk | null | undefined>(undefined);
@@ -25,7 +24,6 @@ export default function ReceptionistPage() {
   const [kept, flash] = useFlash();
   const { calls } = useCalls(30);
   const { data: month } = useInsights(30);
-  const { limits } = useNav();
 
   const load = useCallback(async () => {
     try {
@@ -62,6 +60,8 @@ export default function ReceptionistPage() {
   };
 
   const on = desk?.on === true && !desk.locked;
+  const use = desk?.use ?? null, spent = use !== null && deskSpent(use);
+  const again = use ? new Date(use.again).toLocaleDateString('en-US', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : '';
   const named = business.trim().length > 0;
   const changed = Boolean(desk) && (business.trim() !== desk!.business || notes.trim() !== desk!.notes.trim());
   const all = (calls ?? []).filter((c) => isDeskMessage(c.transcript));
@@ -69,7 +69,7 @@ export default function ReceptionistPage() {
 
   return (
     <div className="fit" style={{ overflowY: 'auto' }}>
-      <PageHeader title="Receptionist" sub={desk === undefined ? '' : desk?.locked ? 'Not in your plan' : on ? 'On. It answers the calls you miss.' : 'Off. Missed calls go to voicemail.'}>
+      <PageHeader title="Receptionist" sub={desk === undefined ? '' : desk?.locked ? 'Not in your plan' : on ? (spent ? `Its minutes are used up. Missed calls go to voicemail until ${again}.` : 'On. It answers the calls you miss.') : 'Off. Missed calls go to voicemail.'}>
         {desk && !desk.locked && (on
           ? <button type="button" className="btn btn-lg" disabled={saving} onClick={() => void save(false, 'The receptionist is off. Missed calls go to voicemail.')}>Turn off</button>
           : <button type="button" className="btn btn-lg btn-primary" disabled={saving || !named} title={named ? undefined : 'Add your business name first'} onClick={() => void save(true, 'Your receptionist answers missed calls from now')}>Turn on</button>)}
@@ -86,7 +86,7 @@ export default function ReceptionistPage() {
         : (
           <>
           {(on || all.length > 0) && month && (
-            <div className="day bleed"><div className="day-top"><h2>{month.desk.calls === 0 ? 'No calls to answer in the last 30 days.' : `${month.desk.calls} ${month.desk.calls === 1 ? 'call' : 'calls'} answered`}{month.desk.calls > 0 && <span>in the last 30 days, {left === 0 ? 'nobody waits for a call back' : `${left} ${left === 1 ? 'waits' : 'wait'} for a call back`}</span>}</h2><p className="mute m-0 num whitespace-nowrap">{Math.ceil(month.desk.seconds / 60)} minutes, your plan has {limits.receptionistMinutes} a month</p></div></div>
+            <div className="day bleed"><div className="day-top"><h2>{month.desk.calls === 0 ? 'No calls to answer in the last 30 days.' : `${month.desk.calls} ${month.desk.calls === 1 ? 'call' : 'calls'} answered`}{month.desk.calls > 0 && <span>in the last 30 days, {left === 0 ? 'nobody waits for a call back' : `${left} ${left === 1 ? 'waits' : 'wait'} for a call back`}</span>}</h2>{use && <p className="mute m-0 num whitespace-nowrap">{use.used} of {use.included} minutes used this month</p>}</div></div>
           )}
           <div className="with-aside bleed">
             <section>

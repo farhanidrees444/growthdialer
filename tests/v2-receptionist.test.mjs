@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { greeting, instructions, summaryOf, transcriptOf, isDeskMessage, clean, MESSAGE_FIELDS, earlySummary, turnsIn, CUT_SHORT, SILENT, unanswered } from '../lib/v2/receptionist.ts';
+import { deskSpent, deskUse, greeting, instructions, summaryOf, transcriptOf, isDeskMessage, clean, MESSAGE_FIELDS, earlySummary, turnsIn, CUT_SHORT, SILENT, unanswered } from '../lib/v2/receptionist.ts';
 
 test('the greeting names the business and says it is automated', () => {
   assert.match(greeting('Northwind'), /^Thanks for calling Northwind\./);
@@ -53,4 +53,18 @@ test('a silent line is counted from the end of the conversation', () => {
   assert.equal(unanswered([a, a, u, a]), 1);
   assert.equal(unanswered([a, u]), 0);
   assert.equal(unanswered(undefined), 0);
+});
+
+test('the plan’s minutes are counted by month and end when they are used', () => {
+  const now = new Date('2026-12-24T10:00:00Z');
+  const call = (at, seconds) => ({ created_at: at, duration_seconds: seconds });
+  const calls = [call('2026-11-30T23:59:00Z', 5000), call('2026-12-01T00:00:00Z', 90), { created_at: '2026-12-10T09:00:00Z', started_at: '2026-12-10T09:00:00Z', ended_at: '2026-12-10T09:01:00Z', duration_seconds: null }];
+  const use = deskUse(calls, 60, now);
+  assert.deepEqual(use, { used: 3, included: 60, again: '2027-01-01T00:00:00.000Z' });
+  assert.equal(deskSpent(use), false);
+  assert.equal(deskSpent(deskUse([call('2026-12-02T00:00:00Z', 3600)], 60, now)), true);
+  assert.equal(deskSpent(deskUse([call('2026-12-02T00:00:00Z', 3541)], 60, now)), true);
+  assert.equal(deskSpent(deskUse([call('2026-12-02T00:00:00Z', 3480)], 60, now)), false);
+  // A plan without the receptionist has nothing to use.
+  assert.equal(deskSpent(deskUse([], 0, now)), true);
 });

@@ -75,7 +75,7 @@ function Confirmation({ intent }: { intent: string | null }) {
           href={
             state === "signin"
               ? `/login?next=${encodeURIComponent(`/checkout/complete?intent=${intent || ""}`)}`
-              : "/dashboard"
+              : "/v2"
           }
         >
           {state === "signin" ? "Sign in" : "Open dashboard"}

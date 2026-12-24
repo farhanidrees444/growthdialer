@@ -2,7 +2,7 @@
 self.addEventListener('push', (event) => {
   let title = 'Incoming call';
   let body = 'Incoming call';
-  let url = '/incoming';
+  let url = '/v2';
   try {
     const data = event.data ? event.data.json() : {};
     if (data.title) title = String(data.title);
@@ -27,7 +27,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || '/incoming';
+  const url = (event.notification.data && event.notification.data.url) || '/v2';
   event.waitUntil(
     self.clients
       .matchAll({ type: 'window', includeUncontrolled: true })

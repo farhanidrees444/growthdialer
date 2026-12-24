@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 export const metadata: Metadata = {
   title: 'Changelog — Product updates',
   description:
-    'Shipping log for GrowthDialer: dialer improvements, HubSpot integration, Call Logs, parallel dial, and workspace features.',
+    'Shipping log for GrowthDialer: dialer improvements, call history, parallel dialing, and team features.',
   alternates: { canonical: `${MARKETING_SITE}/changelog` },
 };
 

@@ -11,7 +11,7 @@ import { APP_SIGNUP, MARKETING_SITE } from '@/lib/marketing/navigation';
 export const metadata: Metadata = {
   title: 'Documentation — Setup & dialer guides',
   description:
-    'GrowthDialer docs: workspace setup, AI Dialer, power dial, lead import, HubSpot integration, recordings, and team roles.',
+    'GrowthDialer docs: setup, power and parallel dialing, lead import, recordings, AI Receptionist, and team roles.',
   alternates: { canonical: `${MARKETING_SITE}/docs` },
 };
 

@@ -195,8 +195,7 @@ export function HowItWorks() {
 }
 
 /* ── Stack band (honest integrations) ───────────────────
-   HubSpot is the only Live connector — every other pill carries its
-   real status so nothing implies equal availability. */
+   No connector is live yet: every pill carries its real status. */
 const STACK_STATUS = {
   live: { dot: 'bg-emerald-500', label: STATUS_LABEL.live, text: 'text-emerald-700' },
   beta: { dot: 'bg-[#6d28d9]', label: STATUS_LABEL.beta, text: 'text-[#6d28d9]' },
@@ -251,7 +250,7 @@ export function PricingTeaser() {
                 <GradientBorder className="h-full">
                   <article className="pm-card h-full border-0 p-8 text-center shadow-none">
                     <span className="mb-4 inline-block rounded-full bg-zinc-950 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-white">
-                      Most popular
+                      Recommended
                     </span>
                     <p className="text-[15px] font-semibold text-zinc-950">{p.name}</p>
                     <p className="mt-3">
@@ -482,10 +481,10 @@ const CAPABILITIES = [
   'Power dialing',
   'Parallel dialing',
   'Click-to-call',
-  'AI call briefs',
-  'Call transcription',
-  'Sentiment analysis',
-  'Number health scoring',
+  'AI call summaries',
+  'Call transcripts',
+  'AI Receptionist',
+  'Number health',
   'Voicemail drop',
   'Call recordings',
   'DNC respect',
@@ -550,17 +549,17 @@ const SHOWCASE_STEPS: ShowcaseStep[] = [
   {
     label: 'Transcribe',
     title: 'Every word, on the record',
-    body: 'Never wonder what was said — recorded calls are transcribed after hang-up, with objections and sentiment pulled out for you.',
+    body: 'Never wonder what was said — on Growth and Pro, recorded calls are transcribed after you hang up, and you can search every word.',
     url: 'app.growthdialer.com/calls/rec_8f3k2',
-    badge: 'Transcribing · live',
+    badge: 'Transcript ready',
     visual: <TranscriptStream />,
   },
   {
-    label: 'Brief',
+    label: 'Summary',
     title: 'Notes write themselves',
-    body: 'Skip the after-call typing — on Growth and Pro, a short AI summary with objections and next steps lands on the lead.',
+    body: 'Skip the after-call typing — on Growth and Pro, a short AI summary with the next step lands on the lead.',
     url: 'app.growthdialer.com/calls/rec_8f3k2',
-    badge: 'Brief ready · 8s after hang-up',
+    badge: 'Summary ready',
     visual: <AiBrief />,
   },
 ];
@@ -911,7 +910,7 @@ export function DarkIntelligence({
         </div>
         <Reveal delay={200}>
           <p className="mt-10 text-center text-[14px] text-zinc-400">
-            The fourth pillar — the AI receptionist — is still in the lab.{' '}
+            Next: AI that places calls on its own.{' '}
             <Link href="/roadmap" className="font-semibold text-violet-300 underline-offset-4 hover:underline">
               See the roadmap <ArrowRight className="inline h-3.5 w-3.5" />
             </Link>

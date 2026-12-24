@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'GrowthDialer',
     short_name: 'GrowthDialer',
     description: 'AI sales dialer — record, transcribe, and analyze every call.',
-    start_url: '/dashboard',
+    start_url: '/v2',
     display: 'standalone',
     background_color: '#0A0A0C',
     theme_color: '#6A5AF0',

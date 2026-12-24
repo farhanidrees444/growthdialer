@@ -145,7 +145,7 @@ export function ResetPasswordForm() {
         return;
       }
       setDone(true);
-      setTimeout(() => router.replace('/dashboard'), 1500);
+      setTimeout(() => router.replace('/v2'), 1500);
     } catch {
       setError('We could not update your password. Please try again.');
     } finally {

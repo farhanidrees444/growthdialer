@@ -54,12 +54,12 @@ const TOC = [
 ];
 
 const STEPS = [
-  { num: '1', title: 'List upload & scrubbing', desc: 'Upload your prospect list. The system automatically scrubs against DNC registries and removes duplicates.' },
+  { num: '1', title: 'Your list', desc: 'Upload your prospect list. Duplicates are found, and people on your own do-not-call list are never called.' },
   { num: '2', title: 'Batch dialing', desc: 'The system dials up to 5 prospects simultaneously from your queue.' },
-  { num: '3', title: 'Smart call routing', desc: 'Whoever picks up first gets routed to your available agent. If multiple people pick up, the second and third get a brief hold message.' },
-  { num: '4', title: 'Voicemail detection', desc: 'If it\u2019s a voicemail or disconnected number, the system instantly hangs up — avoiding wasted time.' },
-  { num: '5', title: 'Voicemail drop', desc: "For prospects who don't answer, a professional voicemail message is dropped automatically (if enabled)." },
-  { num: '6', title: 'Data logging', desc: 'Every call is logged with disposition, notes, duration, and outcome. Synced to your CRM in real-time.' },
+  { num: '3', title: 'Smart call routing', desc: 'Whoever picks up first is put through to you, and the other lines are let go.' },
+  { num: '4', title: 'Voicemail detection', desc: 'If it\u2019s a voicemail or disconnected number, that line is ended and you never hear the greeting.' },
+  { num: '5', title: 'Voicemail drop', desc: "If you turn it on, your own recorded message is left on the voicemails." },
+  { num: '6', title: 'Data logging', desc: 'Every call is saved with its outcome, notes, and length on the lead.' },
 ];
 
 const SETUP = [
@@ -141,7 +141,7 @@ export default function ParallelDialingGuide() {
       <div className="pm-container-narrow max-w-3xl pb-24">
         <ArticleStats
           items={[
-            { value: '5', label: 'Max parallel lines per rep, every plan' },
+            { value: '5', label: 'Max parallel lines per rep, on Pro' },
             { value: 'AMD', label: 'Auto hang-up on machines + VM drop' },
             { value: STARTING_PRICE.monthly, label: `Per seat / mo to start (${STARTING_PRICE.annual} billed annually), parallel included` },
           ]}
@@ -152,7 +152,7 @@ export default function ParallelDialingGuide() {
         <div id="key-takeaways" className="scroll-mt-28">
           <KeyTakeaways
             items={[
-              '<strong>Parallel dialing</strong> dials several prospects at once instead of waiting for one call to end — up to 5 lines per rep on every GrowthDialer plan.',
+              '<strong>Parallel dialing</strong> dials several prospects at once instead of waiting for one call to end — up to 5 lines per rep on GrowthDialer Pro.',
               'The math is simple: <strong>more attempts per hour</strong> — whether that lifts your connects depends on your list, market, and AMD tuning, not a vendor benchmark.',
               '<strong>Voicemail drop</strong> is the key innovation that makes parallel dialing work at scale.',
               'Parallel dialing is <strong>TCPA compliant</strong> when implemented correctly with proper consent and disclosures.',
@@ -293,7 +293,7 @@ export default function ParallelDialingGuide() {
 
         <section id="how-it-works" className="scroll-mt-28">
           <h2 className={artH2}>How GrowthDialer’s parallel dialing works</h2>
-          <p className={artP}>Here’s the exact technical flow of how our parallel dialing system works:</p>
+          <p className={artP}>Here is what happens in a round, step by step:</p>
 
           <div className="mt-8 space-y-4">
             {STEPS.map((step) => (
@@ -310,14 +310,14 @@ export default function ParallelDialingGuide() {
           </div>
 
           <div className="mt-8 rounded-2xl border border-zinc-950/[0.08] bg-zinc-950/[0.02] p-6">
-            <h3 className="text-[15px] font-bold text-zinc-950">Timeline of a 5-line parallel session</h3>
+            <h3 className="text-[15px] font-bold text-zinc-950">A 5-line round, as an example</h3>
             <div className="mt-4 space-y-2 font-mono text-[13px]">
               <p className="text-zinc-400">0.0s&nbsp;&nbsp;| System initiates 5 simultaneous dials</p>
-              <p className="text-zinc-600">0.3s&nbsp;&nbsp;| Prospect #3 answers → routed to agent</p>
-              <p className="text-zinc-600">0.8s&nbsp;&nbsp;| Prospect #5 voicemail detected → hangup</p>
-              <p className="text-zinc-600">1.2s&nbsp;&nbsp;| Prospect #2 answers → placed on brief hold</p>
-              <p className="text-zinc-600">12.0s | Agent finishes first call, #2 routed to agent</p>
-              <p className="text-zinc-600">18.0s | Remaining disconnects → voicemail drop sent</p>
+              <p className="text-zinc-600">9.0s&nbsp;&nbsp;| Prospect #5 reaches a voicemail → line ended</p>
+              <p className="text-zinc-600">14s&nbsp;&nbsp;&nbsp;| Prospect #3 picks up → put through to you</p>
+              <p className="text-zinc-600">14s&nbsp;&nbsp;&nbsp;| The other lines are let go</p>
+              <p className="text-zinc-600">5m&nbsp;&nbsp;&nbsp;&nbsp;| You hang up and pick the outcome</p>
+              <p className="text-zinc-600">5m&nbsp;&nbsp;&nbsp;&nbsp;| The next round starts</p>
             </div>
           </div>
         </section>
@@ -394,9 +394,9 @@ export default function ParallelDialingGuide() {
             ))}
           </ul>
           <Callout tone="violet" title="Pro tip">
-            GrowthDialer includes built-in compliance tools: automatic DNC scrubbing, call recording
-            disclosures, opt-out tracking, and state-specific rule enforcement. But always verify your
-            own compliance program with legal counsel.
+            GrowthDialer checks your own do-not-call list and the lead’s local time before every call, and
+            can play a recording notice. It does not check the national do-not-call registry for you.
+            Always verify your own compliance program with legal counsel.
           </Callout>
         </section>
 
@@ -448,7 +448,7 @@ export default function ParallelDialingGuide() {
               },
               {
                 q: 'How many lines should I parallel dial?',
-                a: 'Start with 2–3 while reps ramp, then raise toward the max — up to 5 lines per rep on every GrowthDialer plan. More lines only help if reps still disposition honestly between connects.',
+                a: 'Start with 2–3 while reps ramp, then raise toward the max — up to 5 lines per rep on GrowthDialer Pro. More lines only help if reps still disposition honestly between connects.',
               },
               {
                 q: 'What if someone says I\u2019m spam calling?',

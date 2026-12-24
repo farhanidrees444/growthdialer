@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, GitBranch, MessageSquareText, PackageCheck, Phone, Bot, FileText, PlugZap } from 'lucide-react';
+import { ArrowRight, GitBranch, MessageSquareText, PackageCheck, Phone, Bot, FileText } from 'lucide-react';
 import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
 import { PageHero, PositioningStrip, SectionHead } from '@/components/marketing/v2/Sections';
 import { Reveal } from '@/components/ui/reveal';
@@ -33,17 +33,17 @@ const LIVE_PILLARS = [
   {
     icon: Phone,
     title: 'The dialer itself',
-    body: 'Manual, power, and parallel dialing — up to five lines at once — with auto-advance and eight standard dispositions.',
+    body: 'Click-to-call and power dialing on every plan, parallel dialing with up to five lines on Pro. The next call starts by itself.',
   },
   {
     icon: FileText,
-    title: 'Call intelligence',
-    body: 'Every call recorded, transcribed, and summarized automatically. The conversation becomes a record nobody has to write.',
+    title: 'Notes that write themselves',
+    body: 'On Growth and Pro, recorded calls come back as a transcript and a short summary, so the conversation becomes a record nobody has to type.',
   },
   {
-    icon: PlugZap,
-    title: 'HubSpot, live today',
-    body: 'Calls, recordings, and dispositions land on the HubSpot timeline without rep data entry. One integration, working in production.',
+    icon: Bot,
+    title: 'AI Receptionist',
+    body: 'Answers the calls you miss, asks who is calling and why, and puts the message in your Inbox. In English, on paid Growth and Pro plans.',
   },
 ];
 
@@ -55,8 +55,8 @@ const PRINCIPLES = [
   },
   {
     icon: MessageSquareText,
-    title: 'Talk to customers weekly',
-    body: 'The roadmap is written from sales floors, not brainstorms. We sit in on dial sessions and fix what slows reps down.',
+    title: 'Built by calling with it',
+    body: 'We make real calls with GrowthDialer ourselves and fix what slows a rep down before we add the next thing.',
   },
   {
     icon: GitBranch,
@@ -73,7 +73,7 @@ export default function AboutPage() {
         <PageHero
           eyebrow="About"
           title="The call is the data."
-          lede="GrowthDialer is an early-stage team building an AI sales dialer. Most outbound tools stop at the recording — leaving reps to take notes, guess at sentiment, and forget the follow-up. We’re building the dialer that understands every call, so the software remembers and the rep sells."
+          lede="GrowthDialer is an early-stage team building an AI sales dialer. Most outbound tools stop at the recording — leaving reps to take notes, guess how it went, and forget the follow-up. We’re building the dialer that understands every call, so the software remembers and the rep sells."
         />
 
         <PositioningStrip line="All-in-one platforms treat calling as a checkbox. Multichannel tools own the inbox. GrowthDialer owns the call." />
@@ -149,7 +149,7 @@ export default function AboutPage() {
                 </Reveal>
               ))}
             </div>
-            {/* AI receptionist — clearly on the roadmap */}
+            {/* AI that places calls: clearly on the roadmap */}
             <Reveal delay={120}>
               <article className="mt-4 flex flex-col gap-5 rounded-2xl border border-dashed border-zinc-950/[0.16] bg-white p-7 sm:flex-row sm:items-center sm:gap-8 sm:p-8">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-zinc-950/[0.05] text-zinc-500">
@@ -157,13 +157,13 @@ export default function AboutPage() {
                 </span>
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center gap-3">
-                    <h3 className="pm-h-card">AI receptionist</h3>
+                    <h3 className="pm-h-card">AI that places calls</h3>
                     <span className="pm-chip !border-amber-600/25 !bg-amber-50 !text-amber-700">
-                      {STATUS_LABEL[FEATURES.aiReceptionist.status]}
+                      {STATUS_LABEL[FEATURES.aiVoiceAgents.status]}
                     </span>
                   </div>
                   <p className="pm-body mt-2 !text-[14.5px]">
-                    An AI that answers inbound calls when your team can’t — qualifying, booking, and logging everything. It’s on the roadmap, not in the product. We’ll label it “live” the week it ships.
+                    An agent that calls a list on its own, asks the first questions, and hands the good ones to a rep. It’s on the roadmap, not in the product. We’ll label it “live” the week it ships.
                   </p>
                 </div>
                 <Link href="/roadmap" className="pm-btn pm-btn-secondary shrink-0">

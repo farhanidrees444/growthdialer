@@ -19,7 +19,8 @@ import {
   Waves,
 } from 'lucide-react';
 import { Reveal } from '@/components/ui/reveal';
-import { FEATURES, STATUS_LABEL } from '@/lib/marketing/feature-status';
+import { STATUS_LABEL } from '@/lib/marketing/feature-status';
+import { LIMITS } from '@/lib/v2/plan';
 import { SectionHead } from '@/components/marketing/v2/Sections';
 import {
   AiBrief,
@@ -30,6 +31,7 @@ import {
   NumberHealth,
   ParallelDial,
   PowerQueue,
+  ReceptionistTalk,
   TranscriptStream,
   Waveform,
 } from '@/components/marketing/v2/Mockups';
@@ -116,10 +118,10 @@ export function StatusDot({ status, dark = false }: { status: 'live' | 'built-in
 /* ── Hero: the floor plan ── */
 export function FloorplanHero() {
   const pillars = [
-    { n: 'Dialing', d: 'Get through your list faster — power, parallel, click-to-call', status: 'live' as const },
-    { n: 'Intelligence', d: 'Skip the note-taking — transcripts, AI summaries, analytics', status: 'live' as const },
-    { n: 'Coaching', d: 'Help reps mid-call — listen, whisper, barge, take over', status: FEATURES.liveCoaching.status },
-    { n: 'Voice agents', d: 'Inbound AI receptionist', status: FEATURES.aiReceptionist.status },
+    { n: 'Dialing', d: 'Get through your list faster — power, parallel, click-to-call', href: '#dialing' },
+    { n: 'Call notes', d: 'Skip the note-taking — transcripts, AI summaries, reports', href: '#intelligence' },
+    { n: 'Number health', d: 'See which number people stopped answering', href: '#deliverability' },
+    { n: 'AI Receptionist', d: 'Answers the calls you miss and takes a message', href: '#receptionist' },
   ];
   return (
     <section className="relative overflow-hidden px-5 pb-14 pt-36 sm:pb-16 sm:pt-44 lg:px-8">
@@ -139,9 +141,8 @@ export function FloorplanHero() {
           </Reveal>
           <Reveal delay={160}>
             <p className="pm-lead mx-auto mt-6 max-w-2xl">
-              Make more calls, write fewer notes, and coach on real conversations — dialing,
-              intelligence, coaching, and number health in one place. Every capability below is
-              labeled exactly as it ships, including which plan it’s on.
+              Make more calls, write fewer notes, and never lose a missed caller. Everything on this page
+              works today, and we say which plan it’s on.
             </p>
           </Reveal>
         </div>
@@ -150,12 +151,12 @@ export function FloorplanHero() {
           <div className="pm-card overflow-hidden">
             <div className="flex items-center justify-between border-b border-zinc-950/[0.07] px-6 py-4">
               <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-500">Platform map</p>
-              <p className="text-[12px] font-semibold text-zinc-500">Four pillars · Three live — one on the roadmap</p>
+              <p className="text-[12px] font-semibold text-zinc-500">Four pillars, all live</p>
             </div>
             <ul className="divide-y divide-zinc-950/[0.06]">
               {pillars.map((p, i) => (
                 <li key={p.n}>
-                  <a href={`#${p.n === 'Coaching' ? 'coaching-strip' : p.n === 'Voice agents' ? 'roadmap' : p.n === 'Dialing' ? 'dialing' : 'intelligence'}`} className="group flex items-center gap-4 px-6 py-4 transition-colors hover:bg-zinc-950/[0.02]">
+                  <a href={p.href} className="group flex items-center gap-4 px-6 py-4 transition-colors hover:bg-zinc-950/[0.02]">
                     <span className="pm-step-num !text-[1.6rem]" aria-hidden>
                       0{i + 1}
                     </span>
@@ -163,7 +164,7 @@ export function FloorplanHero() {
                       <span className="block text-[15.5px] font-semibold text-zinc-950">{p.n}</span>
                       <span className="block text-[13.5px] text-zinc-500">{p.d}</span>
                     </span>
-                    <StatusDot status={p.status} />
+                    <StatusDot status="live" />
                     <ArrowRight className="h-4 w-4 text-zinc-300 transition-all group-hover:translate-x-1 group-hover:text-[#6d28d9]" />
                   </a>
                 </li>
@@ -187,8 +188,9 @@ export function FloorplanHero() {
 /* ── Sticky chapter nav ── */
 const CHAPTERS = [
   { href: '#dialing', label: '01 · Dialing', status: 'live' as const },
-  { href: '#intelligence', label: '02 · Intelligence', status: 'live' as const },
-  { href: '#deliverability', label: '03 · Deliverability', status: 'live' as const },
+  { href: '#intelligence', label: '02 · Call notes', status: 'live' as const },
+  { href: '#deliverability', label: '03 · Number health', status: 'live' as const },
+  { href: '#receptionist', label: '04 · AI Receptionist', status: 'live' as const },
 ];
 
 export function ChapterNav() {
@@ -233,7 +235,7 @@ export function DialingBento() {
           align="left"
           eyebrow="Chapter 01 · Dialing"
           title="Three ways to call. One rhythm."
-          lede="Match the dialer to the list: one call at a time, back-to-back, or up to five at once on every plan. Dispositions, notes, and logging happen between calls, not after hours."
+          lede="Match the dialer to the list: one call at a time, back-to-back, or up to five at once on Pro. Dispositions, notes, and logging happen between calls, not after hours."
         />
         <div className="grid gap-4 sm:gap-5 lg:grid-cols-6">
           {/* Power dialer — hero cell */}
@@ -278,9 +280,9 @@ export function DialingBento() {
               <p className="pm-h-display mt-2 !text-[3.2rem] text-[#6d28d9]">
                 <Counter to={5} />
               </p>
-              <p className="pm-body mt-1">lines, one conversation. Get through a cold list without waiting on every ring: on every plan, up to five prospects ring at once, answering machines are detected, and you’re put through to the person who picks up.</p>
+              <p className="pm-body mt-1">lines, one conversation. Get through a cold list without waiting on every ring: on Pro, up to five prospects ring at once, voicemails are skipped, and you’re put through to the person who picks up.</p>
               <div className="mt-6 flex-1 rounded-2xl border border-zinc-950/[0.07] bg-zinc-50/70 p-5">
-                <BrowserFrame url="app.growthdialer.com/dialer/parallel" badge={<LiveBadge label="Multi-line · live" />} caption={null}>
+                <BrowserFrame url="app.growthdialer.com/dialer" badge={<LiveBadge label="Multi-line · live" />} caption={null}>
                   <ParallelDial />
                 </BrowserFrame>
               </div>
@@ -297,7 +299,7 @@ export function DialingBento() {
                 <StatusDot status="live" />
               </div>
               <h3 className="pm-h-card mt-5">Click-to-call</h3>
-              <p className="pm-body mt-3">Start calling without a desk phone or a softphone to install — click a number in your lead list and the call runs in your browser, and recording starts on its own based on your settings.</p>
+              <p className="pm-body mt-3">Start calling without a desk phone or a softphone to install — click a number in your lead list and the call runs in your browser. Turn recording on once and it stays on.</p>
               <div className="mt-6 flex-1">
                 <BrowserFrame url="app.growthdialer.com/leads" caption={null}>
                   <ClickToCall />
@@ -315,8 +317,8 @@ export function DialingBento() {
                 <p className="pm-stat-num mt-4">
                   <Counter to={8} prefix="0" />
                 </p>
-                <p className="pm-body mt-3 max-w-sm">Wrap up a call in one click — connected, voicemail, callback, DNC, and more. The outcome is saved and the next lead is up.</p>
-                <p className="pm-caption mt-6 !text-left">Every disposition is written to the lead timeline automatically.</p>
+                <p className="pm-body mt-3 max-w-sm">Wrap up a call in one click: interested, meeting booked, call back, voicemail, do not call, and more. The outcome is saved and the next lead is up.</p>
+                <p className="pm-caption mt-6 !text-left">Every outcome is written to the lead’s history by itself.</p>
               </div>
             </article>
           </Reveal>
@@ -326,23 +328,23 @@ export function DialingBento() {
   );
 }
 
-/* ── Chapter 02 · Intelligence — dark editorial band ── */
+/* ── Chapter 02 · Call notes — dark editorial band ── */
 export function IntelligenceBand() {
   const points = [
     {
       icon: Disc3,
       title: 'Find what was said',
-      body: 'Recorded calls are transcribed after hang-up into text you can search, linked to the lead and the recording.',
+      body: 'On Growth and Pro, recorded calls are transcribed after you hang up into text you can search, next to the recording.',
     },
     {
       icon: Radio,
       title: 'See how the call went',
-      body: 'Sentiment, objections, and keywords pulled from each recorded call, so you can skim instead of replaying.',
+      body: 'A short summary with the next step, so you can skim instead of replaying. On Growth and Pro.',
     },
     {
       icon: FileText,
       title: 'Coach from the numbers',
-      body: 'Talk time, sentiment, and topic trends per rep, with AI call scoring on Growth and Pro.',
+      body: 'Calls, pickups, talk time, and best hours for each person, on every plan.',
     },
   ];
   return (
@@ -352,12 +354,12 @@ export function IntelligenceBand() {
       <div className="pm-container relative py-24 sm:py-32">
         <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
           <Reveal>
-            <p className="pm-eyebrow !text-violet-300">Chapter 02 · Intelligence</p>
+            <p className="pm-eyebrow !text-violet-300">Chapter 02 · Call notes</p>
             <h2 className="pm-h-section-dark mt-4">Hang up. Your notes are already written.</h2>
             <p className="pm-lead-dark mt-5 max-w-lg">
-              Stop typing up calls. On Growth and Pro, each recorded call gets a short AI summary —
-              key points, objections, next steps — on the lead timeline next to the recording and
-              transcript, so nothing depends on memory.
+              Stop typing up calls. On Growth and Pro, each recorded call gets a transcript and a
+              short AI summary with the next step, saved on the lead next to the recording, so nothing
+              depends on memory.
             </p>
             <div className="mt-10 space-y-6">
               {points.map((p, i) => (
@@ -376,14 +378,14 @@ export function IntelligenceBand() {
             </div>
             <Reveal delay={200}>
               <Link href="/features/ai" className="mt-10 inline-flex items-center gap-2 text-[15px] font-semibold text-violet-300 transition-colors hover:text-violet-200">
-                Read the intelligence issue <ArrowRight className="h-4 w-4" />
+                See what the AI does <ArrowRight className="h-4 w-4" />
               </Link>
             </Reveal>
           </Reveal>
           <Reveal delay={120} variant="scale">
             <Tilt3D maxX={7} maxY={10}>
               <div className="rounded-[1.6rem] border border-white/10 bg-white p-2 shadow-[0_40px_120px_-40px_rgba(124,58,237,0.45)]">
-                <BrowserFrame url="app.growthdialer.com/calls/rec_8f3k2" badge={<LiveBadge label="Brief ready · 8s after hang-up" />}>
+                <BrowserFrame url="app.growthdialer.com/calls/rec_8f3k2" badge={<LiveBadge label="Summary ready" />}>
                   <AiBrief />
                 </BrowserFrame>
               </div>
@@ -399,16 +401,16 @@ export function IntelligenceBand() {
   );
 }
 
-/* ── Chapter 03 · Deliverability — horizontal telemetry rail ── */
+/* ── Chapter 03 · Number health — horizontal telemetry rail ── */
 export function DeliverabilityRail() {
   return (
     <section id="deliverability" className="pm-section scroll-mt-32 bg-zinc-50/60">
       <div className="pm-container">
         <SectionHead
           align="left"
-          eyebrow="Chapter 03 · Deliverability"
-          title="Protect every number you dial from."
-          lede="Keep your calls from being labeled spam and keep a record of every call. Check any number’s spam risk, watch its connect rate, and keep DNC flags and recordings on the lead."
+          eyebrow="Chapter 03 · Number health"
+          title="Look after every number you dial from."
+          lede="See how often people pick up on each number, keep any one number from being overused, and keep a record of every call."
         />
       </div>
       <Reveal>
@@ -419,7 +421,7 @@ export function DeliverabilityRail() {
                 <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-500">Number health</p>
                 <StatusDot status="live" />
               </div>
-              <h3 className="pm-h-card mt-3">Catch a flagged number before it costs you pickups.</h3>
+              <h3 className="pm-h-card mt-3">See which number people stopped answering.</h3>
               <div className="mt-5">
                 <NumberHealth />
               </div>
@@ -430,24 +432,24 @@ export function DeliverabilityRail() {
                 <StatusDot status="live" />
               </div>
               <h3 className="pm-h-card mt-3">Every call, on the record.</h3>
-              <p className="pm-body mt-3">Never call a DNC lead by mistake — the flag removes them from every queue. Recordings, dispositions, and consent records live on the lead timeline.</p>
+              <p className="pm-body mt-3">Never call a DNC lead by mistake — the flag removes them from every queue. Recordings and outcomes live on the lead’s history.</p>
               <div className="mt-5">
-                <BrowserFrame url="app.growthdialer.com/leads/lead-4821" caption={null}>
+                <BrowserFrame url="app.growthdialer.com/leads" caption={null}>
                   <ComplianceCard />
                 </BrowserFrame>
               </div>
             </article>
             <article className="pm-card w-[86vw] max-w-[380px] shrink-0 snap-start p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-[380px]">
               <div className="flex items-center justify-between">
-                <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-500">Recording vault</p>
+                <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-500">Recording</p>
                 <StatusDot status="live" />
               </div>
-              <h3 className="pm-h-card mt-3">Recorded without anyone remembering to press a button.</h3>
+              <h3 className="pm-h-card mt-3">Turn it on once. Every call is kept.</h3>
               <ul className="mt-5 space-y-3">
                 {[
-                  { icon: Disc3, t: 'Recording starts with the dial', d: 'Consent controls built in — no toggle-hunting.' },
-                  { icon: Voicemail, t: 'Voicemail drops, logged', d: 'Answering machines are detected and your pre-recorded message is dropped in one click.' },
-                  { icon: ShieldCheck, t: 'Searchable by lead', d: 'Find any call by lead, rep, date, or disposition.' },
+                  { icon: Disc3, t: 'Recording starts by itself', d: 'Choose if the other person hears a notice. Calls over 30 seconds are kept.' },
+                  { icon: Voicemail, t: 'Voicemail drop', d: 'Reached a voicemail? One key leaves your recorded message and moves on.' },
+                  { icon: ShieldCheck, t: 'Easy to find again', d: 'Find any call by person, date, or outcome.' },
                 ].map((r) => (
                   <li key={r.t} className="flex gap-3.5 rounded-2xl border border-zinc-950/[0.06] bg-zinc-50/70 p-4">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#6d28d9]/10 text-[#6d28d9]">
@@ -464,15 +466,15 @@ export function DeliverabilityRail() {
             <article className="flex w-[86vw] max-w-[380px] shrink-0 snap-start flex-col justify-between rounded-[1.4rem] bg-zinc-950 p-7 text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-[380px]">
               <div>
                 <div className="flex items-center justify-between">
-                  <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-500">Spam-risk watch</p>
+                  <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-500">Daily cap</p>
                   <span className="pm-pulse-dot h-2 w-2 rounded-full bg-emerald-400" />
                 </div>
-                <h3 className="mt-3 font-display text-[1.55rem] font-semibold leading-tight tracking-[-0.02em]">Know which number to retire.</h3>
-                <p className="mt-3 text-[14.5px] leading-relaxed text-zinc-400">Run a spam-risk check on any number you own and watch its connect rate as you dial. Swap a number before pickups drop, not after.</p>
+                <h3 className="mt-3 font-display text-[1.55rem] font-semibold leading-tight tracking-[-0.02em]">Know which number needs a rest.</h3>
+                <p className="mt-3 text-[14.5px] leading-relaxed text-zinc-400">Numbers that call too much stop getting answered. Each of yours stops at 100 calls a day, and you see when fewer people pick up on it.</p>
               </div>
               <div className="mt-8">
                 <Waveform bars={36} color="#8b5cf6" />
-                <p className="pm-caption mt-3 !text-left !text-zinc-500">Live reputation signal · illustrative</p>
+                <p className="pm-caption mt-3 !text-left !text-zinc-500">Calls made today, illustrative</p>
               </div>
             </article>
           </div>
@@ -480,38 +482,38 @@ export function DeliverabilityRail() {
       </Reveal>
       <div className="pm-container">
         <p className="pm-caption mt-2 flex items-center gap-2 !text-left sm:justify-end">
-          <CircleDot className="h-3.5 w-3.5" /> Scroll the rail — four instruments, one always-on system
+          <CircleDot className="h-3.5 w-3.5" /> Scroll sideways to see all four
         </p>
       </div>
     </section>
   );
 }
 
-/* ── Coaching strip (chapter 04 · compact, reuses salesfloor depth) ── */
-export function CoachingStrip() {
+/* ── AI Receptionist (chapter 04) ── */
+export function ReceptionistStrip() {
   return (
-    <section id="coaching-strip" className="pm-section scroll-mt-32">
+    <section id="receptionist" className="pm-section scroll-mt-32">
       <div className="pm-container">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <Reveal variant="scale">
             <div className="mx-visual">
-              <BrowserFrame url="app.growthdialer.com/salesfloor" badge={<LiveBadge label="Manager listening · live" />}>
-                <TranscriptStream />
+              <BrowserFrame url="app.growthdialer.com/receptionist" badge={<LiveBadge label="Taking a message" />}>
+                <ReceptionistTalk />
               </BrowserFrame>
             </div>
           </Reveal>
           <Reveal>
             <div className="flex items-center gap-3">
-              <p className="pm-eyebrow !mb-0">Chapter 04 · Coaching</p>
+              <p className="pm-eyebrow !mb-0">Chapter 04 · AI Receptionist</p>
               <StatusDot status="live" />
             </div>
-            <h2 className="pm-h-section mt-4">Coach the call, not the recording.</h2>
+            <h2 className="pm-h-section mt-4">Missed calls get answered.</h2>
             <p className="pm-body mt-4 max-w-lg">
-              Help a rep while the prospect is still on the line. On Pro, managers listen live, whisper
-              without the prospect hearing, and barge in or take over when it counts.
+              When nobody can pick up, an automated assistant answers, says what it is, and asks for the
+              caller’s name, why they called, and when to call back. English only for now.
             </p>
             <ul className="mt-6 space-y-3">
-              {['Hear calls as they happen — listen in from the salesfloor (Pro)', 'Save a call that’s slipping — barge in or take over (Pro)', 'Make feedback specific — tie it to the transcript'].map((b, i) => (
+              {['Read it instead of replaying it — the message lands in your Inbox as text', 'Know right away — you get an email when a message comes in', `Know what you pay for — ${LIMITS.growth.receptionistMinutes} minutes a month on Growth, ${LIMITS.pro.receptionistMinutes} on Pro`].map((b, i) => (
                 <Reveal as="li" key={b} delay={i * 70} className="pm-tick">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-700">
                     <Check className="h-3 w-3" strokeWidth={3} />
@@ -520,8 +522,8 @@ export function CoachingStrip() {
                 </Reveal>
               ))}
             </ul>
-            <Link href="/features/salesfloor" className="mt-8 inline-flex items-center gap-2 text-[15px] font-semibold text-[#6d28d9] transition-colors hover:text-zinc-950">
-              Step onto the salesfloor <ArrowRight className="h-4 w-4" />
+            <Link href="/pricing" className="mt-8 inline-flex items-center gap-2 text-[15px] font-semibold text-[#6d28d9] transition-colors hover:text-zinc-950">
+              Compare plans <ArrowRight className="h-4 w-4" />
             </Link>
           </Reveal>
         </div>
@@ -530,7 +532,7 @@ export function CoachingStrip() {
   );
 }
 
-/* ── Voice agent roadmap card (honest "one on the roadmap" pillar) ── */
+/* ── What is not here yet ── */
 export function VoiceAgentRoadmap() {
   return (
     <section id="roadmap" className="pm-section-tight scroll-mt-32">
@@ -540,11 +542,10 @@ export function VoiceAgentRoadmap() {
             <div className="pm-glow-violet pointer-events-none absolute inset-0" aria-hidden />
             <div className="relative">
               <StatusDot status="roadmap" />
-              <h2 className="pm-h-group mt-5">AI Voice Agent</h2>
+              <h2 className="pm-h-group mt-5">Listen in on live calls, and AI that places them</h2>
               <p className="pm-body mx-auto mt-4 max-w-xl">
-                The fourth pillar: an inbound AI receptionist that answers, qualifies, and routes calls —
-                24/7 coverage without hiring overnight staff. It’s on the roadmap, not live, and we won’t
-                sell it until it’s ready.
+                Live coaching (listen in, whisper, join) and AI agents that place calls on their own are on
+                the roadmap. They are not in any plan, and we won’t sell them until they work.
               </p>
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <Magnetic strength={14}>

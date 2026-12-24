@@ -5,6 +5,7 @@
  */
 import { APP_SIGNIN, APP_SIGNUP } from '@/lib/marketing/navigation';
 import { FEATURES } from '@/lib/marketing/feature-status';
+import { LIMITS } from '@/lib/v2/plan';
 import { ANNUAL_DISCOUNT_PCT, PLAN_PRICES, TRIAL_DAYS, usd } from '@/lib/marketing/plan-pricing';
 
 export { APP_SIGNIN, APP_SIGNUP };
@@ -25,7 +26,7 @@ export const HERO = {
       Not to type.
     </>
   ),
-  lede: 'Spend your day in conversations, not dial tones. GrowthDialer rings up to five numbers at once on every plan, transcribes your recorded calls, and on Growth and Pro writes the call summary for you — while your CRM stays where it is.',
+  lede: 'Spend your day in conversations, not dial tones. GrowthDialer dials your list for you, one after another or up to five at once on Pro. On Growth and Pro it writes the transcript and the summary, and answers the calls you miss.',
   primaryCta: { label: 'Start free trial', href: APP_SIGNUP },
   secondaryCta: { label: 'Take the product tour', href: '/demo' },
 } as const;
@@ -34,7 +35,7 @@ export const PROOF = {
   eyebrow: 'Radical honesty',
   title: (
     <>
-      Four pillars. Three live —<br className="hidden sm:block" /> one on the roadmap.
+      Four pillars.<br className="hidden sm:block" /> All of them live.
     </>
   ),
   lede: 'No vaporware, no demo checkboxes. If it isn’t live, it’s labeled — right here, before you sign up.',
@@ -43,25 +44,25 @@ export const PROOF = {
       name: 'Dialing',
       status: FEATURES.powerDialer.status,
       fact: '3 modes · 5 parallel lines',
-      body: 'Get through your list faster with power, parallel (up to 5 lines), and click-to-call — in your browser, on every plan.',
+      body: 'Get through your list faster in your browser: power dialing and click-to-call on every plan, parallel dialing (up to 5 lines) on Pro.',
     },
     {
-      name: 'Call intelligence',
+      name: 'Call notes',
       status: FEATURES.conversationIntelligence.status,
-      fact: '8 dispositions · AI briefs',
-      body: 'Know what was said without replaying the call: transcripts and sentiment on recorded calls, AI summaries on Growth and Pro, live coaching (listen, whisper, barge) on Pro.',
+      fact: 'Transcript and AI summary',
+      body: 'Know what was said without replaying the call. On Growth and Pro, every recorded call gets a transcript and a short summary on the lead.',
     },
     {
       name: 'Number health',
       status: FEATURES.numberHealth.status,
-      fact: 'Spam-risk checks',
-      body: 'Find out if a number looks like spam before it costs you pickups — run a check on any number you own.',
+      fact: '100 calls a day per number',
+      body: 'See how often people pick up on each number, and which one needs a rest. A daily cap keeps any one number from being overused.',
     },
     {
-      name: 'AI receptionist',
+      name: 'AI Receptionist',
       status: FEATURES.aiReceptionist.status,
-      fact: 'Not available yet',
-      body: 'Answering, routing, and booking when your team can’t pick up. It is on the roadmap and deliberately not on the pricing page.',
+      fact: 'On Growth and Pro',
+      body: 'Answers the calls you miss, in English. It asks who is calling, why, and when to call back, and puts the message in your Inbox.',
     },
   ],
   facts: ['3 dialing modes', '8 dispositions', '5 parallel lines', '7-day trial'],
@@ -74,7 +75,7 @@ export const POSITIONING = {
 export const STACK_BAND = {
   eyebrow: 'Fits your stack',
   title: 'Your CRM stays. We handle the calls.',
-  lede: 'GrowthDialer is the calling layer — not another system of record. HubSpot syncs today; everything else below is honestly labeled, and every call stays logged and exportable either way.',
+  lede: 'GrowthDialer is where the calls happen, not another CRM. Bring your list in as a CSV and take calls and leads out the same way. Direct connections are being built, starting with HubSpot.',
   items: [
     { name: 'HubSpot', status: FEATURES.hubspot.status },
     { name: 'Salesforce', status: FEATURES.salesforce.status },
@@ -92,7 +93,7 @@ export const PERSONAS = {
     {
       role: 'SDRs',
       headline: 'Book more meetings per hour.',
-      body: 'Spend the day talking instead of waiting on rings: parallel dialing calls up to five numbers at once, and one click logs the outcome.',
+      body: 'Spend the day talking instead of waiting on rings: the next call starts by itself, or up to five ring at once on Pro, and one click saves the outcome.',
     },
     {
       role: 'Account executives',
@@ -102,7 +103,7 @@ export const PERSONAS = {
     {
       role: 'Sales managers',
       headline: 'Coach from evidence, not anecdotes.',
-      body: 'See which rep needs help with what: call scoring and summaries on Growth, live listen-in and whisper on Pro.',
+      body: 'See calls, pickups, and talk time for each rep, then open the recording. On Growth and Pro you can read the transcript and summary instead.',
     },
     {
       role: 'Founders',
@@ -128,11 +129,11 @@ export const TRUST = {
     },
     {
       title: 'Plays well with your CRM',
-      body: 'HubSpot syncs calls today; Salesforce and Zapier are in development, and webhooks are on the roadmap. Until then, every call is logged and exportable — no migration, no duplicate records.',
+      body: 'Import your list from any CRM as a CSV and export calls and leads the same way. HubSpot, Salesforce, and Zapier connections are in development.',
     },
     {
       title: 'Compliance controls built in',
-      body: 'DNC flags pull a lead out of every queue, calling-hours filtering skips leads outside their local calling window, and every call keeps its recording and disposition as an audit trail.',
+      body: 'A Do Not Call flag takes a lead out of every queue, calls outside 8 AM to 9 PM on the lead’s own clock are stopped, and every call keeps its outcome as a record.',
     },
   ],
 } as const;
@@ -147,11 +148,11 @@ export const HOW_IT_WORKS = {
     },
     {
       title: 'Connect a number',
-      body: 'Show up as a local call — buy a local number inside the app and check its spam status.',
+      body: 'Show up as a local call — buy a local number inside the app and call the same day.',
     },
     {
       title: 'Dial',
-      body: 'Pick power, parallel, or click-to-call. Recorded calls are transcribed from the first one.',
+      body: 'Press start and the list calls itself. In the trial you can also call up to five people at once.',
     },
   ],
 } as const;
@@ -180,7 +181,7 @@ export const PRICING_TEASER = {
 export const FAQS = [
   {
     q: 'Is there really a free trial?',
-    a: `Yes. Every new account gets ${TRIAL_DAYS} days with the full product, and you don’t need a credit card to start. When the trial ends, you choose a plan and seat count at checkout — nothing is charged before that.`,
+    a: `Yes. Every new account gets ${TRIAL_DAYS} days with the whole dialer, parallel dialing included, and you don’t need a credit card to start. The AI Receptionist is the one thing that starts with a paid Growth or Pro plan. When the trial ends, you choose a plan and seat count at checkout — nothing is charged before that.`,
   },
   {
     q: 'Do I need special hardware or a phone system?',
@@ -188,41 +189,41 @@ export const FAQS = [
   },
   {
     q: 'Will GrowthDialer replace my CRM?',
-    a: 'No, and it doesn’t try to. GrowthDialer is where your reps make calls; your CRM stays your system of record. HubSpot is connected today and logs each call when it’s dispositioned. More connectors are in development, and every call stays exportable in the meantime.',
+    a: 'No, and it doesn’t try to. GrowthDialer is where your reps make calls; your CRM stays your system of record. Today you bring lists in and take calls out as CSV files. A direct HubSpot connection is in development.',
   },
   {
     q: 'How do you handle call compliance?',
-    a: 'We give you controls and records, not a certificate. When a lead is flagged Do Not Call, it’s removed from every dialing queue. The dialer can skip leads outside their local calling hours, and every call keeps its recording and disposition history as an audit trail. You remain responsible for your own consent and calling rules.',
+    a: 'We give you controls and records, not a certificate. When a lead is flagged Do Not Call, it’s removed from every dialing queue. Before every call the dialer checks the lead’s local time and stops calls outside 8 AM to 9 PM. Every call keeps its outcome and, if you record, its recording. You remain responsible for your own consent and calling rules.',
   },
   {
     q: 'Which GrowthDialer features are live today?',
-    a: 'Browser calling with power and parallel dialing, call recording, AI transcription and call summaries, and live coaching where managers can listen, whisper, or barge into a call. Lead management, analytics, number health scoring, and the HubSpot integration are live too.',
+    a: 'Browser calling with power and parallel dialing, call recording, transcripts and AI summaries, voicemail drop, an Inbox for missed calls, and the AI Receptionist. Lead lists, reports, team roles, and number health are live too. Some are part of a plan: parallel dialing is on Pro; transcripts, summaries, and the Receptionist are on Growth and Pro.',
   },
   {
     q: 'Which features are on the roadmap?',
-    a: 'AI voice agents, an AI receptionist, a public API and webhooks, buyer-intent signals, and multichannel outreach. More CRM connectors, starting with Salesforce, are in development. None of these are live yet. The roadmap page shows what’s next and what has already shipped.',
+    a: 'AI agents that place calls, live coaching (listen in, whisper, join a call), call sequences, a public API and webhooks, and buyer-intent signals. CRM connections, starting with HubSpot, are in development. None of these are live yet. The roadmap page shows what’s next and what has already shipped.',
   },
   {
     q: 'Does GrowthDialer support inbound calls?',
-    a: 'Yes. Inbound calls ring in the browser and are logged with their recordings, just like outbound calls. Inbound is newer than outbound and we’re still polishing it. An AI receptionist that answers when nobody can is on the roadmap, not live.',
+    a: 'Yes. Inbound calls ring in the browser first, then on your own phone if you add one. If nobody picks up, the caller reaches your voicemail, or the AI Receptionist on Growth and Pro. Every missed call waits in your Inbox.',
   },
   {
     q: 'Which CRM integrations are currently live?',
-    a: 'HubSpot is live: connect it once and calls are logged to the contact when you disposition them. Salesforce, Zapier, and Slack are in development, and webhooks and a public API are on the roadmap. Until they ship, your calls and recordings stay in GrowthDialer and can be exported.',
+    a: 'None yet. HubSpot, Salesforce, Zapier, and Slack are in development, and webhooks and a public API are on the roadmap. Until they ship, you import leads and export leads and calls as CSV files, which every CRM can read.',
   },
   {
-    q: 'Is the AI receptionist included?',
-    a: 'No. The AI receptionist is on the roadmap and isn’t part of any plan today. What you do get is AI transcription, call summaries, and sentiment on recorded calls.',
+    q: 'Is the AI Receptionist included?',
+    a: `Yes, on paid Growth (${LIMITS.growth.receptionistMinutes} minutes a month) and Pro (${LIMITS.pro.receptionistMinutes} minutes a month). It answers the calls you miss, in English, takes a message, and puts it in your Inbox. It does not book meetings or pass calls on. When the minutes are used up, missed calls go to voicemail until the next month.`,
   },
   {
     q: 'Can I use my existing phone numbers?',
-    a: 'Not yet. Today you buy local numbers inside the app, and each one gets spam-risk and reputation scoring. Moving numbers you already own into GrowthDialer is on the roadmap.',
+    a: 'Not yet. Today you buy local numbers inside the app. You can have missed calls ring on the phone you already own. Moving numbers you own into GrowthDialer is on the roadmap.',
   },
 ] as const;
 
 export const FINAL_CTA = {
   title: 'Start your 7-day trial.',
-  lede: 'Dial up to five lines at once and get a transcript of every recorded call. No credit card, no sales call required.',
+  lede: 'Dial up to five lines at once and get a transcript of every recorded call. No credit card, no sales call needed.',
   primaryCta: { label: 'Start free trial', href: APP_SIGNUP },
   secondaryCta: { label: 'Talk to sales', href: '/contact-sales' },
 } as const;
