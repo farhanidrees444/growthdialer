@@ -21,7 +21,3 @@ export function readLegCost(payload: unknown): LegCost | null {
     seconds: seconds === null ? null : Math.round(seconds), parts,
   };
 }
-
-/** What a user would pay with our margin on top, to the cent and never below the cost. */
-export const MARGIN = 0.2;
-export const withMargin = (cost: number): number => (cost > 0 ? Math.ceil(cost * (1 + MARGIN) * 100 - 1e-9) / 100 : 0);

@@ -14,12 +14,14 @@ export interface Limits {
   receptionist: boolean;
   /** Minutes of the receptionist included each month. */
   receptionistMinutes: number;
+  /** Minutes of calls to the US and Canada included each month, per person. After that, calls are paid from the balance. */
+  callMinutes: number;
 }
 
 export const LIMITS: Record<PlanKey, Limits> = {
-  starter: { lines: 1, numbers: 1, transcripts: false, receptionist: false, receptionistMinutes: 0 },
-  growth: { lines: 1, numbers: 3, transcripts: true, receptionist: true, receptionistMinutes: 60 },
-  pro: { lines: 5, numbers: 5, transcripts: true, receptionist: true, receptionistMinutes: 200 },
+  starter: { lines: 1, numbers: 1, transcripts: false, receptionist: false, receptionistMinutes: 0, callMinutes: 2000 },
+  growth: { lines: 1, numbers: 3, transcripts: true, receptionist: true, receptionistMinutes: 60, callMinutes: 3000 },
+  pro: { lines: 5, numbers: 5, transcripts: true, receptionist: true, receptionistMinutes: 200, callMinutes: 5000 },
 };
 
 /** On the free trial everything is open but the receptionist (see receptionist-server), so people can try it before they choose. */
