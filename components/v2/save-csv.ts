@@ -1,5 +1,3 @@
-import { toast } from 'sonner';
-
 /** A cell that starts like a formula is written as text, so a spreadsheet never runs it. */
 const cell = (v: string | number | null | undefined) => {
   let s = v === null || v === undefined ? '' : String(v);
@@ -14,5 +12,4 @@ export function saveCsv(name: string, head: string[], rows: Array<Array<string |
   const a = document.createElement('a');
   a.href = url; a.download = `${name}.csv`; a.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-  toast(`${rows.length.toLocaleString()} ${rows.length === 1 ? 'row' : 'rows'} exported`);
 }

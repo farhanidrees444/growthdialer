@@ -18,7 +18,6 @@ export async function giveResult(id: string, value: string): Promise<boolean> {
       body: JSON.stringify({ disposition: value, ...(value === 'callback' ? { callback_at: tomorrow.toISOString() } : {}) }),
     });
     if (!res.ok) throw new Error(String(res.status));
-    toast(`Saved: ${RESULTS.find((x) => x.value === value)?.label}`);
     return true;
   } catch {
     toast.error('We could not save this result. Try again.');

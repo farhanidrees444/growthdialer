@@ -196,7 +196,7 @@ export default function LeadsPage() {
     const name = viewName.trim().slice(0, 30);
     if (!name) return;
     setViews([...views.filter((v) => v.name !== name), { name, q, status, sort, list }].slice(-8));
-    setNaming(false); setViewName(''); toast(`View saved: ${name}`);
+    setNaming(false); setViewName('');
   };
   const exportLeads = async () => {
     setExporting(true);
@@ -313,7 +313,7 @@ export default function LeadsPage() {
       {data && !empty && (
         <footer className="q-foot q-foot-tall bleed">
           <span className="num">{(page * data.pageSize + 1).toLocaleString()} to {(page * data.pageSize + leads.length).toLocaleString()} of {data.total.toLocaleString()}</span>
-          <span className="push keep-wide"><kbd>X</kbd>select</span>
+          <span className="push" />
           {pages > 1 && <span><button type="button" className="btn btn-sm" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>Back</button><button type="button" className="btn btn-sm" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Next</button></span>}
         </footer>
       )}
@@ -354,7 +354,7 @@ export default function LeadsPage() {
           )}
         </div>
       )}
-      <LeadDrawer lead={open} onClose={() => setOpenId(null)} onSaved={() => { toast('Saved'); void load(); }} onDelete={async (id) => { await removeLeads([id]); }} />
+      <LeadDrawer lead={open} onClose={() => setOpenId(null)} onSaved={() => { void load(); void loadLists(); }} onDelete={async (id) => { await removeLeads([id]); }} />
     </div>
   );
 }

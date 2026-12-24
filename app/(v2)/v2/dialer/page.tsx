@@ -3,8 +3,8 @@
 import { useSaved } from '@/components/v2/saved';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpDown, Ban, CalendarCheck, CalendarClock, Columns3, Grip, Hash, ListFilter, Lock, MapPin, MessageSquare, Mic, MicOff, Pause, Pencil, Phone, PhoneCall,
-  PhoneOff, PhoneOutgoing, Play, ShieldCheck, SkipForward, Square, ThumbsUp, UserRoundX, Voicemail, X, type LucideIcon,
+  ArrowUpDown, Ban, CalendarCheck, CalendarClock, Columns3, Grip, ListFilter, Lock, MapPin, MessageSquare, Mic, MicOff, Pause, Pencil, Phone, PhoneCall,
+  PhoneOff, Play, ShieldCheck, SkipForward, Square, ThumbsUp, UserRoundX, Voicemail, X, type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -48,6 +48,7 @@ interface Session {
   reached: boolean;
 }
 interface Leg { id: string; lead_id: string | null; lead_name: string | null; phone: string; status: string; is_winner: boolean; batch_number: number; call_id: string | null }
+type LineCount = '1' | '2' | '3' | '4' | '5';
 interface Parallel {
   id: string; status: string; dialed: number; connects: number; legs: Leg[];
   paused: boolean; finished: boolean; note: string | null;
@@ -168,7 +169,12 @@ export default function DialerPage() {
     } catch { /* the block stays as it was */ }
   }, []);
   // Calling several people at once: the server places the calls and connects the first person who picks up.
-  const [lines, setLines] = useState(1);
+  // The way of dialing stays as it was chosen, also after a reload. The plan has the last word.
+  const [savedLines, setSavedLines] = useSaved<LineCount>('gd_v2_lines', '1', ['1', '2', '3', '4', '5']);
+  const { limits } = useNav();
+  const lines = allows(limits, 'parallel') ? Math.min(Number(savedLines), limits.lines) : 1;
+  const setLines = useCallback((n: number) => setSavedLines(String(n) as LineCount), [setSavedLines]);
+  const [modeOpen, setModeOpen] = useState(false);
   const [par, setPar] = useState<Parallel | null>(null);
   const parBusy = useRef(false);
   const parAdvanced = useRef<string>('');
@@ -599,7 +605,6 @@ export default function DialerPage() {
         setLog((l) => l.map((c) => (c.key === String(session.key) ? { ...c, result: outcome, name: session.leadName ?? c.name } : c)));
         const going = (power && !power.finished && !power.paused) || (par && !par.finished);
         if (thenStop || !going) {
-          toast('Saved');
           if (thenStop) { setCountdown(null); setPower(null); if (par) stopParallel(); }
           setDismissed(session.key);
           setSession(null);
@@ -619,11 +624,10 @@ export default function DialerPage() {
   const heard = [...liveWords.words].reverse().find((w) => w.who !== 'you') ?? null;
   const inProgress = Boolean(session && session.phase !== 'ended');
   useFocusMode(Boolean(session || power || par));
-  const { limits } = useNav();
   const router = useRouter();
   /** Several lines at once, when the plan has it; otherwise say which plan does. */
   const chooseParallel = () => {
-    if (allows(limits, 'parallel')) { setLines((n) => (n > 1 ? Math.min(n, limits.lines) : Math.min(3, limits.lines))); return; }
+    if (allows(limits, 'parallel')) { if (lines === 1) setLines(Math.min(3, limits.lines)); return; }
     toast(`The parallel dialer is part of the ${plansWith('parallel')} plan.`, { action: { label: 'See plans', onClick: () => router.push('/v2/billing') } });
   };
   useEffect(() => {
@@ -777,7 +781,7 @@ export default function DialerPage() {
   const drawer = (
     <LeadDrawer
       lead={openLead} onClose={() => setOpenLead(null)}
-      onSaved={() => { toast('Saved'); setOpenLead(null); void loadQueue(); if (openLead && lead?.id === openLead.id) void fetch(`/api/v2/leads?page=0&id=${openLead.id}`, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d: { leads?: Lead[] } | null) => { if (d?.leads?.[0]) { setLead(d.leads[0]); setSession((v) => (v ? { ...v, leadName: d.leads![0].name ?? v.leadName } : v)); } }).catch(() => undefined); }}
+      onSaved={() => { void loadQueue(); if (openLead) void fetch(`/api/v2/leads?page=0&id=${openLead.id}`, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d: { leads?: Lead[] } | null) => { if (!d?.leads?.[0]) return; setOpenLead((o) => (o?.id === d.leads![0].id ? d.leads![0] : o)); if (lead?.id === d.leads[0].id) { setLead(d.leads[0]); setSession((v) => (v ? { ...v, leadName: d.leads![0].name ?? v.leadName } : v)); } }).catch(() => undefined); }}
       onDelete={async (id) => {
         const res = await sendLead('POST', { action: 'delete', ids: [id] });
         if (!res.ok) { toast.error(res.error); return; }
@@ -971,38 +975,39 @@ export default function DialerPage() {
     <div className="fit">
       <PageHeader title="Dialer" sub="">
         <Pop
-          label="The numbers you call from" align="start" width={340} triggerClass="btn pick pick-2 lead-in"
-          trigger={<><PhoneOutgoing size={16} aria-hidden="true" /><span className="pick-text"><small>Calling from</small><span>{!myNumbers ? 'Your numbers' : myNumbers.length === 0 ? 'No number yet' : myNumbers.length === 1 ? phoneInfo(myNumbers[0].phone).text : 'Nearest number'}</span></span></>}
+          label="How you call" align="start" width={380} triggerClass="btn pick pick-2 lead-in" open={modeOpen} onOpenChange={setModeOpen}
+          trigger={<><span className="mode-pic" aria-hidden="true">{Array.from({ length: lines > 1 ? Math.min(lines, 5) : 1 }, (_, i) => <i key={i} />)}</span><span className="pick-text"><small>{lines > 1 ? 'Parallel dialer' : 'Power dialer'}</small><span>{lines > 1 ? `${lines} people at once` : 'One person at a time'}</span></span></>}
         >
-          <div className="p-4">
-            <div className="h15">Your numbers today</div>
-            {myNumbers?.length === 0 ? <p className="mute m-0 mt-2">You need a phone number to call. Get one in Numbers.</p> : myNumbers?.map((n) => (
-              <div key={n.id} className="use">
-                <div><PhoneNumber value={n.phone} /><span className="num mute">{resting(n) ? 'Resting' : `${n.today} of ${n.cap} calls`}</span></div>
-                <i><u style={{ width: `${Math.min(100, Math.round((n.today / Math.max(1, n.cap)) * 100))}%`, background: resting(n) ? 'var(--wait)' : undefined }} /></i>
-              </div>
-            ))}
-            {myNumbers && myNumbers.length > 0 && <p className="mute m-0 mt-2">{myNumbers.length > 1 ? 'The one closest to the lead is used for each call. ' : ''}A number rests for the day at {myNumbers[0].cap} calls, so people keep answering it.</p>}
+          <div className="mode">
+            <fieldset className="choices">
+              <legend>How to dial your list</legend>
+              <label className="choice"><input type="radio" name="dial-mode" checked={lines === 1} onChange={() => setLines(1)} /><div><b>Power dialer</b><span>One person at a time. After each call the next one starts by itself.</span></div></label>
+              <label className="choice"><input type="radio" name="dial-mode" checked={lines > 1} onChange={chooseParallel} /><div><b>Parallel dialer{!allows(limits, 'parallel') && <em className="tag tag-violet"><Lock size={11} aria-hidden="true" />{plansWith('parallel')}</em>}</b><span>Several people at once. You talk to the first one who picks up, the other calls end.</span></div></label>
+              {lines > 1 && (
+                <div className="mode-lines" role="radiogroup" aria-label="How many people at once">
+                  <span>People at once</span>
+                  {[2, 3, 4, 5].filter((n) => n <= limits.lines).map((n) => <button key={n} type="button" role="radio" aria-checked={lines === n} onClick={() => setLines(n)}>{n}</button>)}
+                </div>
+              )}
+            </fieldset>
+            <div className="mode-from">
+              <div className="flex items-baseline gap-3"><b>Calls go out from</b><span className="flex-1" /><Link href="/v2/numbers" className="link">Numbers</Link></div>
+              {!myNumbers ? <span className="skel" style={{ height: 14, width: '70%' }} /> : myNumbers.length === 0 ? <p className="mute m-0">You need a phone number to call. Get one in Numbers.</p> : myNumbers.map((n) => (
+                <div key={n.id} className="use">
+                  <div><PhoneNumber value={n.phone} /><span className="num mute">{resting(n) ? 'Resting today' : `${n.today} of ${n.cap} today`}</span></div>
+                  <i><u style={{ width: `${Math.min(100, Math.round((n.today / Math.max(1, n.cap)) * 100))}%`, background: resting(n) ? 'var(--wait)' : undefined }} /></i>
+                </div>
+              ))}
+              {myNumbers && myNumbers.length > 1 && <p className="mute m-0">The one closest to the person is used for each call.</p>}
+            </div>
           </div>
         </Pop>
-        <div className="modepick lead-in">
-          <div className="seg" role="radiogroup" aria-label="How to dial">
-            <button type="button" role="radio" aria-checked={lines === 1} title="Power dialer: one person at a time. The next call starts by itself." onClick={() => setLines(1)}>Power</button>
-            <button type="button" role="radio" aria-checked={lines > 1} title="Parallel dialer: several people at once. You talk to the first one who picks up." onClick={chooseParallel}>{!allows(limits, 'parallel') && <Lock size={13} aria-hidden="true" />}Parallel</button>
-          </div>
-          {lines > 1 && (
-            <div className="linepick" role="radiogroup" aria-label="How many people to call at once">
-              <span>Lines</span>
-              {[2, 3, 4, 5].filter((n) => n <= limits.lines).map((n) => <button key={n} type="button" role="radio" aria-checked={lines === n} aria-label={`${n} lines`} title={`Call ${n} people at once. Your ready leads are called in priority order.`} onClick={() => setLines(n)}>{n}</button>)}
-            </div>
-          )}
-        </div>
         <Pop
-          label="Call one number" focusId="dialer-number" width={340} triggerClass="btn btn-lg keep" open={oneOpen} onOpenChange={(o) => { setOneOpen(o); setDialError(null); }}
-          trigger={<><Hash size={15} aria-hidden="true" />Call one number</>}
+          label="Dial a number" focusId="dialer-number" width={340} triggerClass="btn btn-lg keep" open={oneOpen} onOpenChange={(o) => { setOneOpen(o); setDialError(null); }}
+          trigger={<><Grip size={16} aria-hidden="true" /><span>Dial a number</span></>}
         >
           <form onSubmit={startCall} className="flex flex-col gap-3.5 p-[18px]">
-            <label htmlFor="dialer-number" className="font-medium">Call one number</label>
+            <label htmlFor="dialer-number" className="font-medium">Dial a number</label>
             <div className="field phone-field" style={{ minHeight: 52, paddingLeft: 6, marginTop: -8 }}>
               <Select
                 label={`Country: ${countryName(typedCountry)}`} value={typedCountry} className="btn-ghost flag-pick"
@@ -1020,7 +1025,7 @@ export default function DialerPage() {
           </form>
         </Pop>
         <button type="button" className="btn btn-lg btn-primary" onClick={startDialing} disabled={powerLoading || live || state.line !== 'ready'}>
-          <PhoneCall size={16} aria-hidden="true" />{powerLoading ? 'Starting…' : state.line !== 'ready' ? 'Connecting…' : picked.size > 1 && lines > 1 ? `Call ${picked.size} selected, ${Math.min(lines, picked.size)} at a time` : picked.size > 0 ? `Call ${picked.size} selected` : 'Start dialing'}<kbd>P</kbd>
+          <PhoneCall size={16} aria-hidden="true" />{powerLoading ? 'Starting…' : state.line !== 'ready' ? 'Connecting…' : picked.size > 1 && lines > 1 ? `Call ${picked.size} selected, ${Math.min(lines, picked.size)} at a time` : picked.size > 0 ? `Call ${picked.size} selected` : lines > 1 ? `Start dialing ${lines} at once` : 'Start dialing'}
         </button>
       </PageHeader>
       <div className="bleed">{strip}</div>
@@ -1076,10 +1081,6 @@ export default function DialerPage() {
         <span><b>{todayCalls.filter((c) => c.direction === 'outgoing').length}</b> calls today</span>
         <span><b>{todayCalls.filter((c) => c.direction === 'outgoing' && c.result === 'connected').length}</b> picked up</span>
         <span><b>{todayCalls.filter((c) => c.disposition === 'meeting_booked').length}</b> {todayCalls.filter((c) => c.disposition === 'meeting_booked').length === 1 ? 'meeting' : 'meetings'}</span>
-        <span className="push"><kbd>J</kbd><kbd>K</kbd>move</span>
-        <span><kbd>Enter</kbd>open</span>
-        <span><kbd>C</kbd>call</span>
-        <span><kbd>?</kbd>all keys</span>
       </footer>
       {drawer}
     </div>

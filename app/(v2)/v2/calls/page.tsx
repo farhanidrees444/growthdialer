@@ -1,5 +1,7 @@
 'use client';
 
+import { SplitClose, SplitHandle } from '@/components/v2/split-handle';
+import { useNarrow } from '@/components/v2/queue-table';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Download, ChevronLeft, Phone, PhoneIncoming, PhoneOutgoing, Play, ListFilter, X } from 'lucide-react';
@@ -23,6 +25,8 @@ import { theirTime } from '@/lib/v2/insights';
 
 type Filter = 'all' | 'incoming' | 'outgoing' | 'connected' | 'recorded';
 type Sort = 'newest' | 'oldest' | 'longest';
+/** How long they talked. Ringing without an answer is not talking. */
+const talked = (c: CallItem) => (c.seconds > 0 && (c.result === 'connected' || c.result === 'voicemail') ? formatDuration(c.seconds) : undefined);
 const isNumber = (v: string) => /^\+\d{7,15}$/.test(v);
 
 /** Filters behind the Filter button. Reports opens this page with some of them set. */
@@ -50,6 +54,10 @@ export default function CallsPage() {
   const [sort, setSort] = useSaved<Sort>('gd_v2_calls_sort', 'newest', ['newest', 'oldest', 'longest']);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  // The call beside the list can be closed, so the list has the whole page. It stays the way you left it.
+  const [panel, setPanel] = useSaved<'open' | 'closed'>('gd_v2_calls_panel', 'open', ['open', 'closed']);
+  const closed = panel === 'closed';
+  const narrow = useNarrow();
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -92,9 +100,9 @@ export default function CallsPage() {
       if (Object.values(part).some(Boolean)) setMore(part);
       const who = params.get('person') ?? '';
       if (/^(team|[0-9a-f-]{36})$/i.test(who)) setPerson(who);
-      if (id) { setOpen(id); setOnPhone(true); }
+      if (id) { setOpen(id); setPanel('open'); setOnPhone(true); }
     });
-  }, [setDays]);
+  }, [setDays, setPanel]);
 
   const shownRows = shown.slice(0, 200);
   const current = (open ? shown.find((c) => c.id === open) : null) ?? shownRows.find((c) => c.hasRecording) ?? shownRows[0] ?? null;
@@ -109,7 +117,8 @@ export default function CallsPage() {
       if (k === '/') { e.preventDefault(); document.getElementById('call-search')?.focus(); }
       else if (k === 'j' || k === 'arrowdown') { e.preventDefault(); const n = Math.min(Math.min(shown.length, 200) - 1, cursor + 1); setOpen(shown[n]?.id ?? null); }
       else if (k === 'k' || k === 'arrowup') { e.preventDefault(); const n = Math.max(0, cursor - 1); setOpen(shown[n]?.id ?? null); }
-      else if (k === 'enter' && shown[cursor]) { e.preventDefault(); setOpen(shown[cursor].id); }
+      else if (k === 'enter' && shown[cursor]) { e.preventDefault(); setOpen(shown[cursor].id); setPanel('open'); }
+      else if (k === 'escape' && !closed) { e.preventDefault(); setPanel('closed'); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -133,7 +142,7 @@ export default function CallsPage() {
         {shown.length > 0 && <button type="button" className="btn" onClick={() => saveCsv('GrowthDialer calls', ['When', 'Who', 'Company', 'Number', 'Direction', 'Result', 'Outcome', 'Seconds', 'Summary', 'Notes'], shown.map((c) => [c.at, c.contact, c.company, c.number, c.direction, c.result.replace(/_/g, ' '), c.disposition?.replace(/_/g, ' '), c.seconds, c.summary, c.notes]))}><Download size={15} aria-hidden="true" />Export</button>}
       </PageHeader>
       {failed && !calls ? <div className="q-scroll bleed bleed-pad"><div className="py-4"><LoadError retry={() => void reload()} /></div></div> : (
-        <div className="split split-wide bleed" data-open={onPhone}>
+        <div className="split split-wide bleed" data-open={onPhone} data-closed={closed}>
           <section className="split-list" aria-label="Calls">
             <div className="q-tools">
               <Tabs
@@ -176,9 +185,9 @@ export default function CallsPage() {
                 </div>
               ) : (
                 <table className="q q-calls">
-                  <thead><tr><th scope="col" className="c-who">Who</th><th scope="col" className="c-res" style={{ width: '29%' }}>Result</th><th scope="col" className="c-len" style={{ width: 70 }}>Length</th><th scope="col" style={{ width: 124 }}>When</th></tr></thead>
+                  <thead><tr><th scope="col" className="c-who">Who</th><th scope="col" className="c-res" style={{ width: closed ? 160 : 174 }}>Result</th>{closed && <><th scope="col" className="c-len" style={{ width: 84 }}>Length</th>{!narrow && <th scope="col" style={{ width: 160 }}>Location</th>}<th scope="col" style={{ width: narrow ? '34%' : '30%' }}>What was said</th></>}<th scope="col" style={{ width: 118 }}>When</th></tr></thead>
                   <tbody>
-                    {!calls ? Array.from({ length: 12 }, (_, i) => <tr key={i} aria-hidden="true"><th className="c-who"><div className="who"><span className="skel" style={{ width: 28, height: 28, borderRadius: '50%' }} /><span className="skel" style={{ width: 90 + ((i * 37) % 60), height: 12 }} /></div></th><td className="c-res"><span className="skel" style={{ width: '70%', height: 12 }} /></td><td className="c-len" /><td /></tr>)
+                    {!calls ? Array.from({ length: 12 }, (_, i) => <tr key={i} aria-hidden="true"><th className="c-who"><div className="who"><span className="skel" style={{ width: 28, height: 28, borderRadius: '50%' }} /><span className="skel" style={{ width: 90 + ((i * 37) % 60), height: 12 }} /></div></th><td className="c-res"><span className="skel" style={{ width: '70%', height: 12 }} /></td>{closed && <><td className="c-len" />{!narrow && <td />}<td /></>}<td /></tr>)
                       : shownRows.map((c, i) => {
                         const day = dayOf(c.at);
                         const head = sort !== 'longest' && (i === 0 || dayOf(shownRows[i - 1].at) !== day);
@@ -186,11 +195,11 @@ export default function CallsPage() {
                         const Way = c.direction === 'incoming' ? PhoneIncoming : PhoneOutgoing;
                         return (
                           <Fragment key={c.id}>
-                            {head && <tr className="grp"><td colSpan={4}><div>{day}<span className="num">{perDay.get(day)}</span></div></td></tr>}
-                            <tr data-lead data-on={current?.id === c.id} data-cursor={i === cursor} onClick={() => { setOpen(c.id); setOnPhone(true); }}>
+                            {head && <tr className="grp"><td colSpan={closed ? (narrow ? 5 : 6) : 3}><div>{day}<span className="num">{perDay.get(day)}</span></div></td></tr>}
+                            <tr data-lead data-on={!closed && current?.id === c.id} data-cursor={i === cursor} onClick={() => { setOpen(c.id); setPanel('open'); setOnPhone(true); }}>
                               <th scope="row" className="c-who"><div className="who" data-number={isNumber(c.contact)} style={{ gap: 12 }}><Way size={15} color={missed ? 'var(--bad)' : '#7a7a88'} aria-label={c.direction === 'incoming' ? 'Incoming' : 'Outgoing'} /><Avatar name={c.contact} size={28} /><div className="min-w-0"><b className="block truncate">{isNumber(c.contact) ? <PhoneNumber value={c.contact} /> : c.contact}</b>{(c.company || (person === 'team' && c.by)) && <small className="keep-wide block truncate">{person === 'team' && c.by ? `${c.by}${c.company ? `, ${c.company}` : ''}` : c.company}</small>}<small className="c-mobile"><Result value={resultOf(c)} /></small></div></div></th>
-                              <td className="c-res"><Result value={resultOf(c)} /></td>
-                              <td className="c-len num">{c.seconds > 0 && !missed ? formatDuration(c.seconds) : ''}</td>
+                              <td className="c-res"><Result value={resultOf(c)} note={!closed ? talked(c) : undefined} /></td>
+                              {closed && <><td className="c-len num">{talked(c)}</td>{!narrow && <td>{phoneInfo(c.number).place}</td>}<td><span className="block truncate mute" title={(c.notes || c.summary) ?? undefined}>{c.notes || c.summary}</span></td></>}
                               <td><span className="flex items-center gap-2 mute num">{time(c.at)}<span className="flex-1" />{c.hasRecording && <Play size={14} color="var(--violet)" aria-label="Has a recording" />}</span></td>
                             </tr>
                           </Fragment>
@@ -201,8 +210,9 @@ export default function CallsPage() {
               )}
             </div>
           </section>
+          <SplitHandle name="calls" label="Room for the list and the call" />
           <section className="split-detail" aria-label="Call details">
-            {current && <CallDetail key={current.id} call={current} back={() => setOnPhone(false)} />}
+            {current && !closed && <CallDetail key={current.id} call={current} back={() => setOnPhone(false)} close={() => setPanel('closed')} />}
           </section>
         </div>
       )}
@@ -211,7 +221,7 @@ export default function CallsPage() {
 }
 
 /** One call: listen, read what was said, see the notes. */
-function CallDetail({ call, back }: { call: CallItem; back: () => void }) {
+function CallDetail({ call, back, close }: { call: CallItem; back: () => void; close: () => void }) {
   const [find, setFind] = useState('');
   const lines = useMemo(() => (call.transcript ?? '').split(/\n+/).map((t) => t.trim()).filter(Boolean), [call.transcript]);
   const hits = find.trim() ? lines.filter((l) => l.toLowerCase().includes(find.trim().toLowerCase())) : lines;
@@ -230,6 +240,7 @@ function CallDetail({ call, back }: { call: CallItem; back: () => void }) {
           <div className="mute">{call.direction === 'incoming' ? `They called ${by ?? 'you'}` : `${by ?? 'You'} called`}, {dayTime(call.at)}{call.seconds > 0 ? `, ${formatDuration(call.seconds)} long` : ''}</div>
         </div>
         {!hidden && !by && <Link href="/v2/dialer" className="btn btn-lg no-underline" onClick={() => { try { sessionStorage.setItem('gd_v2_dial_number', call.number ?? ''); } catch { /* the Dialer opens empty */ } }}><Phone size={16} color="var(--violet)" aria-hidden="true" />Call</Link>}
+        <SplitClose label="Close this call" onClose={close} />
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><Result value={value} />{!hidden && <PhoneNumber value={call.number} copy />}</div>
       {call.hasRecording ? <Player callId={call.id} seconds={call.seconds} label={`the call with ${call.contact}`} />

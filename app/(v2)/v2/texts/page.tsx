@@ -1,5 +1,6 @@
 'use client';
 
+import { SplitHandle } from '@/components/v2/split-handle';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -145,6 +146,7 @@ function TextsPane({ threads, calls, open, setOpen, reload, call }: {
             )}
         </div>
       </section>
+      <SplitHandle name="texts" label="Room for the list and the conversation" />
       <section className="split-detail" aria-label="Conversation">
         {current && (
           <>

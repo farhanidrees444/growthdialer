@@ -1,7 +1,8 @@
 'use client';
 
-import { Copy } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
+import { useFlash } from '@/components/v2/flash';
 import { countryName, phoneInfo } from '@/lib/v2/phone-info';
 
 /** The flag of a country, from its two-letter code. */
@@ -27,12 +28,13 @@ export function PhoneNumber({ value, copy, flagWidth = 20, className = '' }: { v
 }
 
 function CopyNumber({ value }: { value: string }) {
+  const [copied, flash] = useFlash();
   const copy = async () => {
-    try { await navigator.clipboard.writeText(value); toast('Number copied'); } catch { toast.error('Your browser did not allow copying.'); }
+    try { await navigator.clipboard.writeText(value); flash(); } catch { toast.error('Your browser did not allow copying.'); }
   };
   return (
-    <button type="button" className="copy-btn" aria-label="Copy number" title="Copy number" onClick={(e) => { e.stopPropagation(); void copy(); }}>
-      <Copy size={14} aria-hidden="true" />
+    <button type="button" className="copy-btn" aria-label={copied ? 'Copied' : 'Copy number'} title={copied ? 'Copied' : 'Copy number'} onClick={(e) => { e.stopPropagation(); void copy(); }}>
+      {copied ? <Check size={14} color="var(--ok)" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
     </button>
   );
 }

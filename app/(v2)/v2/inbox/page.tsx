@@ -1,5 +1,6 @@
 'use client';
 
+import { SplitClose, SplitHandle } from '@/components/v2/split-handle';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowUpDown, Check, ChevronLeft, MessageSquare, Phone, PhoneMissed, Voicemail } from 'lucide-react';
@@ -28,6 +29,8 @@ export default function InboxPage() {
   const router = useRouter();
   const { calls, failed, reload } = useCalls(14);
   const [filter, setFilter] = useState<Filter>('waiting');
+  const [panel, setPanel] = useSaved<'open' | 'closed'>('gd_v2_inbox_panel', 'open', ['open', 'closed']);
+  const closed = panel === 'closed';
   const [sort, setSort] = useSaved<Sort>('gd_v2_inbox_sort', 'newest', ['newest', 'oldest', 'attempts']);
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
@@ -89,7 +92,7 @@ export default function InboxPage() {
   }, [asked, calls, threads, shown, filter]);
   const first = shown.find((t) => t.latest.contact !== 'Hidden number' && t.latest.number)?.latest ?? null;
 
-  // Keys: / search, J and K move, C or Enter calls back, Space plays the voicemail.
+  // Keys: / search, J and K move, C calls back, Enter opens and Escape closes the person, Space plays the voicemail.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target) || keysBlocked()) return;
@@ -98,7 +101,9 @@ export default function InboxPage() {
       if (k === '/') { e.preventDefault(); document.getElementById('inbox-search')?.focus(); }
       else if (k === 'j' || k === 'arrowdown') { e.preventDefault(); setCursor((c) => Math.min(shown.length - 1, c + 1)); }
       else if (k === 'k' || k === 'arrowup') { e.preventDefault(); setCursor((c) => Math.max(0, c - 1)); }
-      else if ((k === 'c' || k === 'enter') && row) { e.preventDefault(); callBack(row); }
+      else if (k === 'c' && row) { e.preventDefault(); callBack(row); }
+      else if (k === 'enter' && row) { e.preventDefault(); setPanel('open'); }
+      else if (k === 'escape' && !closed) { e.preventDefault(); setPanel('closed'); }
       else if (k === 'e' && shown[cursor] && !shown[cursor].returned) { e.preventDefault(); void markDone(row!.id, !shown[cursor].handled); }
       else if (k === ' ' && row?.hasRecording && !(e.target instanceof HTMLElement && e.target.closest('button,a'))) { e.preventDefault(); player.current?.(); }
     };
@@ -120,7 +125,7 @@ export default function InboxPage() {
         {first && <button type="button" className="btn btn-lg btn-primary only-mobile" onClick={() => callBack(first)}><Phone size={16} aria-hidden="true" />Call back the first</button>}
       </PageHeader>
       {failed && !calls ? <div className="q-scroll bleed bleed-pad"><div className="py-4"><LoadError retry={() => void reload()} /></div></div> : (
-        <div className="split bleed" data-open={openOnPhone}>
+        <div className="split bleed" data-open={openOnPhone} data-closed={closed}>
           <section className="split-list" aria-label="Callers">
             <div className="q-tools">
               <Tabs
@@ -148,7 +153,7 @@ export default function InboxPage() {
                     {query && <button type="button" className="btn" onClick={() => setQuery('')}>Clear search</button>}
                   </div>
                 ) : shown.map((t, i) => (
-                  <button key={t.key} type="button" className="irow" aria-current={current?.key === t.key ? 'true' : undefined} data-cursor={i === cursor} data-done={t.returned || t.handled} onClick={() => { setCursor(i); setOpenOnPhone(true); }}>
+                  <button key={t.key} type="button" className="irow" aria-current={!closed && current?.key === t.key ? 'true' : undefined} data-cursor={i === cursor} data-done={t.returned || t.handled} onClick={() => { setCursor(i); setPanel('open'); setOpenOnPhone(true); }}>
                     <Avatar name={t.latest.contact} size={36} />
                     <span className="grow">
                       <b>{isNumber(t.latest.contact) ? <PhoneNumber value={t.latest.contact} /> : (t.latest.contact === 'Hidden number' && deskName(t.latest.summary)) || t.latest.contact}</b>
@@ -163,8 +168,9 @@ export default function InboxPage() {
             </div>
           </section>
 
+          <SplitHandle name="inbox" label="Room for the list and the person" />
           <section className="split-detail" aria-label="Details">
-            {c && current && (
+            {c && current && !closed && (
               <>
                 <button type="button" className="btn btn-ghost split-back" onClick={() => setOpenOnPhone(false)}><ChevronLeft size={17} aria-hidden="true" />Inbox</button>
                 <div className="d-head">
@@ -174,12 +180,13 @@ export default function InboxPage() {
                     {place && <div className="mute">{place}</div>}
                     {reachable && !isNumber(c.contact) && <PhoneNumber value={c.number} copy />}
                   </div>
+                  <SplitClose label="Close" onClose={() => setPanel('closed')} />
                   <div className="flex gap-2 d-act">
                     {!current.returned && <button type="button" className="btn btn-lg" onClick={() => void markDone(c.id, !current.handled)}><Check size={16} aria-hidden="true" />{current.handled ? 'Back to waiting' : 'Mark as done'}</button>}
                     {reachable && (
                       <>
                       <button type="button" className="btn btn-lg" onClick={() => { try { sessionStorage.setItem('gd_v2_text_number', c.number ?? ''); } catch { /* Texts opens empty */ } router.push('/v2/texts'); }}><MessageSquare size={16} aria-hidden="true" />Text</button>
-                      <button type="button" className="btn btn-lg btn-primary" onClick={() => callBack(c)}><Phone size={16} aria-hidden="true" />Call back<kbd>C</kbd></button>
+                      <button type="button" className="btn btn-lg btn-primary" onClick={() => callBack(c)}><Phone size={16} aria-hidden="true" />Call back</button>
                       </>
                     )}
                   </div>
@@ -199,7 +206,6 @@ export default function InboxPage() {
                   <h3 className="h15" style={{ marginBottom: 14 }}>{reachable ? 'History' : 'Who called'}</h3>
                   {reachable ? <LeadTimeline number={c.number} skip={c.id} write empty="This is the only time they were in touch." /> : <p className="mute m-0">This caller hides their number, so you cannot call back.</p>}
                 </div>
-                <div className="q-foot split-keys"><span><kbd>J</kbd><kbd>K</kbd>next person</span>{!current.returned && <span><kbd>E</kbd>{current.handled ? 'back to waiting' : 'done'}</span>}{c.hasRecording && <span><kbd>Space</kbd>play</span>}{reachable && <span><kbd>C</kbd>call back</span>}</div>
               </>
             )}
           </section>

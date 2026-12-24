@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { MessageSquare, Phone, Trash2 } from 'lucide-react';
+import { Check, MessageSquare, Phone, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { isDeskMessage } from '@/lib/v2/receptionist';
 import { Avatar, Drawer, RESULT_STYLE, Tabs, dispositionLabel } from '@/components/v2/ui';
@@ -10,6 +10,7 @@ import { Flag } from '@/components/v2/phone-number';
 import type { CallItem } from '@/components/v2/use-calls';
 import { STATUS, listName } from '@/components/v2/lead-words';
 import { LeadTimeline } from '@/components/v2/timeline';
+import { useFlash } from '@/components/v2/flash';
 import { joinNotes, splitNotes } from '@/lib/v2/timeline';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
 
@@ -93,6 +94,7 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
   const [notes, setNotes] = useState(saved.own);
   const [status, setStatus] = useState(editable(lead.status));
   const [saving, setSaving] = useState(false);
+  const [done, flash] = useFlash();
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState('');
   const [lifting, setLifting] = useState(false);
@@ -110,7 +112,7 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
     if (status !== editable(lead.status) && SET_STATUS.some(([value]) => value === status)) { body.status = status; if (protectedNow) body.allowCalls = true; }
     const result = await sendLead('PATCH', body);
     setSaving(false);
-    if (result.ok) onSaved(); else setError(result.error ?? '');
+    if (result.ok) { flash(); setLifting(false); onSaved(); } else setError(result.error ?? '');
   };
   const callText = <><Phone size={16} aria-hidden="true" />Call {phoneInfo(lead.phone).text}</>;
 
@@ -156,7 +158,7 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
           <>
             <button type="button" className="btn btn-ghost btn-danger-text" onClick={() => setAsking(true)}><Trash2 size={15} aria-hidden="true" />Delete</button>
             <span className="flex-1" />
-            <button type="submit" className={`btn ${changed ? 'btn-primary' : ''}`} disabled={saving || !changed}>{saving ? 'Saving…' : lifting ? 'Yes, save' : 'Save changes'}</button>
+            <button type="submit" className={`btn ${changed ? 'btn-primary' : ''}`} disabled={saving || !changed}>{saving ? 'Saving…' : done && !changed ? <><Check size={15} color="var(--ok)" aria-hidden="true" />Saved</> : lifting ? 'Yes, save' : 'Save changes'}</button>
           </>
         )}
       </div>

@@ -3,7 +3,7 @@
 import { Pic } from '@/components/v2/pic';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronUp, Clock, NotebookPen, Phone } from 'lucide-react';
+import { ChevronDown, ChevronUp, NotebookPen, Phone } from 'lucide-react';
 import { Avatar, dayTime } from '@/components/v2/ui';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
 import { LeadName, Result } from '@/components/v2/lead';
@@ -29,7 +29,7 @@ export interface QueueData {
 
 export type ColumnId = 'place' | 'time' | 'tries' | 'last';
 export const COLUMNS: Array<{ id: ColumnId; label: string; width: number }> = [
-  { id: 'place', label: 'Location', width: 150 }, { id: 'time', label: 'Their time', width: 124 }, { id: 'tries', label: 'Tries', width: 100 }, { id: 'last', label: 'Last result', width: 210 },
+  { id: 'place', label: 'Location', width: 150 }, { id: 'time', label: 'Their time', width: 112 }, { id: 'tries', label: 'Calls', width: 76 }, { id: 'last', label: 'Last result', width: 210 },
 ];
 
 const shortDay = (iso: string) => {
@@ -37,14 +37,6 @@ const shortDay = (iso: string) => {
   const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000);
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 };
-
-function Tries({ n }: { n: number }) {
-  return (
-    <span className="tries" role="img" aria-label={`${n} ${n === 1 ? 'try' : 'tries'}`}>
-      {[0, 1, 2, 3, 4].map((i) => <i key={i} data-on={i < n} />)}<span className="num">{n}</span>
-    </span>
-  );
-}
 
 /** On a narrow window the place gives way, so names and numbers stay whole. */
 const NARROW = '(max-width: 1360px)';
@@ -97,8 +89,8 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
         {cols.map((c) => (
           <td key={c.id} className={`c-${c.id}`}>
             {c.id === 'place' ? info.place
-              : c.id === 'time' ? (time && <span className="clock"><Clock size={14} aria-hidden="true" />{time}</span>)
-                : c.id === 'tries' ? <Tries n={l.tries} />
+              : c.id === 'time' ? (time && <span className="num">{time}</span>)
+                : c.id === 'tries' ? (l.tries > 0 ? <span className="num">{l.tries}</span> : null)
                   : <Result value={l.lastResult} note={l.lastAt ? shortDay(l.lastAt) : undefined} />}
           </td>
         ))}

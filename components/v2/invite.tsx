@@ -20,7 +20,7 @@ export async function sendTeam(method: 'POST' | 'PATCH', body: unknown): Promise
 export function LinkReady({ made, onDone }: { made: NewLink; onDone?: () => void }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(made.link); setCopied(true); toast('Link copied'); }
+    try { await navigator.clipboard.writeText(made.link); setCopied(true); }
     catch { toast.error('Select the link and copy it by hand.'); }
   };
   return (

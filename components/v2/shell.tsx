@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { CircleArrowUp, Ellipsis, LogOut, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
+import { CircleArrowUp, Ellipsis, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { pagesFor, placesFor, findPage, type Feature, type Role } from '@/lib/nav';
 import { NavContext, isTyping, markSequence, sequencePending } from '@/components/v2/nav-context';
@@ -181,9 +181,6 @@ export function V2Shell({ children }: { children: ReactNode }) {
                   </button>
                 )}
               </div>
-              <button type="button" className="find" onClick={() => setSearch(true)} aria-label="Search">
-                <Search size={16} aria-hidden="true" /><span className="fold">Search</span><kbd className="fold">Ctrl K</kbd>
-              </button>
               <div className="side-list">
                 {groups.map((g) => (
                   <section key={g.name ?? 'top'} aria-label={g.name}>

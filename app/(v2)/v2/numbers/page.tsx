@@ -109,7 +109,6 @@ export default function NumbersPage() {
       });
       if (!res.ok) throw new Error(String(res.status));
       setEditing(null);
-      toast('Name saved.');
       await load();
     } catch {
       toast.error('We could not save the name. Try again.');
@@ -126,7 +125,6 @@ export default function NumbersPage() {
         body: JSON.stringify({ isDefault: true }),
       });
       if (!res.ok) throw new Error(String(res.status));
-      toast(`${pretty(n.phone_number)} is now your main number.`);
       await load();
     } catch {
       toast.error('We could not change your main number. Try again.');

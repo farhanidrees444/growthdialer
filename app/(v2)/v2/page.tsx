@@ -88,7 +88,7 @@ function Goal({ made }: { made: number }) {
     const { error } = await createClient().auth.updateUser({ data: { daily_call_goal: n } });
     setBusy(false);
     if (error) { toast.error('We could not save your goal. Try again.'); return; }
-    setMine(n); setOpen(false); toast(n ? `Goal set to ${n} calls a day` : 'Goal removed');
+    setMine(n); setOpen(false);
   };
   return (
     <Pop label={goal ? 'Change your goal' : 'Set a goal'} triggerClass="goal-btn" trigger={goal ? <>{made >= goal ? <><b>Goal reached</b> {made} calls, goal {goal.toLocaleString()}</> : <><b className="num">{made}</b> of {goal.toLocaleString()} calls</>}<span className="goal-track" aria-hidden="true"><i style={{ width: `${Math.min(100, (made / goal) * 100)}%` }} /></span></> : 'Set a goal for today'} width={264} focusId="goal-input" open={open} onOpenChange={(o) => { setOpen(o); if (o) setInput(String(goal || 50)); }}>
@@ -154,7 +154,7 @@ export default function HomePage() {
         ? await fetch(`/api/v2/texts?with=${encodeURIComponent(t.id)}`, { credentials: 'same-origin' })
         : await fetch('/api/v2/inbox/done', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: t.id, done: !undo }) });
       if (!res.ok) throw new Error(String(res.status));
-      if (t.kind === 'text') { toast('Marked as read'); void texts.reload(); }
+      if (t.kind === 'text') void texts.reload();
       else if (!undo) toast('Marked as done', { action: { label: 'Undo', onClick: () => void done(t, true) } });
       void load();
     } catch {

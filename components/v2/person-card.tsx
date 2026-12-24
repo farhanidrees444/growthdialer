@@ -42,7 +42,7 @@ export function PersonCard({ number, onChanged }: { number: string | null | unde
       <dl className="facts facts-tight">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {own && <p className="d-text whitespace-pre-line person-notes">{own}</p>}
       <LeadDrawer
-        lead={open ? lead : null} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); toast('Saved'); again(); onChanged?.(); }}
+        lead={open ? lead : null} onClose={() => setOpen(false)} onSaved={() => { again(); onChanged?.(); }}
         onDelete={async (id) => { const r = await sendLead('POST', { action: 'delete', ids: [id] }); if (!r.ok) { toast.error(r.error); return; } setOpen(false); toast('Lead deleted'); again(); onChanged?.(); }}
       />
     </div>

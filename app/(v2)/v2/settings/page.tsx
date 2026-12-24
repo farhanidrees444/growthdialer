@@ -9,9 +9,10 @@ import { LoadError, PageHeader } from '@/components/v2/ui';
 import { Pop, Select } from '@/components/v2/controls';
 import { SoundPanel } from '@/components/v2/sound-panel';
 import { useCallAlerts } from '@/components/v2/call-alert';
+import { useFlash } from '@/components/v2/flash';
 import { SetPart, SetRow, Switch } from '@/components/v2/set';
 import { PhoneNumber } from '@/components/v2/phone-number';
-import { LEGAL_HOURS, hourText, hoursText, readHours, type CallingHours } from '@/lib/v2/calling-hours';
+import { LEGAL_HOURS, hourText, readHours, type CallingHours } from '@/lib/v2/calling-hours';
 import { createClient } from '@/lib/supabase/client';
 import { useSupabaseSession } from '@/lib/supabase/hooks';
 
@@ -38,6 +39,7 @@ export default function SettingsPage() {
   const [failed, setFailed] = useState(false);
   const alerts = useCallAlerts();
   const [saving, setSaving] = useState(false);
+  const [done, flash] = useFlash(2400);
   const [forward, setForward] = useState('');
   const [editForward, setEditForward] = useState(false);
   const [name, setName] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export default function SettingsPage() {
   useEffect(() => { queueMicrotask(() => void load()); }, [load]);
 
   /** Save one change. Every control on this page saves by itself. */
-  const save = async (patch: Patch, done: (saved: SettingsData) => string) => {
+  const save = async (patch: Patch) => {
     if (!data || saving) return;
     setSaving(true);
     try {
@@ -77,7 +79,7 @@ export default function SettingsPage() {
       setData(body);
       setForward(body.forwardNumber ?? '');
       setEditForward(false);
-      toast(done(body));
+      flash();
     } catch {
       toast.error('We could not save this setting. Check your connection and try again.');
     } finally {
@@ -93,7 +95,7 @@ export default function SettingsPage() {
       const { error } = await createClient().auth.updateUser({ data: { full_name: next } });
       if (error) throw error;
       setName(next);
-      toast('Name saved');
+      flash();
     } catch {
       toast.error('We could not save your name. Try again.');
     } finally {
@@ -110,7 +112,7 @@ export default function SettingsPage() {
     setPicked(next);
     const { error } = await createClient().auth.updateUser({ data: { calling_hours: next } });
     if (error) { setPicked(before); toast.error('We could not save your calling hours. Try again.'); return; }
-    toast(`People are called from ${hoursText(next)}, their time`);
+    flash();
   };
 
   const [dnc, setDnc] = useState<number | null>(null);
@@ -140,7 +142,7 @@ export default function SettingsPage() {
   return (
     <div className="fit" style={{ overflowY: 'auto' }}>
       <PageHeader title="Settings" sub="">
-        <span className="mute flex items-center gap-2 keep-wide"><Check size={16} color="var(--ok)" aria-hidden="true" />Changes save by themselves</span>
+        <span className="saved-note" data-on={done || saving} role="status">{saving ? 'Saving…' : done ? <><Check size={16} aria-hidden="true" />Saved</> : 'Changes save by themselves'}</span>
       </PageHeader>
       {failed && !data && <div className="py-4"><LoadError retry={() => void load()} /></div>}
 
@@ -158,7 +160,7 @@ export default function SettingsPage() {
           <Pop label="Test my sound" width={360} triggerClass="btn btn-40" trigger={<><Headphones size={15} aria-hidden="true" />Test my sound</>}><SoundPanel /></Pop>
         </SetRow>
         <SetRow id="nc" title="Noise cancellation" text="Removes background noise before it reaches them. Applies from your next call.">
-          <Switch id="nc" on={data?.noiseCancellation === true} disabled={off} onToggle={() => void save({ noiseCancellation: !data?.noiseCancellation }, (s) => (s.noiseCancellation ? 'Noise cancellation is on' : 'Noise cancellation is off'))} />
+          <Switch id="nc" on={data?.noiseCancellation === true} disabled={off} onToggle={() => void save({ noiseCancellation: !data?.noiseCancellation })} />
         </SetRow>
         <VoicemailMessage />
       </SetPart>
@@ -191,15 +193,15 @@ export default function SettingsPage() {
         <SetRow id="ring" title="Ring here first" text="Then the call moves on.">
           <Select
             label="How long a call rings here" value={String(ring)} disabled={off} className="btn-40 w-[190px]"
-            onChange={(v) => void save({ ringSeconds: Number(v) }, (s) => `Calls now ring for ${s.ringSeconds} seconds`)}
+            onChange={(v) => void save({ ringSeconds: Number(v) })}
             options={[...new Set([15, 20, 25, 30, 35, 40, 45, 50, 60, ring])].sort((x, y) => x - y).map((n) => ({ value: String(n), label: `For ${n} seconds` }))}
           />
         </SetRow>
         <SetRow id="forward" title="Then ring my phone" text={forwardOn && !editForward ? <PhoneNumber value={data?.forwardNumber ?? ''} /> : 'When the app is closed or nobody answers here. Charged like a call you make to that number.'}>
           {forwardOn && !editForward ? (
-            <div className="flex items-center gap-4"><button type="button" className="btn btn-40" onClick={() => setEditForward(true)}>Change</button><Switch id="forward" on disabled={off} onToggle={() => void save({ forwardNumber: null }, () => 'Forwarding is off. Missed calls go to voicemail.')} /></div>
+            <div className="flex items-center gap-4"><button type="button" className="btn btn-40" onClick={() => setEditForward(true)}>Change</button><Switch id="forward" on disabled={off} onToggle={() => void save({ forwardNumber: null })} /></div>
           ) : (
-            <form className="set-wide flex gap-2" onSubmit={(e) => { e.preventDefault(); if (forward.trim()) void save({ forwardNumber: forward.trim() }, () => 'Forwarding is on'); }}>
+            <form className="set-wide flex gap-2" onSubmit={(e) => { e.preventDefault(); if (forward.trim()) void save({ forwardNumber: forward.trim() }); }}>
               <input type="tel" inputMode="tel" autoComplete="tel" aria-label="Phone number, with country code" value={forward} disabled={!data} onChange={(e) => setForward(e.target.value)} placeholder="+1 555 123 4567" className="field num min-w-0 flex-1" style={{ minHeight: 40 }} />
               <button type="submit" className="btn btn-40" disabled={off || !forward.trim() || forward.trim() === data?.forwardNumber}>{forwardOn ? 'Save' : 'Turn on'}</button>
               {editForward && <button type="button" className="btn btn-40 btn-ghost" onClick={() => { setEditForward(false); setForward(data?.forwardNumber ?? ''); }}>Cancel</button>}
@@ -213,11 +215,11 @@ export default function SettingsPage() {
 
       <SetPart title="Recording" text="Calls over 30 seconds are kept.">
         <SetRow id="rec" title="Record calls" text="Listen again in Calls.">
-          <Switch id="rec" on={data?.recordCalls === true} disabled={off} onToggle={() => void save({ recordCalls: !data?.recordCalls }, (s) => (s.recordCalls ? 'Recording is on from your next call' : 'Recording is off'))} />
+          <Switch id="rec" on={data?.recordCalls === true} disabled={off} onToggle={() => void save({ recordCalls: !data?.recordCalls })} />
         </SetRow>
         {data?.recordCalls && data.recordingNotice !== null && (
           <SetRow id="notice" title="Tell people they are recorded" text={`${NOTICE.find((n) => n.value === data.recordingNotice)?.text} Recording laws differ by place; check what applies to you.`}>
-            <Select label="Tell people they are recorded" value={data.recordingNotice} disabled={off} className="btn-40 w-[190px]" onChange={(v) => void save({ recordingNotice: v as Notice }, () => 'Saved')} options={NOTICE.map(({ value, label }) => ({ value, label }))} />
+            <Select label="Tell people they are recorded" value={data.recordingNotice} disabled={off} className="btn-40 w-[190px]" onChange={(v) => void save({ recordingNotice: v as Notice })} options={NOTICE.map(({ value, label }) => ({ value, label }))} />
           </SetRow>
         )}
       </SetPart>

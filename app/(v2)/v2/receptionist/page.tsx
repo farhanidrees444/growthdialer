@@ -10,7 +10,8 @@ import { plansWith } from '@/lib/v2/plan';
 import { useInsights } from '@/components/v2/use-insights';
 import { useNav } from '@/components/v2/nav-context';
 import { Pic } from '@/components/v2/pic';
-import { Bot } from 'lucide-react';
+import { Bot, Check } from 'lucide-react';
+import { useFlash } from '@/components/v2/flash';
 import { inboxThreads } from '@/lib/v2/inbox-view';
 
 interface Desk { on: boolean; business: string; notes: string; locked?: boolean }
@@ -21,6 +22,7 @@ export default function ReceptionistPage() {
   const [business, setBusiness] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [kept, flash] = useFlash();
   const { calls } = useCalls(30);
   const { data: month } = useInsights(30);
   const { limits } = useNav();
@@ -51,7 +53,7 @@ export default function ReceptionistPage() {
       const body = (await res.json().catch(() => ({}))) as { receptionist?: Desk | null; error?: string };
       if (!res.ok || !body.receptionist) { toast.error(res.status === 400 && body.error ? body.error : 'We could not save this. Try again.'); return; }
       setDesk(body.receptionist);
-      toast(done);
+      if (on === null) flash(); else if (done) toast(done);
     } catch {
       toast.error('We could not save this. Check your connection and try again.');
     } finally {
@@ -113,7 +115,7 @@ export default function ReceptionistPage() {
                   <textarea value={notes} maxLength={MAX_NOTES} rows={5} disabled={!desk} onChange={(e) => setNotes(e.target.value)} placeholder="We are open Monday to Friday, 9 to 5 Pacific. We are at 1 Main Street, Portland." className="field" style={{ padding: '10px 12px' }} />
                   <span>Facts only: opening hours, your address, what you do. It greets callers by itself, answers simple questions from these facts and takes a message for the rest. It never quotes prices or books times.</span>
                 </label>
-                <div><button type="submit" className="btn btn-40" disabled={saving || !changed}>{saving ? 'Saving…' : 'Save'}</button></div>
+                <div><button type="submit" className="btn btn-40" disabled={saving || !changed}>{saving ? 'Saving…' : kept && !changed ? <><Check size={15} color="var(--ok)" aria-hidden="true" />Saved</> : 'Save'}</button></div>
               </form>
             </section>
             <aside>
