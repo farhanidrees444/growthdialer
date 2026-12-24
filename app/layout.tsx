@@ -70,9 +70,6 @@ export const metadata: Metadata = {
     "sales calling platform",
   ],
   authors: [{ name: "GrowthDialer" }],
-  alternates: {
-    canonical: "https://growthdialer.com",
-  },
   robots: {
     index: true,
     follow: true,
@@ -92,7 +89,7 @@ export const metadata: Metadata = {
     title: "GrowthDialer — AI Sales Dialer",
     description: "Power and parallel dialing, call transcripts, AI summaries, and a receptionist for the calls you miss.",
     type: "website",
-    url: "https://growthdialer.com",
+    siteName: "GrowthDialer",
     images: [
       {
         url: "https://growthdialer.com/og-image.png",

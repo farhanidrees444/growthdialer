@@ -6,13 +6,14 @@ import { PageHero } from '@/components/marketing/v2/Sections';
 import { Reveal } from '@/components/ui/reveal';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import { FEATURES, STATUS_LABEL } from '@/lib/marketing/feature-status';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: 'Public API — Roadmap',
   description:
     'A public GrowthDialer REST API and webhooks are on the roadmap and not available yet. Today, CSV import and export move your data in and out.',
   alternates: { canonical: `${MARKETING_SITE}/docs/api` },
-};
+});
 
 const PLANNED = [
   { title: 'Leads', desc: 'Create, update, and list leads in a workspace.' },

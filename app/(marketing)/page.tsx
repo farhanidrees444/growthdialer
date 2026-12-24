@@ -15,13 +15,14 @@ import { PLAN_PRICES, STARTING_PRICE, TRIAL_DAYS, usd } from '@/lib/marketing/pl
 import { OTHER_DIALERS, PRICES_CHECKED } from '@/lib/marketing/public-prices';
 import { LIMITS } from '@/lib/v2/plan';
 import { TRIAL_MINUTES } from '@/lib/v2/trial';
+import { withShareMeta } from '@/lib/marketing/share-metadata';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: { absolute: 'GrowthDialer: the sales dialer that calls your list for you' },
   description:
     `Power and parallel dialing in your browser, call transcripts and summaries, and a receptionist for missed calls. From ${STARTING_PRICE.monthly} a seat each month, or ${STARTING_PRICE.annual} a month when billed yearly. ${TRIAL_DAYS}-day free trial, no credit card.`,
   alternates: { canonical: 'https://growthdialer.com' },
-};
+});
 
 const FAQ_JSON_LD = {
   '@context': 'https://schema.org',

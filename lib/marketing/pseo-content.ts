@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import type { PseoCompetitor } from './pseo-competitors';
 import { GROWTHDIALER_PRICE, GROWTHDIALER_PRICE_ANNUAL } from './pseo-competitors';
 import { MARKETING_SITE } from './navigation';
+import { withShareMeta } from './share-metadata';
 
 export function buildVsPageMetadata(competitor: PseoCompetitor): Metadata {
   const title = `${competitor.name} Alternative — GrowthDialer AI Sales Dialer`;
   const description = `Looking for a ${competitor.name} alternative? Meet GrowthDialer — a power and parallel dialer with call recording, AI summaries, and per-seat pricing from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL} billed annually). 7-day free trial, no credit card.`;
   const url = `${MARKETING_SITE}/vs/${competitor.slug}`;
 
-  return {
+  return withShareMeta({
     title,
     description,
     alternates: { canonical: url },
@@ -24,7 +25,7 @@ export function buildVsPageMetadata(competitor: PseoCompetitor): Metadata {
       description,
     },
     robots: { index: true, follow: true },
-  };
+  });
 }
 
 export function buildVsHeroTitle(competitor: PseoCompetitor): string {

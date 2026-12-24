@@ -21,8 +21,9 @@ import {
   ReceptionistStrip,
   VoiceAgentRoadmap,
 } from '@/components/marketing/pages/features-floorplan';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: 'Features — Power Dialer, Parallel Dialer & AI Receptionist',
   description:
     'Everything GrowthDialer does today: power and parallel dialing, call transcripts and AI summaries, an AI Receptionist for missed calls, reports, and number health.',
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
     description: 'Dialing, call notes, number health, and an AI Receptionist in one place.',
     url: `${MARKETING_SITE}/features`,
   },
-};
+});
 
 const SUBPAGES = [
   {

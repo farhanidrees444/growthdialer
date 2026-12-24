@@ -4,8 +4,9 @@ import { Faq, PricingTeaser } from '@/components/marketing/v2/Sections';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import { FeaturePageCta } from '@/components/marketing/pages/features-floorplan';
 import { AiHero, AiStages, AiHonesty, AiRoadmap } from '@/components/marketing/pages/features-ai';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: 'AI on Your Calls — Transcripts, Summaries & Receptionist',
   description:
     'What the AI in GrowthDialer does: transcripts and summaries of recorded calls, and an AI Receptionist that takes a message when you miss a call. On Growth and Pro.',
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
     description: 'AI that writes up the calls you made and answers the ones you missed.',
     url: `${MARKETING_SITE}/features/ai`,
   },
-};
+});
 
 const AI_FAQS = [
   {

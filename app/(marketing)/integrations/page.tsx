@@ -11,8 +11,9 @@ import {
 import { APP_SIGNUP } from '@/components/marketing/v2/copy';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import { cn } from '@/lib/utils';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: 'Integrations — CSV Today, CRM Connectors in Development',
   description:
     'Move leads and calls in and out as CSV today. HubSpot, Salesforce, Pipedrive, Slack, and Zapier connectors are in development. Join the waitlist for yours.',
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
     url: `${MARKETING_SITE}/integrations`,
     type: 'website',
   },
-};
+});
 
 const CONTACT_EMAIL = 'hello@growthdialer.com';
 const requestHref = (subject: string) =>

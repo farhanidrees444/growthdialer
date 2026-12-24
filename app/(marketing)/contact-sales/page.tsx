@@ -7,13 +7,14 @@ import { Reveal } from "@/components/ui/reveal";
 import { ContactForm } from "./ContactForm";
 import { APP_SIGNUP } from "@/components/marketing/v2/copy";
 import { MARKETING_SITE } from "@/lib/marketing/navigation";
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: { absolute: "Contact Sales — Talk to the GrowthDialer Team" },
   description:
     "Questions about GrowthDialer, a larger team, or custom needs? Send a note and we'll reply within one business day.",
   alternates: { canonical: `${MARKETING_SITE}/contact-sales` },
-};
+});
 
 export default function ContactSalesPage() {
   return (

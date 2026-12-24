@@ -23,14 +23,17 @@ import {
   artP,
 } from "../article-shell";
 
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 const PRO = BILLING_CATALOG.pro;
 
-export const metadata: Metadata = {
-  title: "SDR Teams and AI: What Actually Ships Today (2026 Guide)",
+export const metadata: Metadata = withShareMeta({
+  title: "SDR Teams and AI: What Actually Ships Today",
   description: "Where AI removes dial-and-log busywork vs where humans still own discovery and closing. Honest cost math using GrowthDialer Pro — no autonomous agent hype.",
   keywords: "AI SDR, sales dialer AI, conversation intelligence, outbound automation, AI call summaries",
   authors: [{ name: "GrowthDialer Sales Team" }],
+  alternates: { canonical: "https://growthdialer.com/blog/replace-sdr-team-with-ai" },
   openGraph: {
+    url: "https://growthdialer.com/blog/replace-sdr-team-with-ai",
     title: "SDR Teams and AI: What Actually Ships Today",
     description: "Post-call AI, parallel dialing, and an AI Receptionist: what GrowthDialer ships vs what's still roadmap.",
     type: "article",
@@ -43,7 +46,7 @@ export const metadata: Metadata = {
     title: "SDR Teams and AI: What Actually Ships Today",
     description: "Honest guide to AI-assisted outbound — not replacing your team with fictional voice bots.",
   },
-};
+});
 
 const TOC = [
   { id: "key-takeaways", title: "Key takeaways" },
@@ -468,7 +471,7 @@ export default function ReplaceSDRTeamWithAI() {
             ))}
           </div>
           <p className="pm-small mt-6">On the roadmap (not live): {ROADMAP_NOT_LIVE.join(' · ')}</p>
-          <Link href="/compare/vs-orum" className="pm-btn pm-btn-secondary mt-6">
+          <Link href="/vs/orum" className="pm-btn pm-btn-secondary mt-6">
             See how GrowthDialer compares <ArrowRight className="h-4 w-4" />
           </Link>
         </section>

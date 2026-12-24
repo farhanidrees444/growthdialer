@@ -6,13 +6,14 @@ import { PageHero, SectionHead } from '@/components/marketing/v2/Sections';
 import { JsonLd } from '@/components/marketing/v2/JsonLd';
 import { Reveal } from '@/components/ui/reveal';
 import { APP_SIGNUP, MARKETING_SITE } from '@/lib/marketing/navigation';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: { absolute: 'Customers — Who GrowthDialer Is For' },
   description:
     'Who GrowthDialer is built for: sales reps, founders, and agencies who live on the phone. No invented testimonials. See if it fits and join early.',
   alternates: { canonical: `${MARKETING_SITE}/customers` },
-};
+});
 
 const SDR_POINTS = [
   'Morning power sessions with auto-advance — reps talk, the dialer advances',

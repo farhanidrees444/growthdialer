@@ -7,13 +7,14 @@ import { JsonLd } from '@/components/marketing/v2/JsonLd';
 import { Reveal } from '@/components/ui/reveal';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import { cn } from '@/lib/utils';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: { absolute: 'System Status — GrowthDialer uptime' },
   description:
     'Current operational status for the GrowthDialer web app, dialer, call notes, and AI Receptionist.',
   alternates: { canonical: `${MARKETING_SITE}/status` },
-};
+});
 
 const SERVICES = [
   { name: 'Web application', status: 'operational' as const, note: 'Dashboard, dialer, and workspace tools' },

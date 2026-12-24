@@ -7,13 +7,14 @@ import { PageHero, SectionHead } from '@/components/marketing/v2/Sections';
 import { Reveal } from '@/components/ui/reveal';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import { APP_SIGNUP } from '@/components/marketing/v2/copy';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: 'Press Kit — Brand Assets & Company Info',
   description:
     'GrowthDialer brand assets, company description, and media contact for journalists and partners.',
   alternates: { canonical: `${MARKETING_SITE}/press-kit` },
-};
+});
 
 const FACTS = [
   { label: 'Product', value: 'AI sales dialer with conversation intelligence' },

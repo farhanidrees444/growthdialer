@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Navbar, Footer } from "@/components/marketing/v2/Chrome";
 import { Reveal } from "@/components/ui/reveal";
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: "Privacy Policy",
   description: "How GrowthDialer collects, uses, and protects your data on the calling platform.",
   alternates: { canonical: "https://growthdialer.com/privacy" },
-};
+});
 
 export default function PrivacyPage() {
   return (

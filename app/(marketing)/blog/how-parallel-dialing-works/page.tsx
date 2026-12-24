@@ -19,13 +19,16 @@ import {
   artH3,
   artP,
 } from "../article-shell";
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: "How Parallel Dialing Raises Connect Volume in 2026",
   description: "Parallel dialing lets reps dial multiple prospects at once. Learn how line count, AMD, and list quality affect connects — without inflated ROI claims.",
   keywords: "parallel dialing, power dialer vs parallel dialer, outbound sales productivity, AMD voicemail drop",
   authors: [{ name: "GrowthDialer Sales Team" }],
+  alternates: { canonical: "https://growthdialer.com/blog/how-parallel-dialing-works" },
   openGraph: {
+    url: "https://growthdialer.com/blog/how-parallel-dialing-works",
     title: "How Parallel Dialing Raises Connect Volume in 2026",
     description: "How parallel dial works: line math, AMD, compliance, and setup on GrowthDialer.",
     type: "article",
@@ -38,7 +41,7 @@ export const metadata: Metadata = {
     title: "How Parallel Dialing Raises Connect Volume in 2026",
     description: "Line math and AMD — how parallel dial increases conversations per hour.",
   },
-};
+});
 
 const TOC = [
   { id: "key-takeaways", title: "Key takeaways" },

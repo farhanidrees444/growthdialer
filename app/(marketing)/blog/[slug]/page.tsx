@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { ArrowLeft, Share2, Link2 } from "lucide-react";
 import { BlogHonestyBanner } from "@/components/marketing/BlogHonestyBanner";
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 import {
   ArticleCtaEssay,
   ArticleHeader,
@@ -44,8 +45,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const post = posts[slug];
   if (!post) return {};
 
-  return {
-    title: `${post.title} | Blog`,
+  return withShareMeta({
+    title: post.title,
+    alternates: { canonical: `https://growthdialer.com/blog/${slug}` },
     description: post.excerpt,
     keywords: `${post.category.toLowerCase()}, sales dialer, b2b sales, ${post.title.toLowerCase()}`,
     openGraph: {
@@ -65,7 +67,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       "article:published_time": new Date(post.date).toISOString(),
       "article:section": post.category,
     },
-  };
+  });
 }
 
 /** Lightweight markdown-ish renderer — kit-styled article typography. */

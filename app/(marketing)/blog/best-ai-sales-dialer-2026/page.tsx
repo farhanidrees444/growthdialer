@@ -21,13 +21,16 @@ import {
   artP,
 } from "../article-shell";
 import { Reveal } from "@/components/ui/reveal";
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: "7 Best AI Sales Dialers in 2026: Honest Reviews & Comparisons",
   description: "Seven AI sales dialers compared from their public pages and prices: features, cost, and who each one fits. Written by the team behind GrowthDialer.",
   keywords: "AI sales dialer, best sales dialer software, AI cold calling tool, sales automation platform",
   authors: [{ name: "GrowthDialer Sales Team" }],
+  alternates: { canonical: "https://growthdialer.com/blog/best-ai-sales-dialer-2026" },
   openGraph: {
+    url: "https://growthdialer.com/blog/best-ai-sales-dialer-2026",
     title: "7 Best AI Sales Dialers in 2026: Honest Reviews & Comparisons",
     description: "Seven AI sales dialers compared from their public pages and prices.",
     type: "article",
@@ -40,7 +43,7 @@ export const metadata: Metadata = {
     title: "7 Best AI Sales Dialers in 2026: Honest Reviews & Comparisons",
     description: "Seven AI sales dialers compared from their public pages and prices.",
   },
-};
+});
 
 const TOC = [
   { id: "key-takeaways", title: "Key takeaways" },

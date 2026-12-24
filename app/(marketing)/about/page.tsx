@@ -6,13 +6,14 @@ import { PageHero, PositioningStrip, SectionHead } from '@/components/marketing/
 import { Reveal } from '@/components/ui/reveal';
 import { APP_SIGNUP } from '@/components/marketing/v2/copy';
 import { FEATURES, STATUS_LABEL } from '@/lib/marketing/feature-status';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: 'About — Building the Dialer That Understands Every Call',
   description:
     'GrowthDialer is an early-stage team building an AI sales dialer that turns every call into searchable revenue intelligence. Our beliefs: the call is the data, software does the busywork, honest by default.',
   alternates: { canonical: 'https://growthdialer.com/about' },
-};
+});
 
 const BELIEFS = [
   {

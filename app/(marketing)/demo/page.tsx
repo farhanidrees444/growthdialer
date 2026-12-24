@@ -17,8 +17,9 @@ import { Counter } from '@/components/marketing/v2/motion';
 import { APP_SIGNUP } from '@/components/marketing/v2/copy';
 import { JsonLd } from '@/components/marketing/v2/JsonLd';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: { absolute: 'Product Tour — Walk the GrowthDialer sales floor in 4 minutes' },
   description:
     'A chapter-by-chapter tour of GrowthDialer: load your queue, dial your way, get AI call summaries, and see how the day went. 7-day trial, no credit card.',
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
     description: 'Four chapters through the real product — the same dialer you open in your trial.',
     url: `${MARKETING_SITE}/demo`,
   },
-};
+});
 
 const CHAPTERS = [
   { id: 'chapter-1', num: '01', short: 'Queue', time: '~60 seconds' },

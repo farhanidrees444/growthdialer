@@ -7,13 +7,14 @@ import { PageHero, SectionHead } from '@/components/marketing/v2/Sections';
 import { JsonLd } from '@/components/marketing/v2/JsonLd';
 import { Reveal } from '@/components/ui/reveal';
 import { APP_SIGNUP, MARKETING_SITE } from '@/lib/marketing/navigation';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: 'Documentation — Setup & dialer guides',
   description:
     'GrowthDialer docs: setup, power and parallel dialing, lead import, recordings, AI Receptionist, and team roles.',
   alternates: { canonical: `${MARKETING_SITE}/docs` },
-};
+});
 
 const SECTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   'getting-started': BookOpen,

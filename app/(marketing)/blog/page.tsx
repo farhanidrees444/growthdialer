@@ -7,8 +7,9 @@ import { Reveal } from '@/components/ui/reveal';
 import { Counter } from '@/components/marketing/v2/motion';
 import { APP_SIGNUP } from '@/components/marketing/v2/copy';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: 'Blog — Outbound Strategy & Dialer Mechanics',
   description:
     'Practical articles on AI power dialing, parallel dial strategy, CRM hygiene, and B2B outbound from the GrowthDialer team.',
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
     description: 'Outbound sales strategy and dialer mechanics — written by practitioners.',
     url: `${MARKETING_SITE}/blog`,
   },
-};
+});
 
 type Post = {
   slug: string;

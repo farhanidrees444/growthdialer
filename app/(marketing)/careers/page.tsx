@@ -6,13 +6,14 @@ import { PageHero, SectionHead } from '@/components/marketing/v2/Sections';
 import { JsonLd } from '@/components/marketing/v2/JsonLd';
 import { Reveal } from '@/components/ui/reveal';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShareMeta({
   title: { absolute: 'Careers — Join GrowthDialer' },
   description:
     'Small remote-first team building an AI sales dialer. Open roles for engineers and GTM operators who care about product truth and outbound sales craft.',
   alternates: { canonical: `${MARKETING_SITE}/careers` },
-};
+});
 
 const ROLES = [
   {
