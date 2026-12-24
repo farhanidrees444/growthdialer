@@ -10,8 +10,6 @@ import { turnOnTexting } from '@/lib/v2/texting';
 import { countryFacts } from '@/lib/v2/country-facts';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { planOf } from '@/lib/v2/plan-server';
-import { trialStop } from '@/lib/v2/trial';
-import { HOME_COUNTRIES } from '@/lib/v2/wallet';
 
 export async function POST(request: NextRequest) {
   if (!isTelephonyConfigured()) {
@@ -38,14 +36,11 @@ export async function POST(request: NextRequest) {
 
     // A plan holds a set number of phone numbers.
     const { limits, trial } = await planOf(supabase, userId);
-    if (trial?.over) return NextResponse.json({ error: trialStop(trial).replace('to keep calling', 'to get a number'), code: 'PLAN_LIMIT' }, { status: 403 });
-    if (trial && country && !HOME_COUNTRIES.includes(String(country).toUpperCase())) {
-      return NextResponse.json({ error: 'On the free trial you can get a US or Canada number. Other countries open when you choose a plan.', code: 'PLAN_LIMIT' }, { status: 403 });
-    }
+    if (trial) return NextResponse.json({ error: 'On the free trial you call from your own number. Choose a plan to get a business number.', code: 'PLAN_LIMIT' }, { status: 403 });
     const { count: held } = await supabase.from('purchased_numbers').select('id', { count: 'exact', head: true }).eq('user_id', userId).neq('status', 'released');
     if ((held ?? 0) >= limits.numbers) {
       return NextResponse.json(
-        { error: trial ? 'The free trial comes with one phone number. Choose a plan to add another.' : `Your plan holds ${limits.numbers} phone ${limits.numbers === 1 ? 'number' : 'numbers'}. Choose a bigger plan to add another.`, code: 'PLAN_LIMIT' },
+        { error: `Your plan holds ${limits.numbers} phone ${limits.numbers === 1 ? 'number' : 'numbers'}. Choose a bigger plan to add another.`, code: 'PLAN_LIMIT' },
         { status: 403 },
       );
     }

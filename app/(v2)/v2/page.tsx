@@ -144,10 +144,10 @@ export default function HomePage() {
     return () => { alive = false; };
   }, []);
 
-  const setup = data?.setup ? setupSteps(data.setup) : null;
+  const { openTour, limits } = useNav();
+  const setup = data?.setup ? setupSteps({ ...data.setup, ownNumber: limits.numbers === 0 }) : null;
   const firstRun = Boolean(setup?.next);
   // Someone new is shown around once, on a screen wide enough to have the menu.
-  const { openTour } = useNav();
   useEffect(() => {
     if (!firstRun || window.innerWidth < 768) return;
     try { if (localStorage.getItem(TOUR_SEEN)) return; } catch { return; }

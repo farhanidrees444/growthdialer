@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isNumberCallable } from '@/lib/numbers/billing-lifecycle';
+import { verifiedOwnNumber } from '@/lib/v2/own-number';
 import { getPresenceTier } from '@/lib/utils/local-presence';
 import {
   DAILY_CALLER_ID_CAP,
@@ -88,6 +89,12 @@ export async function prefetchUserCallerNumbers(
   const callable = (numbers ?? []).filter((row) =>
     isNumberCallable(row as PurchasedNumberRow),
   ) as PurchasedNumberRow[];
+
+  // Without a business number, calls go out from the person's own confirmed number. Texts cannot.
+  if (!callable.length && !options.ignoreCap) {
+    const own = await verifiedOwnNumber(supabase, userId);
+    if (own) callable.push({ phone_number: own, is_default: true, status: 'active' });
+  }
 
   const callsToday = callable.length && !options.ignoreCap
     ? await countOutboundCallsToday(

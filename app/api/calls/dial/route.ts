@@ -99,6 +99,12 @@ export async function POST(request: NextRequest) {
           { status: 429 },
         );
       }
+      if (caller.fromNumber === e164) {
+        return NextResponse.json(
+          { error: 'This is the number you call from. Call another phone to test it.', code: 'DIAL_BLOCKED', reason: 'own_number' },
+          { status: 403 },
+        );
+      }
       return NextResponse.json({
         allowed: true,
         to: e164,

@@ -1,3 +1,4 @@
+import { verifiedOwnNumber } from '@/lib/v2/own-number';
 import { NextRequest, NextResponse } from 'next/server';
 import { deskName, isDeskMessage } from '@/lib/v2/receptionist';
 import type { DayCall } from '@/lib/v2/day-line';
@@ -116,7 +117,7 @@ export async function GET(request: NextRequest) {
     supabase.from('leads').select('id', { count: 'exact', head: true }).eq('user_id', user.id).is('deleted_at', null),
     supabase.from('calls').select('id', { count: 'exact', head: true }).eq('user_id', user.id).neq('direction', 'inbound'),
   ]);
-  const setup = { hasNumber: (numbers.count ?? 0) > 0, hasLeads: (leadCount.count ?? 0) > 0, hasCalled: (firstCall.count ?? 0) > 0 };
+  const setup = { hasNumber: (numbers.count ?? 0) > 0 || Boolean(await verifiedOwnNumber(supabase, user.id)), hasLeads: (leadCount.count ?? 0) > 0, hasCalled: (firstCall.count ?? 0) > 0 };
 
   return NextResponse.json({ timeZone, today, day: drawn ? { date: drawn, isToday: drawn === today, calls } : null, open: open.slice(0, 5), openCount: open.length, needsReply, waiting: waitingList.length, callbacks, setup, leads: leadCount.count ?? 0 });
 }

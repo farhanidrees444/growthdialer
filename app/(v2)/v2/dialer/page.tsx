@@ -166,9 +166,12 @@ export default function DialerPage() {
       const res = await fetch('/api/numbers/list', { credentials: 'same-origin' });
       if (!res.ok) return;
       const json = (await res.json()) as { numbers?: Array<{ id: string; phone_number: string; is_default?: boolean; status?: string; stats?: { calls_today?: number; daily_cap?: number } }> };
-      setMyNumbers((json.numbers ?? []).filter((n) => !n.status || n.status === 'active').map((n) => ({
+      const mine = (json.numbers ?? []).filter((n) => !n.status || n.status === 'active').map((n) => ({
         id: n.id, phone: n.phone_number, today: n.stats?.calls_today ?? 0, cap: n.stats?.daily_cap ?? 100, main: Boolean(n.is_default),
-      })));
+      }));
+      // Without a business number, calls go out from the person's own confirmed number.
+      const own = mine.length ? null : await fetch('/api/v2/own-number', { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as { number?: string | null; today?: number } | null;
+      setMyNumbers(own?.number ? [{ id: 'own', phone: own.number, today: own.today ?? 0, cap: 100, main: true }] : mine);
     } catch { /* the block stays as it was */ }
   }, []);
   // Calling several people at once: the server places the calls and connects the first person who picks up.
@@ -1108,7 +1111,7 @@ export default function DialerPage() {
             </fieldset>
             <div className="mode-from">
               <div className="flex items-baseline gap-3"><b>Calls go out from</b><span className="flex-1" /><Link href="/v2/numbers" className="link">Numbers</Link></div>
-              {!myNumbers ? <span className="skel" style={{ height: 14, width: '70%' }} /> : myNumbers.length === 0 ? <p className="mute m-0">You need a phone number to call. Get one in Numbers.</p> : myNumbers.map((n) => (
+              {!myNumbers ? <span className="skel" style={{ height: 14, width: '70%' }} /> : myNumbers.length === 0 ? <p className="mute m-0">You need a phone number to call. Connect one in Numbers.</p> : myNumbers.map((n) => (
                 <div key={n.id} className="use">
                   <div><PhoneNumber value={n.phone} /><span className="num mute">{resting(n) ? 'Resting today' : `${n.today} of ${n.cap} today`}</span></div>
                   <i><u style={{ width: `${Math.min(100, Math.round((n.today / Math.max(1, n.cap)) * 100))}%`, background: resting(n) ? 'var(--wait)' : undefined }} /></i>

@@ -9,8 +9,8 @@ import { TRIAL_MINUTES, trialOf, type Trial } from '@/lib/v2/trial';
 import { isBillingEnabled } from '@/lib/billing/billing-flag';
 import { isGrandfatheredBillingAccess } from '@/lib/billing/access-rollout';
 
-/** On the trial everything is open to try, on one phone number. The receptionist is decided in receptionist-server. */
-export const TRIAL_LIMITS: Limits = { ...LIMITS.pro, numbers: 1, receptionist: false, receptionistMinutes: 0, callMinutes: TRIAL_MINUTES };
+/** On the trial everything is open to try, from the person's own number: a business number comes with a plan. The receptionist is decided in receptionist-server. */
+export const TRIAL_LIMITS: Limits = { ...LIMITS.pro, numbers: 0, receptionist: false, receptionistMinutes: 0, callMinutes: TRIAL_MINUTES };
 
 export interface AccountPlan { plan: PlanKey | 'trial'; limits: Limits; /** Set for a new account on the free trial, or one whose plan ended. Not set for accounts from before billing. */ trial?: Trial }
 

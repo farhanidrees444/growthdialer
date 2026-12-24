@@ -42,6 +42,9 @@ export const RATE_LIMITS = {
   /** Lead export. */
   leadsExport: { limit: 10, windowSeconds: 600 },
   /** Creating checkout sessions. */
+  ownNumberCode: { limit: 5, windowSeconds: 86_400 },
+  ownNumberPhone: { limit: 4, windowSeconds: 86_400 },
+  ownNumberCheck: { limit: 8, windowSeconds: 600 },
   billingCheckout: { limit: 10, windowSeconds: 600 },
 } as const satisfies Record<string, RateLimitRule>;
 

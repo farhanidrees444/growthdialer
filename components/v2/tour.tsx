@@ -8,7 +8,7 @@ import type { PlaceId } from '@/lib/nav';
 interface Stop { place: PlaceId; pic: PicName; title: string; text: string }
 /** The five places a new person needs, in the order of a first day. Places the account cannot see are left out. */
 const STOPS: Stop[] = [
-  { place: 'numbers', pic: 'phone', title: 'Start with a number', text: 'People see this number when you call. Pick one with a local area code, and calls back to it ring here.' },
+  { place: 'numbers', pic: 'phone', title: 'Start with a number', text: 'People see it when you call. On the trial you connect the phone you have. A plan adds business numbers, and calls back to those ring here.' },
   { place: 'people', pic: 'upload', title: 'Bring your leads', text: 'Import a CSV or add people one by one. Each person keeps their calls, notes and texts in one history.' },
   { place: 'dialer', pic: 'queue', title: 'Call from the Dialer', text: 'Pick a list and press Start. When you save a result, the next call begins by itself. Calling hours and do-not-call are checked for you.' },
   { place: 'inbox', pic: 'inbox', title: 'Call back from the Inbox', text: 'Missed calls and voicemails wait here until you call back or mark them done.' },

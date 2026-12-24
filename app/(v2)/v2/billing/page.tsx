@@ -241,7 +241,7 @@ export default function BillingPage() {
                   <p className="mute m-0 mt-1">{trial
                     ? trial.lapsed ? 'Choose a plan to keep calling. Your leads, calls and recordings are still here.'
                       : trial.over ? `${trial.why === 'minutes' ? `The ${trial.minutes} trial minutes are used.` : 'The trial week is over.'} Choose a plan to keep calling. Your leads, calls and recordings are still here.`
-                      : `${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left. No card on file. Calls to the US and Canada, one phone number.`
+                      : `${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left. No card on file. Calls to the US and Canada, from your own number.`
                     : free ? 'Everything but the AI Receptionist is open, and no card is on file.' : 'Choose a plan to keep calling.'}</p>
                 </div>
                 <button type="button" className="btn btn-lg btn-primary" disabled={waiting !== null} onClick={() => setChoosing(true)}>Choose a plan</button>
@@ -253,11 +253,11 @@ export default function BillingPage() {
             {paid && <SetRow id="change" title="Plan and seats" text="To change your plan or seats, contact support so you are not billed twice." />}
             {trial && !trial.lapsed ? (
               <SetRow id="mins" title="Trial minutes" text={`${trial.usedMinutes} of ${trial.minutes} minutes used.`}>
-                <span className="meter" role="img" aria-label={`${Math.round((trial.usedMinutes / trial.minutes) * 100)}% used`}><span style={{ width: `${(trial.usedMinutes / trial.minutes) * 100}%` }} /></span>
+                <span className="use-meter" role="img" aria-label={`${Math.round((trial.usedMinutes / trial.minutes) * 100)}% used`}><span style={{ width: `${(trial.usedMinutes / trial.minutes) * 100}%` }} /></span>
               </SetRow>
             ) : wallet?.ready && !trial && (
               <SetRow id="mins" title="Calls to the US and Canada" text={`${wallet.month.usedMinutes.toLocaleString('en-US')} of ${wallet.month.includedMinutes.toLocaleString('en-US')} minutes used this month. They are part of ${paid ? 'your plan' : 'the trial'}.`}>
-                <span className="meter" role="img" aria-label={`${Math.min(100, Math.round((wallet.month.usedMinutes / Math.max(1, wallet.month.includedMinutes)) * 100))}% used`}><span style={{ width: `${Math.min(100, (wallet.month.usedMinutes / Math.max(1, wallet.month.includedMinutes)) * 100)}%` }} /></span>
+                <span className="use-meter" role="img" aria-label={`${Math.min(100, Math.round((wallet.month.usedMinutes / Math.max(1, wallet.month.includedMinutes)) * 100))}% used`}><span style={{ width: `${Math.min(100, (wallet.month.usedMinutes / Math.max(1, wallet.month.includedMinutes)) * 100)}%` }} /></span>
               </SetRow>
             )}
             {wallet?.ready && !trial && (
@@ -266,7 +266,7 @@ export default function BillingPage() {
                 {wallet.canAdd && <button type="button" className="btn btn-40" onClick={() => setAdding(true)}>Add funds</button>}
               </SetRow>
             )}
-            <SetRow id="nums" title="Phone numbers" text={numbers === null ? `${BILLING_CATALOG[paid && planInfo ? data.plan as BillingPlan : plan].name} holds ${LIMITS[paid && planInfo ? data.plan as BillingPlan : plan].numbers}.` : `You have ${numbers}.${paid && planInfo ? ` ${planInfo.name} holds ${LIMITS[data.plan as BillingPlan].numbers}.` : ''}`}><Link href="/v2/numbers" className="btn btn-40 no-underline">Manage numbers</Link></SetRow>
+            <SetRow id="nums" title="Phone numbers" text={trial && !numbers ? 'You call from your own number on the trial. Business numbers come with a plan.' : numbers === null ? `${BILLING_CATALOG[paid && planInfo ? data.plan as BillingPlan : plan].name} holds ${LIMITS[paid && planInfo ? data.plan as BillingPlan : plan].numbers}.` : `You have ${numbers}.${paid && planInfo ? ` ${planInfo.name} holds ${LIMITS[data.plan as BillingPlan].numbers}.` : ''}`}><Link href="/v2/numbers" className="btn btn-40 no-underline">Manage numbers</Link></SetRow>
 
             <div className="pt-7">
               <Tabs label="History" value={list} onChange={setList} options={[{ value: 'payments', label: 'Payments' }, { value: 'balance', label: 'Balance history' }]} />

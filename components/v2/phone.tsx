@@ -613,7 +613,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     } catch {
       return { ok: false, error: 'We could not reach the server. Check your connection.' };
     }
-    if (!from) return { ok: false, error: 'No active phone number to call from. Add one in Settings.' };
+    if (!from) return { ok: false, error: 'You have no number to call from yet. Open Numbers to connect one.' };
     setCallerId(from);
 
     try {
