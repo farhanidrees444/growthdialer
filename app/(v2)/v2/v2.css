@@ -792,9 +792,9 @@
 .v2 .q-team td, .v2 .q-team th { height: 60px; } .v2 .q-team .who small { display: block; } .v2 .q-team tr[data-quiet=true] { color: var(--mute); }
 .v2 .q-team .cmp { display: block; font-size: 12px; line-height: 16px; color: var(--mute); font-weight: 400; }
 .v2 .invite { display: flex; flex-direction: column; gap: 14px; padding: 18px; } .v2 .invite h3 { margin: 0; font-size: 15px; font-weight: 600; } .v2 .invite p { margin: 0; }
-.v2 .picks { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0; } .v2 .picks legend { padding: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--mute); }
-.v2 .pick { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; cursor: pointer; } .v2 .pick:has(input:checked) { border-color: var(--violet); background: var(--tint); } .v2 .pick:has(input:focus-visible) { outline: 2px solid var(--violet); outline-offset: 2px; }
-.v2 .pick input { margin: 3px 0 0; accent-color: var(--violet); } .v2 .pick b { display: block; font-weight: 600; } .v2 .pick span { font-size: 13px; line-height: 18px; color: var(--mute); }
+.v2 .choices { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0; } .v2 .choices legend { padding: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--mute); }
+.v2 .choice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; cursor: pointer; } .v2 .choice:has(input:checked) { border-color: var(--violet); background: var(--tint); } .v2 .choice:has(input:focus-visible) { outline: 2px solid var(--violet); outline-offset: 2px; }
+.v2 .choice input { margin: 3px 0 0; accent-color: var(--violet); } .v2 .choice b { display: block; font-weight: 600; } .v2 .choice span { font-size: 13px; line-height: 18px; color: var(--mute); }
 .v2 .link-row { display: flex; gap: 8px; } .v2 .link-row input { flex: 1; min-width: 0; font-size: 13px; }
 .v2 .start { display: grid; grid-template-columns: minmax(0, 420px) 380px; gap: 40px 72px; align-items: center; justify-content: center; padding: 48px 24px 72px; } .v2 .start h2 { margin: 18px 0 8px; font-size: 24px; line-height: 31px; font-weight: 600; letter-spacing: -.02em; } .v2 .start p { margin: 0; color: #45454f; line-height: 1.6; } .v2 .start .invite { border: 1px solid var(--line2); border-radius: 14px; padding: 22px; }
 @media (max-width: 1000px) { .v2 .start { grid-template-columns: minmax(0, 440px); padding-top: 28px; } }

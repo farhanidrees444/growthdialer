@@ -54,10 +54,10 @@ export function InviteForm({ onMade }: { onMade: () => void }) {
     <form className="invite" onSubmit={(e) => void send(e)}>
       <h3>Invite someone</h3>
       <label className="formrow">Their work email<input id="invite-email" className="field" type="email" required autoComplete="off" value={email} placeholder="name@company.com" onChange={(e) => { setEmail(e.target.value); setError(''); }} /></label>
-      <fieldset className="picks">
+      <fieldset className="choices">
         <legend>What they may do</legend>
         {(['rep', 'manager'] as const).filter((x) => x === 'rep' || me?.role !== 'manager').map((x) => (
-          <label key={x} className="pick"><input type="radio" name="invite-role" checked={role === x} onChange={() => setRole(x)} /><div><b>{ROLE_WORD[x]}</b><span>{ROLE_TEXT[x]}</span></div></label>
+          <label key={x} className="choice"><input type="radio" name="invite-role" checked={role === x} onChange={() => setRole(x)} /><div><b>{ROLE_WORD[x]}</b><span>{ROLE_TEXT[x]}</span></div></label>
         ))}
       </fieldset>
       {error && <div role="alert" className="text-[13px] text-[var(--bad)]">{error}</div>}
