@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
 import { ownPlanOf } from '@/lib/v2/plan-server';
 import { TRIAL_PEOPLE, inTheirTime, type TeamPerson } from '@/lib/v2/team';
+import { ownName, pictureOf, type AccountLike } from '@/lib/v2/person';
 import { teamOf } from '@/lib/v2/team-of';
 
 export { teamOf };
@@ -25,13 +26,13 @@ export async function peopleOf(ownerId: string, withLeft = false): Promise<TeamP
   if (error) console.warn('[team] people skipped:', error.message);
   const rows = (data ?? []) as Row[];
   const known = await Promise.all(rows.map((r) => (r.user_id ? db.auth.admin.getUserById(r.user_id).then((x) => x.data.user).catch(() => null) : null)));
-  const nameOf = (u: { email?: string; user_metadata?: Record<string, unknown> } | null | undefined, email: string) => (typeof u?.user_metadata?.full_name === 'string' && u.user_metadata.full_name.trim()) || email.split('@')[0];
+  const nameOf = (u: AccountLike | null | undefined, email: string) => ownName(u) || email.split('@')[0];
   const me = owner.data?.user;
   return [
-    { id: null, userId: ownerId, name: nameOf(me, me?.email ?? 'Owner'), email: me?.email ?? '', role: 'owner', status: 'active', joinedAt: null, leftAt: null, expiresAt: null },
+    { id: null, userId: ownerId, name: nameOf(me, me?.email ?? 'Owner'), email: me?.email ?? '', role: 'owner', status: 'active', joinedAt: null, leftAt: null, expiresAt: null, picture: pictureOf(me) },
     ...rows.map((r, i): TeamPerson => ({
       id: r.id, userId: r.user_id, name: r.user_id ? nameOf(known[i], r.email) : r.email, email: r.email, role: r.role === 'manager' ? 'manager' : 'rep',
-      status: r.status as TeamPerson['status'], joinedAt: r.joined_at, leftAt: r.left_at, expiresAt: r.expires_at,
+      status: r.status as TeamPerson['status'], joinedAt: r.joined_at, leftAt: r.left_at, expiresAt: r.expires_at, picture: r.status === 'active' ? pictureOf(known[i]) : null,
     })),
   ];
 }

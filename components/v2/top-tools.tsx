@@ -9,6 +9,8 @@ import { usePhone } from '@/components/v2/phone';
 import { Menu, MenuItem } from '@/components/v2/controls';
 import type { TodoKind } from '@/lib/v2/home-view';
 import { NotificationBell } from '@/components/v2/bell';
+import { Avatar } from '@/components/v2/ui';
+import { ownName, pictureOf } from '@/lib/v2/person';
 import { createClient } from '@/lib/supabase/client';
 import { resetAnalytics } from '@/lib/analytics/client';
 import { useSupabaseSession } from '@/lib/supabase/hooks';
@@ -37,6 +39,8 @@ function Help() {
   );
 }
 
+const READY = 'Phone line ready';
+
 function Account() {
   const router = useRouter();
   const { role, plan } = useNav();
@@ -53,7 +57,7 @@ function Account() {
     return () => { window.clearTimeout(timer); setSlow(false); };
   }, [down]);
   const email = session?.user?.email ?? '';
-  const name = (session?.user?.user_metadata?.full_name as string | undefined)?.trim() || email;
+  const name = ownName(session?.user) || email, picture = pictureOf(session?.user);
 
   const signOut = async () => {
     setLeaving(true);
@@ -68,16 +72,20 @@ function Account() {
   const phase = state.call?.phase;
   const line = phase === 'active' || phase === 'held' ? { text: 'On a call', color: 'var(--violet)' }
     : phase === 'dialing' || phase === 'ringing' ? { text: phase === 'ringing' ? 'Someone is calling' : 'Dialing', color: 'var(--violet)' }
-      : !down ? { text: 'Phone line ready', color: '#12a150' } : { text: slow ? 'Connecting your line' : 'Phone line starting', color: '#d98a1c' };
+      : !down ? { text: READY, color: '#12a150' } : { text: slow ? 'Connecting your line' : 'Phone line starting', color: '#d98a1c' };
+
+  const face = (size: number) => <span className="me-pic" style={{ width: size, height: size, fontSize: size * 0.375 }} aria-hidden="true">{picture ? <Avatar name={name} src={picture} size={size} /> : name ? initials(name) : <UserRound size={size / 2} />}<i style={{ background: line.color }} /></span>;
 
   return (
     <Menu
       label={`Your account. ${line.text}`} width={272} triggerClass="tool-me"
-      trigger={<span className="me-pic" aria-hidden="true">{name ? initials(name) : <UserRound size={16} />}<i style={{ background: line.color }} /></span>}
+      trigger={face(32)}
     >
       <div className="menu-head">
-        <b>{name || 'Your account'}</b>{email && name !== email && <span>{email}</span>}
-        <span className="me-line" role="status"><i style={{ background: line.color }} aria-hidden="true" />{line.text}{plan?.text ? <em>{plan.text}</em> : null}</span>
+        {face(44)}
+        <div className="min-w-0"><b>{name || 'Your account'}{plan?.text ? <em>{plan.text}</em> : null}</b>{email && name !== email && <span>{email}</span>}
+          {/* A line that works is not news: the green dot says it. */}
+          {line.text !== READY && <span className="me-line" role="status">{line.text}</span>}</div>
       </div>
       <div className="menu-part">
         <MenuItem className="mi" onClick={() => router.push('/v2/settings')}><UserRound size={17} aria-hidden="true" />Your profile</MenuItem>

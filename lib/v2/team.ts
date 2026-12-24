@@ -6,7 +6,7 @@ import { lastDays } from './report-view.ts';
 export type TeamRole = 'owner' | 'manager' | 'rep';
 export type InviteRole = 'manager' | 'rep';
 export interface MyTeam { ownerId: string; role: TeamRole }
-export interface TeamPerson { id: string | null; userId: string | null; name: string; email: string; role: TeamRole; status: 'active' | 'invited' | 'left'; joinedAt: string | null; leftAt: string | null; expiresAt: string | null }
+export interface TeamPerson { id: string | null; userId: string | null; name: string; email: string; role: TeamRole; status: 'active' | 'invited' | 'left'; joinedAt: string | null; leftAt: string | null; expiresAt: string | null; picture?: string | null }
 
 export const ROLE_WORD: Record<TeamRole, string> = { owner: 'Owner', manager: 'Manager', rep: 'Rep' };
 export const ROLE_TEXT: Record<InviteRole, string> = {

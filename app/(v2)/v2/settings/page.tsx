@@ -10,7 +10,9 @@ import { Pop, Select } from '@/components/v2/controls';
 import { SoundPanel } from '@/components/v2/sound-panel';
 import { useCallAlerts } from '@/components/v2/call-alert';
 import { useFlash } from '@/components/v2/flash';
+import { AccountSettings } from '@/components/v2/account-settings';
 import { SetPart, SetRow, Switch } from '@/components/v2/set';
+import { ownName } from '@/lib/v2/person';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { LEGAL_HOURS, hourText, readHours, type CallingHours } from '@/lib/v2/calling-hours';
 import { createClient } from '@/lib/supabase/client';
@@ -44,8 +46,7 @@ export default function SettingsPage() {
   const [editForward, setEditForward] = useState(false);
   const [name, setName] = useState<string | null>(null);
 
-  const email = session?.user?.email ?? '';
-  const savedName = ((session?.user?.user_metadata?.full_name as string | undefined) ?? '').trim();
+  const savedName = ownName(session?.user);
   const nameValue = name ?? savedName;
 
   const load = useCallback(async () => {
@@ -92,7 +93,7 @@ export default function SettingsPage() {
     if (!next || next === savedName || saving) { if (!next) setName(savedName); return; }
     setSaving(true);
     try {
-      const { error } = await createClient().auth.updateUser({ data: { full_name: next } });
+      const { error } = await createClient().auth.updateUser({ data: { full_name: next, own_name: next } });
       if (error) throw error;
       setName(next);
       flash();
@@ -146,14 +147,13 @@ export default function SettingsPage() {
       </PageHeader>
       {failed && !data && <div className="py-4"><LoadError retry={() => void load()} /></div>}
 
-      <SetPart title="You" text="Your name and sign-in.">
-        <SetRow id="name" title="Name" text="Shown in your account.">
+      <AccountSettings user={session?.user ?? null} flash={flash}>
+        <SetRow id="name" title="Name">
           <form onSubmit={(e) => { e.preventDefault(); void saveName(); }} className="set-wide">
             <input aria-labelledby="name-label" value={nameValue} maxLength={80} autoComplete="name" onChange={(e) => setName(e.target.value)} onBlur={() => void saveName()} className="field" style={{ width: '100%', minHeight: 40 }} />
           </form>
         </SetRow>
-        <SetRow id="email" title="Email" text="You sign in with this."><span className="mute min-w-0 break-all">{email}</span></SetRow>
-      </SetPart>
+      </AccountSettings>
 
       <SetPart title="Your voice" text="What the other person hears.">
         <SetRow id="sound" title="Microphone and speaker" text="See that your microphone works, and pick what you talk and listen with.">

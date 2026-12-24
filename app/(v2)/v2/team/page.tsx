@@ -91,7 +91,7 @@ export default function TeamPage() {
                   const see = () => { if (joined && p.userId) router.push(self ? `/v2/reports` : `/v2/reports?person=${p.userId}`); };
                   return (
                     <tr key={p.id ?? p.userId} data-lead={joined || undefined} data-quiet={!joined} onClick={see}>
-                      <th scope="row" className="c-who"><div className="who"><Avatar name={joined ? p.name : null} size={32} /><div className="min-w-0"><b>{p.name}{self ? ' (you)' : ''}</b><small>{joined ? ROLE_WORD[p.role] : `Invited as ${ROLE_WORD[p.role].toLowerCase()}`}</small></div></div></th>
+                      <th scope="row" className="c-who"><div className="who"><Avatar name={joined ? p.name : null} src={p.picture} size={32} /><div className="min-w-0"><b>{p.name}{self ? ' (you)' : ''}</b><small>{joined ? ROLE_WORD[p.role] : `Invited as ${ROLE_WORD[p.role].toLowerCase()}`}</small></div></div></th>
                       {joined ? (
                         <>
                           <td><div className="share num"><b style={{ minWidth: 34 }}>{t.made.toLocaleString()}</b><i aria-hidden="true"><u style={{ width: `${(t.made / most) * 100}%` }} /></i></div><span className="cmp num">{n ? `${n.before.made.toLocaleString()} ${BEFORE[range]}` : ''}</span></td>

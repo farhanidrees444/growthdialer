@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Search, User, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { crumbsFor, tabsFor } from '@/lib/nav';
@@ -132,7 +132,13 @@ const AVATAR: Array<[string, string]> = [
   ['#e9e6fd', '#3a2bb0'], ['#e3eefb', '#1b4b85'], ['#e4f3ec', '#0a5a40'], ['#fbebdd', '#84420b'], ['#fbe6ea', '#8e1f3b'], ['#e9eaf0', '#3a3d4f'],
 ];
 /** Initials in a soft colour that stays the same for the same name. Numbers get a neutral icon. */
-export function Avatar({ name, size = 30 }: { name: string | null | undefined; size?: number }) {
+export function Avatar({ name, size = 30, src }: { name: string | null | undefined; size?: number; src?: string | null }) {
+  // A picture that does not load gives way to the initials.
+  const [broken, setBroken] = useState<string | null>(null);
+  if (src && broken !== src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" width={size} height={size} referrerPolicy="no-referrer" className="avatar" style={{ width: size, height: size, objectFit: 'cover' }} onError={() => setBroken(src)} />;
+  }
   const clean = (name ?? '').trim();
   const named = clean && !/^[+\d\s().-]+$/.test(clean) && !/^(hidden|unknown|no name)/i.test(clean);
   const box = { width: size, height: size, fontSize: Math.round(size * 0.38 * 10) / 10 };
