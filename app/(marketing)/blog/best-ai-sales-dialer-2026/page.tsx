@@ -24,7 +24,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { withShareMeta } from "@/lib/marketing/share-metadata";
 
 export const metadata: Metadata = withShareMeta({
-  title: "7 Best AI Sales Dialers in 2026: Honest Reviews & Comparisons",
+  title: "7 Best AI Sales Dialers in 2026: Honest Reviews",
   description: "Seven AI sales dialers compared from their public pages and prices: features, cost, and who each one fits. Written by the team behind GrowthDialer.",
   keywords: "AI sales dialer, best sales dialer software, AI cold calling tool, sales automation platform",
   authors: [{ name: "GrowthDialer Sales Team" }],

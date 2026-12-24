@@ -12,6 +12,7 @@ import { BlogHonestyBanner } from '@/components/marketing/BlogHonestyBanner';
 import { AUTHOR_BIO, BLOG_CTA } from '@/lib/marketing/honest-copy';
 import { APP_SIGNUP } from '@/lib/marketing/navigation';
 import { cn } from '@/lib/utils';
+import { BreadcrumbJsonLd } from '@/components/marketing/v2/BreadcrumbJsonLd';
 
 /* ── Article typography tokens ────────────────────────── */
 export const artH2 = 'pm-h-group mt-14 scroll-mt-28 !text-[1.55rem]';
@@ -378,25 +379,33 @@ export function ArticleJsonLd({
 }) {
   const shareUrl = `https://growthdialer.com/blog/${slug}`;
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': 'Article',
-          headline: title,
-          description,
-          author: { '@type': 'Organization', name: 'GrowthDialer team', url: 'https://growthdialer.com' },
-          publisher: {
-            '@type': 'Organization',
-            name: 'GrowthDialer',
-            logo: { '@type': 'ImageObject', url: 'https://growthdialer.com/logo.png' },
-          },
-          datePublished,
-          dateModified: datePublished,
-          mainEntityOfPage: { '@type': 'WebPage', '@id': shareUrl },
-        }),
-      }}
-    />
+    <>
+      <BreadcrumbJsonLd
+        crumbs={[
+          { name: 'Blog', path: '/blog' },
+          { name: title, path: `/blog/${slug}` },
+        ]}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: title,
+            description,
+            author: { '@type': 'Organization', name: 'GrowthDialer team', url: 'https://growthdialer.com' },
+            publisher: {
+              '@type': 'Organization',
+              name: 'GrowthDialer',
+              logo: { '@type': 'ImageObject', url: 'https://growthdialer.com/logo.png' },
+            },
+            datePublished,
+            dateModified: datePublished,
+            mainEntityOfPage: { '@type': 'WebPage', '@id': shareUrl },
+          }),
+        }}
+      />
+    </>
   );
 }

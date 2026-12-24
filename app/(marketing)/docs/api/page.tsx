@@ -5,6 +5,7 @@ import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
 import { PageHero } from '@/components/marketing/v2/Sections';
 import { Reveal } from '@/components/ui/reveal';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
+import { BreadcrumbJsonLd } from '@/components/marketing/v2/BreadcrumbJsonLd';
 import { FEATURES, STATUS_LABEL } from '@/lib/marketing/feature-status';
 import { withShareMeta } from "@/lib/marketing/share-metadata";
 
@@ -30,6 +31,12 @@ export default function ApiReferencePage() {
   return (
     <div className="min-h-screen bg-white text-zinc-950 antialiased">
       <Navbar />
+      <BreadcrumbJsonLd
+        crumbs={[
+          { name: 'Docs', path: '/docs' },
+          { name: 'API', path: '/docs/api' },
+        ]}
+      />
       <main>
         <PageHero
           eyebrow={`Public API · ${STATUS_LABEL[FEATURES.publicApi.status]}`}

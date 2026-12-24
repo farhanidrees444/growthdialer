@@ -10,7 +10,8 @@ export function buildVsPageMetadata(competitor: PseoCompetitor): Metadata {
   const url = `${MARKETING_SITE}/vs/${competitor.slug}`;
 
   return withShareMeta({
-    title,
+    // Absolute: the name already carries the brand, so the site's "| GrowthDialer" suffix would repeat it.
+    title: { absolute: title },
     description,
     alternates: { canonical: url },
     openGraph: {

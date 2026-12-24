@@ -24,7 +24,7 @@ import {
 import { withShareMeta } from "@/lib/marketing/share-metadata";
 
 export const metadata: Metadata = withShareMeta({
-  title: 'Features — Power Dialer, Parallel Dialer & AI Receptionist',
+  title: 'Features: Power and Parallel Dialer, AI Receptionist',
   description:
     'Everything GrowthDialer does today: power and parallel dialing, call transcripts and AI summaries, an AI Receptionist for missed calls, reports, and number health.',
   alternates: { canonical: `${MARKETING_SITE}/features` },
