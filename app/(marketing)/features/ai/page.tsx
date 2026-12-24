@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
 import { Faq, PricingTeaser } from '@/components/marketing/v2/Sections';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
+import { BreadcrumbJsonLd } from '@/components/marketing/v2/BreadcrumbJsonLd';
 import { FeaturePageCta } from '@/components/marketing/pages/features-floorplan';
 import { AiHero, AiStages, AiHonesty, AiRoadmap } from '@/components/marketing/pages/features-ai';
 
 export const metadata: Metadata = {
-  title: 'AI on Your Calls — Transcripts, Summaries & Receptionist',
+  title: 'AI Call Transcripts, Summaries & Receptionist',
   description:
     'What the AI in GrowthDialer does: transcripts and summaries of recorded calls, and an AI Receptionist that takes a message when you miss a call. On Growth and Pro.',
   alternates: { canonical: `${MARKETING_SITE}/features/ai` },
@@ -40,6 +41,12 @@ export default function AiFeaturesPage() {
   return (
     <div className="theme-marketing min-h-screen bg-white text-zinc-950 antialiased">
       <Navbar />
+      <BreadcrumbJsonLd
+        crumbs={[
+          { name: 'Features', path: '/features' },
+          { name: 'AI', path: '/features/ai' },
+        ]}
+      />
       <main>
         <AiHero />
         <AiStages />

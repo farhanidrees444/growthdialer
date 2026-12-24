@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { BreadcrumbJsonLd } from '@/components/marketing/v2/BreadcrumbJsonLd';
 import { ArrowRight, ArrowUpRight, Check, Minus, Scale } from 'lucide-react';
 import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
 import { Faq, SectionHead } from '@/components/marketing/v2/Sections';
@@ -141,6 +142,14 @@ export function CompareVsTemplate({
   return (
     <div className="theme-marketing min-h-screen bg-white text-zinc-950 antialiased">
       <Navbar />
+      <BreadcrumbJsonLd
+        crumbs={[
+          {
+            name: `GrowthDialer vs ${competitor.name}`,
+            path: basePath === 'compare' ? `/compare/vs-${competitor.slug}` : `/vs/${competitor.slug}`,
+          },
+        ]}
+      />
       <main>
         {/* ── Editorial header ─────────────────────────── */}
         <header className="pm-container pt-36 sm:pt-44">

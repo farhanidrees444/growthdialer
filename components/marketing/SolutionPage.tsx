@@ -9,6 +9,7 @@ import {
 } from '@/components/marketing/v2/Sections';
 import { Reveal } from '@/components/ui/reveal';
 import { JsonLd } from '@/components/marketing/v2/JsonLd';
+import { BreadcrumbJsonLd } from '@/components/marketing/v2/BreadcrumbJsonLd';
 import { APP_SIGNUP } from '@/components/marketing/v2/copy';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
 
@@ -29,6 +30,7 @@ export function SolutionPage({ data }: { data: SolutionPageData }) {
   return (
     <div className="theme-marketing min-h-screen bg-white text-zinc-950 antialiased">
       <Navbar />
+      <BreadcrumbJsonLd crumbs={[{ name: data.eyebrow, path: `/solutions/${data.slug}` }]} />
       <JsonLd
         data={{
           '@context': 'https://schema.org',
