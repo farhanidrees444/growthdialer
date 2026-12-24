@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { bridgeProspectToAgent } from './agent-bridge';
-import { dropVoicemailAndHangup } from '@/lib/voicemail/drop-on-call';
 import { triggerParallelLegTrackingAsync } from './leg-tracking';
 import { getTelephonyProvider } from '@/lib/telephony';
 import { maybeAutoStartRecording } from '@/lib/recordings/auto-start';

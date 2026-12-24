@@ -113,7 +113,7 @@ export function VoicemailMessage() {
     <div className="set-row">
       <div className="set-text">
         <div className="t">Voicemail message</div>
-        <div className="mute">{saved && state === 'idle' ? `Played when a machine answers while you call several lines. ${saved.seconds} seconds long, left ${saved.used} ${saved.used === 1 ? 'time' : 'times'}.` : `Played when a machine answers while you call several lines. Say your name, your company and a number to call back, in up to ${MAX_SECONDS} seconds.`}</div>
+        <div className="mute">{saved && state === 'idle' ? `Press V in a call to leave it on their voicemail. The parallel dialer leaves it by itself. ${saved.seconds} seconds long, left ${saved.used} ${saved.used === 1 ? 'time' : 'times'}.` : `Leave it on a voicemail with one key, and by itself in the parallel dialer. Say your name, your company and a number to call back, in up to ${MAX_SECONDS} seconds.`}</div>
         {error && <div role="alert" className="text-[var(--bad)]">{error}</div>}
       </div>
       {state === 'recording' ? (

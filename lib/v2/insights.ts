@@ -141,7 +141,7 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
   // Oldest first: the how-manieth call to a person this is, and when a missed caller was called back.
   const tries = Array.from({ length: TRY_ROWS }, (_, i) => ({ nth: i + 1, made: 0, pickups: 0 }));
   const lengths = new Map<LengthKey, number>((Object.keys(LENGTH_WORDS) as LengthKey[]).map((k) => [k, 0]));
-  const called = new Map<string, number>(), waitingSince = new Map<string, number>();
+  const called = new Map<string, number>(), reachedOnce = new Set<string>(), waitingSince = new Map<string, number>();
   const waits: number[] = [];
   let missed = 0;
   for (let i = calls.length - 1; i >= 0; i -= 1) {
@@ -157,10 +157,12 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
     called.set(c.to, nth);
     const since = waitingSince.get(c.to);
     if (since !== undefined) { waits.push(Math.max(0, Math.round((at - since) / 60_000))); waitingSince.delete(c.to); }
+    // Only until they pick up for the first time: calls to someone you already talk to say nothing about trying again.
+    const known = reachedOnce.has(c.to);
+    if (up) reachedOnce.add(c.to);
     if (!inside) continue;
-    const row = tries[Math.min(nth, TRY_ROWS) - 1];
-    row.made += 1;
-    if (up) { row.pickups += 1; const k = lengthOf(Math.max(0, c.seconds)); lengths.set(k, (lengths.get(k) ?? 0) + 1); }
+    if (!known) { const row = tries[Math.min(nth, TRY_ROWS) - 1]; row.made += 1; row.pickups += up ? 1 : 0; }
+    if (up) { const k = lengthOf(Math.max(0, c.seconds)); lengths.set(k, (lengths.get(k) ?? 0) + 1); }
   }
   waits.sort((a, b) => a - b);
 
@@ -173,7 +175,7 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
   const top = allHours.filter((h) => h.made >= ENOUGH_CALLS && h.pickups > 0 && Number(h.key) >= 8 && Number(h.key) < 21).sort((a, b) => b.pickups / b.made - a.pickups / a.made)[0];
   const usual = rate(total.pickups, total.made);
   // An hour is worth naming only when it beats the usual hour.
-  const best = top && rate(top.pickups, top.made) > usual ? { hour: Number(top.key), rate: rate(top.pickups, top.made), usual, calls: top.made } : null;
+  const best = top && rate(top.pickups, top.made) > usual && sureGap(top, { made: total.made - top.made, pickups: total.pickups - top.pickups }) ? { hour: Number(top.key), rate: rate(top.pickups, top.made), usual, calls: top.made } : null;
 
   const byMade = <T extends Slice>(m: Map<string, T>) => [...m.values()].sort((a, b) => b.made - a.made);
   return {
@@ -188,6 +190,13 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
 
 export interface Advice { kind: 'hour' | 'number' | 'talk' | 'missed' | 'tries' | 'back'; text: string; more: string; href: string; action: string }
 
+/** Is the gap between two shares more than chance? Two standard errors, the usual bar. */
+export function sureGap(a: { made: number; pickups: number }, b: { made: number; pickups: number }): boolean {
+  if (!a.made || !b.made) return false;
+  const all = (a.pickups + b.pickups) / (a.made + b.made), error = Math.sqrt(all * (1 - all) * (1 / a.made + 1 / b.made));
+  return error > 0 && Math.abs(a.pickups / a.made - b.pickups / b.made) / error >= 1.96;
+}
+
 const hourText = (h: number) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 
 /** What to do next, from the numbers alone. Says nothing when there are too few calls to be sure. */
@@ -200,7 +209,7 @@ export function adviceFrom(i: Pick<Insights, 'now' | 'numbers' | 'best'> & Parti
   if (solid.length > 1) {
     const ranked = [...solid].sort((a, b) => a.pickups / a.made - b.pickups / b.made);
     const low = ranked[0], high = ranked[ranked.length - 1];
-    if (rate(high.pickups, high.made) - rate(low.pickups, low.made) >= 10) {
+    if (rate(high.pickups, high.made) - rate(low.pickups, low.made) >= 10 && sureGap(low, high)) {
       out.push({ kind: 'number', text: `Rest ${phoneInfo(low.key).text}`, more: `${rate(low.pickups, low.made)}% pick up from it, ${rate(high.pickups, high.made)}% from ${phoneInfo(high.key).text}.`, href: '/v2/numbers', action: 'Open Numbers' });
     }
   }
@@ -210,7 +219,7 @@ export function adviceFrom(i: Pick<Insights, 'now' | 'numbers' | 'best'> & Parti
   // Later calls that still reach people are worth making; most people stop too early.
   const again = (i.tries ?? []).filter((t) => t.nth >= 3).reduce((sum, t) => ({ made: sum.made + t.made, pickups: sum.pickups + t.pickups }), { made: 0, pickups: 0 });
   if (again.made >= ENOUGH_CALLS * 2 && rate(again.pickups, again.made) >= 10) {
-    out.push({ kind: 'tries', text: 'Keep calling after the second try', more: `${rate(again.pickups, again.made)}% still pick up on the third call or later.`, href: '/v2/dialer', action: 'Open the Dialer' });
+    out.push({ kind: 'tries', text: 'Keep calling after the second try', more: `${rate(again.pickups, again.made)}% of third and later calls reach someone who had not picked up before.`, href: '/v2/dialer', action: 'Open the Dialer' });
   }
   const waiting = i.returned ? i.returned.missed - i.returned.back : 0;
   if (waiting >= 3) out.push({ kind: 'back', text: `Call back ${waiting} people who called you`, more: `${i.returned!.back} of ${i.returned!.missed} missed callers got a call back.`, href: '/v2/inbox', action: 'Open Inbox' });

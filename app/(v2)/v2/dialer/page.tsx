@@ -21,6 +21,7 @@ import { QueueTable, COLUMNS, type ColumnId, type QueueData, type QueueLead } fr
 import { LiveList, RingingStage, type ListLine, type SessionCall, type StageLane } from '@/components/v2/dialing-stage';
 import { ScriptCard } from '@/components/v2/script-card';
 import { WordList, useLiveWords } from '@/components/v2/live-words';
+import { machineHeard } from '@/lib/v2/greeting';
 import { Keypad } from '@/components/v2/call-bar';
 import { useCalls } from '@/components/v2/use-calls';
 import { keysBlocked, useFocusMode, useNav } from '@/components/v2/nav-context';
@@ -183,6 +184,16 @@ export default function DialerPage() {
   const [side, setSide] = useState<'lead' | 'script' | 'words'>('lead');
   const [now, setNow] = useState(0);
   const notesRef = useRef<HTMLTextAreaElement>(null);
+  // Your recorded voicemail message, and the call it is being left on.
+  const [message, setMessage] = useState<{ seconds: number } | null>(null);
+  const [leaving, setLeaving] = useState<{ key: number; until: number | null } | null>(null);
+  const leftSaved = useRef<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void fetch('/api/v2/voicemail-message', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null))
+      .then((j: { message?: { seconds: number } | null } | null) => { if (alive) setMessage(j?.message ?? null); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
 
   // Follow the engine's call. A new call starts a fresh wrap-up; the same call updates it.
   if (call && call.startedAt !== session?.key && call.startedAt !== dismissed) {
@@ -371,8 +382,9 @@ export default function DialerPage() {
   const powerEnded = powerCall && session?.phase === 'ended';
   const resultSaved = Boolean(saveState?.ok && result);
   const untouched = !result && !notes.trim();
+  const voicemailEnd = log.some((c) => c.key === String(session?.key) && c.result === 'got_voicemail');
   // Move on by itself: nobody picked up and nothing is being written, or the result was saved.
-  const readyForNext = Boolean(power && !power.paused && powerEnded && !live && (resultSaved || ((session?.talked ?? 0) === 0 && untouched)));
+  const readyForNext = Boolean(power && !power.paused && powerEnded && !live && (resultSaved || (((session?.talked ?? 0) === 0 || voicemailEnd) && untouched)));
 
   // A call that ends within three seconds usually means a line problem, not a person.
   const instant = Boolean(call && call.endedAt && call.endedAt - call.startedAt < 3000);
@@ -620,6 +632,8 @@ export default function DialerPage() {
   // The call timer ticks only while someone is on the line.
   const talking = session?.phase === 'active' || session?.phase === 'held';
   const liveWords = useLiveWords(session?.key ?? null, talking, async () => (par ? winner?.call_id ?? null : findCallRecord()));
+  // Who picked up: a person, their voicemail, or a phone that asks who is calling.
+  const machine = session?.direction === 'outgoing' ? machineHeard(liveWords.words) : null;
   const sideNow = side === 'words' && !liveWords.on && !liveWords.needsRecording ? 'lead' : side;
   const heard = [...liveWords.words].reverse().find((w) => w.who !== 'you') ?? null;
   const inProgress = Boolean(session && session.phase !== 'ended');
@@ -648,6 +662,47 @@ export default function DialerPage() {
     const timer = window.setInterval(() => void loadQueue(), 60_000);
     return () => window.clearInterval(timer);
   }, [loadQueue, refreshKey]);
+  // ── Leaving your recorded message on their voicemail ───────────
+  const canLeave = Boolean(talking && message && session?.direction === 'outgoing');
+  const leavingNow = Boolean(leaving && leaving.key === session?.key);
+  const leaveMessage = async () => {
+    if (!canLeave || leavingNow || !session) return;
+    const key = session.key;
+    setLeaving({ key, until: null });
+    const wasMuted = Boolean(call?.muted);
+    // Your own voice stays out of the message.
+    if (!wasMuted) toggleMute();
+    try {
+      const id = await recordId();
+      const res = await fetch('/api/v2/voicemail-drop', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ call: id }) });
+      const json = (await res.json().catch(() => ({}))) as { seconds?: number; error?: string };
+      if (!res.ok || !json.seconds) throw new Error(json.error ?? 'Your message could not be played. Say it yourself after the beep.');
+      setLeaving({ key, until: Date.now() + (json.seconds + 1.5) * 1000 });
+      setResult('voicemail');
+      setSaveState(null);
+    } catch (err) {
+      setLeaving(null);
+      if (!wasMuted) toggleMute();
+      toast.error(err instanceof Error && err.message ? err.message : 'Your message could not be played. Say it yourself after the beep.');
+    }
+  };
+  // The call ends when the message is over.
+  const leaveUntil = leavingNow && talking ? leaving?.until ?? null : null;
+  useEffect(() => {
+    if (leaveUntil === null) return undefined;
+    const timer = window.setTimeout(hangup, Math.max(0, leaveUntil - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [leaveUntil, hangup]);
+  // The result is known, so it is saved without asking and the list moves on.
+  useEffect(() => {
+    if (!ended || !leavingNow || !leaving?.until || leftSaved.current === leaving.key || result !== 'voicemail' || saving) return;
+    leftSaved.current = leaving.key;
+    queueMicrotask(() => void save());
+  });
+  useEffect(() => {
+    if (!ended || machine !== 'voicemail' || sessionKey === null) return;
+    queueMicrotask(() => setLog((l) => l.map((c) => (c.key === String(sessionKey) && c.result === 'connected' ? { ...c, result: 'got_voicemail' } : c))));
+  }, [ended, machine, sessionKey]);
   const closeCall = () => { if (session) setDismissed(session.key); setSession(null); };
 
   const togglePick = (id: string) => setPicked((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
@@ -671,6 +726,7 @@ export default function DialerPage() {
         else if (k === 'k') { e.preventDefault(); setKeypad((v) => !v); }
         else if (k === ' ') { e.preventDefault(); hangup(); }
         else if (k === 'n') { e.preventDefault(); notesRef.current?.focus(); }
+        else if (k === 'v' && canLeave) { e.preventDefault(); void leaveMessage(); }
         // With the keypad open, digits go to the other side (menus that say "press 1").
         else if (keypad && /^[0-9*#]$/.test(k)) { e.preventDefault(); sendDigit(k); }
         else pickResult();
@@ -861,7 +917,14 @@ export default function DialerPage() {
           )}
           {ended && <button type="button" className="btn btn-lg lc-btn" onClick={closeCall}><X size={16} aria-hidden="true" />Close</button>}
         </header>
-        {talking && heard && <div className="heard bleed"><i aria-hidden="true" /><span>{heard.text}</span></div>}
+        {talking && (leavingNow || machine) ? (
+          <div className="heard heard-vm bleed" role="status">
+            {machine === 'screening' && !leavingNow ? <ShieldCheck size={20} aria-hidden="true" /> : <Voicemail size={20} aria-hidden="true" />}
+            {leavingNow ? <span>Leaving your message{leaveUntil ? <>, <b className="num">{Math.max(0, Math.ceil((leaveUntil - now) / 1000))}</b> seconds left. The call ends by itself</> : ''}.</span>
+              : machine === 'screening' ? <span>Their phone asks who is calling. Say your name and why you call.</span>
+                : <><span>This is their voicemail.{message ? ' Wait for the beep.' : ''}</span>{message ? <button type="button" className="btn btn-primary" onClick={() => void leaveMessage()}>Leave my message<kbd>V</kbd></button> : <Link href="/v2/settings" className="link">Record a message to leave here with one key</Link>}</>}
+          </div>
+        ) : talking && heard ? <div className="heard bleed"><i aria-hidden="true" /><span>{heard.text}</span></div> : null}
         {(notice || dialing) && (
           <div className={`strip bleed ${noticeBad ? 'bad' : ''}`} role="status">
             {notice ? <span>{notice}</span> : power ? <span>Lead {done} of {power.queue.length}</span> : <b className="font-semibold">Your other lines</b>}
@@ -938,7 +1001,8 @@ export default function DialerPage() {
               ) : (
                 <>
                   <button type="button" className="btn btn-lg" onClick={() => void save()} disabled={saving || !notes.trim()}>{saving ? 'Saving…' : 'Save notes'}</button>
-                  {result && <span className="mute">Your result is saved when the call ends and you press Enter.</span>}
+                  {result === 'voicemail' && canLeave && !leavingNow && machine !== 'voicemail' && <button type="button" className="btn btn-lg" onClick={() => void leaveMessage()}><Voicemail size={16} aria-hidden="true" />Leave my message<kbd>V</kbd></button>}
+                  {result && !leavingNow && <span className="mute">Your result is saved when the call ends and you press Enter.</span>}
                 </>
               )}
               {pauseButton}

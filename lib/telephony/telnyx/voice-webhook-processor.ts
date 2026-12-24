@@ -469,6 +469,18 @@ async function processTelnyxWebhookBackground(
       }
     }
 
+    // ── The greeting of an answering machine is over: leave the message ─────
+    else if (
+      event_type === 'call.machine.premium.greeting.ended'
+      || event_type === 'call.machine.greeting.ended'
+    ) {
+      if (callControlId) {
+        const { handleParallelGreetingEnded } = await import('@/lib/parallel-dial/handle-amd');
+        console.log('[WEBHOOK] greeting over:', payload.result ?? '', 'for', callControlId);
+        await handleParallelGreetingEnded(supabase, callControlId);
+      }
+    }
+
     // ── call.answered ───────────────────────────────────────────────────────
     else if (event_type === 'call.answered') {
       const answeredBridgeState = decodeClientState(

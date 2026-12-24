@@ -3,7 +3,7 @@
  * Everything is worked out from the calls themselves: a number that people stop answering shows it there first.
  * Pure, so it is tested.
  */
-import { rate, type InsightCall } from './insights.ts';
+import { rate, sureGap, type InsightCall } from './insights.ts';
 import { lastDays, type ToLocal } from './report-view.ts';
 import { phoneInfo } from './phone-info.ts';
 
@@ -54,7 +54,7 @@ export function careOf(u: NumberUse, n: { today: number; cap: number; reported: 
   const thisWeek = rate(u.week.pickups, u.week.made), before = rate(u.earlier.pickups, u.earlier.made);
   if (n.reported) return { level: 'spam', label: 'Marked as spam', why: 'Some phones show a warning when you call from it.', todo: 'Stop calling from it for two weeks and use your other numbers. If the warning stays, replace the number.' };
   if (n.today >= n.cap) return { level: 'rest', label: 'Resting today', why: `It made its ${n.cap} calls for today and starts again tomorrow.`, todo: 'Your other numbers take over by themselves. If all of them rest often, get one more.' };
-  if (u.week.made >= ENOUGH && u.earlier.made >= ENOUGH && before - thisWeek >= DROP) return { level: 'watch', label: 'Answered less', why: `${thisWeek}% picked up this week, ${before}% in the weeks before.`, todo: 'This is often the first sign that phones start to warn about a number. Let it rest for a few days and call from another one.' };
+  if (u.week.made >= ENOUGH && u.earlier.made >= ENOUGH && before - thisWeek >= DROP && sureGap(u.week, u.earlier)) return { level: 'watch', label: 'Answered less', why: `${thisWeek}% picked up this week, ${before}% in the weeks before.`, todo: 'This is often the first sign that phones start to warn about a number. Let it rest for a few days and call from another one.' };
   if (u.made === 0) return { level: 'unused', label: 'Not used yet', why: 'No calls went out from it in the last 30 days.', todo: null };
   const age = n.since ? Math.floor((now.getTime() - new Date(n.since).getTime()) / 86_400_000) : WARM_DAYS;
   if (age < WARM_DAYS && n.today > WARM_CALLS) return { level: 'watch', label: 'Too fast for a new number', why: `${n.today} calls today, and you have it for ${age <= 1 ? 'a day' : `${age} days`}.`, todo: `Keep a new number under ${WARM_CALLS} calls a day for its first two weeks, so phones learn to trust it.` };
@@ -70,7 +70,8 @@ export function reachOf(leads: Array<string | null>, mine: string[], calls: Insi
   const own = new Map(mine.map((p) => [phoneInfo(p).place, p]).reverse() as Array<[string, string]>);
   const at = (phone: string | null) => {
     const info = phoneInfo(phone);
-    if (!info.place) return null;
+    // A number that belongs to no state or province is toll-free or not real: no local number helps there.
+    if (!info.place || ((info.country === 'US' || info.country === 'CA') && !info.area?.includes('-'))) return null;
     let r = places.get(info.place);
     if (!r) { r = { place: info.place, country: info.country, leads: 0, mine: own.get(info.place) ?? null, areaCode: null, made: 0, pickups: 0, codes: new Map() }; places.set(info.place, r); }
     return r;

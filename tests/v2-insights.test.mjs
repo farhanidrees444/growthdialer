@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adviceFrom, buildInsights, change } from '../lib/v2/insights.ts';
+import { adviceFrom, buildInsights, change, sureGap } from '../lib/v2/insights.ts';
 import { localDayHour, mergeLegs } from '../lib/v2/call-view.ts';
 
 const toLocal = (iso) => localDayHour(iso, 'UTC');
@@ -45,4 +45,17 @@ test('hours are counted on the clock of the person called, and nobody is told to
   const i = buildInsights(night, { days: 30, toLocal, now });
   assert.equal(i.best, null);
   assert.equal(i.report.grid[6][1].calls, 30); // a Sunday, 1 AM there
+});
+test('a small gap between two numbers is chance, and says nothing', () => {
+  assert.equal(sureGap({ made: 96, pickups: 76 }, { made: 26, pickups: 18 }), false);
+  assert.equal(sureGap({ made: 400, pickups: 120 }, { made: 300, pickups: 45 }), true);
+  assert.equal(sureGap({ made: 0, pickups: 0 }, { made: 5, pickups: 5 }), false);
+  const slice = (key, made, pickups) => ({ key, made, pickups, talkSeconds: 0, meetings: 0 });
+  const zero = { made: 122, pickups: 94, conversations: 80, interested: 0, meetings: 0, talkSeconds: 0, incoming: 0, answered: 0 };
+  assert.deepEqual(adviceFrom({ now: zero, best: null, numbers: [slice('+15413644605', 96, 76), slice('+15416581410', 26, 18)] }), []);
+});
+test('which call reaches someone stops counting once they picked up', () => {
+  const to = '+14155550199';
+  const i = buildInsights([up('2026-12-24T09:40:00Z', 60, null, { to }), up('2026-12-24T09:30:00Z', 60, null, { to }), up('2026-12-24T09:20:00Z', 60, null, { to }), call('2026-12-24T09:10:00Z', { to })], { days: 7, toLocal, now });
+  assert.deepEqual(i.tries.slice(0, 3).map((t) => [t.made, t.pickups]), [[1, 0], [1, 1], [0, 0]]);
 });

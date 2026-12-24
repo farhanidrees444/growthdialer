@@ -9,6 +9,7 @@ import {
   downloadRecordingFromStorage,
 } from '@/lib/recordings/storage';
 import { isPlayableRecordingDuration } from '@/lib/recordings/eligibility';
+import { voicemailTalk } from '@/lib/v2/greeting';
 
 export const maxDuration = 120;
 
@@ -204,6 +205,8 @@ export async function POST(request: NextRequest) {
 
       // Save transcript to calls table immediately so it shows even if AI analysis fails
       await supabase.from('calls').update({ transcript }).eq('id', callId);
+      // A voicemail greeting is not a person who picked up. A result the user picked stays.
+      if (voicemailTalk(transcript)) await supabase.from('calls').update({ disposition: 'got_voicemail' }).eq('id', callId).neq('direction', 'inbound').is('disposition', null);
       console.log('[AI-4] Transcript saved to calls table');
     } catch (err) {
       console.error('[AI] Transcription failed:', err);

@@ -90,7 +90,8 @@ export async function POST(
       }
 
       const keepsInterest = currentLead?.disposition === 'interested' && (disposition === 'voicemail' || disposition === 'gatekeeper');
-      const isFirstDisposition = !call.disposition;
+      // A voicemail noticed by itself is not a result someone gave.
+      const isFirstDisposition = !call.disposition || call.disposition === 'got_voicemail';
       const leadUpdate: Record<string, unknown> = {
         status: keepsInterest ? currentLead?.status ?? leadStatus : leadStatus,
         // Kept next to the status: the status alone cannot say "interested". Reaching only a voicemail or a gatekeeper later does not take that back.

@@ -273,9 +273,9 @@ function When({ data, link }: { data: InsightsData; link: LinkTo }) {
       </section>
       <div className="rep-two rep-even">
         <section className="rep-part">
-          <div className="block-head"><h2>Which call reaches them{all >= ENOUGH_CALLS && <span className="mute">{rate(late, all)}% of pick-ups came on the third call or later</span>}</h2></div>
+          <div className="block-head"><h2>Which call reaches them{all >= ENOUGH_CALLS && <span className="mute">{rate(late, all)}% were first reached on the third call or later</span>}</h2></div>
           {tried.map((x) => <Bar key={x.nth} name={x.nth === TRY_ROWS ? `Call ${TRY_ROWS} and later` : ['First call', 'Second call', 'Third call', 'Fourth call', 'Fifth call'][x.nth - 1]} value={x.made >= ENOUGH ? rate(x.pickups, x.made) : 0} peak={100} shown={x.made >= ENOUGH ? `${rate(x.pickups, x.made)}%` : 'Too few'} note={`${x.made.toLocaleString()} ${x.made === 1 ? 'call' : 'calls'}`} />)}
-          <p className="mute rep-note">Counted over the last {Math.max(30, data.days * 2)} days. Many people stop after two calls.</p>
+          <p className="mute rep-note">Counted until someone picks up for the first time, over the last {Math.max(30, data.days * 2)} days.</p>
         </section>
         <section className="rep-part">
           <div className="block-head"><h2>Days of the week</h2></div>

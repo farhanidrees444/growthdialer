@@ -850,3 +850,4 @@
 .v2 .rep > .rep-two:last-child > .rep-part, .v2 .rep > .rep-part:last-child { border-bottom: 0; }
 .v2 .goal-btn { padding: 0 12px; border: 1px solid var(--line2); border-radius: 8px; min-height: 34px; } .v2 .goal-btn:hover { background: var(--soft); color: var(--ink); }
 .v2 .plans .plan-list { margin-top: 0; } .v2 .plans label > p { min-height: 4.4em; }
+.v2 .heard-vm { background: #fff8eb; border-bottom-color: #f3dfb7; } .v2 .heard-vm > svg { flex: none; color: var(--wait); } .v2 .heard-vm .btn, .v2 .heard-vm .link { flex: none; margin-left: 8px; font-size: 14px; }

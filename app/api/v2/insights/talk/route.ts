@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { nameSpeakers, summaryText } from '@/lib/v2/ai-text';
 import { MIN_RECORDING_SECONDS, callResult, contactLabel, mergeLegs, type CallRowLite } from '@/lib/v2/call-view';
 import { planOf } from '@/lib/v2/plan-server';
+import { voicemailTalk } from '@/lib/v2/greeting';
 import { isDeskMessage } from '@/lib/v2/receptionist';
 import { talkStats, type Talk } from '@/lib/v2/talk-stats';
 import { scopeOf, withinTime } from '@/lib/v2/team-server';
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Could not load your talks' }, { status: 500 });
   }
   const all = (data ?? []) as unknown as Row[];
-  const rows = mergeLegs(scope ? withinTime(all, scope.people) : all).filter((r) => callResult(r) === 'connected' && !isDeskMessage(r.transcript));
+  const rows = mergeLegs(scope ? withinTime(all, scope.people) : all).filter((r) => callResult(r) === 'connected' && !isDeskMessage(r.transcript) && !voicemailTalk(r.transcript));
   const good = (r: Row) => GOOD.has(r.disposition ?? '');
   const talks = plan.limits.transcripts ? rows.filter((r) => r.transcript).map((r): Talk => {
     const leg = r.telnyx_webrtc_leg_id ?? '';

@@ -85,7 +85,7 @@ export function CommandMenu({ open, onClose, role, showKeys }: { open: boolean; 
 }
 
 const DIALER_KEYS: Array<[string, string[]]> = [
-  ['Start dialing your list', ['P']], ['Mute', ['M']], ['Hold', ['O']], ['Keypad', ['K']], ['End call', ['Space']],
+  ['Start dialing your list', ['P']], ['Mute', ['M']], ['Hold', ['O']], ['Keypad', ['K']], ['Leave your voicemail message', ['V']], ['End call', ['Space']],
   ['Write notes', ['N']], ['Pick a call result', ['1', '8']], ['Save the result', ['Enter']],
 ];
 

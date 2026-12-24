@@ -35,6 +35,13 @@ test('where people are is set against where our numbers are', () => {
   assert.deepEqual(r.map((x) => [x.place, x.leads, x.mine, x.areaCode]), [['California', 3, null, '415'], ['Oregon', 1, ME, '503']]);
   assert.deepEqual([r[0].made, r[0].pickups], [2, 1]);
 });
+test('a number without a state is left out: no local number helps there', () => {
+  assert.deepEqual(reachOf(['+13225550123', '+18005550123', '+14155550123', '+442079460123'], [], []).map((x) => x.place), ['California', 'United Kingdom']);
+});
+test('a drop that could be chance is not a warning', () => {
+  const [u] = usageOf([ME], [...many(20, '23', 11), ...many(20, '08', 14)], at, NOW);
+  assert.equal(careOf(u, info, NOW).level, 'good');
+});
 test('the gain from a local number is only said when it is sure', () => {
   assert.equal(localLift(many(30, '23', 10)), null);
   assert.deepEqual(localLift([...many(30, '23', 15), ...many(20, '23', 15).map((x) => ({ ...x, to: '+15035550126' }))]), { local: 75, other: 50 });
