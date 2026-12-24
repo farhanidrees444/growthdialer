@@ -30,7 +30,7 @@ Sentry.init({
   sendDefaultPii: false, // no IPs, cookies or user PII in error reports
 });
 
-// Product analytics (no-op without a key or with DNT/GPC set).
+// Product analytics: PostHog needs a key, Google Analytics has its own built-in id. DNT/GPC turns both off.
 initAnalytics();
 
 export function onRouterTransitionStart(...args: Parameters<typeof Sentry.captureRouterTransitionStart>) {

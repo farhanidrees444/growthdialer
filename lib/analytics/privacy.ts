@@ -119,7 +119,7 @@ export function safeSlug(value: string | null | undefined, fallback = 'other'): 
 }
 
 /** European time zones that do not start with "Europe/". */
-const EUROPE_ELSEWHERE = new Set(['Atlantic/Reykjavik', 'Atlantic/Canary', 'Atlantic/Madeira', 'Atlantic/Azores', 'Atlantic/Faroe', 'Arctic/Longyearbyen', 'Asia/Nicosia', 'Asia/Famagusta']);
+const EUROPE_ELSEWHERE = new Set(['Atlantic/Reykjavik', 'Atlantic/Canary', 'Atlantic/Madeira', 'Atlantic/Azores', 'Atlantic/Faroe', 'Atlantic/Faeroe', 'Arctic/Longyearbyen', 'Asia/Nicosia', 'Asia/Famagusta']);
 
 /**
  * Visitors who are counted without cookies. Told from the browser's time zone, which can include

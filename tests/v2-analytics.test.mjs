@@ -32,6 +32,6 @@ test('no cookies in Europe, no ads anywhere', () => {
 });
 test('Europe is counted without cookies, by time zone', async () => {
   const { inCookielessRegion } = await import('../lib/analytics/privacy.ts');
-  for (const zone of ['Europe/Berlin', 'Europe/London', 'Atlantic/Canary', 'Asia/Nicosia', '']) assert.equal(inCookielessRegion(zone), true, zone);
+  for (const zone of ['Europe/Berlin', 'Europe/London', 'Atlantic/Canary', 'Atlantic/Faeroe', 'Asia/Nicosia', '']) assert.equal(inCookielessRegion(zone), true, zone);
   for (const zone of ['America/New_York', 'Asia/Karachi', 'Australia/Sydney']) assert.equal(inCookielessRegion(zone), false, zone);
 });

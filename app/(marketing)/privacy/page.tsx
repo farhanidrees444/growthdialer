@@ -53,10 +53,12 @@ export default function PrivacyPage() {
                 <h2 className="pm-h-group !text-[1.3rem]">Counting visits</h2>
                 <p className="pm-body mt-3">
                   We use Google Analytics and a product analytics service to count visits and see which parts of
-                  GrowthDialer are used. They may set a cookie. We send page addresses, clicks and simple counts, and
-                  for signed-in users an account id and plan. We never send your leads, phone numbers, notes or
+                  GrowthDialer are used. They may set cookies or use browser storage. We send page addresses, clicks and
+                  simple counts. For signed-in users we also send an account id, role, sign-in method, sign-up date,
+                  how you first found us, and plan and billing details such as seats. We never send your leads, phone numbers, notes or
                   recordings, and we do not use them for ads. Visitors from the European Economic Area, the United
-                  Kingdom and Switzerland are counted without cookies. If your browser asks not to be tracked, we
+                  Kingdom and Switzerland are counted without cookies. For the product analytics service we tell this
+                  from your browser&apos;s time zone. If your browser asks not to be tracked, we
                   do not count you.
                 </p>
               </section>

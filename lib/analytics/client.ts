@@ -44,6 +44,20 @@ function safeStorage(): Storage | null {
   }
 }
 
+type KeyValue = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+const memory = new Map<string, string>();
+const memoryStorage: KeyValue = {
+  getItem: (key) => memory.get(key) ?? null,
+  setItem: (key, value) => void memory.set(key, value),
+  removeItem: (key) => void memory.delete(key),
+};
+
+/** Where first touch and the known user are kept. In Europe that is this page only, never the browser. */
+function visitorStorage(): KeyValue | null {
+  return inCookielessRegion() ? memoryStorage : safeStorage();
+}
+
 /** before_send hook: scrub properties, person properties and URLs on every event. */
 function scrubCapture(cr: CaptureResult | null): CaptureResult | null {
   if (!cr) return cr;
@@ -57,7 +71,7 @@ function scrubCapture(cr: CaptureResult | null): CaptureResult | null {
 
 /** Store first-touch attribution once, before anything else rewrites the URL. */
 function recordFirstTouch() {
-  const storage = safeStorage();
+  const storage = visitorStorage();
   if (!storage || storage.getItem(FIRST_TOUCH_KEY)) return;
   const params = new URLSearchParams(window.location.search);
   const touch: FirstTouch = {};
@@ -79,7 +93,7 @@ function recordFirstTouch() {
 
 export function getFirstTouch(): FirstTouch {
   try {
-    const raw = safeStorage()?.getItem(FIRST_TOUCH_KEY);
+    const raw = visitorStorage()?.getItem(FIRST_TOUCH_KEY);
     return raw ? (JSON.parse(raw) as FirstTouch) : {};
   } catch {
     return {};
@@ -100,7 +114,7 @@ export function initAnalytics() {
       api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || DEFAULT_HOST,
       ui_host: process.env.NEXT_PUBLIC_POSTHOG_UI_HOST?.trim() || undefined,
       person_profiles: 'identified_only',
-      // We have no consent banner, so visitors in Europe are counted without cookies or stored ids.
+      // We have no consent banner, so visitors in Europe are counted without cookies or a stored visitor id.
       persistence: inCookielessRegion() ? 'memory' : 'localStorage+cookie',
       disable_session_recording: inCookielessRegion(),
       capture_pageview: 'history_change',
@@ -178,7 +192,7 @@ export interface IdentifyInput {
 export function identifyUser({ userId, signupAt, role, authMethod }: IdentifyInput) {
   if (!initialized || !userId) return;
   try {
-    const storage = safeStorage();
+    const storage = visitorStorage();
     const previous = storage?.getItem(IDENTIFIED_KEY);
     if (previous && previous !== userId) posthog.reset();
     const workspaceId = userId;
@@ -229,7 +243,7 @@ export function signupAlreadyTracked(userId: string): boolean {
 /** Call on logout so the next user on this browser is not merged into this one. */
 export function resetAnalytics() {
   activeDialMode = null;
-  safeStorage()?.removeItem(IDENTIFIED_KEY);
+  visitorStorage()?.removeItem(IDENTIFIED_KEY);
   if (!initialized) return;
   try {
     posthog.reset();

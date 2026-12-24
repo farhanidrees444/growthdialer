@@ -1,7 +1,7 @@
 # Product analytics (PostHog)
 
 Internal doc. This covers the activation and revenue funnel. Errors and performance
-stay in Sentry. Analytics is **off unless a project key is set** (see Environment variables).
+stay in Sentry. PostHog is **off unless a project key is set** (see Environment variables). Google Analytics has its own built-in id.
 
 ## Architecture
 
@@ -30,7 +30,7 @@ Pageviews use `capture_pageview: 'history_change'`, so the old manual `PostHogPa
 - **Identify traits:** only `role`, `workspace_id`, `auth_method`, `signup_at`, first-touch UTMs and plan traits (`plan`, `plan_status`, `billing_cycle`, `seats`). **No email or name.** This change removed the email trait the old code sent.
 - **Dispositions** are forced to a slug (`safeSlug`). Notes are never sent.
 - **Reset on logout:** `resetAnalytics()` runs in the user menu sign-out and after account deletion, and when the session ends in another tab. Signing in as a different user also resets the browser first.
-- **Europe:** browsers on a European time zone are counted without cookies or stored ids (`persistence: 'memory'`) and never replayed, because there is no consent banner.
+- **Europe:** browsers on a European time zone are counted without cookies or a stored visitor id (`persistence: 'memory'`, first touch and known user kept in memory) and never replayed, because there is no consent banner. One thing is still stored: the `gd_signup_tracked` flag after a sign-up, so it is not counted twice.
 - **Exceptions:** `capture_exceptions: false` (Sentry owns errors).
 
 Recommended PostHog project settings: turn on "Discard client IP data" and set a data retention period.
