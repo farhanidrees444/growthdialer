@@ -1105,8 +1105,7 @@ export default function DialerPage() {
           { value: 'all', label: 'All', count: queue?.counts.all }, { value: 'callbacks', label: 'Call backs', count: queue?.counts.callbacks },
           { value: 'new', label: 'New', count: queue?.counts.new }, { value: 'tried', label: 'Tried', count: queue?.counts.tried },
         ]} />
-        <span className="flex-1" />
-        <div className="w-[220px] max-md:w-auto max-md:flex-1"><SearchField id="dialer-search" label="Find a lead" value={search} onChange={setSearch} placeholder="Find a lead" /></div>
+        <div className="q-find"><SearchField id="dialer-search" label="Find a lead" value={search} onChange={setSearch} placeholder="Find a lead" /></div>
         <Pop label="Filter leads" width={280} trigger={<><ListFilter size={15} aria-hidden="true" />Filter{filters > 0 && <span className="tag tag-violet" style={{ height: 18, padding: '0 6px' }}>{filters}</span>}</>}>
           <div className="flex flex-col gap-3.5 p-4">
             <div className="formrow">Where they are
