@@ -89,13 +89,13 @@ export function FeaturePageCta({
 export function StatusDot({ status, dark = false }: { status: 'live' | 'built-in' | 'soon' | 'roadmap'; dark?: boolean }) {
   const tones = {
     live: dark ? 'bg-emerald-400/10 text-emerald-300' : 'bg-emerald-500/10 text-emerald-700',
-    'built-in': dark ? 'bg-[#8b5cf6]/15 text-violet-300' : 'bg-[#6d28d9]/10 text-[#6d28d9]',
+    'built-in': dark ? 'bg-[#8b5cf6]/15 text-violet-300' : 'bg-[#5a49e6]/10 text-[#5a49e6]',
     soon: dark ? 'bg-amber-400/10 text-amber-300' : 'bg-amber-500/10 text-amber-700',
     roadmap: dark ? 'bg-white/10 text-zinc-300' : 'bg-zinc-950/[0.06] text-zinc-500',
   };
   const dots = {
     live: 'bg-emerald-500',
-    'built-in': dark ? 'bg-[#8b5cf6]' : 'bg-[#6d28d9]',
+    'built-in': dark ? 'bg-[#8b5cf6]' : 'bg-[#5a49e6]',
     soon: 'bg-amber-500',
     roadmap: 'bg-zinc-400',
   };
@@ -165,7 +165,7 @@ export function FloorplanHero() {
                       <span className="block text-[13.5px] text-zinc-500">{p.d}</span>
                     </span>
                     <StatusDot status="live" />
-                    <ArrowRight className="h-4 w-4 text-zinc-300 transition-all group-hover:translate-x-1 group-hover:text-[#6d28d9]" />
+                    <ArrowRight className="h-4 w-4 text-zinc-300 transition-all group-hover:translate-x-1 group-hover:text-[#5a49e6]" />
                   </a>
                 </li>
               ))}
@@ -204,7 +204,7 @@ export function ChapterNav() {
           <a
             key={c.href}
             href={c.href}
-            className="group flex shrink-0 items-center gap-2.5 rounded-full border border-zinc-950/[0.08] px-4 py-2 text-[13.5px] font-semibold text-zinc-600 transition-colors hover:border-[#6d28d9]/40 hover:text-zinc-950"
+            className="group flex shrink-0 items-center gap-2.5 rounded-full border border-zinc-950/[0.08] px-4 py-2 text-[13.5px] font-semibold text-zinc-600 transition-colors hover:border-[#5a49e6]/40 hover:text-zinc-950"
           >
             {c.label}
             <span
@@ -217,7 +217,7 @@ export function ChapterNav() {
         ))}
         <a
           href={APP_SIGNUP}
-          className="ml-auto hidden shrink-0 items-center gap-1.5 rounded-full bg-zinc-950 px-4 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#6d28d9] sm:inline-flex"
+          className="ml-auto hidden shrink-0 items-center gap-1.5 rounded-full bg-zinc-950 px-4 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#5a49e6] sm:inline-flex"
         >
           Start free trial <ArrowRight className="h-3.5 w-3.5" />
         </a>
@@ -242,7 +242,7 @@ export function DialingBento() {
           <Reveal className="lg:col-span-4">
             <article className="pm-card group flex h-full flex-col overflow-hidden p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-8">
               <div className="flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#6d28d9]/10 text-[#6d28d9]">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#5a49e6]/10 text-[#5a49e6]">
                   <PhoneCall className="h-5 w-5" />
                 </span>
                 <StatusDot status="live" />
@@ -271,13 +271,13 @@ export function DialingBento() {
           <Reveal delay={100} className="lg:col-span-2">
             <article className="pm-card flex h-full flex-col overflow-hidden p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
               <div className="flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#6d28d9]/10 text-[#6d28d9]">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#5a49e6]/10 text-[#5a49e6]">
                   <Waves className="h-5 w-5" />
                 </span>
                 <StatusDot status="live" />
               </div>
               <h3 className="pm-h-card mt-5">Parallel dialer</h3>
-              <p className="pm-h-display mt-2 !text-[3.2rem] text-[#6d28d9]">
+              <p className="pm-h-display mt-2 !text-[3.2rem] text-[#5a49e6]">
                 <Counter to={5} />
               </p>
               <p className="pm-body mt-1">lines, one conversation. Get through a cold list without waiting on every ring: on Pro, up to five prospects ring at once, voicemails are skipped, and you’re put through to the person who picks up.</p>
@@ -293,7 +293,7 @@ export function DialingBento() {
           <Reveal className="lg:col-span-3">
             <article className="pm-card flex h-full flex-col overflow-hidden p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-8">
               <div className="flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#6d28d9]/10 text-[#6d28d9]">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#5a49e6]/10 text-[#5a49e6]">
                   <MousePointerClick className="h-5 w-5" />
                 </span>
                 <StatusDot status="live" />
@@ -310,10 +310,10 @@ export function DialingBento() {
 
           {/* Dispositions stat cell */}
           <Reveal delay={100} className="lg:col-span-3">
-            <article className="relative flex h-full flex-col overflow-hidden rounded-[1.4rem] border border-[#6d28d9]/20 bg-gradient-to-br from-[#6d28d9]/[0.07] via-white to-white p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-8">
+            <article className="relative flex h-full flex-col overflow-hidden rounded-[1.4rem] border border-[#5a49e6]/20 bg-gradient-to-br from-[#5a49e6]/[0.07] via-white to-white p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-8">
               <div className="pm-glow-violet pointer-events-none absolute inset-0" aria-hidden />
               <div className="relative">
-                <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-[#6d28d9]">Dispositions</p>
+                <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-[#5a49e6]">Dispositions</p>
                 <p className="pm-stat-num mt-4">
                   <Counter to={8} prefix="0" />
                 </p>
@@ -384,7 +384,7 @@ export function IntelligenceBand() {
           </Reveal>
           <Reveal delay={120} variant="scale">
             <Tilt3D maxX={7} maxY={10}>
-              <div className="rounded-[1.6rem] border border-white/10 bg-white p-2 shadow-[0_40px_120px_-40px_rgba(124,58,237,0.45)]">
+              <div className="rounded-[1.6rem] border border-white/10 bg-white p-2 shadow-[0_40px_120px_-40px_rgba(106,90,240,0.45)]">
                 <BrowserFrame url="app.growthdialer.com/calls/rec_8f3k2" badge={<LiveBadge label="Summary ready" />}>
                   <AiBrief />
                 </BrowserFrame>
@@ -452,7 +452,7 @@ export function DeliverabilityRail() {
                   { icon: ShieldCheck, t: 'Easy to find again', d: 'Find any call by person, date, or outcome.' },
                 ].map((r) => (
                   <li key={r.t} className="flex gap-3.5 rounded-2xl border border-zinc-950/[0.06] bg-zinc-50/70 p-4">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#6d28d9]/10 text-[#6d28d9]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#5a49e6]/10 text-[#5a49e6]">
                       <r.icon className="h-4 w-4" />
                     </span>
                     <span>
@@ -522,7 +522,7 @@ export function ReceptionistStrip() {
                 </Reveal>
               ))}
             </ul>
-            <Link href="/pricing" className="mt-8 inline-flex items-center gap-2 text-[15px] font-semibold text-[#6d28d9] transition-colors hover:text-zinc-950">
+            <Link href="/pricing" className="mt-8 inline-flex items-center gap-2 text-[15px] font-semibold text-[#5a49e6] transition-colors hover:text-zinc-950">
               Compare plans <ArrowRight className="h-4 w-4" />
             </Link>
           </Reveal>

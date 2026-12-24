@@ -72,7 +72,7 @@ const DEMO_FAQS = [
 function ChapterKicker({ num, time }: { num: string; time: ReactNode }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="font-display text-sm font-semibold tracking-[0.18em] text-[#6d28d9]">
+      <span className="font-display text-sm font-semibold tracking-[0.18em] text-[#5a49e6]">
         CHAPTER {num}
       </span>
       <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-950/[0.08] bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-500">
@@ -87,7 +87,7 @@ function ChapterCta({ label, href }: { label: string; href: string }) {
   return (
     <Link
       href={href}
-      className="mt-7 inline-flex items-center gap-1.5 text-sm font-semibold text-[#6d28d9] transition hover:gap-2.5"
+      className="mt-7 inline-flex items-center gap-1.5 text-sm font-semibold text-[#5a49e6] transition hover:gap-2.5"
     >
       {label} <ArrowRight className="h-4 w-4" />
     </Link>
@@ -148,9 +148,9 @@ export default function DemoPage() {
                   <a
                     key={c.id}
                     href={`#${c.id}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-zinc-950/[0.08] bg-white px-4 py-2 text-[13px] font-semibold text-zinc-600 shadow-sm transition hover:border-[#6d28d9]/40 hover:text-zinc-950"
+                    className="inline-flex items-center gap-2 rounded-full border border-zinc-950/[0.08] bg-white px-4 py-2 text-[13px] font-semibold text-zinc-600 shadow-sm transition hover:border-[#5a49e6]/40 hover:text-zinc-950"
                   >
-                    <span className="text-[#6d28d9]">{c.num}</span> {c.short}
+                    <span className="text-[#5a49e6]">{c.num}</span> {c.short}
                   </a>
                 ))}
               </nav>
@@ -286,7 +286,7 @@ export default function DemoPage() {
                       delay={i * 80}
                       className="flex items-start gap-4 rounded-2xl border border-zinc-950/[0.07] bg-white p-5 shadow-[0_10px_30px_-18px_rgba(9,9,11,0.25)] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#6d28d9]/10 font-display text-[13px] font-bold text-[#6d28d9]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#5a49e6]/10 font-display text-[13px] font-bold text-[#5a49e6]">
                         {String(i + 1).padStart(2, '0')}
                       </span>
                       <span className="pt-1 text-[15px] leading-relaxed text-zinc-700">{point}</span>

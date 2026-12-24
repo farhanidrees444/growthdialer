@@ -94,7 +94,7 @@ export default function FeaturesPage() {
               {SUBPAGES.map((s, i) => (
                 <Reveal key={s.title} delay={i * 80}>
                   <Link href={s.href} className="pm-card pm-card-hover group flex h-full flex-col p-7">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#6d28d9]/10 text-[#6d28d9]">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#5a49e6]/10 text-[#5a49e6]">
                       <s.icon className="h-5 w-5" />
                     </span>
                     <h3 className="pm-h-card mt-5">{s.title}</h3>

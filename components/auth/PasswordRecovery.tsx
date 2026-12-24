@@ -3,34 +3,18 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Lock, Mail, Loader2, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { BrandLogo } from '@/components/ui/brand-logo';
-
-const inputClass =
-  'w-full rounded-xl border border-white/10 bg-white/[0.04] py-3 pl-10 pr-3.5 text-sm text-white placeholder:text-zinc-600 outline-none transition focus:border-[#6A5AF0]/70 focus:ring-2 focus:ring-[#6A5AF0]/30';
-const buttonClass =
-  'flex w-full items-center justify-center gap-2 rounded-xl bg-[#6A5AF0] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#5A49E6] disabled:cursor-not-allowed disabled:opacity-60';
+import { AuthAside, AuthFrame } from '@/components/auth/AuthFrame';
 
 function Shell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#0A0A0C] px-4 py-16">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 flex justify-center">
-          <BrandLogo size="md" showText href="/" />
-        </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 shadow-2xl">
-          <h1 className="text-lg font-semibold text-white">{title}</h1>
-          <p className="mt-1 text-sm text-zinc-400">{subtitle}</p>
-          <div className="mt-6">{children}</div>
-        </div>
-        <p className="mt-6 text-center text-sm text-zinc-500">
-          <Link href="/login" className="text-zinc-300 hover:text-white">
-            Back to log in
-          </Link>
-        </p>
-      </div>
-    </main>
+    <AuthFrame aside={<AuthAside title="Your list is ready when you are." />}>
+      <h1>{title}</h1>
+      <p className="auth-sub">{subtitle}</p>
+      {children}
+      <p className="auth-switch"><Link href="/login">Back to sign in</Link></p>
+    </AuthFrame>
   );
 }
 
@@ -64,7 +48,7 @@ export function ForgotPasswordForm() {
   if (sent) {
     return (
       <Shell title="Check your email" subtitle="If an account exists for that address, a reset link is on its way.">
-        <div className="flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+        <div className="auth-done" role="status">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span>Open the link in the email on this device to choose a new password. It expires after one hour.</span>
         </div>
@@ -74,31 +58,17 @@ export function ForgotPasswordForm() {
 
   return (
     <Shell title="Reset your password" subtitle="Enter the email you sign in with and we'll send you a reset link.">
-      <form onSubmit={submit} className="space-y-4" noValidate>
-        <div>
-          <label htmlFor="email" className="mb-2 block text-xs font-medium text-zinc-400">
-            Email
-          </label>
-          <div className="relative">
-            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600" aria-hidden />
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={inputClass}
-              placeholder="you@company.com"
-              required
-            />
-          </div>
+      <form onSubmit={submit} className="auth-form" noValidate>
+        <div className="auth-field">
+          <label htmlFor="email">Email</label>
+          <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="auth-error">
             {error}
           </p>
         )}
-        <button type="submit" disabled={busy} className={buttonClass}>
+        <button type="submit" disabled={busy} className="auth-btn">
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           Send reset link
         </button>
@@ -154,7 +124,7 @@ export function ResetPasswordForm() {
   if (done) {
     return (
       <Shell title="Password updated" subtitle="You're signed in. Taking you to your dashboard…">
-        <div className="flex items-center gap-3 text-sm text-emerald-300">
+        <div className="auth-done" role="status">
           <CheckCircle2 className="h-4 w-4" aria-hidden /> New password saved.
         </div>
       </Shell>
@@ -163,40 +133,27 @@ export function ResetPasswordForm() {
 
   return (
     <Shell title="Choose a new password" subtitle="At least 10 characters. Use a password you don't use anywhere else.">
-      <form onSubmit={submit} className="space-y-4" noValidate>
+      <form onSubmit={submit} className="auth-form" noValidate>
         {[
           { id: 'new-password', label: 'New password', value: password, set: setPassword },
           { id: 'confirm-password', label: 'Confirm new password', value: confirm, set: setConfirm },
         ].map((f) => (
-          <div key={f.id}>
-            <label htmlFor={f.id} className="mb-2 block text-xs font-medium text-zinc-400">
-              {f.label}
-            </label>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600" aria-hidden />
-              <input
-                id={f.id}
-                type="password"
-                autoComplete="new-password"
-                value={f.value}
-                onChange={(e) => f.set(e.target.value)}
-                className={inputClass}
-                required
-              />
-            </div>
+          <div key={f.id} className="auth-field">
+            <label htmlFor={f.id}>{f.label}</label>
+            <input id={f.id} type="password" autoComplete="new-password" value={f.value} onChange={(e) => f.set(e.target.value)} required />
           </div>
         ))}
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="auth-error">
             {error}{' '}
             {error.includes('expired') && (
-              <Link href="/forgot-password" className="underline">
+              <Link href="/forgot-password">
                 Send a new link
               </Link>
             )}
           </p>
         )}
-        <button type="submit" disabled={busy} className={buttonClass}>
+        <button type="submit" disabled={busy} className="auth-btn">
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           Save new password
         </button>

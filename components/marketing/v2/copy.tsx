@@ -16,21 +16,6 @@ export const RISK_BULLETS = [
   'Cancel anytime',
 ] as const;
 
-export const HERO = {
-  eyebrow: 'Parallel dialing is live',
-  eyebrowHref: '/features',
-  title: (
-    <>
-      Your reps were hired to <span className="text-[#6d28d9]">talk.</span>{' '}
-      <br />
-      Not to type.
-    </>
-  ),
-  lede: 'Spend your day in conversations, not dial tones. GrowthDialer dials your list for you, one after another or up to five at once on Pro. On Growth and Pro it writes the transcript and the summary, and answers the calls you miss.',
-  primaryCta: { label: 'Start free trial', href: APP_SIGNUP },
-  secondaryCta: { label: 'Take the product tour', href: '/demo' },
-} as const;
-
 export const PROOF = {
   eyebrow: 'Radical honesty',
   title: (
@@ -66,10 +51,6 @@ export const PROOF = {
     },
   ],
   facts: ['3 dialing modes', '8 dispositions', '5 parallel lines', '7-day trial'],
-} as const;
-
-export const POSITIONING = {
-  line: 'All-in-one platforms treat calling as a checkbox. Multichannel tools own the inbox. GrowthDialer owns the call.',
 } as const;
 
 export const STACK_BAND = {
