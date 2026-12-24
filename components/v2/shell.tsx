@@ -35,7 +35,7 @@ function useInboxWaiting(): { calls: number; texts: number; known: boolean } {
   return waiting;
 }
 
-interface Plan { text: string; paid: boolean; admin: boolean }
+interface Plan { text: string; paid: boolean }
 
 /** What the account is on, in words that are true: a paid plan by name, the free trial, or no plan. Read again after Billing. */
 function usePlan(onBilling: boolean): Plan | null {
@@ -51,8 +51,6 @@ function usePlan(onBilling: boolean): Plan | null {
         setPlan({
           paid,
           text: paid ? `${d.plan!.charAt(0).toUpperCase()}${d.plan!.slice(1)} plan` : free ? 'Trial' : 'No plan yet',
-          // Admins see billing and members. Until roles for managers exist, everyone else is a rep.
-          admin: Boolean(d.canManage || free),
         });
       })
       .catch(() => undefined);
@@ -66,7 +64,11 @@ export function V2Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const waiting = useInboxWaiting();
   const plan = usePlan(pathname === '/v2/billing');
-  const role: Role = plan?.admin ? 'admin' : 'rep';
+  // The owner sees everything, a manager also sees the team, a rep sees what they need to call.
+  // The role from last time is used until the answer comes, so the menu does not jump.
+  const [team, setTeam] = useState<{ role: 'owner' | 'manager' | 'rep'; owner: string | null } | null>(null);
+  const role: Role = !team || team.role === 'rep' ? 'rep' : team.role === 'manager' ? 'manager' : 'admin';
+  useEffect(() => { queueMicrotask(() => { try { const last = localStorage.getItem('gd_v2_role'); if (last === 'owner' || last === 'manager') setTeam((t) => t ?? { role: last, owner: null }); } catch { /* waits for the answer */ } }); }, []);
   // Pages that are open for this account only.
   const [features, setFeatures] = useState<Feature[]>([]);
   useEffect(() => {
@@ -83,7 +85,11 @@ export function V2Shell({ children }: { children: ReactNode }) {
     let alive = true;
     void fetch('/api/v2/plan', { credentials: 'same-origin', cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
-      .then((d: { limits?: Limits } | null) => { if (alive && d?.limits) setLimits(d.limits); })
+      .then((d: { limits?: Limits; team?: { role: 'owner' | 'manager' | 'rep'; owner: string | null } } | null) => {
+        if (!alive || !d?.limits) return;
+        setLimits(d.limits);
+        if (d.team) { setTeam(d.team); try { localStorage.setItem('gd_v2_role', d.team.role); } catch { /* asked again next time */ } }
+      })
       .catch(() => undefined);
     return () => { alive = false; };
   }, [onBilling]);
@@ -133,7 +139,10 @@ export function V2Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [role, features, router]);
 
-  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), setFocus, focus, features, limits, plan, waiting };
+  // Someone in a team is on the plan of its owner, so there is nothing for them to buy.
+  const member = team && team.role !== 'owner' ? { text: team.owner ? `${team.owner.split(' ')[0]}’s team` : 'Your team', paid: true } : null;
+  const shownPlan = member ?? plan;
+  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), setFocus, focus, features, limits, plan: shownPlan, waiting, me: team };
   const groups = places.reduce<Array<{ name?: string; places: typeof places }>>((all, p) => {
     const last = all[all.length - 1];
     if (last && last.name === p.group) last.places.push(p); else all.push({ name: p.group, places: [p] });
@@ -184,9 +193,9 @@ export function V2Shell({ children }: { children: ReactNode }) {
                 ))}
               </div>
               <div className="side-foot">
-                {plan && !plan.paid && !focus && (
+                {team?.role === 'owner' && shownPlan && !shownPlan.paid && !focus && (
                   <Link href="/v2/billing" className="upgrade" aria-current={pathname === '/v2/billing' ? 'page' : undefined}>
-                    <CircleArrowUp size={17} aria-hidden="true" /><span className="fold">{plan.text === 'Trial' ? 'Upgrade' : 'Choose a plan'}</span>
+                    <CircleArrowUp size={17} aria-hidden="true" /><span className="fold">{shownPlan.text === 'Trial' ? 'Upgrade' : 'Choose a plan'}</span>
                   </Link>
                 )}
               </div>
@@ -206,7 +215,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
             <Menu label="More pages" side="top" align="end" width={220} triggerClass="more" trigger={<><Ellipsis size={19} aria-hidden="true" />More</>}>
               {places.filter((p) => p.more).map((p) => <MenuItem key={p.id} className="mi" onClick={() => router.push(p.href)}><p.icon size={17} aria-hidden="true" />{p.label}</MenuItem>)}
               <MenuItem className="mi only-mobile" onClick={() => { void createClient().auth.signOut().finally(() => { window.location.href = '/login'; }); }}><LogOut size={17} aria-hidden="true" />Sign out</MenuItem>
-              {plan && !plan.paid && <MenuItem className="mi" onClick={() => router.push('/v2/billing')}><CircleArrowUp size={17} aria-hidden="true" />{plan.text === 'Trial' ? 'Upgrade' : 'Choose a plan'}<span className="hint">{plan.text}</span></MenuItem>}
+              {team?.role === 'owner' && shownPlan && !shownPlan.paid && <MenuItem className="mi" onClick={() => router.push('/v2/billing')}><CircleArrowUp size={17} aria-hidden="true" />{shownPlan.text === 'Trial' ? 'Upgrade' : 'Choose a plan'}<span className="hint">{shownPlan.text}</span></MenuItem>}
             </Menu>
           </nav>
 

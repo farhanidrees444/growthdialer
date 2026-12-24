@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Download, ChevronLeft, History, Phone, PhoneIncoming, PhoneOutgoing, Play, ListFilter, X } from 'lucide-react';
+import { Download, ChevronLeft, Phone, PhoneIncoming, PhoneOutgoing, Play, ListFilter, X } from 'lucide-react';
 import { formatDuration } from '@/lib/v2/call-view';
 import { useCalls, type CallItem } from '@/components/v2/use-calls';
 import { Avatar, LoadError, PageHeader, SearchField, Tabs, dayTime, dispositionLabel } from '@/components/v2/ui';
@@ -13,6 +13,8 @@ import { Result, listName, resultOf } from '@/components/v2/lead';
 import { LeadTimeline } from '@/components/v2/timeline';
 import { PersonCard } from '@/components/v2/person-card';
 import { phoneInfo } from '@/lib/v2/phone-info';
+import { useTeam, whoseOptions } from '@/components/v2/use-team';
+import { Pic } from '@/components/v2/pic';
 import { useSaved } from '@/components/v2/saved';
 import { saveCsv } from '@/components/v2/save-csv';
 import { isTyping, keysBlocked, useNav } from '@/components/v2/nav-context';
@@ -35,7 +37,12 @@ const hourText = (h: number) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 
 export default function CallsPage() {
   const [days, setDays] = useSaved<Days>('gd_v2_calls_days', '14', ['7', '14', '30', '90']);
-  const { calls: read, failed, capped, reload } = useCalls(Number(days));
+  const { me } = useNav();
+  const { others } = useTeam(me !== null && me.role !== 'rep');
+  // Whose calls: yours, everyone's, or one colleague's. The Team page and Reports open this page on a person.
+  const [person, setPerson] = useState('');
+  const whose = whoseOptions(others);
+  const { calls: read, failed, capped, reload } = useCalls(Number(days), person);
   // Whole days, counted the way Reports counts them, so both show the same calls.
   const calls = useMemo(() => { if (!read) return null; const first = localDay(new Date().setDate(new Date().getDate() - Number(days) + 1)); return read.filter((c) => localDay(c.at) >= first); }, [read, days]);
   const [more, setMore] = useState<More>(NONE);
@@ -60,7 +67,7 @@ export default function CallsPage() {
       // Reports counts hours on the clock of the person called.
       if (more.hour || more.wd) { const there = theirTime(c.at, phoneInfo(c.number).timeZone); if (!there || (more.hour && there.hour !== Number(more.hour)) || (more.wd && there.weekday !== Number(more.wd))) return false; }
       if (!q) return true;
-      return `${c.contact} ${c.company ?? ''} ${c.number ?? ''}`.toLowerCase().includes(q);
+      return `${c.contact} ${c.company ?? ''} ${c.number ?? ''} ${c.by ?? ''}`.toLowerCase().includes(q);
     });
     const time = (iso: string) => new Date(iso).getTime();
     return [...list].sort((a, b) =>
@@ -83,6 +90,8 @@ export default function CallsPage() {
       if (asked) setDays(Number(asked) > 30 ? '90' : Number(asked) > 14 ? '30' : Number(asked) > 7 ? '14' : '7');
       const part = Object.fromEntries(Object.keys(NONE).map((k) => [k, (params.get(k) ?? '').slice(0, 60)])) as unknown as More;
       if (Object.values(part).some(Boolean)) setMore(part);
+      const who = params.get('person') ?? '';
+      if (/^(team|[0-9a-f-]{36})$/i.test(who)) setPerson(who);
       if (id) { setOpen(id); setOnPhone(true); }
     });
   }, [setDays]);
@@ -119,6 +128,7 @@ export default function CallsPage() {
   return (
     <div className="fit">
       <PageHeader title="Calls" sub={calls ? (filteredNow ? `${shown.length.toLocaleString()} of ${calls.length.toLocaleString()}` : `${calls.length.toLocaleString()} in the last ${days} days`) : ''}>
+        {whose.length > 0 && <Select label="Whose calls" value={person} onChange={(v) => { setPerson(v); setOpen(null); }} options={whose} />}
         <Select label="Period" value={days} onChange={(v) => setDays(v as Days)} options={[{ value: '7', label: 'Last 7 days' }, { value: '14', label: 'Last 14 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }]} />
         {shown.length > 0 && <button type="button" className="btn" onClick={() => saveCsv('GrowthDialer calls', ['When', 'Who', 'Company', 'Number', 'Direction', 'Result', 'Outcome', 'Seconds', 'Summary', 'Notes'], shown.map((c) => [c.at, c.contact, c.company, c.number, c.direction, c.result.replace(/_/g, ' '), c.disposition?.replace(/_/g, ' '), c.seconds, c.summary, c.notes]))}><Download size={15} aria-hidden="true" />Export</button>}
       </PageHeader>
@@ -159,10 +169,10 @@ export default function CallsPage() {
             <div className="split-scroll">
               {calls && shown.length === 0 ? (
                 <div className="empty" style={{ padding: '64px 24px' }}>
-                  <span className="empty-pic"><History size={26} aria-hidden="true" /></span>
-                  <h2>{filteredNow ? 'No call matches' : 'No calls yet'}</h2>
-                  <p>{filteredNow ? 'Try another name, number or tab.' : 'They appear here as soon as a call ends.'}</p>
-                  {filteredNow ? <button type="button" className="btn" onClick={() => { setQuery(''); setFilter('all'); setMore(NONE); }}>Show all calls</button> : <Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline">Open the Dialer</Link>}
+                  <Pic name={filteredNow ? 'search' : 'phone'} />
+                  <h2>{filteredNow ? 'No call matches' : person ? 'No calls in this period' : 'No calls yet'}</h2>
+                  <p>{filteredNow ? 'Try another name, number or tab.' : person ? 'Choose a longer period, or someone else.' : 'They appear here as soon as a call ends.'}</p>
+                  {filteredNow ? <button type="button" className="btn" onClick={() => { setQuery(''); setFilter('all'); setMore(NONE); }}>Show all calls</button> : !person && <Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline">Open the Dialer</Link>}
                 </div>
               ) : (
                 <table className="q q-calls">
@@ -178,7 +188,7 @@ export default function CallsPage() {
                           <Fragment key={c.id}>
                             {head && <tr className="grp"><td colSpan={4}><div>{day}<span className="num">{perDay.get(day)}</span></div></td></tr>}
                             <tr data-lead data-on={current?.id === c.id} data-cursor={i === cursor} onClick={() => { setOpen(c.id); setOnPhone(true); }}>
-                              <th scope="row" className="c-who"><div className="who" data-number={isNumber(c.contact)} style={{ gap: 12 }}><Way size={15} color={missed ? 'var(--bad)' : '#7a7a88'} aria-label={c.direction === 'incoming' ? 'Incoming' : 'Outgoing'} /><Avatar name={c.contact} size={28} /><div className="min-w-0"><b className="block truncate">{isNumber(c.contact) ? <PhoneNumber value={c.contact} /> : c.contact}</b>{c.company && <small className="keep-wide block truncate">{c.company}</small>}<small className="c-mobile"><Result value={resultOf(c)} /></small></div></div></th>
+                              <th scope="row" className="c-who"><div className="who" data-number={isNumber(c.contact)} style={{ gap: 12 }}><Way size={15} color={missed ? 'var(--bad)' : '#7a7a88'} aria-label={c.direction === 'incoming' ? 'Incoming' : 'Outgoing'} /><Avatar name={c.contact} size={28} /><div className="min-w-0"><b className="block truncate">{isNumber(c.contact) ? <PhoneNumber value={c.contact} /> : c.contact}</b>{(c.company || (person === 'team' && c.by)) && <small className="keep-wide block truncate">{person === 'team' && c.by ? `${c.by}${c.company ? `, ${c.company}` : ''}` : c.company}</small>}<small className="c-mobile"><Result value={resultOf(c)} /></small></div></div></th>
                               <td className="c-res"><Result value={resultOf(c)} /></td>
                               <td className="c-len num">{c.seconds > 0 && !missed ? formatDuration(c.seconds) : ''}</td>
                               <td><span className="flex items-center gap-2 mute num">{time(c.at)}<span className="flex-1" />{c.hasRecording && <Play size={14} color="var(--violet)" aria-label="Has a recording" />}</span></td>
@@ -208,6 +218,8 @@ function CallDetail({ call, back }: { call: CallItem; back: () => void }) {
   const value = resultOf(call);
   const { limits } = useNav();
   const hidden = call.contact === 'Hidden number' || !call.number;
+  // A colleague's call is theirs: it can be heard and read here, not changed.
+  const by = call.by ?? null;
   return (
     <>
       <button type="button" className="btn btn-ghost split-back" onClick={back}><ChevronLeft size={17} aria-hidden="true" />Calls</button>
@@ -215,16 +227,16 @@ function CallDetail({ call, back }: { call: CallItem; back: () => void }) {
         <Avatar name={call.contact} size={48} />
         <div className="grow">
           <h2>{isNumber(call.contact) ? phoneInfo(call.contact).text : call.contact}</h2>
-          <div className="mute">{call.direction === 'incoming' ? 'They called you' : 'You called'}, {dayTime(call.at)}{call.seconds > 0 ? `, ${formatDuration(call.seconds)} long` : ''}</div>
+          <div className="mute">{call.direction === 'incoming' ? `They called ${by ?? 'you'}` : `${by ?? 'You'} called`}, {dayTime(call.at)}{call.seconds > 0 ? `, ${formatDuration(call.seconds)} long` : ''}</div>
         </div>
-        {!hidden && <Link href="/v2/dialer" className="btn btn-lg no-underline" onClick={() => { try { sessionStorage.setItem('gd_v2_dial_number', call.number ?? ''); } catch { /* the Dialer opens empty */ } }}><Phone size={16} color="var(--violet)" aria-hidden="true" />Call</Link>}
+        {!hidden && !by && <Link href="/v2/dialer" className="btn btn-lg no-underline" onClick={() => { try { sessionStorage.setItem('gd_v2_dial_number', call.number ?? ''); } catch { /* the Dialer opens empty */ } }}><Phone size={16} color="var(--violet)" aria-hidden="true" />Call</Link>}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><Result value={value} />{!hidden && <PhoneNumber value={call.number} copy />}</div>
       {call.hasRecording ? <Player callId={call.id} seconds={call.seconds} label={`the call with ${call.contact}`} />
         : <p className="mute m-0">{call.result === 'connected' ? <>This call was not recorded. Calls over 30 seconds are kept when recording is on. <Link href="/v2/settings" className="link">Recording settings</Link></> : value === 'message_taken' ? 'Your receptionist answered and took this message.' : 'Nobody spoke, so there is nothing to play.'}</p>}
       {call.hasRecording && !call.transcript && !limits.transcripts && <p className="mute m-0">Transcripts and summaries are part of the {plansWith('transcripts')} plans. <Link href="/v2/billing" className="link">See plans</Link></p>}
       {call.summary && <div><h3 className="h15">Summary</h3><p className="d-text">{call.summary}</p></div>}
-      {call.notes && <div><h3 className="h15">Your notes</h3><p className="d-text whitespace-pre-line">{call.notes}</p></div>}
+      {call.notes && <div><h3 className="h15">{by ? `${by}’s notes` : 'Your notes'}</h3><p className="d-text whitespace-pre-line">{call.notes}</p></div>}
       {lines.length > 0 && (
         <div className="d-script">
           <div className="flex items-center gap-3"><h3 className="h15 flex-1">Transcript</h3><div className="w-[170px]"><SearchField id="script-search" label="Find in the transcript" value={find} onChange={setFind} placeholder="Find a word" /></div></div>
@@ -234,8 +246,8 @@ function CallDetail({ call, back }: { call: CallItem; back: () => void }) {
           })}
         </div>
       )}
-      {!hidden && <PersonCard number={call.number} />}
-      {!hidden && <div><h3 className="h15" style={{ marginBottom: 10 }}>History</h3><LeadTimeline number={call.number} skip={call.id} write empty="This is the only time you were in touch." /></div>}
+      {!hidden && !by && <PersonCard number={call.number} />}
+      {!hidden && !by && <div><h3 className="h15" style={{ marginBottom: 10 }}>History</h3><LeadTimeline number={call.number} skip={call.id} write empty="This is the only time you were in touch." /></div>}
     </>
   );
 }

@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getAreaInfo } from '@/lib/utils/timezone';
+import { createServiceClient } from '@/lib/supabase/service';
+import { doNotCallOwners } from '@/lib/v2/team-server';
 import { readHours, type CallingHours } from '@/lib/v2/calling-hours';
 import { evaluateDial, isLeadDnc, isSamplePhone, type DialDecision } from '@/lib/compliance/dial-rules';
 
@@ -36,7 +38,7 @@ function phoneVariants(phone: string): string[] {
 
 /**
  * Do-Not-Call lookup. There is no separate workspace DNC list table, so the
- * "list" is any of this user's leads flagged `dnc` (or status do_not_call)
+ * "list" is any lead of this user or their team flagged `dnc` (or status do_not_call)
  * — either the lead being dialed or any other lead with the same number.
  * Lookup errors are logged and treated as not-DNC (fail open) so a transient
  * DB issue doesn't halt all dialing.
@@ -55,10 +57,13 @@ async function isDncForUser(supabase: SupabaseClient, input: DialGuardInput): Pr
     if (isLeadDnc(data)) return true;
   }
 
-  const { data: matches, error: phoneErr } = await supabase
+  // One list for the whole team: someone who told a colleague not to call is not called by anyone.
+  const owners = await doNotCallOwners(supabase, input.userId);
+  const reader = owners.length > 1 ? createServiceClient() ?? supabase : supabase;
+  const { data: matches, error: phoneErr } = await reader
     .from('leads')
     .select('id')
-    .eq('user_id', input.userId)
+    .in('user_id', owners)
     .in('phone', phoneVariants(input.phone))
     .or('dnc.eq.true,status.eq.do_not_call')
     .limit(1);

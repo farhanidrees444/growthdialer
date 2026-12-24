@@ -77,7 +77,7 @@ export const PAGES: NavPage[] = [
   { place: 'calls', label: 'Calls', href: '/v2/calls', icon: History, role: 'rep', status: 'live', shortcut: ['g', 'c'], keywords: 'activity history recordings calls' },
   { place: 'reports', label: 'Reports', href: '/v2/reports', icon: ChartColumn, role: 'rep', status: 'live', shortcut: ['g', 'r'], keywords: 'analytics numbers results' },
 
-  { place: 'team', label: 'Coaching', href: '/v2/team', icon: UsersRound, role: 'manager', status: 'soon' },
+  { place: 'team', label: 'Team', href: '/v2/team', icon: UsersRound, role: 'manager', status: 'live', shortcut: ['g', 'm'], keywords: 'people reps members invite seats managers coaching' },
 
   { place: 'settings', label: 'General', href: '/v2/settings', icon: Settings, role: 'rep', status: 'live', shortcut: ['g', 's'], keywords: 'profile recording forwarding noise' },
   { place: 'numbers', label: 'Numbers', href: '/v2/numbers', icon: Hash, role: 'rep', status: 'live', shortcut: ['g', 'n'], keywords: 'phone number buy caller id' },

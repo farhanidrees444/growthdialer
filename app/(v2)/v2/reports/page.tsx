@@ -1,7 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { ChartColumn, Download } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Download } from 'lucide-react';
+import { Select } from '@/components/v2/controls';
+import { useNav } from '@/components/v2/nav-context';
+import { Pic } from '@/components/v2/pic';
+import { useTeam, whoseOptions } from '@/components/v2/use-team';
 import { LoadError, PageHeader, Tabs, dispositionLabel } from '@/components/v2/ui';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { listName } from '@/components/v2/lead';
@@ -66,7 +71,14 @@ const fromFirst = (all: Slice[]) => { const at = all.findIndex((x) => x.made > 0
 
 export default function ReportsPage() {
   const [range, setRange] = useSaved<Range>('gd_v2_report_range', '30', ['7', '30', '90']);
-  const { data, failed, stale, reload } = useInsights(Number(range));
+  const { me } = useNav();
+  const { others } = useTeam(me !== null && me.role !== 'rep');
+  // Whose numbers: yours, the whole team, or one colleague. The Team page opens this page on a person.
+  const [person, setPerson] = useState('');
+  useEffect(() => { const asked = new URLSearchParams(window.location.search).get('person') ?? ''; if (/^(team|[0-9a-f-]{36})$/i.test(asked)) queueMicrotask(() => setPerson(asked)); }, []);
+  const whose = whoseOptions(others);
+  const name = others.find((p) => p.userId === person)?.name ?? null;
+  const { data, failed, stale, reload } = useInsights(Number(range), person);
   const report = data?.report ?? null;
 
   // The hours in which people may be called; the evening only once there are calls in it.
@@ -83,12 +95,13 @@ export default function ReportsPage() {
   const nothing = data && data.now.made + data.now.incoming === 0;
   const vs = `the ${range} days before`;
   const delta = (pick: (t: Tally) => number) => (data ? <Delta value={change(pick(data.now), pick(data.before))} vs={vs} /> : null);
-  const tips = data ? adviceFrom(data) : [];
-  const link = (q: Record<string, string | number>) => `/v2/calls?${new URLSearchParams({ days: range, ...Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)])) })}`;
+  const tips = data && !person ? adviceFrom(data) : [];
+  const link = (q: Record<string, string | number>) => `/v2/calls?${new URLSearchParams({ days: range, ...(person ? { person } : {}), ...Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)])) })}`;
 
   return (
     <div className="long">
       <PageHeader title="Reports" sub={data?.capped ? 'Showing your latest 10,000 calls' : `Compared with ${vs}`}>
+        {whose.length > 0 && <Select label="Whose report" value={person} onChange={setPerson} options={whose.map((o) => (o.value ? o : { ...o, label: 'Your report' }))} />}
         <Tabs label="Period" value={range} onChange={setRange} options={RANGES} />
         {data && !nothing && <button type="button" className="btn btn-lg" onClick={() => exportReport(data)}><Download size={16} aria-hidden="true" />Export</button>}
       </PageHeader>
@@ -96,9 +109,9 @@ export default function ReportsPage() {
       {!data && !failed && <><div className="kpis bleed">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="kpi"><span className="skel" style={{ height: 12, width: 80 }} /><span className="skel" style={{ height: 26, width: 64, marginTop: 10 }} /><span className="skel" style={{ height: 12, width: 100, marginTop: 14 }} /></div>)}</div><div className="rep-part"><span className="skel" style={{ height: 260, width: '100%' }} /></div></>}
       {nothing && (
         <div className="empty">
-          <span className="empty-pic"><ChartColumn size={26} aria-hidden="true" /></span>
-          <h2>No calls in this period</h2><p>Make some calls from the Dialer, or choose a longer period.</p>
-          <Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline">Open the Dialer</Link>
+          <Pic name="chart" />
+          <h2>{person ? `No calls by ${name ?? 'the team'} in this period` : 'No calls in this period'}</h2><p>{person ? 'Choose a longer period, or someone else.' : 'Make some calls from the Dialer, or choose a longer period.'}</p>
+          {!person && <Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline">Open the Dialer</Link>}
         </div>
       )}
       {data && report && !nothing && (
@@ -116,8 +129,8 @@ export default function ReportsPage() {
               <ActivityChart slices={fromFirst(data.series)} label={shortDay} long={shortDay} height={210} summary={`${data.now.made} calls made, ${data.now.pickups} picked up. Use the arrow keys to read each day.`} />
             </section>
             <section className="rep-part">
-              <div className="block-head"><h2>What to do next</h2></div>
-              {tips.length === 0 ? <p className="mute m-0">Nothing stands out yet. Advice shows here once an hour or a number has enough calls to be sure.</p> : (
+              <div className="block-head"><h2>{person ? 'From call to meeting' : 'What to do next'}</h2></div>
+              {person ? <Funnel t={data.now} /> : tips.length === 0 ? <p className="mute m-0">Nothing stands out yet. Advice shows here once an hour or a number has enough calls to be sure.</p> : (
                 <ul className="advice">{tips.map((t) => <li key={t.kind}><b>{t.text}</b><span>{t.more}</span><Link href={t.href} className="link">{t.action}</Link></li>)}</ul>
               )}
             </section>
@@ -144,27 +157,27 @@ export default function ReportsPage() {
               <p className="mute" style={{ margin: '12px 0 0', fontSize: 12 }}>Percent of calls picked up, on the clock of the people you called. An hour needs {ENOUGH} calls before it shows a number.</p>
               </>}
             </section>
-            <section className="rep-part"><div className="block-head"><h2>From call to meeting</h2></div><Funnel t={data.now} /></section>
+            {!person && <section className="rep-part"><div className="block-head"><h2>From call to meeting</h2></div><Funnel t={data.now} /></section>}
           </div>
           <div className="rep-two rep-even">
             <section className="rep-part">
-              <div className="block-head"><h2>Your numbers</h2><Link href="/v2/numbers">Manage</Link></div>
+              <div className="block-head"><h2>{person ? 'Numbers used' : 'Your numbers'}</h2>{!person && <Link href="/v2/numbers">Manage</Link>}</div>
               {data.numbers.length === 0 ? <p className="mute m-0">No calls made in this period.</p> : <Rank rows={data.numbers.slice(0, 8)} first="Called from" name={(k) => <PhoneNumber value={k} />} href={(k) => link({ line: k, dir: 'outgoing' })} />}
             </section>
             <section className="rep-part">
-              <div className="block-head"><h2>Where you called</h2></div>
+              <div className="block-head"><h2>{person ? 'Places called' : 'Where you called'}</h2></div>
               {data.places.length === 0 ? <p className="mute m-0">No calls made in this period.</p> : <Rank rows={data.places} first="Place" name={(k) => k} href={(k) => link({ place: k, dir: 'outgoing' })} />}
             </section>
           </div>
           {data.lists.length > 0 && (
             <section className="rep-part">
-              <div className="block-head"><h2>Your lists</h2><Link href="/v2/leads">Leads</Link></div>
+              <div className="block-head"><h2>{person ? 'Lists called' : 'Your lists'}</h2>{!person && <Link href="/v2/leads">Leads</Link>}</div>
               <Rank rows={data.lists} first="List" name={(k) => listName(k)} href={(k) => link({ list: k, dir: 'outgoing' })} />
             </section>
           )}
           <div className="rep-two rep-even">
             <section className="rep-part">
-              <div className="block-head"><h2>How your calls ended<span className="mute">{resultTotal} {resultTotal === 1 ? 'result' : 'results'}</span></h2></div>
+              <div className="block-head"><h2>How {person ? 'the' : 'your'} calls ended<span className="mute">{resultTotal} {resultTotal === 1 ? 'result' : 'results'}</span></h2></div>
               {report.results.length === 0 ? <p className="mute m-0">No call has a result yet. Pick one in the Dialer when a call ends.</p> : report.results.map((x) => (
                 <Link key={x.key} href={link({ outcome: x.key, dir: 'outgoing' })} className="rrow">
                   <span>{dispositionLabel(x.key) ?? x.key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</span>
@@ -175,7 +188,7 @@ export default function ReportsPage() {
             </section>
             <section className="rep-part">
               <div className="block-head"><h2>Incoming calls<span className="mute">{report.incoming.total}</span></h2><Link href={link({ dir: 'incoming' })}>See them</Link></div>
-              {report.incoming.total === 0 ? <p className="mute m-0">Nobody called you in this period.</p> : ([['Answered', report.incoming.answered, 'var(--ok)'], ['Voicemail', report.incoming.voicemail, 'var(--wait)'], ['Missed', report.incoming.missed, 'var(--bad)']] as Array<[string, number, string]>).map(([label, n, color]) => (
+              {report.incoming.total === 0 ? <p className="mute m-0">No incoming calls in this period.</p> : ([['Answered', report.incoming.answered, 'var(--ok)'], ['Voicemail', report.incoming.voicemail, 'var(--wait)'], ['Missed', report.incoming.missed, 'var(--bad)']] as Array<[string, number, string]>).map(([label, n, color]) => (
                 <div key={label} className="rrow"><span>{label}</span><div><i style={{ width: `${(n / report.incoming.total) * 100}%`, background: color }} /></div><b className="num">{n}</b></div>
               ))}
             </section>

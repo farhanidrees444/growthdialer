@@ -20,7 +20,7 @@ const DISALLOW = [
   '/login',
   '/signup',
   '/workspace',
-  '/accept-invite',
+  '/join',
   '/admin',
   '/api/',
   '/auth/',

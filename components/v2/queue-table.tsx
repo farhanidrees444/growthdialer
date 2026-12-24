@@ -1,5 +1,6 @@
 'use client';
 
+import { Pic } from '@/components/v2/pic';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronUp, Clock, NotebookPen, Phone } from 'lucide-react';
@@ -134,7 +135,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
   if (nothing) {
     return (
       <div className="q-scroll bleed empty">
-        <span className="empty-pic"><Phone size={26} aria-hidden="true" /></span>
+        <Pic name={filtered ? 'search' : 'leads'} />
         <h2>{filtered ? 'Nobody matches' : 'Nobody to call yet'}</h2>
         <p>{filtered ? 'Try another word, place or tab.' : 'Upload a spreadsheet of people to call. A name and a phone number is enough.'}</p>
         {filtered ? <button type="button" className="btn btn-lg" onClick={clear}>Clear filters</button> : <Link href="/v2/leads/import" className="btn btn-lg btn-primary no-underline">Import leads</Link>}

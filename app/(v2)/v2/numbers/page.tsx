@@ -3,9 +3,10 @@
 import { useInsights } from '@/components/v2/use-insights';
 import { formatDuration } from '@/lib/v2/call-view';
 import { useNav } from '@/components/v2/nav-context';
+import { Pic } from '@/components/v2/pic';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Check, CircleAlert, Ellipsis, FileText, Hash, MessageSquare, Search, X } from 'lucide-react';
+import { Check, CircleAlert, Ellipsis, FileText, MessageSquare, Search, X } from 'lucide-react';
 import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import { toast } from 'sonner';
 import { LoadError, PageHeader } from '@/components/v2/ui';
@@ -218,7 +219,7 @@ export default function NumbersPage() {
       <div className="block-head" style={{ padding: '22px 0 10px' }}><h2>Your numbers<span className="mute">{numbers && numbers.length > 1 ? 'The one closest to the lead is used for each call. ' : ''}A number rests after {numbers?.[0]?.stats.daily_cap ?? 100} calls in a day.</span></h2></div>
       {numbers && numbers.length === 0 ? (
         <div className="empty" style={{ padding: '32px 24px 40px' }}>
-          <span className="empty-pic"><Hash size={26} aria-hidden="true" /></span>
+          <Pic name="keys" />
           <h2>You do not have a number yet</h2><p>Get one below. People see it when you call, and can call you back on it.</p>
         </div>
       ) : (

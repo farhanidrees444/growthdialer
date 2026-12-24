@@ -8,6 +8,7 @@ import { useCalls, type CallItem } from '@/components/v2/use-calls';
 import { Avatar, PageHeader, ago } from '@/components/v2/ui';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { callsWith } from '@/components/v2/lead';
+import { Pic } from '@/components/v2/pic';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { Conversation, useTexts } from '@/components/v2/texts';
 import type { TextThread } from '@/lib/v2/texting-rules';
@@ -125,7 +126,7 @@ function TextsPane({ threads, calls, open, setOpen, reload, call }: {
           {!threads ? Array.from({ length: 6 }, (_, i) => <div key={i} className="irow"><span className="skel" style={{ width: 36, height: 36, borderRadius: '50%' }} /><span className="skel" style={{ height: 12, width: `${35 + (i % 3) * 12}%` }} /></div>)
             : threads.length === 0 && !open ? (
               <div className="empty" style={{ padding: '64px 24px' }}>
-                <span className="empty-pic"><MessageSquare size={26} aria-hidden="true" /></span>
+                <Pic name="texts" />
                 <h2>No texts yet</h2><p>Type a name or a number above, or press Text on a lead or after a call. Replies show here.</p>
               </div>
             ) : (

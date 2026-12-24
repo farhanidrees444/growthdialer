@@ -11,9 +11,14 @@ test('a rep sees the calling places in the fixed order, under their headings', (
   assert.deepEqual([...new Set(placesFor('rep').map((p) => p.group))], [undefined, 'Calling', 'Results', 'Setup']);
 });
 
-test('pages marked soon are in no menu, and a place with nothing ready is hidden', () => {
+test('pages marked soon are in no menu', () => {
   assert.equal(pagesFor('admin').some((p) => p.status === 'soon'), false);
-  assert.equal(placesFor('admin').some((p) => p.id === 'team'), false);
+});
+
+test('the team page is for owners and managers, never for reps', () => {
+  assert.equal(placesFor('admin').some((p) => p.id === 'team'), true);
+  assert.equal(placesFor('manager').some((p) => p.id === 'team'), true);
+  assert.equal(placesFor('rep').some((p) => p.id === 'team'), false);
 });
 
 test('the receptionist shows only for accounts that have it', () => {

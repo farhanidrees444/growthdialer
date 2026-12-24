@@ -8,6 +8,7 @@ import {
   createCallRecordingSignedUrl,
   mirrorCallRecordingToStorage,
 } from '@/lib/recordings/storage';
+import { teammateCall } from '@/lib/v2/team-server';
 import { isPlayableRecordingDuration } from '@/lib/recordings/eligibility';
 
 export async function GET(
@@ -37,9 +38,12 @@ export async function GET(
       user.id,
       hasPermission(access.role, 'VIEW_ALL_RECORDINGS') ? 'read' : 'control',
     );
-    if (isCallAccessError(call)) return call;
+    // An owner or manager may also hear the calls of their team.
+    const mate = isCallAccessError(call) ? await teammateCall(supabase, user.id, id) : null;
+    if (isCallAccessError(call) && !mate) return call;
+    const db = mate?.db ?? supabase, callOwner = mate?.userId ?? user.id;
 
-    const { data: row } = await supabase
+    const { data: row } = await db
       .from('calls')
       .select('status, recording_url, recording_supabase_path, recording_duration_seconds, duration_seconds')
       .eq('id', id)
@@ -75,7 +79,7 @@ export async function GET(
     if (!playback_url && row.recording_url && service) {
       const mirrored = await mirrorCallRecordingToStorage(service, {
         callId: id,
-        userId: user.id,
+        userId: callOwner,
         recordingUrl: row.recording_url as string,
       });
       if (mirrored.ok) {

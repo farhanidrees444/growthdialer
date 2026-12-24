@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { ArrowRight, CircleAlert, CircleCheck, FileSpreadsheet, Upload } from 'lucide-react';
+import { ArrowRight, CircleAlert, CircleCheck, FileSpreadsheet } from 'lucide-react';
 import { Avatar, PageHeader } from '@/components/v2/ui';
+import { Pic } from '@/components/v2/pic';
 import { Select } from '@/components/v2/controls';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { toE164 } from '@/lib/phone';
@@ -126,7 +127,7 @@ export default function ImportLeadsPage() {
             onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
             onDrop={(e) => { e.preventDefault(); setOver(false); void readFile(e.dataTransfer.files[0]); }}
           >
-            <span className="empty-pic"><Upload size={26} aria-hidden="true" /></span>
+            <Pic name="upload" />
             <b>Drop your file here, or choose one</b>
             <span className="mute">A CSV file with one lead per row and names for the columns on top. Up to {MAX_ROWS.toLocaleString()} leads. Only the phone number is needed.</span>
             <span className="btn btn-lg btn-primary">Choose a file</span>

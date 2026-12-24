@@ -10,23 +10,23 @@ export interface LatestCall {
 export interface InsightsData extends Insights { latest: LatestCall[]; desk: { calls: number; seconds: number }; capped?: boolean }
 
 /** The numbers for Home and Reports, read again every minute. While a new period loads the old one stays, dimmed. */
-export function useInsights(days: number) {
-  const [data, setData] = useState<InsightsData | null>(null);
+export function useInsights(days: number, person = '') {
+  const [data, setData] = useState<(InsightsData & { person: string }) | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const res = await fetch(`/api/v2/insights?days=${days}&tz=${encodeURIComponent(tz)}`, { credentials: 'same-origin', signal });
+      const res = await fetch(`/api/v2/insights?days=${days}&tz=${encodeURIComponent(tz)}${person ? `&person=${person}` : ''}`, { credentials: 'same-origin', signal });
       if (!res.ok) throw new Error(String(res.status));
-      setData((await res.json()) as InsightsData);
+      setData({ ...((await res.json()) as InsightsData), person });
       setFailed(false);
     } catch { if (!signal?.aborted) setFailed(true); }
-  }, [days]);
+  }, [days, person]);
   useEffect(() => {
     const stop = new AbortController();
     queueMicrotask(() => void load(stop.signal));
     const timer = window.setInterval(() => void load(stop.signal), 60_000);
     return () => { stop.abort(); window.clearInterval(timer); };
   }, [load]);
-  return { data, failed, stale: data !== null && data.days !== days, reload: () => void load() };
+  return { data, failed, stale: data !== null && (data.days !== days || data.person !== person), reload: () => void load() };
 }

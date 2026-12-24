@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 export interface CallItem {
   id: string;
+  /** The colleague whose call this is. Not there on your own calls. */
+  by?: string;
   contact: string;
   company: string | null;
   number: string | null;
@@ -24,14 +26,14 @@ export interface CallItem {
 }
 
 /** Calls for the Calls page and Inbox, refreshed every 30 seconds. */
-export function useCalls(days = 14) {
+export function useCalls(days = 14, person = '') {
   const [calls, setCalls] = useState<CallItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [capped, setCapped] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/v2/calls?days=${days}`, { credentials: 'same-origin' });
+      const res = await fetch(`/api/v2/calls?days=${days}${person ? `&person=${person}` : ''}`, { credentials: 'same-origin' });
       if (!res.ok) throw new Error(String(res.status));
       const data = (await res.json()) as { calls: CallItem[]; capped?: boolean };
       setCalls(data.calls);
@@ -40,7 +42,7 @@ export function useCalls(days = 14) {
     } catch {
       setFailed(true);
     }
-  }, [days]);
+  }, [days, person]);
 
   useEffect(() => {
     queueMicrotask(() => void load());

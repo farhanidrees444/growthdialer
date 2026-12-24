@@ -1,8 +1,7 @@
 /**
  * Minimal transactional email sender (server-side only).
  *
- * Uses the Resend HTTP API when RESEND_API_KEY is set — the same provider
- * lib/email/invitation.ts uses. When it is not set, sending is skipped and the
+ * Uses the Resend HTTP API when RESEND_API_KEY is set. When it is not set, sending is skipped and the
  * caller gets { ok: false, skipped: true } so it can log and carry on.
  * Vendor names stay in logs only; never return them to the browser.
  */

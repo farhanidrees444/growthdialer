@@ -3,23 +3,13 @@ import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import { MIN_RECORDING_SECONDS, callResult, contactLabel, mergeLegs, type CallRowLite } from '@/lib/v2/call-view';
 import { buildInsights, daysToRead } from '@/lib/v2/insights';
+import { localReader } from '@/lib/v2/local-reader';
+import { scopeOf, withinTime } from '@/lib/v2/team-server';
 
-interface Row extends CallRowLite { recording_url: string | null; recording_supabase_path: string | null }
+interface Row extends CallRowLite { user_id: string; recording_url: string | null; recording_supabase_path: string | null }
 const PERIODS = new Set([1, 7, 30, 90]);
 const CHUNK = 1000;
 const MAX = 10_000;
-
-/** One reader per request: building a date formatter for every call is slow. */
-function localReader(tz: string | null) {
-  const options = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' } as const;
-  let format: Intl.DateTimeFormat;
-  try { format = new Intl.DateTimeFormat('en-GB', { ...options, timeZone: tz ?? 'UTC' }); } catch { format = new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }); }
-  return (iso: string) => {
-    const p: Record<string, string> = {};
-    for (const part of format.formatToParts(new Date(iso))) p[part.type] = part.value;
-    return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) % 24 };
-  };
-}
 
 /** How long the receptionist talked. Its calls are not answered by a person, so the length comes from when the call began and ended. */
 function deskSeconds(d: { duration_seconds?: unknown; started_at?: unknown; created_at?: unknown; ended_at?: unknown }): number {
@@ -28,7 +18,7 @@ function deskSeconds(d: { duration_seconds?: unknown; started_at?: unknown; crea
   return Number.isFinite(from) && Number.isFinite(to) && to > from ? Math.min(1800, Math.round((to - from) / 1000)) : 0;
 }
 
-/** Home and Reports: every number for one period, and the same period before it. */
+/** Home and Reports: every number for one period, and the same period before it. An owner or manager can ask for a colleague or for `team`. */
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -41,16 +31,20 @@ export async function GET(request: NextRequest) {
   const days = PERIODS.has(asked) ? asked : 1;
   const now = new Date();
   const toLocal = localReader(params.get('tz'));
+  const scope = await scopeOf(supabase, user.id, params.get('person'));
+  if (scope === 'denied') return NextResponse.json({ error: 'You cannot see this person.' }, { status: 403 });
+  const db = scope?.db ?? supabase;
+  const ids = scope ? [...new Set(scope.people.map((p) => p.userId!))] : [user.id];
 
   // One day more than needed, so the first local day is whole in every time zone.
   const since = new Date(now.getTime() - (daysToRead(days) + 1) * 86_400_000).toISOString();
   const rows: Row[] = [];
   for (let from = 0; from < MAX; from += CHUNK) {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('calls')
-      .select(`id, direction, status, disposition, answered_at, duration_seconds, from_number, to_number, created_at, started_at, lead_id,
+      .select(`id, user_id, direction, status, disposition, answered_at, duration_seconds, from_number, to_number, created_at, started_at, lead_id,
         recording_url, recording_supabase_path, leads:lead_id (name, company, source)`)
-      .eq('user_id', user.id).gte('created_at', since)
+      .in('user_id', ids).gte('created_at', since)
       .order('created_at', { ascending: false })
       .range(from, from + CHUNK - 1);
     if (error) {
@@ -60,7 +54,9 @@ export async function GET(request: NextRequest) {
     rows.push(...((data ?? []) as unknown as Row[]));
     if ((data ?? []).length < CHUNK) break;
   }
-  const calls = mergeLegs(rows);
+  const seen = scope ? withinTime(rows, scope.people) : rows;
+  // Two colleagues can call the same person at the same time, so the parts of a call are joined for each of them apart.
+  const calls = ids.length === 1 ? mergeLegs(seen) : ids.flatMap((id) => mergeLegs(seen.filter((r) => r.user_id === id))).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   const insights = buildInsights(calls.map((r) => ({
     direction: r.direction === 'inbound' ? 'incoming' as const : 'outgoing' as const,
     result: callResult(r), disposition: r.disposition, seconds: r.duration_seconds ?? 0,
@@ -68,13 +64,15 @@ export async function GET(request: NextRequest) {
   })), { days, toLocal, now });
 
   // Calls the receptionist answered. The page still works without them.
-  const { data: desk, error: deskErr } = await supabase
-    .from('calls').select('id, duration_seconds, created_at, started_at, ended_at')
-    .eq('user_id', user.id).gte('created_at', since).like('transcript', 'Receptionist:%').limit(1000);
+  const { data: deskRows, error: deskErr } = await db
+    .from('calls').select('id, user_id, duration_seconds, created_at, started_at, ended_at')
+    .in('user_id', ids).gte('created_at', since).like('transcript', 'Receptionist:%').limit(1000);
+  const deskAll = (deskRows ?? []) as Array<{ id: string; user_id: string; created_at: string; duration_seconds: number | null; started_at: string | null; ended_at: string | null }>;
+  const desk = scope ? withinTime(deskAll, scope.people) : deskAll;
   if (deskErr) console.warn('[v2/insights] receptionist skipped:', deskErr.message);
-  const taken = new Set((desk ?? []).map((d) => d.id as string));
+  const taken = new Set(desk.map((d) => d.id));
   const first = insights.report.byDay[0]?.day ?? '';
-  const deskNow = (desk ?? []).filter((d) => toLocal(d.created_at as string).day >= first);
+  const deskNow = desk.filter((d) => toLocal(d.created_at).day >= first);
 
   const latest = calls.slice(0, 8).map((r) => {
     const result = callResult(r);

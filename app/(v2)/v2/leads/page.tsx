@@ -5,7 +5,7 @@ import { saveCsv } from '@/components/v2/save-csv';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUpDown, Bookmark, Columns3, Download, FolderInput, Phone, PhoneCall, Trash2, Upload, Users, X } from 'lucide-react';
+import { ArrowUpDown, Bookmark, Columns3, Download, FolderInput, Phone, PhoneCall, Trash2, Upload, UserRoundCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, LoadError, PageHeader, SearchField, ago } from '@/components/v2/ui';
 import { LeadDrawer, LeadName, Result, listName, SET_STATUS, STATUS, StatusTag, canCall, sendLead } from '@/components/v2/lead';
@@ -13,7 +13,9 @@ import { Flag, PhoneNumber } from '@/components/v2/phone-number';
 import { useNarrow } from '@/components/v2/queue-table';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { Menu, MenuCheck, MenuCheckMark, Pop, Select } from '@/components/v2/controls';
-import { isTyping, keysBlocked } from '@/components/v2/nav-context';
+import { isTyping, keysBlocked, useNav } from '@/components/v2/nav-context';
+import { useTeam } from '@/components/v2/use-team';
+import { Pic } from '@/components/v2/pic';
 
 interface Lead {
   id: string; name: string | null; company: string | null; title: string | null; phone: string | null;
@@ -141,6 +143,35 @@ export default function LeadsPage() {
     void load();
   };
 
+  const { me } = useNav();
+  const { others } = useTeam(me !== null && me.role !== 'rep');
+  const [giving, setGiving] = useState(false);
+  const [giveTo, setGiveTo] = useState('');
+  const [wholeList, setWholeList] = useState(false);
+  const inList = lists.find((x) => x.name === list) ?? null;
+  const give = async () => {
+    const to = giveTo || (others.length === 1 ? others[0].userId! : '');
+    if (!to) return;
+    setBusy(true);
+    const send = async (body: unknown) => {
+      try {
+        const res = await fetch('/api/v2/team/give', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const json = (await res.json().catch(() => ({}))) as { error?: string; affected?: number; kept?: number; ids?: string[]; name?: string };
+        return res.ok ? { ...json, ok: true } : { ok: false, error: json.error ?? 'We could not hand over these leads. Try again.' } as typeof json & { ok: boolean };
+      } catch { return { ok: false, error: 'No connection. Check your internet and try again.' } as { ok: boolean; error?: string; affected?: number; kept?: number; ids?: string[]; name?: string }; }
+    };
+    const done = await send(wholeList && inList ? { to, list: inList.name } : { to, ids: [...picked] });
+    setBusy(false);
+    if (!done.ok) { toast.error(done.error); return; }
+    setPicked(new Set()); setGiving(false); setWholeList(false);
+    const n = done.affected ?? 0, kept = done.kept ?? 0;
+    toast(`${n.toLocaleString()} ${n === 1 ? 'lead' : 'leads'} handed to ${done.name}`, {
+      ...(kept ? { description: `${kept} stayed with you, because ${done.name} already has them.` } : {}),
+      ...(n ? { action: { label: 'Undo', onClick: () => { void send({ to, ids: done.ids, back: true }).then((back) => { if (back.ok) toast('They are back with you'); else toast.error(back.error); void load(); void loadLists(); }); } } } : {}),
+    });
+    void load(); void loadLists();
+  };
+
   // Keys: / search, J and K move, Enter opens, C calls, X selects.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -230,7 +261,7 @@ export default function LeadsPage() {
 
       {failed && !data ? <div className="q-scroll bleed bleed-pad"><div className="py-4"><LoadError retry={() => void load()} /></div></div> : empty ? (
         <div className="q-scroll bleed empty">
-          <span className="empty-pic"><Users size={28} aria-hidden="true" /></span>
+          <Pic name={filtered ? 'search' : 'leads'} />
           <h2>{filtered ? 'Nobody matches' : 'No leads yet'}</h2>
           <p>{filtered ? 'Try another name, number or status.' : 'Upload a spreadsheet of people to call. A name and a phone number is enough.'}</p>
           {filtered ? <button type="button" className="btn btn-lg" onClick={clear}>Clear filters</button> : <Link href="/v2/leads/import" className="btn btn-lg btn-primary no-underline"><Upload size={16} aria-hidden="true" />Import leads</Link>}
@@ -306,6 +337,16 @@ export default function LeadsPage() {
                   <button type="submit" className="btn btn-primary" disabled={!newList.trim() || busy}>Move</button>
                 </form>
               </Pop>
+              {others.length > 0 && (
+                <Pop label="Hand to a colleague" side="top" align="center" width={300} open={giving} onOpenChange={setGiving} disabled={busy} trigger={<><UserRoundCheck size={15} aria-hidden="true" />Hand to</>}>
+                  <form className="invite" onSubmit={(e) => { e.preventDefault(); void give(); }}>
+                    <div className="formrow">Who calls them<Select label="Who calls them" placeholder="Choose a colleague" value={giveTo || (others.length === 1 ? others[0].userId! : '')} onChange={setGiveTo} className="btn-wide" options={others.map((p) => ({ value: p.userId!, label: p.name }))} /></div>
+                    {inList && <label className="flex items-start gap-2.5"><input type="checkbox" className="mt-1" checked={wholeList} onChange={(e) => setWholeList(e.target.checked)} /><span>The whole list {listName(inList.name)}, {inList.count.toLocaleString()} {inList.count === 1 ? 'lead' : 'leads'}</span></label>}
+                    <p className="mute text-[13px]">They move from your leads to theirs. You see their calls in Team.</p>
+                    <button type="submit" className="btn btn-primary" disabled={busy || (!giveTo && others.length !== 1)}>{busy ? 'One moment…' : wholeList && inList ? `Hand over ${inList.count.toLocaleString()}` : `Hand over ${picked.size}`}</button>
+                  </form>
+                </Pop>
+              )}
               <Select label="Set status" placeholder="Set status" value="" disabled={busy} onChange={(v) => { if (v) void setStatusFor([...picked], v); }} options={SET_STATUS.map(([value, label]) => ({ value, label }))} />
               <button type="button" className="btn btn-danger-text" disabled={busy} onClick={() => setConfirm([...picked])}><Trash2 size={15} aria-hidden="true" />Delete</button>
               <button type="button" className="btn btn-icon36 btn-ghost" aria-label="Clear selection" title="Clear selection" onClick={() => setPicked(new Set())}><X size={16} aria-hidden="true" /></button>

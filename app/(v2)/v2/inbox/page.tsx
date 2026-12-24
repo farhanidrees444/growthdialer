@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowUpDown, Check, ChevronLeft, Inbox, MessageSquare, Phone, PhoneMissed, Voicemail } from 'lucide-react';
+import { ArrowUpDown, Check, ChevronLeft, MessageSquare, Phone, PhoneMissed, Voicemail } from 'lucide-react';
 import { PersonCard } from '@/components/v2/person-card';
 import { useCalls, type CallItem } from '@/components/v2/use-calls';
 import { inboxThreads } from '@/lib/v2/inbox-view';
@@ -10,6 +10,7 @@ import { Avatar, LoadError, PageHeader, SearchField, Tabs, ago, dayTime } from '
 import { Select } from '@/components/v2/controls';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { LeadTimeline } from '@/components/v2/timeline';
+import { Pic } from '@/components/v2/pic';
 import { Player } from '@/components/v2/player';
 import { formatDuration } from '@/lib/v2/call-view';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
@@ -141,7 +142,7 @@ export default function InboxPage() {
               {!calls ? Array.from({ length: 8 }, (_, i) => <div key={i} className="irow"><span className="skel" style={{ width: 36, height: 36, borderRadius: '50%' }} /><span className="skel" style={{ height: 12, width: `${35 + (i % 3) * 12}%` }} /></div>)
                 : shown.length === 0 ? (
                   <div className="empty" style={{ padding: '64px 24px' }}>
-                    <span className="empty-pic"><Inbox size={26} aria-hidden="true" /></span>
+                    <Pic name={query ? 'search' : 'inbox'} />
                     <h2>{query ? 'Nobody matches' : filter === 'waiting' ? 'All caught up' : 'Nothing here'}</h2>
                     <p>{query ? 'Try another name or number.' : filter === 'waiting' ? 'Missed calls and voicemail show here until you call back.' : 'Nothing in the last 14 days.'}</p>
                     {query && <button type="button" className="btn" onClick={() => setQuery('')}>Clear search</button>}
