@@ -83,6 +83,32 @@ export async function POST(request: NextRequest) {
       { error: "This plan is not available yet" },
       { status: 503 },
     );
+  // A payment that was started and never finished must not block a new choice, and an old
+  // one no longer opens. Close the old one at the provider first so it can never be paid, then forget it.
+  const { data: old } = await db
+    .from("billing_checkout_intents")
+    .select("id, plan, cycle, seats, product_id, provider_plan_id, created_at")
+    .eq("user_id", user.id).eq("sandbox", whopSandbox()).is("membership_id", null)
+    .maybeSingle();
+  if (old) {
+    const differs = old.plan !== selection.plan || old.cycle !== selection.cycle ||
+      old.seats !== selection.seats || old.product_id !== productId;
+    const stale = Date.now() - new Date(old.created_at).getTime() > 12 * 3600_000;
+    if (differs || stale) {
+      let closed = !old.provider_plan_id;
+      if (old.provider_plan_id) {
+        try {
+          await getWhop().plans.delete({ id: old.provider_plan_id });
+          closed = true;
+        } catch (err) {
+          closed = (err as { statusCode?: number })?.statusCode === 404;
+          if (!closed) console.error("[BILLING] Could not close the unfinished checkout");
+        }
+      }
+      if (closed)
+        await db.from("billing_checkout_intents").delete().eq("id", old.id).is("membership_id", null);
+    }
+  }
   // Reservation shares the activation transaction's user lock and reuses a
   // single pending intent. Provider retries therefore share one idempotency key.
   const { data: reservation, error: reservationError } = await db.rpc("reserve_whop_checkout", {
