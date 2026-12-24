@@ -862,3 +862,14 @@
 .v2 .meter { display: block; width: 180px; height: 6px; border-radius: 3px; background: #ececf1; overflow: hidden; } .v2 .meter > span { display: block; height: 100%; min-width: 2px; background: var(--violet); border-radius: 3px; }
 .v2 .amounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; border: 0; padding: 0; margin: 18px 0 0; } .v2 .amounts label { display: flex; align-items: center; justify-content: center; min-height: 56px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 17px; } .v2 .amounts label:hover { background: #faf8ff; } .v2 .amounts label[data-on=true] { border-color: var(--violet); box-shadow: inset 0 0 0 1px var(--violet); background: var(--tint); } .v2 .amounts input { position: absolute; opacity: 0; } .v2 .amounts label:focus-within { outline: 2px solid var(--violet); outline-offset: 2px; }
 .v2 .plan-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 24px; border-top: 1px solid var(--line); background: #fff; } .v2 .plan-foot .grow { flex: 1 1 220px; }
+/* The tour (24 Dec 2026): stands beside the real menu and lights the place it is about. Hidden on phones, where the menu is a bar. */
+.v2 .tour { position: fixed; inset: 0; z-index: 60; display: none; } @media (min-width: 768px) { .v2 .tour { display: block; } }
+.v2 .tour-shade { position: absolute; inset: 0 0 0 220px; background: rgba(17,17,24,.34); }
+.v2 .tour-card { position: absolute; left: 234px; width: 340px; padding: 20px 22px 18px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 50px rgba(17,17,24,.22); animation: tour-in .22s cubic-bezier(.2,.7,.2,1); }
+.v2 .tour-card::before { content: ''; position: absolute; left: -7px; top: var(--arrow, 40px); width: 12px; height: 12px; background: #fff; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
+.v2 .tour-card h2 { margin: 2px 0 6px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; } .v2 .tour-card p { margin: 0; color: #3f3f4a; line-height: 1.55; }
+.v2 .tour-card .tour-n { color: var(--mute); font-size: 12.5px; } .v2 .tour-pic { display: flex; justify-content: center; margin: 0 -22px 14px; padding: 6px 0 12px; border-bottom: 1px solid var(--line); background: #faf9ff; border-radius: 12px 12px 0 0; margin-top: -20px; }
+.v2 .tour-x { position: absolute; right: 8px; top: 8px; z-index: 1; } .v2 .tour-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; }
+.v2 .side .nav-item[data-tour-on] { background: #26244a; color: #fff; box-shadow: 0 0 0 2px var(--violet); }
+@keyframes tour-in { from { opacity: 0; transform: translateX(-8px); } }
+@media (prefers-reduced-motion: reduce) { .v2 .tour-card { animation: none; } }

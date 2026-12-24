@@ -17,6 +17,8 @@ import { Pop, Select } from '@/components/v2/controls';
 import { useTexts } from '@/components/v2/texts';
 import { KIND } from '@/components/v2/top-tools';
 import { Pic } from '@/components/v2/pic';
+import { TOUR_SEEN } from '@/components/v2/tour';
+import { useNav } from '@/components/v2/nav-context';
 import { ago } from '@/components/v2/ago';
 import { RESULTS, giveResult, readSkipped } from '@/components/v2/results';
 import type { QueueLead } from '@/components/v2/queue-table';
@@ -144,6 +146,14 @@ export default function HomePage() {
 
   const setup = data?.setup ? setupSteps(data.setup) : null;
   const firstRun = Boolean(setup?.next);
+  // Someone new is shown around once, on a screen wide enough to have the menu.
+  const { openTour } = useNav();
+  useEffect(() => {
+    if (!firstRun || window.innerWidth < 768) return;
+    try { if (localStorage.getItem(TOUR_SEEN)) return; } catch { return; }
+    const t = window.setTimeout(openTour, 700);
+    return () => window.clearTimeout(t);
+  }, [firstRun, openTour]);
 
   // Rows the user has just cleared leave at once; the server confirms on the next load.
   const [cleared, setCleared] = useState<string[]>([]);

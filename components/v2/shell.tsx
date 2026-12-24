@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { CircleArrowUp, Ellipsis, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useHotkeys } from 'react-hotkeys-hook';
-import { pagesFor, placesFor, findPage, type Feature, type Role } from '@/lib/nav';
+import { pagesFor, placesFor, findPage, type Feature, type PlaceId, type Role } from '@/lib/nav';
 import { NavContext, isTyping, markSequence, sequencePending } from '@/components/v2/nav-context';
 import { CommandMenu, ShortcutSheet } from '@/components/v2/command-menu';
 import { CallAlert } from '@/components/v2/call-alert';
@@ -15,6 +15,7 @@ import { CallBar } from '@/components/v2/call-bar';
 import { LayerContext, Menu, MenuItem } from '@/components/v2/controls';
 import { createClient } from '@/lib/supabase/client';
 import { BrandMarkSvg, BrandWordmarkSvg } from '@/components/ui/brand-logo';
+import { Tour } from '@/components/v2/tour';
 import { OPEN, type Limits } from '@/lib/v2/plan';
 
 /** Callers waiting for a call back; refreshed every minute. */
@@ -99,12 +100,16 @@ export function V2Shell({ children }: { children: ReactNode }) {
   const [focus, setFocus] = useState(false);
   const [search, setSearch] = useState(false);
   const [keys, setKeys] = useState(false);
+  const [tour, setTour] = useState(false);
+  const [tourAt, setTourAt] = useState<PlaceId | null>(null);
+  const openTour = useCallback(() => setTour(true), []);
+  const closeTour = useCallback(() => setTour(false), []);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
 
   const places = placesFor(role, features);
   const here = findPage(pathname)?.place ?? null;
 
-  const folded = focus || !open;
+  const folded = focus || (!open && !tour);
 
   // The menu stays the way you left it.
   useEffect(() => {
@@ -143,7 +148,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
   // Someone in a team is on the plan of its owner, so there is nothing for them to buy.
   const member: Plan | null = team && team.role !== 'owner' ? { text: team.owner ? `${team.owner.split(' ')[0]}’s team` : 'Your team', paid: true } : null;
   const shownPlan = member ?? plan;
-  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), setFocus, focus, features, limits, plan: shownPlan, waiting, me: team };
+  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), openTour, setFocus, focus, features, limits, plan: shownPlan, waiting, me: team };
   const groups = places.reduce<Array<{ name?: string; places: typeof places }>>((all, p) => {
     const last = all[all.length - 1];
     if (last && last.name === p.group) last.places.push(p); else all.push({ name: p.group, places: [p] });
@@ -155,7 +160,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
     const count = p.id === 'inbox' ? waiting.calls : p.id === 'texts' ? waiting.texts : 0;
     return (
       <li key={p.id}>
-        <Link href={p.href} aria-current={active ? 'page' : undefined} className="nav-item">
+        <Link href={p.href} aria-current={active ? 'page' : undefined} className="nav-item" data-tour-place={p.id} data-tour-on={tourAt === p.id || undefined}>
           {active && <motion.span layoutId="v2-nav-active" aria-hidden="true" className="nav-on" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
           <p.icon size={17} aria-hidden="true" className="relative" />
           <span className="fold relative">{p.label}</span>
@@ -220,6 +225,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
           <CallAlert />
           {pathname !== '/v2/dialer' && <CallBar />}
           <CommandMenu open={search} onClose={() => setSearch(false)} role={role} showKeys={() => setKeys(true)} />
+          {!focus && <Tour open={tour} onClose={closeTour} places={places.map((p) => p.id)} onStop={setTourAt} />}
           <ShortcutSheet open={keys} onClose={() => setKeys(false)} role={role} />
         </div>
         </LayerContext.Provider>

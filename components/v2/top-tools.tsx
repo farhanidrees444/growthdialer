@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Bell, Bot, CircleHelp, Clock, CreditCard, Keyboard, LogOut, Mail, MessageSquare, PhoneMissed, RefreshCw, Search, UserRound, Voicemail, type LucideIcon } from 'lucide-react';
+import { Bell, Bot, CircleHelp, Compass, Clock, CreditCard, Keyboard, LogOut, Mail, MessageSquare, PhoneMissed, RefreshCw, Search, UserRound, Voicemail, type LucideIcon } from 'lucide-react';
 import { useNav } from '@/components/v2/nav-context';
 import { useCallAlerts } from '@/components/v2/call-alert';
 import { usePhone } from '@/components/v2/phone';
@@ -27,11 +27,12 @@ export const KIND: Record<TodoKind, { icon: LucideIcon; label: string }> = {
 };
 
 function Help() {
-  const { openKeys, openSearch } = useNav();
+  const { openKeys, openSearch, openTour } = useNav();
   return (
     <Menu label="Help" width={248} triggerClass="btn btn-icon btn-ghost tool" trigger={<CircleHelp size={18} aria-hidden="true" />}>
       <MenuItem className="mi" onClick={openSearch}><Search size={17} aria-hidden="true" />Find anything<span className="hint"><kbd>Ctrl K</kbd></span></MenuItem>
       <MenuItem className="mi" onClick={openKeys}><Keyboard size={17} aria-hidden="true" />Keyboard shortcuts<span className="hint"><kbd>?</kbd></span></MenuItem>
+      <MenuItem className="mi tour-item" onClick={openTour}><Compass size={17} aria-hidden="true" />Take the tour</MenuItem>
       <div className="menu-part">
         <MenuItem className="mi" onClick={() => { window.location.href = 'mailto:hello@growthdialer.com'; }}><Mail size={17} aria-hidden="true" />Email support</MenuItem>
       </div>
