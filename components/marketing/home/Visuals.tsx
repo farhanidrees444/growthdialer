@@ -15,7 +15,8 @@ const LIST = [
 const RESULT = ['No answer', 'Interested', 'Voicemail', 'Call back', 'No answer'];
 
 export function PowerList() {
-  const { step, ref } = useCycle(LIST.length, 2200);
+  // One step more than the list, so the last call shows its result too.
+  const { step, ref } = useCycle(LIST.length + 1, 2200);
   return (
     <div ref={ref} className="gd-app" role="img" aria-label="A list being called one person after another. Finished calls show their result.">
       <div className="gd-app-bar"><b>Dentists and trades, December</b><span>{step} of {LIST.length} called</span></div>

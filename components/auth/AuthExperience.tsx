@@ -204,11 +204,9 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
         </button>
       </form>
 
-      {isSignup && (
-        <p className="auth-terms">
-          By creating an account, with Google or email, you agree to the <Link href="https://growthdialer.com/terms">Terms</Link> and <Link href="https://growthdialer.com/privacy">Privacy Policy</Link>.
-        </p>
-      )}
+      <p className="auth-terms">
+        {isSignup ? 'By creating an account, with Google or email,' : 'If you are new, continuing with Google creates an account and'} you agree to the <Link href="https://growthdialer.com/terms">Terms</Link> and <Link href="https://growthdialer.com/privacy">Privacy Policy</Link>.
+      </p>
       <p className="auth-switch">
         {isSignup ? 'Already have an account?' : 'New here?'}{' '}
         <button type="button" onClick={() => switchMode(isSignup ? 'login' : 'signup')}>{isSignup ? 'Sign in' : 'Start free trial'}</button>

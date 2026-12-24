@@ -283,7 +283,7 @@
   border-radius: inherit;
   background: radial-gradient(
     480px circle at var(--mx-gx, 50%) var(--mx-gy, 50%),
-    rgb(124 58 237 / 0.13),
+    rgb(106 90 240 / 0.13),
     transparent 65%
   );
   opacity: 0;
@@ -298,8 +298,8 @@
 .theme-marketing .mx-gradient-border {
   border-radius: 1.55rem;
   padding: 1.5px;
-  background: linear-gradient(135deg, rgb(124 58 237 / 0.55), rgb(56 130 246 / 0.3) 45%, rgb(9 9 11 / 0.12));
-  box-shadow: 0 24px 56px -20px rgb(109 40 217 / 0.28);
+  background: linear-gradient(135deg, rgb(106 90 240 / 0.55), rgb(56 130 246 / 0.3) 45%, rgb(9 9 11 / 0.12));
+  box-shadow: 0 24px 56px -20px rgb(90 73 230 / 0.28);
 }
 .theme-marketing .mx-gradient-border > * { border-radius: calc(1.55rem - 1.5px); }
 
@@ -344,7 +344,7 @@
 .theme-marketing .mx-step[data-active="true"] .mx-step-dot {
   border-color: var(--mx-brand);
   background: var(--mx-brand);
-  box-shadow: 0 0 0 5px rgb(109 40 217 / 0.14);
+  box-shadow: 0 0 0 5px rgb(90 73 230 / 0.14);
 }
 .theme-marketing .mx-step { opacity: 0.45; transition: opacity 0.4s ease; }
 .theme-marketing .mx-step[data-active="true"] { opacity: 1; }

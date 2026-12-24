@@ -24,8 +24,8 @@ https://claude.ai/artifact/FYWrHAu8PfTVN8oqkZvoJ3
 
 ## Website and sign-up (25 December 2026)
 Studied: PlusVibe, HappierLeads, Nooks, Orum, Salesfinity. Home page in `app/(marketing)/home.css` and `components/marketing/home`, account pages in `app/(auth)/auth.css`.
-- Two colors: the brand violet, and green (the dot in the logo) only for a real person on the line. Bricolage Grotesque for headings.
-- The first thing on the home page is a dialer the visitor can use, drawn like the ringing stage in the app. It says it is a sample.
+- Two colors: the brand violet, and green (the dot in the logo) for a real person on the line and for good news (saved, available, included). Bricolage Grotesque for headings.
+- Right under the headline on the home page is a dialer the visitor can use, drawn like the ringing stage in the app. It says it is a sample.
 - No customer logos, reviews or counts until they are real. Prices of other dialers are in `lib/marketing/public-prices.ts` with the day they were read.
 - One action per screen: Start free trial. The sign-up form asks for name, email and password, nothing else.
 

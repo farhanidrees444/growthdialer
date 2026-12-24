@@ -128,6 +128,8 @@ export function DialerDemo() {
 
   return (
     <div ref={box} className="gd-stage" role="group" aria-label="Sample calling session you can try">
+      {/* Only who picked up: the lines and the clock change too often to read out. */}
+      <p className="sr-only" role="status">{talking && !outcome ? `${person.name} picked up. Choose how the call went.` : ''}</p>
       <ul className="gd-lanes">
         {r.people.map((p, i) => {
           const state = lineOf(i);

@@ -19,7 +19,7 @@ import { TRIAL_MINUTES } from '@/lib/v2/trial';
 export const metadata: Metadata = {
   title: { absolute: 'GrowthDialer: the sales dialer that calls your list for you' },
   description:
-    `Power and parallel dialing in your browser, call transcripts and summaries, and a receptionist for missed calls. From ${STARTING_PRICE.monthly} a seat each month, or ${STARTING_PRICE.annual} billed yearly. ${TRIAL_DAYS}-day free trial, no credit card.`,
+    `Power and parallel dialing in your browser, call transcripts and summaries, and a receptionist for missed calls. From ${STARTING_PRICE.monthly} a seat each month, or ${STARTING_PRICE.annual} a month when billed yearly. ${TRIAL_DAYS}-day free trial, no credit card.`,
   alternates: { canonical: 'https://growthdialer.com' },
 };
 
@@ -131,7 +131,7 @@ export default function LandingPage() {
                 <tbody>
                   <tr data-us>
                     <th scope="row">GrowthDialer<small>Pro, up to {LIMITS.pro.lines} lines</small></th>
-                    <td><b>{usd(PRO.monthly)}</b><small>a month, or {usd(PRO.annual)} billed yearly</small></td>
+                    <td><b>{usd(PRO.monthly)}</b><small>a month, or {usd(PRO.annual)} a month billed yearly</small></td>
                     <td>Free trial online</td>
                   </tr>
                   {OTHER_DIALERS.map((d) => (
