@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { hasSubscriptionAccess } from '@/lib/billing/catalog';
 import { isGrandfatheredBillingAccess } from '@/lib/billing/access-rollout';
 import { whopSandbox } from '@/lib/billing/whop';
+import { trialOf } from '@/lib/v2/trial';
 
 /**
  * Phone numbers are part of the paid plan. A number stays with its owner for
@@ -61,6 +62,9 @@ export async function findUsersWithNumberCoverage(
           user.email_confirmed_at || user.phone_confirmed_at,
         )
       ) {
+        covered.add(userId);
+      } else if (user && !trialOf(user.created_at, 0).over) {
+        // A new account keeps its number while the free trial lasts.
         covered.add(userId);
       }
     } catch (err) {

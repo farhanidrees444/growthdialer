@@ -28,6 +28,8 @@ interface Status {
   billingEnabled?: boolean;
   accessGrandfathered?: boolean;
   sandbox?: boolean;
+  /** A new account's free trial, or a plan that ended. */
+  trial?: { daysLeft: number; usedMinutes: number; minutes: number; over: boolean; why: 'days' | 'minutes' | null; lapsed: boolean } | null;
   /** A payment that was started and not finished. Only this exact choice can be paid until it is done. */
   pendingCheckout?: { plan: BillingPlan; cycle: BillingCycle; seats: number } | null;
 }
@@ -205,6 +207,7 @@ export default function BillingPage() {
   const changeSeats = (n: number) => { setSeats(Math.min(500, Math.max(1, Math.round(n || 1)))); setCheckout(null); };
   const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   const total = purchaseTotal(plan, cycle, seats);
+  const trial = !paid ? data?.trial ?? null : null;
   const seatWord = (n: number) => `${n} ${n === 1 ? 'seat' : 'seats'}`;
   const closeChoosing = () => { setChoosing(false); setCheckout(null); };
 
@@ -234,8 +237,12 @@ export default function BillingPage() {
             ) : (
               <>
                 <div className="grow">
-                  <h2 className="h22">{free ? 'Free trial' : 'No plan yet'}</h2>
-                  <p className="mute m-0 mt-1">{free ? 'Everything but the AI Receptionist is open, and no card is on file.' : 'Choose a plan to keep calling.'}</p>
+                  <h2 className="h22">{trial ? (trial.lapsed ? 'Your plan has ended' : trial.over ? 'Your free trial has ended' : 'Free trial') : free ? 'Free trial' : 'No plan yet'}</h2>
+                  <p className="mute m-0 mt-1">{trial
+                    ? trial.lapsed ? 'Choose a plan to keep calling. Your leads, calls and recordings are still here.'
+                      : trial.over ? `${trial.why === 'minutes' ? `The ${trial.minutes} trial minutes are used.` : 'The trial week is over.'} Choose a plan to keep calling. Your leads, calls and recordings are still here.`
+                      : `${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left. No card on file. Calls to the US and Canada, one phone number.`
+                    : free ? 'Everything but the AI Receptionist is open, and no card is on file.' : 'Choose a plan to keep calling.'}</p>
                 </div>
                 <button type="button" className="btn btn-lg btn-primary" disabled={waiting !== null} onClick={() => setChoosing(true)}>Choose a plan</button>
               </>
@@ -244,12 +251,16 @@ export default function BillingPage() {
 
           <div style={{ maxWidth: 860, paddingBottom: 32 }}>
             {paid && <SetRow id="change" title="Plan and seats" text="To change your plan or seats, contact support so you are not billed twice." />}
-            {wallet?.ready && (
+            {trial && !trial.lapsed ? (
+              <SetRow id="mins" title="Trial minutes" text={`${trial.usedMinutes} of ${trial.minutes} minutes used.`}>
+                <span className="meter" role="img" aria-label={`${Math.round((trial.usedMinutes / trial.minutes) * 100)}% used`}><span style={{ width: `${(trial.usedMinutes / trial.minutes) * 100}%` }} /></span>
+              </SetRow>
+            ) : wallet?.ready && !trial && (
               <SetRow id="mins" title="Calls to the US and Canada" text={`${wallet.month.usedMinutes.toLocaleString('en-US')} of ${wallet.month.includedMinutes.toLocaleString('en-US')} minutes used this month. They are part of ${paid ? 'your plan' : 'the trial'}.`}>
                 <span className="meter" role="img" aria-label={`${Math.min(100, Math.round((wallet.month.usedMinutes / Math.max(1, wallet.month.includedMinutes)) * 100))}% used`}><span style={{ width: `${Math.min(100, (wallet.month.usedMinutes / Math.max(1, wallet.month.includedMinutes)) * 100)}%` }} /></span>
               </SetRow>
             )}
-            {wallet?.ready && (
+            {wallet?.ready && !trial && (
               <SetRow id="bal" title="Calling balance" text="Pays for calls to other countries, and for calls after the month's minutes are used.">
                 <b className="num h22" style={{ color: wallet.balance < 0 ? 'var(--bad)' : undefined }}>{usd(wallet.balance)}</b>
                 {wallet.canAdd && <button type="button" className="btn btn-40" onClick={() => setAdding(true)}>Add funds</button>}

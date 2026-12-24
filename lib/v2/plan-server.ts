@@ -5,10 +5,25 @@ import { isWhopSelected, whopSandbox } from '@/lib/billing/whop';
 import { createServiceClient } from '@/lib/supabase/service';
 import { teamOf } from '@/lib/v2/team-of';
 import { LIMITS, OPEN, isPlan, type Limits, type PlanKey } from '@/lib/v2/plan';
+import { TRIAL_MINUTES, trialOf, type Trial } from '@/lib/v2/trial';
+import { isBillingEnabled } from '@/lib/billing/billing-flag';
+import { isGrandfatheredBillingAccess } from '@/lib/billing/access-rollout';
 
-export interface AccountPlan { plan: PlanKey | 'trial'; limits: Limits }
+/** On the trial everything is open to try, on one phone number. The receptionist is decided in receptionist-server. */
+export const TRIAL_LIMITS: Limits = { ...LIMITS.pro, numbers: 1, receptionist: false, receptionistMinutes: 0, callMinutes: TRIAL_MINUTES };
 
-/** A paid plan when the subscription is live; otherwise the trial, where everything is open. */
+export interface AccountPlan { plan: PlanKey | 'trial'; limits: Limits; /** Set for a new account on the free trial, or one whose plan ended. Not set for accounts from before billing. */ trial?: Trial }
+
+/** Seconds of calls the account has made, for the trial's minutes. The owner and the people in their team. */
+async function calledSeconds(service: SupabaseClient, ownerId: string): Promise<number> {
+  const { data: people } = await service.from('team_people').select('user_id').eq('owner_id', ownerId).eq('status', 'active');
+  const ids = [ownerId, ...((people ?? []).map((p) => p.user_id as string).filter(Boolean))];
+  const { data, error } = await service.from('calls').select('duration_seconds').in('user_id', ids).gt('duration_seconds', 0).limit(5000);
+  if (error) return 0;
+  return (data ?? []).reduce((sum, c) => sum + Number(c.duration_seconds ?? 0), 0);
+}
+
+/** A paid plan when the subscription is live. Otherwise the free trial, or for accounts from before billing, everything open. */
 export async function ownPlanOf(supabase: SupabaseClient, userId: string): Promise<AccountPlan> {
   const { data } = await supabase
     .from('subscriptions')
@@ -17,12 +32,26 @@ export async function ownPlanOf(supabase: SupabaseClient, userId: string): Promi
     .order('updated_at', { ascending: false })
     .limit(1)
     .maybeSingle();
+  const provider = Boolean(data && data.billing_provider === 'whop' && data.whop_sandbox === whopSandbox());
   const live = data
     ? isWhopSelected()
-      ? data.billing_provider === 'whop' && data.whop_sandbox === whopSandbox() && hasSubscriptionAccess(data.status as string, data.current_period_end as string | null)
+      ? provider && hasSubscriptionAccess(data.status as string, data.current_period_end as string | null)
       : data.status === 'active' || data.status === 'trialing'
     : false;
-  return live && isPlan(data?.plan) ? { plan: data.plan, limits: LIMITS[data.plan] } : { plan: 'trial', limits: OPEN };
+  if (live && isPlan(data?.plan)) return { plan: data.plan, limits: LIMITS[data.plan] };
+  // Billing off, or nothing to check with: everything stays open, as before.
+  const service = isBillingEnabled() && isWhopSelected() ? createServiceClient() : null;
+  if (!service) return { plan: 'trial', limits: OPEN };
+  try {
+    const { data: found } = await service.auth.admin.getUserById(userId);
+    const user = found?.user;
+    if (!user) return { plan: 'trial', limits: OPEN };
+    if (isGrandfatheredBillingAccess(user.created_at, provider, user.email_confirmed_at || user.phone_confirmed_at)) return { plan: 'trial', limits: OPEN };
+    const trial = trialOf(user.created_at, await calledSeconds(service, userId), Date.now(), provider);
+    return { plan: 'trial', limits: TRIAL_LIMITS, trial };
+  } catch {
+    return { plan: 'trial', limits: OPEN };
+  }
 }
 
 /** What someone may use: in a team that is the plan of its owner, otherwise their own. */

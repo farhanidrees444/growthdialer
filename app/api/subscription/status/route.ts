@@ -1,3 +1,4 @@
+import { planOf } from "@/lib/v2/plan-server";
 import { hasSubscriptionAccess } from "@/lib/billing/catalog";
 import { isGrandfatheredBillingAccess } from "@/lib/billing/access-rollout";
 import { isWhopSelected, whopReady, whopSandbox } from "@/lib/billing/whop";
@@ -74,7 +75,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Could not load your pending checkout" }, { status: 503 });
   }
 
+  const account = isWhopSelected() ? await planOf(supabase, user.id).catch(() => null) : null;
+
   return NextResponse.json({
+    trial: account?.trial ?? null,
     accessGrandfathered: isWhopSelected() && isGrandfatheredBillingAccess(user.created_at,
       data?.billing_provider === "whop" && data.whop_sandbox === whopSandbox(), user.email_confirmed_at || user.phone_confirmed_at),
     pendingCheckout,

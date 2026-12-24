@@ -35,7 +35,7 @@ function useInboxWaiting(): { calls: number; texts: number; known: boolean } {
   return waiting;
 }
 
-interface Plan { text: string; paid: boolean }
+interface Plan { text: string; paid: boolean; daysLeft?: number }
 
 /** What the account is on, in words that are true: a paid plan by name, the free trial, or no plan. Read again after Billing. */
 function usePlan(onBilling: boolean): Plan | null {
@@ -44,13 +44,14 @@ function usePlan(onBilling: boolean): Plan | null {
     let alive = true;
     void fetch('/api/subscription/status', { credentials: 'same-origin', cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
-      .then((d: { active?: boolean; canManage?: boolean; plan?: string; accessGrandfathered?: boolean; billingEnabled?: boolean } | null) => {
+      .then((d: { active?: boolean; canManage?: boolean; plan?: string; accessGrandfathered?: boolean; billingEnabled?: boolean; trial?: { daysLeft: number; over: boolean; lapsed: boolean } | null } | null) => {
         if (!alive || !d) return;
-        const free = Boolean(d.accessGrandfathered || d.billingEnabled === false);
+        const free = Boolean(d.accessGrandfathered || d.billingEnabled === false || (d.trial && !d.trial.over));
         const paid = Boolean(d.active && d.canManage && d.plan);
         setPlan({
           paid,
-          text: paid ? `${d.plan!.charAt(0).toUpperCase()}${d.plan!.slice(1)} plan` : free ? 'Trial' : 'No plan yet',
+          text: paid ? `${d.plan!.charAt(0).toUpperCase()}${d.plan!.slice(1)} plan` : free ? 'Trial' : d.trial?.lapsed ? 'Plan ended' : d.trial ? 'Trial ended' : 'No plan yet',
+          daysLeft: !paid && d.trial && !d.trial.over ? d.trial.daysLeft : undefined,
         });
       })
       .catch(() => undefined);
@@ -140,7 +141,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
   }, [role, features, router]);
 
   // Someone in a team is on the plan of its owner, so there is nothing for them to buy.
-  const member = team && team.role !== 'owner' ? { text: team.owner ? `${team.owner.split(' ')[0]}’s team` : 'Your team', paid: true } : null;
+  const member: Plan | null = team && team.role !== 'owner' ? { text: team.owner ? `${team.owner.split(' ')[0]}’s team` : 'Your team', paid: true } : null;
   const shownPlan = member ?? plan;
   const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), setFocus, focus, features, limits, plan: shownPlan, waiting, me: team };
   const groups = places.reduce<Array<{ name?: string; places: typeof places }>>((all, p) => {
@@ -192,7 +193,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
               <div className="side-foot">
                 {team?.role === 'owner' && shownPlan && !shownPlan.paid && !focus && (
                   <Link href="/v2/billing" className="upgrade" aria-current={pathname === '/v2/billing' ? 'page' : undefined}>
-                    <CircleArrowUp size={17} aria-hidden="true" /><span className="fold">{shownPlan.text === 'Trial' ? 'Upgrade' : 'Choose a plan'}</span>
+                    <CircleArrowUp size={17} aria-hidden="true" /><span className="fold">{shownPlan.text === 'Trial' ? (shownPlan.daysLeft ? `Upgrade, ${shownPlan.daysLeft} ${shownPlan.daysLeft === 1 ? 'day' : 'days'} left` : 'Upgrade') : 'Choose a plan'}</span>
                   </Link>
                 )}
               </div>

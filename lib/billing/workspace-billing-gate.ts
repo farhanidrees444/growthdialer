@@ -1,6 +1,8 @@
-import { hasSubscriptionAccess } from './catalog';
-import { isGrandfatheredBillingAccess } from './access-rollout';
-import { isWhopSelected, whopSandbox } from './whop';
+import { isWhopSelected } from './whop';
+import { planOf } from '@/lib/v2/plan-server';
+import { trialStop } from '@/lib/v2/trial';
+import { HOME_COUNTRIES } from '@/lib/v2/wallet';
+import { phoneInfo } from '@/lib/v2/phone-info';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { apiForbidden } from '@/lib/api/errors';
@@ -16,22 +18,20 @@ const BLOCKED_STATUSES = new Set(['past_due', 'canceled', 'unpaid']);
 export async function assertUserCanPlaceCalls(
   supabase: SupabaseClient,
   userId: string,
-  authenticatedUser?: Pick<User, 'id' | 'created_at' | 'email_confirmed_at' | 'phone_confirmed_at'>,
+  _authenticatedUser?: Pick<User, 'id' | 'created_at' | 'email_confirmed_at' | 'phone_confirmed_at'>,
+  /** The number being called, when known: a trial calls the US and Canada only. */
+  to?: string,
 ): Promise<NextResponse | null> {
   // Billing bypass: no gating while billing is disabled.
   if (!isBillingEnabled()) return null;
 
   if (isWhopSelected()) {
-    const { data, error } = await supabase.from('subscriptions').select('status,current_period_end,whop_sandbox,billing_provider').eq('user_id', userId).maybeSingle();
-    if (error) return apiForbidden('Could not verify billing status', 'BILLING_BLOCKED');
-    const providerSubscription = data?.billing_provider === 'whop' && data.whop_sandbox === whopSandbox();
-    if (!providerSubscription) {
-      const user = authenticatedUser ?? (await supabase.auth.getUser()).data.user;
-      if (user?.id === userId && isGrandfatheredBillingAccess(user.created_at, false, user.email_confirmed_at || user.phone_confirmed_at)) return null;
-    }
-    if (!providerSubscription || !data || !hasSubscriptionAccess(data.status, data.current_period_end)) {
-      return apiForbidden('An active subscription is required. Review billing to restore calling.', 'BILLING_BLOCKED');
-    }
+    // The plan of the account: in a team that is the owner's. A paid plan calls; a new account
+    // calls while its free trial lasts; accounts from before billing stay open.
+    const account = await planOf(supabase, userId);
+    if (account.plan !== 'trial' || !account.trial) return null;
+    if (account.trial.over) return apiForbidden(trialStop(account.trial), 'BILLING_BLOCKED');
+    if (to && !HOME_COUNTRIES.includes(phoneInfo(to).country ?? '')) return apiForbidden('Calls outside the US and Canada open when you choose a plan.', 'BILLING_BLOCKED');
     return null;
   }
 

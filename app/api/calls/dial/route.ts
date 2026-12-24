@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const billingBlock = await assertUserCanPlaceCalls(supabase, userId, authUser ?? undefined);
+    const billingBlock = await assertUserCanPlaceCalls(supabase, userId, authUser ?? undefined, e164);
     if (billingBlock) return billingBlock;
 
     // Compliance guard (DNC + 8am–9pm destination-local calling window).
