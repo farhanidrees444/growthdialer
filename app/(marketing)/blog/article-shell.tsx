@@ -12,6 +12,7 @@ import { BlogHonestyBanner } from '@/components/marketing/BlogHonestyBanner';
 import { AUTHOR_BIO, BLOG_CTA } from '@/lib/marketing/honest-copy';
 import { APP_SIGNUP } from '@/lib/marketing/navigation';
 import { cn } from '@/lib/utils';
+import '../home.css';
 import '@/components/marketing/site/site.css';
 import { BreadcrumbJsonLd } from '@/components/marketing/v2/BreadcrumbJsonLd';
 
@@ -43,14 +44,14 @@ export function ArticleHeader({ category, title, lede, date, readTime, crumb }: 
   crumb: string;
 }) {
   return (
-    <header className="gd-home gd-top">
+    <div className="gd-home"><header className="gd-top">
       <div className="gd-wrap">
         <nav aria-label="Breadcrumb" className="gd-trail"><span><Link href="/blog">Blog</Link> /</span><span className="sr-only" aria-current="page">{crumb}</span><span>{category}</span></nav>
         <h1 className="!max-w-[24ch] !text-[clamp(2.2rem,4.2vw,3.5rem)]">{title}</h1>
         <p className="gd-top-lede">{lede}</p>
         <p className="gd-top-fine">{date}, {readTime}</p>
       </div>
-    </header>
+    </header></div>
   );
 }
 
@@ -336,11 +337,13 @@ export function ArticleJsonLd({
   description,
   slug,
   datePublished,
+  dateModified = datePublished,
 }: {
   title: string;
   description: string;
   slug: string;
   datePublished: string;
+  dateModified?: string;
 }) {
   const shareUrl = `https://growthdialer.com/blog/${slug}`;
   return (
@@ -366,7 +369,7 @@ export function ArticleJsonLd({
               logo: { '@type': 'ImageObject', url: 'https://growthdialer.com/logo.png' },
             },
             datePublished,
-            dateModified: datePublished,
+            dateModified,
             mainEntityOfPage: { '@type': 'WebPage', '@id': shareUrl },
           }),
         }}

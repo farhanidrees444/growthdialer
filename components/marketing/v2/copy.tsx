@@ -210,4 +210,4 @@ export const FINAL_CTA = {
 } as const;
 
 export const FOOTER_TAGLINE =
-  'The AI dialer for teams that close on calls. Dial, transcribe, and follow up — from one screen.';
+  'A sales dialer for people who call every day. It dials, writes up the call and reminds you who is next.';

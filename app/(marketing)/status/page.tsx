@@ -29,9 +29,9 @@ export default function StatusPage() {
       <Band>
         <ul>
           {PARTS.map((p) => (
-            <li key={p.name} className="flex flex-wrap items-center gap-x-8 gap-y-1 border-t border-[#e4e4ec] py-5">
-              <b className="min-w-[180px] text-[1.125rem] font-semibold">{p.name}</b>
-              <span className="flex-1 text-[#565664]">{p.note}</span>
+            <li key={p.name} className="grid gap-x-8 gap-y-1 border-t border-[#e4e4ec] py-5 sm:grid-cols-[180px_1fr_auto] sm:items-center">
+              <b className="text-[1.125rem] font-semibold">{p.name}</b>
+              <span className="text-[#565664]">{p.note}</span>
               <span className="inline-flex items-center gap-2 font-medium text-[#0c7a55]"><i className="h-2.5 w-2.5 rounded-full bg-[#3dd68c]" />No known problems</span>
             </li>
           ))}

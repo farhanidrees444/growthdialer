@@ -59,7 +59,7 @@ export function CookieConsent() {
         Is it OK to count your visit?
       </p>
       <p id="gd-consent-text" className="mt-1.5 text-[13px] leading-relaxed text-[#c3bad6]">
-        We need a few to keep you signed in. If you accept, we also count which pages people use.{" "}
+        A few cookies keep you signed in. If you accept, we also count which pages people use.{" "}
         <Link href="/privacy" className="underline underline-offset-2 hover:text-white">
           Privacy policy
         </Link>

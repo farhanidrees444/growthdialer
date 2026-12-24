@@ -27,56 +27,50 @@ type Post = {
 const POSTS: Post[] = [
   {
     slug: 'cold-calling-connect-rates-2027',
-    title: 'Cold Calling Connect Rates in 2027: What Actually Moves Them',
-    excerpt:
-      'Number reputation, spam labels, local presence, call timing, list quality and parallel dialing. What changes connect rates, what only looks like it does, and a checklist to work through.',
+    title: 'What moves cold call pick-up rates in 2027',
+    excerpt: 'Number reputation, spam labels, local numbers, timing and list quality, with a checklist to work through.',
     date: 'December 18, 2026',
     readTime: '9 min read',
     topic: 'Outbound strategy',
   },
   {
     slug: 'parallel-dialer-vs-power-dialer',
-    title: 'Parallel Dialer vs Power Dialer: Which to Use and When to Switch',
-    excerpt:
-      'Honest trade-offs by list size, team and market, the abandoned-call rules that come with parallel dialing, and an illustrative cost-per-meeting example you can redo with your own numbers.',
+    title: 'Parallel dialer or power dialer?',
+    excerpt: 'Which one fits your list, the rules that come with calling several people at once, and a cost example to redo with your own numbers.',
     date: 'December 18, 2026',
     readTime: '9 min read',
     topic: 'Dialer mechanics',
   },
   {
     slug: 'cold-call-compliance-check',
-    title: 'How to Run a Cold-Call Compliance Check Before You Scale',
-    excerpt:
-      'DNC lists, calling hours, recording consent and caller ID across the US, UK and Australia, plus a one-hour audit. General information, not legal advice.',
+    title: 'Is this cold call allowed? A one-hour check',
+    excerpt: 'Do-not-call lists, calling hours, recording consent and caller ID in the US, the UK and Australia. General information, not legal advice.',
     date: 'December 18, 2026',
     readTime: '9 min read',
     topic: 'Dialer mechanics',
   },
   {
     slug: 'best-ai-sales-dialer-2026',
-    title: '7 Best AI Sales Dialers in 2026: Honest Reviews',
-    excerpt:
-      'The major AI dialers compared from their public pages: dial modes, recording, CRM connections, and price. Read again on December 24, 2026.',
-    date: 'April 9, 2026',
-    readTime: '18 min read',
+    title: '7 AI sales dialers in 2026, compared',
+    excerpt: 'Price, several calls at once, free trial and who each one suits, from their own pricing pages.',
+    date: 'updated December 24, 2026',
+    readTime: '6 min read',
     topic: 'Buying guides',
   },
   {
     slug: 'how-parallel-dialing-works',
-    title: 'How Parallel Dialing Raises Connect Volume',
-    excerpt:
-      'How many lines, what happens at a voicemail, and the rules to follow, with an example you can redo with your own numbers.',
-    date: 'April 9, 2026',
-    readTime: '16 min read',
+    title: 'How parallel dialing works, line by line',
+    excerpt: 'What happens on each line, what a voicemail gets, and how many lines to start with.',
+    date: 'updated December 24, 2026',
+    readTime: '4 min read',
     topic: 'Dialer mechanics',
   },
   {
     slug: 'replace-sdr-team-with-ai',
-    title: 'SDR Teams and AI: What Actually Ships Today',
-    excerpt:
-      'Which parts of a rep’s day software can take over, which it cannot, and what each one costs.',
-    date: 'April 9, 2026',
-    readTime: '19 min read',
+    title: 'Can AI replace an SDR team?',
+    excerpt: 'What software can take over from a rep today, what it cannot, and how to work out if it pays.',
+    date: 'updated December 24, 2026',
+    readTime: '4 min read',
     topic: 'Outbound strategy',
   },
 ];
