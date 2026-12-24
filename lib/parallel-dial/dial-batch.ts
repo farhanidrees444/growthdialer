@@ -195,6 +195,9 @@ export async function dialParallelBatch(
     }
   };
 
+  // From here on someone may pick up. Set before the first call goes out: a voicemail can answer within a second.
+  await supabase.from('parallel_dial_sessions').update({ status: 'dialing', updated_at: new Date().toISOString() }).eq('id', session.id);
+
   // Genuine race — originate every line concurrently, not sequentially.
   const settled = await Promise.allSettled(
     assignments.map(({ lead, fromNumber }) => dialLead(lead, fromNumber)),
@@ -208,12 +211,13 @@ export async function dialParallelBatch(
   await supabase
     .from('parallel_dial_sessions')
     .update({
-      status: 'dialing',
       total_batches: batchNumber,
       total_dialed: session.total_dialed + legs.length,
       updated_at: new Date().toISOString(),
     })
     .eq('id', session.id);
+  // None of the calls could be placed.
+  if (legs.length === 0) await supabase.from('parallel_dial_sessions').update({ status: 'active' }).eq('id', session.id).eq('status', 'dialing');
 
   return { legs, leads };
 }
@@ -227,6 +231,8 @@ export async function cancelRingingLegs(
     .from('parallel_dial_legs')
     .select('id, telnyx_call_id, status')
     .eq('session_id', sessionId)
+    // Whoever is on the user's line stays: that is a conversation, not a ringing phone.
+    .eq('is_winner', false)
     .in('status', ['dialing', 'ringing', 'answered']);
 
   if (exceptLegId) query = query.neq('id', exceptLegId);

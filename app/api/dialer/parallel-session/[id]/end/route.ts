@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { apiUnauthorized, apiForbidden } from '@/lib/api/errors';
+import { closeLine, lineOf } from '@/lib/parallel-dial/line';
 import { cancelRingingLegs } from '@/lib/parallel-dial/dial-batch';
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
@@ -22,6 +23,11 @@ export async function POST(
   if (!session) return apiForbidden('Session not found');
 
   await cancelRingingLegs(supabase, id);
+  // A conversation that is still going on keeps the line; it is closed when that call ends.
+  const { data: talking } = await supabase.from('parallel_dial_legs').select('id').eq('session_id', id).eq('is_winner', true)
+    .in('status', ['answered', 'connected']).is('hangup_cause', null).limit(1).maybeSingle();
+  const left = new URL(request.url).searchParams.get('left') === '1';
+  if (!talking || left || session.status === 'active') await closeLine(lineOf(session));
 
   const endedAt = new Date().toISOString();
   const durationSeconds = session.started_at

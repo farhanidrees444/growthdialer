@@ -19,12 +19,13 @@ export interface FastAnswerResult {
  *   routing. Auto-answering it would connect the call before the agent clicks
  *   Accept; Telnyx/the agent's WebRTC client controls when this leg answers.
  * - `gd_parallel_bridge` — Parallel Dialer's agent/prospect bridge legs.
+ * - `gd_agent_line` — the user's own open line in a parallel session; the browser picks it up.
  */
 export function isBridgeLegClientState(raw: string | undefined): boolean {
   if (!raw) return false;
   try {
     const json = JSON.parse(Buffer.from(raw, 'base64').toString('utf8')) as Record<string, unknown>;
-    return Boolean(json.gd_inbound_leg_b || json.gd_parallel_bridge);
+    return Boolean(json.gd_inbound_leg_b || json.gd_parallel_bridge || json.gd_agent_line);
   } catch {
     return false;
   }

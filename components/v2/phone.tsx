@@ -10,6 +10,8 @@ import {
 } from '@/lib/v2/engine/machine';
 import { playInboundRingtone, stopInboundRingtone } from '@/lib/inbound/ringtone';
 
+import { createClient } from '@/lib/supabase/client';
+import type { LineNews } from '@/lib/parallel-dial/line';
 import { lineQuality, readSample, type LineQuality, type LineSample } from '@/lib/v2/line-quality';
 import { playThrough, saveSoundChoice, soundChoice } from '@/lib/v2/sound-choice';
 
@@ -63,6 +65,17 @@ interface PhoneApi {
   callerId: string | null;
   /** While on, an incoming call is answered at once. Used when the server connects a picked-up call to you. */
   setAutoAnswer: (on: boolean) => void;
+  /**
+   * Your own line for calling several people at once. It opens once and stays open; the server puts whoever picks up on it.
+   * `key` is made by the caller of this function and given to the server too.
+   */
+  openLine: (key: string) => void;
+  closeLine: () => void;
+  openLineState: 'off' | 'opening' | 'ready';
+  /** Who the server says is on the line. A safety net for news that got lost. */
+  syncLine: (session: string, leg: { id: string; phone: string; name: string | null; call: string | null } | null) => void;
+  /** Go on past a voicemail without waiting for it to be detected. */
+  skipVoicemail: () => void;
   /** How the current call travels. Null until it is known. */
   quality: LineQuality | null;
   /** The microphone sound of the current call. */
@@ -132,6 +145,24 @@ function startRecording(call: Call, attempt = 0): void {
   }).catch(() => undefined);
 }
 
+/** A short soft tone: someone is on your line. */
+function connectTone(): void {
+  try {
+    const ctx = new AudioContext(), osc = ctx.createOscillator(), vol = ctx.createGain(), at = ctx.currentTime;
+    osc.frequency.value = 880; osc.connect(vol); vol.connect(ctx.destination);
+    vol.gain.setValueAtTime(0.0001, at); vol.gain.exponentialRampToValueAtTime(0.09, at + 0.015); vol.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
+    osc.start(at); osc.stop(at + 0.18); osc.onended = () => void ctx.close();
+  } catch { /* no tone, the call is there anyway */ }
+}
+
+const gone = (c: Call) => c.state === 'hangup' || c.state === 'destroy' || c.state === 'purge';
+
+interface OwnLine {
+  key: string; session: string | null; handles: Call[]; ready: boolean;
+  /** The call that is on the line now, and those that were. */
+  leg: string | null; past: Set<string>; closing: boolean; stop: () => void;
+}
+
 function tabId(): string {
   try {
     const existing = sessionStorage.getItem('gd_v2_tab');
@@ -160,6 +191,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   const answerRef = useRef<() => void>(() => undefined);
   const setAutoAnswer = useCallback((on: boolean) => { autoAnswerRef.current = on; }, []);
   const waitingRef = useRef<{ call: Call; timer: number } | null>(null);
+  const ownLineRef = useRef<OwnLine | null>(null);
+  const [openLineState, setOpenLineState] = useState<'off' | 'opening' | 'ready'>('off');
   // What we know about the current or last call's saved record.
   const recordRef = useRef<{ dbId: string | null; ids: string[] }>({ dbId: null, ids: [] });
   const pendingEndRef = useRef<number | null>(null);
@@ -191,6 +224,83 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     }, delay);
   }, []);
 
+  // ── Your open line ─────────────────────────────────────────────
+  const lineCall = useCallback((): Call | null => {
+    const open = (ownLineRef.current?.handles ?? []).filter((c) => !gone(c));
+    // The newest one that carries sound: the voice service can replace the handle of an open line.
+    return [...open].reverse().find((c) => c.state === 'active') ?? open[open.length - 1] ?? null;
+  }, []);
+
+  /** Someone picked up and is on the line now. */
+  const personOn = useCallback((leg: { id: string; phone: string; name: string | null; call: string | null; control?: string }) => {
+    const line = ownLineRef.current, call = lineCall();
+    if (!line || !call || line.leg === leg.id || line.past.has(leg.id)) return;
+    const current = stateRef.current.call;
+    if (current && current.phase !== 'ended') return;
+    line.leg = leg.id;
+    callRef.current = call;
+    twinsRef.current = [call];
+    acceptedRef.current = true;
+    localActionRef.current = null;
+    recordRef.current = { dbId: leg.call, ids: leg.control ? [leg.control] : [] };
+    attachAudio(call);
+    connectTone();
+    const at = Date.now();
+    dispatch({ type: 'DIAL', id: leg.id, number: leg.phone, name: leg.name, at });
+    dispatch({ type: 'ANSWERED', id: leg.id, at });
+    if (noiseAskedRef.current !== line.key) { noiseAskedRef.current = line.key; startNoiseCancellation(call); }
+  }, [attachAudio, lineCall]);
+
+  /** The call left the line. The line stays open for the next one, unless it was to be closed. */
+  const personOff = useCallback((legId: string, reason: 'completed' | 'voicemail' | 'gone') => {
+    const line = ownLineRef.current;
+    if (!line) return;
+    line.past.add(legId);
+    if (line.leg !== legId) return;
+    line.leg = null;
+    const call = callRef.current;
+    if (stateRef.current.call?.muted) call?.unmuteAudio();
+    if (stateRef.current.call?.phase === 'held') void call?.unhold().catch(() => undefined);
+    callRef.current = null;
+    twinsRef.current = [];
+    dispatch({ type: 'ENDED', id: legId, at: Date.now(), reason });
+    window.setTimeout(() => dispatch({ type: 'CLEAR' }), END_CARD_MS);
+    if (line.closing) { line.stop(); for (const c of line.handles) if (!gone(c)) void c.hangup().catch(() => undefined); ownLineRef.current = null; setOpenLineState('off'); }
+  }, []);
+
+  /** The line rings, opens or drops. It never shows as an incoming call. */
+  const onOwnLine = useCallback((line: OwnLine, call: Call) => {
+    if (!line.handles.includes(call)) line.handles.push(call);
+    if (call.state === 'ringing') {
+      // The voice service can withdraw the first ring and send another: answer the newest one that is open.
+      const pickUp = () => {
+        if (ownLineRef.current !== line) return;
+        const newest = line.handles.filter((c) => c.state === 'ringing').pop();
+        if (newest) void newest.answer().catch(() => undefined);
+      };
+      for (const ms of [30, 700, 1600]) window.setTimeout(pickUp, ms);
+      return;
+    }
+    if (call.state === 'active') {
+      line.ready = true;
+      if (line.leg) callRef.current = call;
+      attachAudio(call);
+      setOpenLineState('ready');
+      return;
+    }
+    if (gone(call) && !line.handles.some((c) => !gone(c))) {
+      // A replacement can follow within a moment.
+      window.setTimeout(() => {
+        if (ownLineRef.current !== line || line.handles.some((c) => !gone(c))) return;
+        if (line.leg) personOff(line.leg, 'completed');
+        if (ownLineRef.current !== line) return;
+        line.stop();
+        ownLineRef.current = null;
+        setOpenLineState('off');
+      }, line.ready ? 300 : 2000);
+    }
+  }, [attachAudio, personOff]);
+
   const onCallUpdate = useCallback((call: Call) => {
     const current = stateRef.current.call;
     const live = current && current.phase !== 'ended';
@@ -206,6 +316,11 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       });
       if (w.__gdPhoneTrace.length > 200) w.__gdPhoneTrace.shift();
     } catch { /* ignore */ }
+
+    const own = ownLineRef.current, lineKey = header(call, 'X-GD-Line');
+    if (own && (own.handles.includes(call) || own.handles.some((c) => c.id === call.id) || lineKey === own.key)) { onOwnLine(own, call); return; }
+    // The line of another tab: that tab picks it up.
+    if (lineKey) return;
 
     // The second caller stopped ringing (hung up, or was sent on by the server).
     if (waitingRef.current?.call === call && (call.state === 'hangup' || call.state === 'destroy' || call.state === 'purge')) {
@@ -252,6 +367,15 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
 
     // A brand-new incoming call.
     if (call.direction === 'inbound' && call.state === 'ringing' && callRef.current !== call) {
+      // Between two people of a round you are busy too: a caller is shown, not rung through.
+      if (!live && own) {
+        if (!waitingRef.current) {
+          const timer = window.setTimeout(() => { waitingRef.current = null; setWaiting(null); }, 45_000);
+          waitingRef.current = { call, timer };
+          setWaiting({ number: callerNumber(call) });
+        }
+        return;
+      }
       if (live) {
         // While our incoming call is still ringing, a second announcement is
         // the same call under another handle: keep it as a twin. During a live
@@ -289,7 +413,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       recordRef.current = { dbId: null, ids: call.telnyxIDs?.telnyxCallControlId ? [call.telnyxIDs.telnyxCallControlId] : [] };
       dispatch({ type: 'INCOMING', id: call.id, number: callerNumber(call), name: /[a-z]/i.test(call.options?.remoteCallerName ?? '') ? call.options?.remoteCallerName ?? null : null, at: now });
       // Answer once the ringing state has been recorded; try twice in case the first is too early.
-      if (autoAnswerRef.current) { for (const ms of [120, 600, 1400]) window.setTimeout(() => answerRef.current(), ms); return; }
+      // Only calls the app placed to itself: a customer who calls in carries their own number and rings.
+      if (autoAnswerRef.current && !header(call, 'X-GD-From-Number')) { for (const ms of [120, 600, 1400]) window.setTimeout(() => answerRef.current(), ms); return; }
       playInboundRingtone();
       return;
     }
@@ -359,7 +484,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       default:
         break;
     }
-  }, [attachAudio]);
+  }, [attachAudio, onOwnLine]);
 
   const connect = useCallback(async () => {
     if (!aliveRef.current) return;
@@ -380,7 +505,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       // Applies to answered (incoming) calls too; no microphone prompt happens here.
       void client.setAudioSettings(micSettings()).catch(() => undefined);
       clientRef.current = client;
-      if (previous && !callRef.current) { try { previous.disconnect(); } catch { /* ignore */ } }
+      if (previous && !callRef.current && !ownLineRef.current) { try { previous.disconnect(); } catch { /* ignore */ } }
 
       client.on('telnyx.ready', () => {
         if (clientRef.current !== client) return;
@@ -403,7 +528,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       if (refreshTimer.current !== null) window.clearTimeout(refreshTimer.current);
       refreshTimer.current = window.setTimeout(() => {
         // Refresh the sign-in before it expires, but never in the middle of a call.
-        const retry = () => (callRef.current ? window.setTimeout(retry, 30_000) : void connectRef.current());
+        const retry = () => (callRef.current || ownLineRef.current ? window.setTimeout(retry, 30_000) : void connectRef.current());
         retry();
       }, TOKEN_REFRESH_MS);
     } catch (err) {
@@ -459,7 +584,12 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
     const current = () => (line === 'ready' ? 'online' : 'away');
     send(current());
     const timer = window.setInterval(() => send(navigator.onLine ? current() : 'offline'), HEARTBEAT_MS);
-    const bye = () => send('offline', true);
+    const bye = () => {
+      send('offline', true);
+      // Nobody is called for a browser that is gone.
+      const session = ownLineRef.current?.session;
+      if (session && navigator.sendBeacon) navigator.sendBeacon(`/api/dialer/parallel-session/${session}/end?left=1`);
+    };
     window.addEventListener('pagehide', bye);
     return () => { window.clearInterval(timer); window.removeEventListener('pagehide', bye); };
   }, [line]);
@@ -559,7 +689,77 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
   }, [attachAudio]);
   useEffect(() => { answerRef.current = answer; }, [answer]);
 
+  const endPerson = useCallback((voicemail: boolean) => {
+    const line = ownLineRef.current;
+    if (!line?.leg) return;
+    // Ended before the server told us which session this is: let go of the line, which ends the call.
+    if (!line.session) { line.closing = true; personOff(line.leg, 'completed'); return; }
+    void fetch(`/api/dialer/parallel-session/${line.session}/hangup`, { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ voicemail }) }).catch(() => undefined);
+    personOff(line.leg, voicemail ? 'voicemail' : 'completed');
+  }, [personOff]);
+  const skipVoicemail = useCallback(() => endPerson(true), [endPerson]);
+
+  const closeLine = useCallback(() => {
+    const line = ownLineRef.current;
+    if (!line) return;
+    // A conversation is finished first.
+    if (line.leg) { line.closing = true; return; }
+    line.stop();
+    ownLineRef.current = null;
+    setOpenLineState('off');
+    for (const c of line.handles) if (!gone(c)) void c.hangup().catch(() => undefined);
+  }, []);
+
+  const openLine = useCallback((key: string) => {
+    const now = ownLineRef.current;
+    if (now?.key === key && (now.ready || now.handles.some((c) => !gone(c)))) return;
+    if (now) { now.stop(); for (const c of now.handles) if (!gone(c)) void c.hangup().catch(() => undefined); }
+    const db = createClient();
+    const channel = db.channel(`line:${key}`)
+      .on('broadcast', { event: 'line' }, ({ payload }) => {
+        const news = payload as LineNews;
+        if (news.type === 'on') personOn({ id: news.leg, phone: news.phone, name: news.name, call: news.call, control: news.control });
+        else personOff(news.leg, news.why === 'ended' ? 'completed' : news.why);
+      })
+      .subscribe();
+    const line: OwnLine = { key, session: null, handles: [], ready: false, leg: null, past: now?.key === key ? now.past : new Set(), closing: false, stop: () => { void db.removeChannel(channel); } };
+    ownLineRef.current = line;
+    setOpenLineState('opening');
+    // Never answered: nothing keeps waiting for it.
+    window.setTimeout(() => {
+      if (ownLineRef.current !== line || line.ready || line.handles.some((c) => !gone(c))) return;
+      line.stop(); ownLineRef.current = null; setOpenLineState('off');
+    }, 35_000);
+  }, [personOn, personOff]);
+
+  const syncLine = useCallback<PhoneApi['syncLine']>((session, leg) => {
+    const line = ownLineRef.current;
+    if (!line) return;
+    line.session = session;
+    if (leg) personOn(leg);
+  }, [personOn]);
+
+  // While someone is on the line, look now and then whether they still are. Also when the dialer page is closed.
+  const talkingLeg = state.call && state.call.phase !== 'ended' ? state.call.id : null;
+  useEffect(() => {
+    if (!talkingLeg || openLineState !== 'ready') return undefined;
+    const timer = window.setInterval(() => {
+      const line = ownLineRef.current;
+      if (!line?.session || line.leg !== talkingLeg) return;
+      void fetch(`/api/dialer/parallel-session/${line.session}`, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null))
+        .then((j: { legs?: Array<{ id: string; status: string; is_winner: boolean; hangup_cause: string | null }> } | null) => {
+          const leg = j?.legs?.find((l) => l.id === talkingLeg);
+          if (!leg) return;
+          if (leg.status === 'voicemail') personOff(talkingLeg, 'voicemail');
+          else if (!leg.is_winner && leg.status !== 'answered') personOff(talkingLeg, 'gone');
+          else if (leg.is_winner && leg.status === 'connected' && leg.hangup_cause) personOff(talkingLeg, 'completed');
+        }).catch(() => undefined);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [talkingLeg, openLineState, personOff]);
+
   const end = useCallback((action: 'decline' | 'hangup') => {
+    if (ownLineRef.current?.leg && action === 'hangup') { endPerson(false); return; }
     const call = callRef.current;
     if (!call) {
       // Declined in the short gap between two handles: stop the ring now.
@@ -578,7 +778,7 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
       if (twin !== call) void twin.hangup().catch(() => undefined);
     }
     void call.hangup().catch(() => undefined);
-  }, []);
+  }, [endPerson]);
 
   const toggleMute = useCallback(() => {
     const call = callRef.current;
@@ -647,7 +847,8 @@ export function PhoneProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<PhoneApi>(() => ({
     state, dial, answer, decline: () => end('decline'), hangup: () => end('hangup'), toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer, callerId, quality, micStream, chooseMic, chooseSpeaker,
-  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer, callerId, quality, micStream, chooseMic, chooseSpeaker]);
+    openLine, closeLine, openLineState, syncLine, skipVoicemail,
+  }), [state, dial, answer, end, toggleMute, toggleHold, sendDigit, reconnect, findCallRecord, waiting, setAutoAnswer, callerId, quality, micStream, chooseMic, chooseSpeaker, openLine, closeLine, openLineState, syncLine, skipVoicemail]);
 
   return (
     <PhoneContext.Provider value={api}>

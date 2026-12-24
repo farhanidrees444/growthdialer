@@ -13,10 +13,11 @@ test('voicemail and fax are left behind; people and unsure pickups are connected
   for (const r of ['human', 'human_residence', 'human_business', 'not_sure', 'silence', 'silent']) assert.equal(pickupKind(r), 'person');
 });
 
-test('with detection on, a pickup alone never stops the other lines', () => {
-  const start = answered.indexOf('if (sessionRow.amd_enabled) {');
-  const end = answered.indexOf("const pendingStatus = 'connected';");
+test('without an open line, a pickup alone never stops the other lines or takes yours', () => {
+  const start = answered.indexOf('export async function handleParallelLegAnswered('), end = answered.indexOf('export async function answeredQuickly(');
   assert.ok(start > 0 && end > start);
-  assert.doesNotMatch(answered.slice(start, end), /cancelOtherLegs|is_winner: true/);
+  const body = answered.slice(start, end);
+  assert.doesNotMatch(body, /cancelOtherLegs/);
+  assert.ok(body.indexOf('if (session.amd_enabled) return waiting;') < body.indexOf('claimAndBridgeHuman'));
   assert.match(answered, /\['failed', 'canceled', 'voicemail'\]\.includes\(leg\.status\)/);
 });

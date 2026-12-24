@@ -110,6 +110,12 @@ type SupabaseClient = ReturnType<typeof createServiceClient>;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Calls we place to a browser arrive at its own sign-in name, never at a phone number. */
+const ringsBrowser = (to: string | undefined) => /^(sip:)?gencred/i.test(to ?? '');
+
+/** The line of a several-lines round this event belongs to, known before the line's own id is saved. */
+const legIdOf = (state: Record<string, unknown> | null): string | null => (typeof state?.parallel_leg_id === 'string' ? state.parallel_leg_id : null);
+
 /**
  * Missed inbound call → in-app notification + device push for the row's user
  * (the number owner for server-recorded inbound rows), honouring the
@@ -268,10 +274,17 @@ async function processTelnyxWebhookBackground(
         const bridgeState = decodeClientState(
           (payload as TelnyxEventPayload & { client_state?: string }).client_state,
         );
-        if (bridgeState?.gd_inbound_leg_b || bridgeState?.gd_parallel_bridge) {
+        if (bridgeState?.gd_inbound_leg_b || bridgeState?.gd_parallel_bridge || bridgeState?.gd_agent_line) {
           // Leg B of a SIP transfer (ring-group agent) or parallel-dial bridge leg —
           // internal signaling leg, never a customer-facing `calls` row.
           console.log('[WEBHOOK] Internal bridge/transfer leg initiated:', callControlId);
+          return;
+        }
+
+        if (ringsBrowser(payload.to)) {
+          // The browser's end of a call we placed to it. Not a caller: without this it was taken for
+          // a call to an unknown number and hung up, and the browser saw its first ring withdrawn.
+          console.log('[WEBHOOK] Browser end of an internal call:', callControlId);
           return;
         }
 
@@ -464,6 +477,7 @@ async function processTelnyxWebhookBackground(
           callControlId,
           amdResult,
           payload.from ?? null,
+          legIdOf(decodeClientState(payload.client_state)),
         );
         console.log('[WEBHOOK] AMD result:', amdResult, 'for', callControlId);
       }
@@ -486,6 +500,13 @@ async function processTelnyxWebhookBackground(
       const answeredBridgeState = decodeClientState(
         (payload as TelnyxEventPayload & { client_state?: string }).client_state,
       );
+
+      if (answeredBridgeState?.gd_agent_line && callControlId) {
+        const { lineAnswered } = await import('@/lib/parallel-dial/line');
+        await lineAnswered(supabase, String(answeredBridgeState.parallel_session_id), String(answeredBridgeState.line_key), callControlId);
+        console.log('[LINE] open | session:', String(answeredBridgeState.parallel_session_id));
+        return;
+      }
 
       if (answeredBridgeState?.gd_coaching_join && callControlId) {
         await handleCoachLegAnswered(supabase, callControlId, answeredBridgeState);
@@ -583,6 +604,7 @@ async function processTelnyxWebhookBackground(
           supabase,
           callControlId,
           payload.from ?? null,
+          legIdOf(answeredBridgeState),
         );
         waitingForPerson = Boolean(parallel.pendingAmd);
         if (parallel.sessionId) {
@@ -656,6 +678,11 @@ async function processTelnyxWebhookBackground(
       }
 
       const hangupBridgeState = decodeClientState(payload.client_state);
+      if (hangupBridgeState?.gd_agent_line && callControlId) {
+        const { handleLineEnded } = await import('@/lib/parallel-dial/handle-answered');
+        await handleLineEnded(supabase, String(hangupBridgeState.parallel_session_id), callControlId);
+        return;
+      }
 
       // The user's side of a several-lines call ended: end the other person's side too,
       // so nobody is left on a silent line.

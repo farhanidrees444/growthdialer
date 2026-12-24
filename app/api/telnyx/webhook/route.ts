@@ -15,6 +15,9 @@ import {
 } from '@/lib/telnyx/fast-answer';
 import { isExplicitOutboundTelnyxPayload } from '@/lib/telephony/telnyx/payload-utils';
 
+import { decodeClientState } from '@/lib/inbound/telnyx-actions';
+import { answeredQuickly } from '@/lib/parallel-dial/handle-answered';
+import { createServiceClient } from '@/lib/supabase/service';
 import { passWordsOn } from '@/lib/v2/live-words-server';
 import { saveReceptionist } from '@/lib/v2/receptionist-server';
 
@@ -29,6 +32,18 @@ function readClientState(payload: Record<string, unknown>): string | undefined {
   const data = payload.data as Record<string, unknown> | undefined;
   const inner = (data?.payload as Record<string, unknown> | undefined) ?? {};
   return typeof inner.client_state === 'string' ? inner.client_state : undefined;
+}
+
+async function joinAtOnce(payload: Record<string, unknown>, callControlId: string): Promise<void> {
+  const state = decodeClientState(readClientState(payload));
+  if (!state?.parallel_leg_id) return;
+  const supabase = createServiceClient();
+  if (!supabase) return;
+  try {
+    await answeredQuickly(supabase, state, callControlId);
+  } catch (err) {
+    console.error('[LINE] quick join failed:', err);
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -70,6 +85,9 @@ export async function POST(request: NextRequest) {
 
   console.log('[INBOUND-WEBHOOK-RECEIVED]', eventType, callControlId ?? 'no-control-id');
 
+  // Someone picked up in a round of several calls: join them to the user's open line before anything else.
+  const joined = eventType === 'call.answered' && callControlId ? joinAtOnce(payload, callControlId) : null;
+
   if (eventType === 'call.initiated' && callControlId) {
     if (isBridgeLegClientState(readClientState(payload))) {
       answerMeta = skippedAnswerResult('bridge_leg');
@@ -96,7 +114,9 @@ export async function POST(request: NextRequest) {
   });
 
   if (eventLogId) {
-    waitUntil(processVoiceWebhookEvent(eventLogId, payload, answerMeta));
+    waitUntil(Promise.resolve(joined).then(() => processVoiceWebhookEvent(eventLogId, payload, answerMeta)));
+  } else if (joined) {
+    waitUntil(joined);
   }
 
   return NextResponse.json({ received: true });

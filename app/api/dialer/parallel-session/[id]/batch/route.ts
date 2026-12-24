@@ -4,6 +4,7 @@ import { apiUnauthorized, apiForbidden } from '@/lib/api/errors';
 import { assertUserCanPlaceCalls } from '@/lib/billing/workspace-billing-gate';
 import { CallerIdCapError, dialParallelBatch } from '@/lib/parallel-dial/dial-batch';
 import type { DialerQueueConfig } from '@/lib/dialer/queue-query';
+import { ensureLine } from '@/lib/parallel-dial/line';
 import type { ParallelDialSession } from '@/lib/parallel-dial/types';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
 
@@ -22,6 +23,7 @@ export async function POST(
     const body = await request.json().catch(() => ({})) as {
       exclude_lead_ids?: string[];
       queue_config?: DialerQueueConfig;
+      line_key?: string;
     };
 
     const { data: session } = await supabase
@@ -39,6 +41,7 @@ export async function POST(
     const billingBlock = await assertUserCanPlaceCalls(supabase, user.id, user);
     if (billingBlock) return billingBlock;
 
+    const line = ensureLine(supabase, session, body.line_key);
     const { legs, leads } = await dialParallelBatch(
       supabase,
       session as ParallelDialSession,
@@ -49,6 +52,7 @@ export async function POST(
       },
     );
 
+    const lineOpen = await line;
     const { data: refreshed } = await supabase
       .from('parallel_dial_sessions')
       .select('*')
@@ -59,6 +63,7 @@ export async function POST(
       session: refreshed,
       legs,
       leads_dialed: leads.length,
+      line: lineOpen,
     });
   } catch (err) {
     if (err instanceof CallerIdCapError) {

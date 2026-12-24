@@ -9,7 +9,9 @@
 export type LineState = 'offline' | 'connecting' | 'ready';
 export type CallPhase = 'ringing' | 'dialing' | 'active' | 'held' | 'ended';
 export type EndReason =
-  | 'completed' | 'declined' | 'missed' | 'no_answer' | 'busy' | 'failed' | 'cancelled';
+  | 'completed' | 'declined' | 'missed' | 'no_answer' | 'busy' | 'failed' | 'cancelled'
+  /** On the open line of a round: a machine picked up, or they left before it was clear who it was. */
+  | 'voicemail' | 'gone';
 
 export interface EngineCall {
   id: string;
@@ -156,6 +158,8 @@ const END_TEXT: Record<EndReason, string> = {
   busy: 'Line busy',
   failed: 'Call could not be connected',
   cancelled: 'Call cancelled',
+  voicemail: 'Voicemail',
+  gone: 'They hung up',
 };
 export function endText(reason: EndReason | null): string {
   return END_TEXT[reason ?? 'completed'];

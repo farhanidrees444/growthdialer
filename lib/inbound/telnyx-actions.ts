@@ -57,6 +57,10 @@ export async function dialVoiceLeg(params: {
   linkTo?: string;
   /** When false, bridge manually on Leg B answered (inbound accept flow). Default true. */
   bridgeOnAnswer?: boolean;
+  /** Extra lines the browser can read when it rings. */
+  headers?: Array<{ name: string; value: string }>;
+  /** The call ends by itself after this long. */
+  timeLimitSecs?: number;
 }): Promise<TelnyxActionResult> {
   const webhookUrl = resolveVoiceWebhookUrl();
   if (!webhookUrl) {
@@ -77,6 +81,8 @@ export async function dialVoiceLeg(params: {
       timeout_secs: params.timeoutSecs ?? 45,
     };
 
+    if (params.headers?.length) body.custom_headers = params.headers;
+    if (params.timeLimitSecs) body.time_limit_secs = params.timeLimitSecs;
     if (params.clientState) {
       body.client_state = Buffer.from(JSON.stringify(params.clientState)).toString('base64');
     }

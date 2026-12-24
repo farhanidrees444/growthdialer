@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { playMessageAndHangup, savedMessage } from '@/lib/voicemail/drop-on-call';
-import { claimAndBridgeHuman, releaseSessionIfIdle } from './handle-answered';
+import { claimAndBridgeHuman, confirmPerson, nextOnLine, personPickedUp, releaseSessionIfIdle } from './handle-answered';
 import { hangupCallControl } from './agent-bridge';
+import { lineOf, tellLine } from './line';
 
 export type PickupKind = 'machine' | 'person';
 
@@ -20,25 +21,34 @@ export async function handleParallelLegAmd(
   callControlId: string,
   result: string,
   fromNumber: string | null,
+  legId: string | null = null,
 ): Promise<void> {
-  const { data: leg } = await supabase
-    .from('parallel_dial_legs')
-    .select('id, session_id, status, is_winner, call_id')
-    .eq('telnyx_call_id', callControlId)
-    .maybeSingle();
+  const find = supabase.from('parallel_dial_legs').select('id, session_id, status, is_winner, call_id');
+  const { data: leg } = await (legId ? find.eq('id', legId) : find.eq('telnyx_call_id', callControlId)).maybeSingle();
 
   // Lines that were stopped, ended or already connected need nothing more.
   if (!leg || !['dialing', 'ringing', 'answered'].includes(leg.status)) return;
 
   const { data: session } = await supabase
     .from('parallel_dial_sessions')
-    .select('user_id, workspace_id, vm_drop_enabled, amd_enabled')
+    .select('id, user_id, workspace_id, vm_drop_enabled, amd_enabled, status, queue_config')
     .eq('id', leg.session_id)
     .single();
 
   if (!session?.amd_enabled) return;
+  const line = lineOf(session);
 
   if (pickupKind(result) === 'machine') {
+    if (leg.is_winner) {
+      // The user heard the start of a greeting. The line is taken back, unless they are leaving their message.
+      const { data: left } = await supabase.from('calls').select('id').eq('telnyx_call_id', callControlId).eq('disposition', 'voicemail').limit(1).maybeSingle();
+      if (left) { await confirmPerson(supabase, session, leg.id); return; }
+      await markVoicemail(supabase, leg, callControlId);
+      if (line) await tellLine(line.key, { type: 'off', leg: leg.id as string, why: 'voicemail' });
+      await hangupCallControl(callControlId);
+      await nextOnLine(supabase, leg.session_id);
+      return;
+    }
     await markVoicemail(supabase, leg, callControlId);
     // The next people can be called while the message is left on this line.
     await releaseSessionIfIdle(supabase, leg.session_id);
@@ -53,7 +63,9 @@ export async function handleParallelLegAmd(
     return;
   }
 
-  await claimAndBridgeHuman(supabase, leg, callControlId, fromNumber, session);
+  if (leg.is_winner) await confirmPerson(supabase, session, leg.id);
+  else if (line) await personPickedUp(supabase, session, leg.id, callControlId);
+  else await claimAndBridgeHuman(supabase, leg, callControlId, fromNumber, session);
 }
 
 /** Longest greeting we wait for before the line is ended without a message. */
@@ -62,7 +74,7 @@ const GREETING_MS = 36_000;
 type OpenLeg = { id: string; call_id: string | null };
 
 /** Reached voicemail. It becomes "left voicemail" only if a message is really played. */
-async function markVoicemail(supabase: SupabaseClient, leg: OpenLeg, callControlId: string): Promise<void> {
+export async function markVoicemail(supabase: SupabaseClient, leg: OpenLeg, callControlId: string): Promise<void> {
   const now = new Date().toISOString();
   await supabase.from('parallel_dial_legs').update({ is_winner: false, status: 'voicemail', updated_at: now }).eq('id', leg.id);
   // The same line can be saved twice, so mark it by its line id as well.

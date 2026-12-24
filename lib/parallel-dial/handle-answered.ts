@@ -3,6 +3,7 @@ import { bridgeProspectToAgent } from './agent-bridge';
 import { triggerParallelLegTrackingAsync } from './leg-tracking';
 import { getTelephonyProvider } from '@/lib/telephony';
 import { maybeAutoStartRecording } from '@/lib/recordings/auto-start';
+import { closeLine, joinLine, lineEnded, lineOf, tellLine } from './line';
 
 async function hangupLeg(callControlId: string): Promise<void> {
   try {
@@ -81,6 +82,11 @@ async function cancelOtherLegs(
       }
     }),
   );
+}
+
+async function countPerson(supabase: SupabaseClient, sessionId: string): Promise<void> {
+  const { data } = await supabase.from('parallel_dial_sessions').select('total_connects').eq('id', sessionId).maybeSingle();
+  if (data) await supabase.from('parallel_dial_sessions').update({ total_connects: (data.total_connects ?? 0) + 1, updated_at: new Date().toISOString() }).eq('id', sessionId);
 }
 
 async function markSessionConnected(
@@ -169,149 +175,182 @@ async function startRecordingForParallelLeg(
   await maybeAutoStartRecording(supabase, callRow, callControlId);
 }
 
+/** A line on which a person was confirmed while someone else was still being heard. It is next. */
+const PERSON_WAITS = 'person_waits';
+interface RoundSession { id: string; user_id: string; workspace_id?: string | null; vm_drop_enabled?: boolean | null; amd_enabled?: boolean | null; status?: string; queue_config?: unknown }
+const SESSION = 'id, user_id, workspace_id, vm_drop_enabled, amd_enabled, status, queue_config';
+
 /**
- * When a parallel-dial leg is answered, claim winner (first answer wins),
- * cancel other ringing legs, and bridge prospect to agent WebRTC.
+ * Put a picked-up call on the user's open line. One at a time: false when somebody is already on it.
+ * Whether it is a person is checked while they talk, so nobody says "hello" into silence.
+ */
+export async function putOnLine(supabase: SupabaseClient, sessionId: string, legId: string, callControlId: string): Promise<boolean> {
+  const { data: session } = await supabase
+    .from('parallel_dial_sessions')
+    .update({ status: 'connected', updated_at: new Date().toISOString() })
+    .eq('id', sessionId).eq('status', 'dialing').select(SESSION).maybeSingle();
+  if (!session) return false;
+
+  const [{ data: leg }, line] = await Promise.all([
+    supabase.from('parallel_dial_legs')
+      .update({ is_winner: true, status: 'answered', updated_at: new Date().toISOString() })
+      .eq('id', legId).eq('is_winner', false).in('status', ['dialing', 'ringing', 'answered'])
+      .select('id, call_id, phone, lead_name').maybeSingle(),
+    joinLine(supabase, session as RoundSession, callControlId),
+  ]);
+  if (!leg || !line) {
+    // They hung up in between, or the line could not take them. The round goes on.
+    await hangupLeg(callControlId);
+    if (leg) {
+      await supabase.from('parallel_dial_legs').update({ is_winner: false, status: 'failed', updated_at: new Date().toISOString() }).eq('id', legId);
+    }
+    await nextOnLine(supabase, sessionId);
+    return false;
+  }
+  await Promise.all([
+    tellLine(line.key, { type: 'on', leg: leg.id as string, call: (leg.call_id as string | null) ?? null, control: callControlId, phone: leg.phone as string, name: (leg.lead_name as string | null) ?? null }),
+    supabase.from('calls').update({ telnyx_webrtc_leg_id: line.id }).eq('telnyx_call_id', callControlId),
+  ]);
+  await startRecordingForParallelLeg(supabase, legId, callControlId);
+  return true;
+}
+
+/** The one on the line is a person: the other lines of the round are stopped. */
+export async function confirmPerson(supabase: SupabaseClient, session: RoundSession, legId: string): Promise<void> {
+  const { data: leg } = await supabase.from('parallel_dial_legs')
+    .update({ status: 'connected', hangup_cause: null, updated_at: new Date().toISOString() })
+    .eq('id', legId).eq('is_winner', true).eq('status', 'answered').select('id').maybeSingle();
+  if (!leg) return;
+  await Promise.all([
+    cancelOtherLegs(supabase, session.id, legId, session.user_id, session.workspace_id ?? null, false),
+    countPerson(supabase, session.id),
+  ]);
+}
+
+/** The line is free again: the next one who picked up goes on it, a confirmed person first. Otherwise the round goes on. */
+export async function nextOnLine(supabase: SupabaseClient, sessionId: string): Promise<void> {
+  await supabase.from('parallel_dial_sessions').update({ status: 'dialing', updated_at: new Date().toISOString() }).eq('id', sessionId).eq('status', 'connected');
+  const { data: waiting } = await supabase.from('parallel_dial_legs')
+    .select('id, telnyx_call_id, hangup_cause').eq('session_id', sessionId).eq('status', 'answered').eq('is_winner', false).order('updated_at', { ascending: true });
+  const list = [...(waiting ?? [])].sort((a, b) => Number(b.hangup_cause === PERSON_WAITS) - Number(a.hangup_cause === PERSON_WAITS));
+  for (const leg of list) {
+    if (!leg.telnyx_call_id) continue;
+    const { data: session } = await supabase.from('parallel_dial_sessions').select(SESSION).eq('id', sessionId).maybeSingle();
+    // With a message to leave, only confirmed people are put through.
+    if (!session || (session.vm_drop_enabled && leg.hangup_cause !== PERSON_WAITS)) continue;
+    if (await putOnLine(supabase, sessionId, leg.id as string, leg.telnyx_call_id as string)) {
+      if (leg.hangup_cause === PERSON_WAITS) await confirmPerson(supabase, session as RoundSession, leg.id as string);
+      return;
+    }
+    return; // that try already looked for the next one
+  }
+  await releaseSessionIfIdle(supabase, sessionId);
+}
+
+/** A person was confirmed on a line that is not on the open line yet. */
+export async function personPickedUp(supabase: SupabaseClient, session: RoundSession, legId: string, callControlId: string): Promise<void> {
+  if (await putOnLine(supabase, session.id, legId, callControlId)) { await confirmPerson(supabase, session, legId); return; }
+  const { data: now } = await supabase.from('parallel_dial_legs').select('id, status, is_winner').eq('session_id', session.id).eq('is_winner', true).in('status', ['answered', 'connected']).is('hangup_cause', null).limit(1).maybeSingle();
+  if (now?.status === 'answered') {
+    // The one on the line may still turn out to be a voicemail. This person is next.
+    await supabase.from('parallel_dial_legs').update({ status: 'answered', hangup_cause: PERSON_WAITS, updated_at: new Date().toISOString() }).eq('id', legId).in('status', ['dialing', 'ringing', 'answered']);
+    return;
+  }
+  await hangupLeg(callControlId);
+  await supabase.from('parallel_dial_legs').update({ status: 'canceled', updated_at: new Date().toISOString() }).eq('id', legId).in('status', ['dialing', 'ringing', 'answered']);
+}
+
+/** The user ended the call themselves, or passed over a voicemail before it was detected. */
+export async function endOnLine(supabase: SupabaseClient, session: RoundSession, voicemail: boolean): Promise<boolean> {
+  const { data: leg } = await supabase.from('parallel_dial_legs').select('id, telnyx_call_id, call_id, status')
+    .eq('session_id', session.id).eq('is_winner', true).in('status', ['answered', 'connected']).is('hangup_cause', null).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+  if (!leg?.telnyx_call_id) return false;
+  if (voicemail && leg.status === 'answered') {
+    const { markVoicemail } = await import('./handle-amd');
+    await markVoicemail(supabase, leg as { id: string; call_id: string | null }, leg.telnyx_call_id as string);
+    await hangupLeg(leg.telnyx_call_id as string);
+    await nextOnLine(supabase, session.id);
+    return true;
+  }
+  // Ending the call says that it was one: the round is over and the result is asked.
+  await confirmPerson(supabase, session, leg.id as string);
+  await hangupLeg(leg.telnyx_call_id as string);
+  return true;
+}
+
+/** The user's browser is gone: nobody may be called without them. */
+export async function handleLineEnded(supabase: SupabaseClient, sessionId: string, lineId: string): Promise<void> {
+  const { data: session } = await supabase.from('parallel_dial_sessions').select(SESSION).eq('id', sessionId).maybeSingle();
+  const line = lineOf(session);
+  if (!session || line?.id !== lineId) return;
+  await lineEnded(supabase, sessionId, lineId);
+  if (session.status === 'ended') return;
+  const { cancelRingingLegs } = await import('./dial-batch');
+  await cancelRingingLegs(supabase, sessionId);
+  await supabase.from('parallel_dial_sessions').update({ status: 'active', updated_at: new Date().toISOString() }).eq('id', sessionId).in('status', ['dialing', 'connected']);
+  console.log('[LINE] closed | session:', sessionId);
+}
+
+/**
+ * Someone, or a machine, picked up. With an open line they are joined to it at once; without one
+ * (or when a message is left on voicemails) the detection decides first.
  */
 export async function handleParallelLegAnswered(
   supabase: SupabaseClient,
   callControlId: string,
   fromNumber: string | null,
+  legId: string | null = null,
 ): Promise<{ bridged: boolean; sessionId?: string; legId?: string; pendingAmd?: boolean }> {
-  const { data: leg } = await supabase
-    .from('parallel_dial_legs')
-    .select('id, session_id, status, is_winner')
-    .eq('telnyx_call_id', callControlId)
-    .maybeSingle();
-
+  const find = supabase.from('parallel_dial_legs').select('id, session_id, status, is_winner');
+  const { data: leg } = await (legId ? find.eq('id', legId) : find.eq('telnyx_call_id', callControlId)).maybeSingle();
   if (!leg) return { bridged: false };
+  // Already on the line: the quick path was faster.
+  if (leg.is_winner) return { bridged: true, pendingAmd: true, sessionId: leg.session_id, legId: leg.id };
 
-  const { data: sessionRow } = await supabase
-    .from('parallel_dial_sessions')
-    .select('user_id, workspace_id, vm_drop_enabled, amd_enabled, status')
-    .eq('id', leg.session_id)
-    .single();
-
-  if (!sessionRow || !['dialing', 'active'].includes(sessionRow.status)) {
+  const { data: session } = await supabase.from('parallel_dial_sessions').select(SESSION).eq('id', leg.session_id).maybeSingle();
+  if (!session || !['dialing', 'active', 'connected'].includes(session.status)) {
     await hangupLeg(callControlId);
-    await supabase
-      .from('parallel_dial_legs')
-      .update({ status: 'canceled', updated_at: new Date().toISOString() })
-      .eq('id', leg.id);
+    await supabase.from('parallel_dial_legs').update({ status: 'canceled', updated_at: new Date().toISOString() }).eq('id', leg.id);
     return { bridged: false };
   }
+  await supabase.from('parallel_dial_legs').update({ status: 'answered', updated_at: new Date().toISOString() }).eq('id', leg.id).in('status', ['dialing', 'ringing']);
+  const waiting = { bridged: false, pendingAmd: true, sessionId: leg.session_id as string, legId: leg.id as string };
 
-  if (sessionRow.amd_enabled) {
-    // Voicemail also "answers". The other lines keep ringing until we know a person picked up.
-    await supabase
-      .from('parallel_dial_legs')
-      .update({ status: 'answered', updated_at: new Date().toISOString() })
-      .eq('id', leg.id)
-      .in('status', ['dialing', 'ringing']);
-    return { bridged: false, pendingAmd: true, sessionId: leg.session_id, legId: leg.id };
+  if (lineOf(session) && !session.vm_drop_enabled) {
+    if (await putOnLine(supabase, session.id, leg.id, callControlId)) {
+      if (!session.amd_enabled) await confirmPerson(supabase, session, leg.id);
+      return { ...waiting, bridged: true };
+    }
+    if (session.status !== 'connected') return waiting;
+    // Somebody is on the line. If that is a person for sure, this one cannot be taken; otherwise they wait for a moment.
+    const { data: now } = await supabase.from('parallel_dial_legs').select('id').eq('session_id', session.id).eq('is_winner', true).eq('status', 'connected').is('hangup_cause', null).limit(1).maybeSingle();
+    if (now) {
+      await hangupLeg(callControlId);
+      await supabase.from('parallel_dial_legs').update({ status: 'canceled', updated_at: new Date().toISOString() }).eq('id', leg.id);
+    }
+    return waiting;
   }
-
-  const pendingStatus = 'connected';
-
-  // Session-level lock: only the first answer while status=dialing wins the batch.
-  const { data: sessionClaim } = await supabase
-    .from('parallel_dial_sessions')
-    .update({
-      status: 'connected',
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', leg.session_id)
-    .eq('status', 'dialing')
-    .select('id')
-    .maybeSingle();
-
-  if (!sessionClaim) {
+  if (session.status === 'connected' && !lineOf(session)) {
     await hangupLeg(callControlId);
-    await supabase
-      .from('parallel_dial_legs')
-      .update({ status: 'canceled', updated_at: new Date().toISOString() })
-      .eq('id', leg.id);
+    await supabase.from('parallel_dial_legs').update({ status: 'canceled', updated_at: new Date().toISOString() }).eq('id', leg.id);
     return { bridged: false };
   }
+  // Voicemail also "answers". The other lines keep ringing until we know a person picked up.
+  if (session.amd_enabled) return waiting;
+  const bridged = await claimAndBridgeHuman(supabase, { id: leg.id, session_id: leg.session_id }, callControlId, fromNumber, session);
+  return { bridged, sessionId: leg.session_id, legId: leg.id };
+}
 
-  const { data: claimed } = await supabase
-    .from('parallel_dial_legs')
-    .update({
-      is_winner: true,
-      status: pendingStatus,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', leg.id)
-    .eq('is_winner', false)
-    .in('status', ['dialing', 'ringing', 'answered'])
-    .select('id, session_id')
-    .maybeSingle();
-
-  if (!claimed) {
-    await hangupLeg(callControlId);
-    await supabase
-      .from('parallel_dial_legs')
-      .update({ status: 'canceled', updated_at: new Date().toISOString() })
-      .eq('id', leg.id);
-    return { bridged: false };
-  }
-
-  await cancelOtherLegs(
-    supabase,
-    claimed.session_id,
-    claimed.id,
-    sessionRow?.user_id ?? '',
-    (sessionRow?.workspace_id as string | null) ?? null,
-    sessionRow?.vm_drop_enabled ?? false,
-  );
-
-  if (sessionRow.amd_enabled) {
-    triggerParallelLegTrackingAsync({
-      event: 'leg_winner',
-      session_id: claimed.session_id,
-      leg_id: claimed.id,
-      user_id: sessionRow.user_id,
-      workspace_id: sessionRow.workspace_id,
-      telnyx_call_id: callControlId,
-      reason: 'pending_amd',
-      at: new Date().toISOString(),
-    });
-    return {
-      bridged: false,
-      pendingAmd: true,
-      sessionId: claimed.session_id,
-      legId: claimed.id,
-    };
-  }
-
-  const bridged = await bridgeProspectToAgent(
-    supabase,
-    sessionRow.user_id ?? '',
-    callControlId,
-    fromNumber ?? process.env.TELNYX_FROM_NUMBER ?? '',
-    claimed.session_id,
-    claimed.id,
-  );
-
-  if (bridged) {
-    triggerParallelLegTrackingAsync({
-      event: 'leg_winner',
-      session_id: claimed.session_id,
-      leg_id: claimed.id,
-      user_id: sessionRow.user_id ?? '',
-      workspace_id: sessionRow.workspace_id ?? null,
-      telnyx_call_id: callControlId,
-      at: new Date().toISOString(),
-    });
-  }
-
-  await markSessionConnected(supabase, claimed.session_id);
-
-  if (bridged) {
-    await startRecordingForParallelLeg(supabase, claimed.id, callControlId);
-  }
-
-  return { bridged, sessionId: claimed.session_id, legId: claimed.id };
+/**
+ * The quick path, straight from the voice service's message and before anything is written down:
+ * the call is on the user's line within a moment of being picked up.
+ */
+export async function answeredQuickly(supabase: SupabaseClient, state: Record<string, unknown> | null, callControlId: string): Promise<void> {
+  const sessionId = state?.parallel_session_id, legId = state?.parallel_leg_id;
+  if (typeof sessionId !== 'string' || typeof legId !== 'string' || state?.gd_agent_line) return;
+  const { data: session } = await supabase.from('parallel_dial_sessions').select('queue_config, vm_drop_enabled, status').eq('id', sessionId).maybeSingle();
+  if (session?.status !== 'dialing' || session.vm_drop_enabled || !lineOf(session)) return;
+  await putOnLine(supabase, sessionId, legId, callControlId);
 }
 
 export async function handleParallelLegHangup(
@@ -327,11 +366,16 @@ export async function handleParallelLegHangup(
 
   if (!leg) return;
   if (leg.is_winner && leg.status === 'connected') {
-    // The person hung up: end the user's side too, or their screen stays on a dead call.
+    const { data: session } = await supabase.from('parallel_dial_sessions').select('status, queue_config').eq('id', leg.session_id).maybeSingle();
+    const line = lineOf(session);
+    await supabase.from('parallel_dial_legs').update({ hangup_cause: hangupCause ?? 'ended' }).eq('id', leg.id);
+    if (line) await tellLine(line.key, { type: 'off', leg: leg.id as string, why: 'ended' });
+    // The person hung up: end the user's side too, or their screen stays on a dead call. The open line is kept for the next one.
     const { data: rows } = await supabase
       .from('calls').select('telnyx_webrtc_leg_id').eq('telnyx_call_id', callControlId).not('telnyx_webrtc_leg_id', 'is', null).limit(1);
     const userSide = rows?.[0]?.telnyx_webrtc_leg_id as string | undefined;
-    if (userSide && userSide !== callControlId) await hangupLeg(userSide);
+    if (userSide && userSide !== callControlId && userSide !== line?.id) await hangupLeg(userSide);
+    if (session?.status === 'ended') await closeLine(line);
     // The conversation is over: the session can start its next round.
     await supabase
       .from('parallel_dial_sessions')
@@ -367,6 +411,14 @@ export async function handleParallelLegHangup(
       })
       .eq('id', leg.id);
     await closeLegCallRow();
+    // Gone before it was clear who picked up: the screen goes on by itself.
+    const { data: session } = await supabase.from('parallel_dial_sessions').select('queue_config').eq('id', leg.session_id).maybeSingle();
+    const line = lineOf(session);
+    if (line) {
+      await tellLine(line.key, { type: 'off', leg: leg.id as string, why: 'gone' });
+      await nextOnLine(supabase, leg.session_id as string);
+      return;
+    }
   } else if (!leg.is_winner) {
     const terminal = hangupCause === 'user_busy' ? 'busy' : 'no_answer';
     await supabase

@@ -7,6 +7,7 @@ import { apiUnauthorized } from '@/lib/api/errors';
 import type { DialerQueueConfig } from '@/lib/dialer/queue-query';
 import { CallerIdCapError, dialParallelBatch } from '@/lib/parallel-dial/dial-batch';
 import { clampParallelLines } from '@/lib/parallel-dial/architecture';
+import { closeLine, closeSessionLine, ensureLine, lineOf } from '@/lib/parallel-dial/line';
 import type { ParallelDialSession } from '@/lib/parallel-dial/types';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { planOf } from '@/lib/v2/plan-server';
@@ -27,6 +28,8 @@ export async function POST(request: NextRequest) {
       workspace_id?: string;
       queue_config?: DialerQueueConfig;
       auto_dial?: boolean;
+      /** Made by the browser, so it knows its own line when it rings. */
+      line_key?: string;
     };
 
     // Several lines at once is the parallel dialer, which the plan must include.
@@ -52,11 +55,13 @@ export async function POST(request: NextRequest) {
     const billingBlock = await assertUserCanPlaceCalls(supabase, user.id, user);
     if (billingBlock) return billingBlock;
 
-    await supabase
+    const { data: old } = await supabase
       .from('parallel_dial_sessions')
       .update({ status: 'ended', ended_at: new Date().toISOString() })
       .eq('user_id', user.id)
-      .in('status', ['active', 'paused', 'dialing', 'connected', 'disposition']);
+      .in('status', ['active', 'paused', 'dialing', 'connected', 'disposition'])
+      .select('queue_config');
+    for (const s of old ?? []) await closeLine(lineOf(s));
 
     const { data: session, error } = await supabase
       .from('parallel_dial_sessions')
@@ -76,6 +81,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Could not create session' }, { status: 500 });
     }
 
+    // Your line and the first calls start together. The line is up before most people reach their phone.
+    const line = ensureLine(supabase, session, body.line_key);
     let legs: unknown[] = [];
     if (body.auto_dial !== false) {
       try {
@@ -91,10 +98,13 @@ export async function POST(request: NextRequest) {
           .from('parallel_dial_sessions')
           .update({ status: 'ended', ended_at: new Date().toISOString() })
           .eq('id', session.id);
+        if (await line) await closeSessionLine(supabase, session.id);
         return NextResponse.json({ error: err.message, code: err.code }, { status: 429 });
       }
     }
 
+    const lineOpen = await line;
+    if (legs.length === 0 && lineOpen) await closeSessionLine(supabase, session.id);
     const { data: refreshed } = await supabase
       .from('parallel_dial_sessions')
       .select('*')
@@ -104,6 +114,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       session: refreshed ?? session,
       legs,
+      line: lineOpen && legs.length > 0,
     });
   } catch (err) {
     console.error('[parallel-session/start]', err);
