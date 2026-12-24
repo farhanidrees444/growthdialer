@@ -27,8 +27,10 @@ const LOOK: Record<string, string> = {
 export const editable = (s: string) => (s === 'queued' ? 'new' : s === 'connected' ? 'contacted' : s === 'dnc' ? 'do_not_call' : s);
 export const canCall = (l: { phone: string | null; status: string }) => /^\+\d{8,15}$/.test(l.phone ?? '') && l.status !== 'dnc' && l.status !== 'do_not_call';
 
+/** New is the usual state, so it stays plain; a color means that something happened. */
 export function StatusTag({ status }: { status: string }) {
-  return <span className={`tag tag-${LOOK[status] ?? 'violet'}`}>{STATUS[status] ?? 'New'}</span>;
+  if (!STATUS[status] || STATUS[status] === 'New') return <span className="mute">New</span>;
+  return <span className={`tag tag-${LOOK[status] ?? 'violet'}`}>{STATUS[status]}</span>;
 }
 
 const RESULT_DOT: Record<string, string> = {

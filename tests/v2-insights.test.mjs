@@ -33,7 +33,7 @@ test('advice stays quiet on few calls, and names the hour and the weak number on
     many.push(n % 10 ? call('2026-12-20T23:00:00Z', { from: '+15415550100' }) : up('2026-12-20T23:00:00Z', 90, null, { from: '+15415550100' }));
   }
   const tips = adviceFrom(buildInsights(many, { days: 30, toLocal, now }));
-  assert.deepEqual(tips.map((t) => t.kind), ['hour', 'number']);
+  assert.deepEqual(tips.map((t) => t.kind).slice(0, 2), ['hour', 'number']);
   assert.match(tips[0].text, /10 AM their time/); assert.match(tips[1].text, /541/);
 });
 test('merging legs stays fast on many calls', () => {

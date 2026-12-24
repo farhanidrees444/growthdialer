@@ -24,7 +24,7 @@ export interface Insights {
   before: Tally;
   /** One bar each: hours for today, days for longer periods. */
   series: Slice[];
-  /** The last days, one point each, for the small lines next to the numbers. At least 14 days. */
+  /** One point a day for this period and the same length before it. At least 14 days. */
   daily: Array<{ day: string } & Tally>;
   numbers: Array<Slice & { talkSeconds: number; meetings: number }>;
   places: Slice[];
@@ -33,7 +33,19 @@ export interface Insights {
   /** The best hour to call, on the clock of the people called. */
   best: BestHour | null;
   report: RangeReport;
+  /** Which call reaches people: the first one to them, the second, and so on. The last row holds everything after that. */
+  tries: Array<{ nth: number; made: number; pickups: number }>;
+  /** How long the talks lasted. */
+  lengths: Array<{ key: LengthKey; count: number }>;
+  /** People who called and got nobody: how many you called back, and how soon. */
+  returned: { missed: number; back: number; minutes: number | null };
+  /** When people call you, on your own clock. */
+  incomingHours: Array<{ hour: number; calls: number; answered: number }>;
 }
+export type LengthKey = 'under10' | 'under30' | 'under120' | 'under300' | 'over300';
+export const LENGTH_WORDS: Record<LengthKey, string> = { under10: 'Under 10 sec', under30: '10 to 30 sec', under120: '30 sec to 2 min', under300: '2 to 5 min', over300: 'Over 5 min' };
+export const TRY_ROWS = 6;
+const lengthOf = (s: number): LengthKey => (s < 10 ? 'under10' : s < 30 ? 'under30' : s < 120 ? 'under120' : s < 300 ? 'under300' : 'over300');
 
 const zero = (): Tally => ({ made: 0, pickups: 0, conversations: 0, interested: 0, meetings: 0, talkSeconds: 0, incoming: 0, answered: 0 });
 
@@ -81,13 +93,14 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
   const today = toLocal(now.toISOString()).day;
   const inRange = new Set(lastDays(today, days));
   const earlier = new Set(lastDays(today, days * 2).slice(0, days));
-  const span = lastDays(today, Math.max(14, days));
+  const span = lastDays(today, Math.max(14, days * 2));
   const daily = new Map(span.map((day) => [day, { day, ...zero() }]));
   const dayAgo = now.getTime() - 86_400_000;
 
   const out = { now: zero(), before: zero() };
   const hours = Array.from({ length: 24 }, (_, h): Slice => ({ key: String(h), made: 0, pickups: 0 }));
   const allHours = hours.map((h) => ({ ...h }));
+  const incomingHours = Array.from({ length: 24 }, (_, hour) => ({ hour, calls: 0, answered: 0 }));
   const numbers = new Map<string, Insights['numbers'][number]>();
   const places = new Map<string, Slice>();
   const lists = new Map<string, Insights['lists'][number]>();
@@ -106,7 +119,7 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
     if (!inRange.has(day)) continue;
     current.push(c);
     add(out.now, c);
-    if (!outgoing) continue;
+    if (!outgoing) { incomingHours[hour].calls += 1; incomingHours[hour].answered += up; continue; }
     hours[hour].made += 1; hours[hour].pickups += up;
     if (there) { grid[there.weekday][there.hour].calls += 1; grid[there.weekday][there.hour].connected += up; }
     if (c.from) {
@@ -125,6 +138,32 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
     }
   }
 
+  // Oldest first: the how-manieth call to a person this is, and when a missed caller was called back.
+  const tries = Array.from({ length: TRY_ROWS }, (_, i) => ({ nth: i + 1, made: 0, pickups: 0 }));
+  const lengths = new Map<LengthKey, number>((Object.keys(LENGTH_WORDS) as LengthKey[]).map((k) => [k, 0]));
+  const called = new Map<string, number>(), waitingSince = new Map<string, number>();
+  const waits: number[] = [];
+  let missed = 0;
+  for (let i = calls.length - 1; i >= 0; i -= 1) {
+    const c = calls[i], inside = inRange.has(toLocal(c.at).day), at = new Date(c.at).getTime(), up = reached(c);
+    if (c.direction === 'incoming') {
+      if (!c.from || !/^\+?\d{7,}$/.test(c.from)) continue;
+      if (up) { waitingSince.delete(c.from); continue; }
+      if (inside && !waitingSince.has(c.from)) { missed += 1; waitingSince.set(c.from, at); }
+      continue;
+    }
+    if (!c.to) continue;
+    const nth = (called.get(c.to) ?? 0) + 1;
+    called.set(c.to, nth);
+    const since = waitingSince.get(c.to);
+    if (since !== undefined) { waits.push(Math.max(0, Math.round((at - since) / 60_000))); waitingSince.delete(c.to); }
+    if (!inside) continue;
+    const row = tries[Math.min(nth, TRY_ROWS) - 1];
+    row.made += 1;
+    if (up) { row.pickups += 1; const k = lengthOf(Math.max(0, c.seconds)); lengths.set(k, (lengths.get(k) ?? 0) + 1); }
+  }
+  waits.sort((a, b) => a - b);
+
   const used = hours.filter((h) => h.made > 0).map((h) => Number(h.key));
   const from = Math.min(8, ...used), to = Math.max(17, ...used);
   const series = days === 1 ? hours.slice(from, to + 1)
@@ -140,17 +179,19 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
   return {
     days, now: out.now, before: out.before, series, daily: [...daily.values()],
     numbers: byMade(numbers), places: byMade(places).slice(0, 8), lists: byMade(lists).slice(0, 8), best,
+    incomingHours, tries, lengths: [...lengths.entries()].map(([key, count]) => ({ key, count })),
+    returned: { missed, back: waits.length, minutes: waits.length ? waits[Math.floor((waits.length - 1) / 2)] : null },
     // Results are those of the calls you made, so they add up with the steps to a meeting.
     report: { ...summarizeRange(current, toLocal, today, days), grid, results: summarizeRange(current.filter((c) => c.direction === 'outgoing'), toLocal, today, days).results },
   };
 }
 
-export interface Advice { kind: 'hour' | 'number' | 'talk' | 'missed'; text: string; more: string; href: string; action: string }
+export interface Advice { kind: 'hour' | 'number' | 'talk' | 'missed' | 'tries' | 'back'; text: string; more: string; href: string; action: string }
 
 const hourText = (h: number) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 
 /** What to do next, from the numbers alone. Says nothing when there are too few calls to be sure. */
-export function adviceFrom(i: Pick<Insights, 'now' | 'numbers' | 'best'>): Advice[] {
+export function adviceFrom(i: Pick<Insights, 'now' | 'numbers' | 'best'> & Partial<Pick<Insights, 'tries' | 'returned'>>): Advice[] {
   const out: Advice[] = [];
   if (i.best && i.best.rate - i.best.usual >= 5) {
     out.push({ kind: 'hour', text: `Call people at ${hourText(i.best.hour)} their time`, more: `${i.best.rate}% pick up then. Your usual is ${i.best.usual}%.`, href: '/v2/dialer', action: 'Open the Dialer' });
@@ -166,9 +207,16 @@ export function adviceFrom(i: Pick<Insights, 'now' | 'numbers' | 'best'>): Advic
   if (i.now.pickups >= ENOUGH_CALLS && rate(i.now.conversations, i.now.pickups) < 40) {
     out.push({ kind: 'talk', text: 'Work on your first line', more: `${rate(i.now.pickups - i.now.conversations, i.now.pickups)}% of pick-ups end within ${CONVERSATION_SECONDS} seconds.`, href: '/v2/calls?show=connected', action: 'Listen to calls' });
   }
-  const lost = i.now.incoming - i.now.answered;
+  // Later calls that still reach people are worth making; most people stop too early.
+  const again = (i.tries ?? []).filter((t) => t.nth >= 3).reduce((sum, t) => ({ made: sum.made + t.made, pickups: sum.pickups + t.pickups }), { made: 0, pickups: 0 });
+  if (again.made >= ENOUGH_CALLS * 2 && rate(again.pickups, again.made) >= 10) {
+    out.push({ kind: 'tries', text: 'Keep calling after the second try', more: `${rate(again.pickups, again.made)}% still pick up on the third call or later.`, href: '/v2/dialer', action: 'Open the Dialer' });
+  }
+  const waiting = i.returned ? i.returned.missed - i.returned.back : 0;
+  if (waiting >= 3) out.push({ kind: 'back', text: `Call back ${waiting} people who called you`, more: `${i.returned!.back} of ${i.returned!.missed} missed callers got a call back.`, href: '/v2/inbox', action: 'Open Inbox' });
+  const lost = i.returned ? 0 : i.now.incoming - i.now.answered;
   if (lost >= 3 && rate(lost, i.now.incoming) >= 30) {
     out.push({ kind: 'missed', text: `${lost} callers did not reach you`, more: `That is ${rate(lost, i.now.incoming)}% of the people who called you.`, href: '/v2/inbox', action: 'Open Inbox' });
   }
-  return out.slice(0, 3);
+  return out.slice(0, 4);
 }

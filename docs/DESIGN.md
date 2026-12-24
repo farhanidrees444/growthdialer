@@ -96,3 +96,13 @@ No boxes, tinted panels, icon circles or trends on Home. Trends live in Reports.
 - The bell has two tabs. Notifications are things that happened; To-Do is what is still to do, in the order to do it, one line per person. A to-do is a sentence ("Call Maya Ortiz back") and can be finished right there.
 - Pictures (`components/v2/pic.tsx`) are drawn by us, in the app's colors, about calling. They stand on pages with nothing to show and at the end of work, never next to data. Things arrive once; anything that keeps moving is slow and rests long. Everything stands still for people who ask for less motion.
 - New CSS class names: check first that `v2.css` does not already use them. `.pick` was taken by the drop-downs, and a second `.pick` changed every one of them.
+
+## Quiet by default (24 December 2026, after the owner's review)
+- Messages are a small white line at the bottom (`AppToaster`), and only for something that can be undone or went wrong. What was saved says so where it was changed: the button turns to "Saved" (`useFlash`), the copy icon to a tick, Settings says "Saved" in its header. Never a strip across the top.
+- One control for one question. The Dialer asks "how do you want to call" in one place (power or parallel, how many people, from which numbers); the choice is kept, and the Start button repeats it.
+- No keyboard hints on ordinary buttons or in footers. Keys work and are listed under Help. In a live call the keys stay visible, because there speed counts.
+- No search box in the menu. Ctrl K and Help open the search.
+- A list with something open beside it uses `.split` with `SplitHandle` (drag, arrow keys, double click to reset) and `SplitClose`. Closed means the list gets the whole page and more columns. Both are remembered.
+- A colored tag means something happened. "New" is plain text.
+- Numbers: every number says how it is doing and why, from its own calls (`lib/v2/number-care.ts`): people stop answering before any lookup shows a warning. "Where your leads are" turns that into the next number to get.
+- Reports has five parts under one header. The number you click is the number the chart shows; the dashed line is what was usual before. "Conversations" counts words in transcripts (`lib/v2/talk-stats.ts`): who talks, questions asked, what people say. Nothing is shown as an average from fewer than three talks.

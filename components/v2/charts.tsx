@@ -43,11 +43,11 @@ export function ticksFor(max: number): number[] {
 }
 
 /** Calls made over time, picked up on top of the baseline. Point at a bar, or move along with the arrow keys, to read it. */
-export function ActivityChart({ slices, label, long, height = 190, summary }: { slices: Slice[]; label: (key: string) => string; long: (key: string) => string; height?: number; summary: string }) {
+export function ActivityChart({ slices, label, long, height = 190, summary, labels = 10 }: { labels?: number; slices: Slice[]; label: (key: string) => string; long: (key: string) => string; height?: number; summary: string }) {
   const [on, setOn] = useState<number | null>(null);
   const ticks = ticksFor(Math.max(...slices.map((s) => s.made), 0));
   const top = ticks[ticks.length - 1];
-  const every = Math.max(1, Math.ceil(slices.length / 10));
+  const every = Math.max(1, Math.ceil(slices.length / labels));
   const s = on === null ? null : slices[on];
   const move = (by: number) => setOn((v) => Math.min(slices.length - 1, Math.max(0, (v ?? slices.length - 1 - by) + by)));
   return (
@@ -96,5 +96,15 @@ export function Funnel({ t }: { t: Tally }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** A month of calls in a table row: one thin bar a day, picked up at the bottom. The row says the numbers in words. */
+export function MiniBars({ days, label }: { days: Array<{ key: string; made: number; pickups: number }>; label: string }) {
+  const top = Math.max(1, ...days.map((d) => d.made));
+  return (
+    <span className="mini" role="img" aria-label={label}>
+      {days.map((d) => <span key={d.key} data-none={d.made === 0}>{d.made > d.pickups && <u style={{ height: `${((d.made - d.pickups) / top) * 100}%` }} />}{d.pickups > 0 && <i style={{ height: `${(d.pickups / top) * 100}%` }} />}</span>)}
+    </span>
   );
 }
