@@ -95,7 +95,7 @@ function Goal({ made }: { made: number }) {
     setMine(n); setOpen(false); toast(n ? `Goal set to ${n} calls a day` : 'Goal removed');
   };
   return (
-    <Pop label={goal ? 'Change your goal' : 'Set a goal'} triggerClass="goal-btn" trigger={goal ? <><b className="num">{made}</b> of {goal.toLocaleString()} calls<span className="goal-track" aria-hidden="true"><i style={{ width: `${Math.min(100, (made / goal) * 100)}%` }} /></span></> : 'Set a goal for today'} width={264} focusId="goal-input" open={open} onOpenChange={(o) => { setOpen(o); if (o) setInput(String(goal || 50)); }}>
+    <Pop label={goal ? 'Change your goal' : 'Set a goal'} triggerClass="goal-btn" trigger={goal ? <>{made >= goal ? <><b>Goal reached</b> {made} calls, goal {goal.toLocaleString()}</> : <><b className="num">{made}</b> of {goal.toLocaleString()} calls</>}<span className="goal-track" aria-hidden="true"><i style={{ width: `${Math.min(100, (made / goal) * 100)}%` }} /></span></> : 'Set a goal for today'} width={264} focusId="goal-input" open={open} onOpenChange={(o) => { setOpen(o); if (o) setInput(String(goal || 50)); }}>
       <form className="goal-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <label htmlFor="goal-input">Calls you want to make each day</label>
         <input id="goal-input" className="field num" type="number" min={0} max={2000} value={input} onChange={(e) => setInput(e.target.value)} />
