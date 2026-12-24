@@ -50,6 +50,9 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
   }
 }
 
+/** The logo and name at the top of every email. The name stays readable when a mail program hides pictures. */
+export const EMAIL_HEAD = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px"><tr><td style="padding-right:10px"><img src="https://growthdialer.com/brand/app-icon-192.png" width="32" height="32" alt="" style="display:block;border-radius:8px"></td><td style="font-size:17px;font-weight:700;color:#16161d">GrowthDialer</td></tr></table>`;
+
 /** Escape user-supplied text before putting it in an HTML email. */
 export function escapeHtml(value: string): string {
   return value

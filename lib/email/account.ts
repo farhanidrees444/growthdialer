@@ -1,5 +1,5 @@
 /** The emails about someone's own account: confirm it, get back in. Sent by us, in our name, with links to our own app. */
-import { escapeHtml, sendEmail, type SendEmailResult } from '@/lib/email/send';
+import { EMAIL_HEAD, escapeHtml, sendEmail, type SendEmailResult } from '@/lib/email/send';
 
 interface Letter { subject: string; title: string; text: string; button: string; link: string; foot: string }
 
@@ -7,7 +7,7 @@ interface Letter { subject: string; title: string; text: string; button: string;
 export function letterHtml(l: Letter): string {
   return `<div style="background:#f4f4f7;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#16161d">
 <table role="presentation" align="center" width="100%" style="max-width:480px;background:#ffffff;border-radius:12px" cellpadding="0" cellspacing="0"><tr><td style="padding:32px">
-<p style="margin:0 0 20px;font-size:17px;font-weight:700">GrowthDialer</p>
+${EMAIL_HEAD}
 <p style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600">${l.title}</p>
 <p style="margin:0 0 24px;font-size:15px;line-height:23px;color:#45454f">${l.text}</p>
 <a href="${escapeHtml(l.link)}" style="display:inline-block;background:#5a49e6;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:12px 22px;border-radius:8px">${l.button}</a>

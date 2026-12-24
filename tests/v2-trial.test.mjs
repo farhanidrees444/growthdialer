@@ -28,4 +28,5 @@ test('people who signed up before the trial opened get their full week', async (
   assert.equal(trialStart('2026-11-05T18:41:00Z'), TRIAL_OPENED);
   assert.equal(trialStart('2026-12-30T10:00:00Z'), '2026-12-30T10:00:00Z');
   assert.equal(trialOf(trialStart('2026-11-05T18:41:00Z'), 0, Date.parse('2026-12-26T00:00:00Z')).daysLeft, 6);
+  assert.equal(trialOf(TRIAL_OPENED, 0, Date.parse(TRIAL_OPENED) - 3600_000).daysLeft, 7);
 });

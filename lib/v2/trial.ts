@@ -20,7 +20,7 @@ export interface Trial {
 }
 
 /** The day the trial opened. Accounts made earlier could not call before it, so their week starts here. */
-export const TRIAL_OPENED = '2026-12-25T00:00:00.000Z';
+export const TRIAL_OPENED = '2026-12-24T20:00:00.000Z';
 export const trialStart = (createdAt: string | null | undefined): string | null | undefined =>
   (createdAt && Date.parse(createdAt) < Date.parse(TRIAL_OPENED) ? TRIAL_OPENED : createdAt);
 
@@ -29,7 +29,7 @@ export function trialOf(createdAt: string | null | undefined, usedSeconds: numbe
   const end = (Number.isFinite(start) ? start : now) + TRIAL_DAYS * 86_400_000;
   const usedMinutes = Math.ceil(Math.max(0, usedSeconds) / 60);
   const why = lapsed || now >= end ? 'days' : usedMinutes >= TRIAL_MINUTES ? 'minutes' : null;
-  return { endsAt: new Date(end).toISOString(), daysLeft: Math.max(0, Math.ceil((end - now) / 86_400_000)), usedMinutes: Math.min(usedMinutes, TRIAL_MINUTES), minutes: TRIAL_MINUTES, over: why !== null, why, lapsed };
+  return { endsAt: new Date(end).toISOString(), daysLeft: Math.min(TRIAL_DAYS, Math.max(0, Math.ceil((end - now) / 86_400_000))), usedMinutes: Math.min(usedMinutes, TRIAL_MINUTES), minutes: TRIAL_MINUTES, over: why !== null, why, lapsed };
 }
 
 /** What to tell someone whose trial cannot place this call. */
