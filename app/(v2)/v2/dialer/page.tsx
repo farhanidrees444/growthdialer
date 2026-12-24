@@ -21,6 +21,8 @@ import { splitNotes } from '@/lib/v2/timeline';
 import { LeadDrawer, Result, StatusTag, callsWith, listName, resultOf, sendLead } from '@/components/v2/lead';
 import { QueueTable, COLUMNS, type ColumnId, type QueueData, type QueueLead, useWide } from '@/components/v2/queue-table';
 import { LiveList, RingingStage, type ListLine, type SessionCall, type StageLane } from '@/components/v2/dialing-stage';
+import { AnswerList, AnswerNow, useAnswers } from '@/components/v2/answers';
+import { lastObjection } from '@/lib/v2/objections';
 import { ScriptCard } from '@/components/v2/script-card';
 import { WordList, useLiveWords } from '@/components/v2/live-words';
 import { machineHeard } from '@/lib/v2/greeting';
@@ -691,6 +693,11 @@ export default function DialerPage() {
   const wide = useWide();
   const sideNow = side === 'script' && wide ? 'lead' : side === 'words' && !liveWords.on && !liveWords.needsRecording ? 'lead' : side;
   const heard = [...liveWords.words].reverse().find((w) => w.who !== 'you') ?? null;
+  // They pushed back: your own answer opens by itself until you close it or the talk moves on.
+  const answers = useAnswers();
+  const [answered, setAnswered] = useState('');
+  const last = lastObjection(liveWords.words);
+  const pushBack = last && answered !== `${session?.key}:${last.id}` ? last : null;
   const inProgress = Boolean(session && session.phase !== 'ended');
   useFocusMode(Boolean(session || power || par));
   const router = useRouter();
@@ -992,6 +999,7 @@ export default function DialerPage() {
                 : <><span>This is their voicemail.{message ? ' Wait for the beep.' : ''}</span>{message ? <button type="button" className="btn btn-primary" onClick={() => void leaveMessage()}>Leave my message<kbd>V</kbd></button> : limits.callTools && <Link href="/v2/settings" className="link">Record a message to leave here with one key</Link>}</>}
           </div>
         ) : talking && heard ? <div className="heard bleed"><i aria-hidden="true" /><span>{heard.text}</span></div> : null}
+        {talking && !machine && pushBack && <AnswerNow of={pushBack.key} answers={answers} name={callName} company={person?.company ?? null} onClose={() => setAnswered(`${session?.key}:${pushBack.id}`)} />}
         {(notice || dialing) && (
           <div className={`strip bleed ${noticeBad ? 'bad' : ''}`} role="status">
             {notice ? <span>{notice}</span> : power ? <span>Lead {done} of {power.queue.length}</span> : <b className="font-semibold">Your other lines</b>}
@@ -1002,7 +1010,7 @@ export default function DialerPage() {
         <div className="lc bleed">
           <section>
             <div className="side-tabs"><Tabs label="Beside the call" value={sideNow} onChange={setSide} options={[{ value: 'lead' as const, label: 'Lead' }, ...(wide ? [] : [{ value: 'script' as const, label: 'Script' }]), ...(liveWords.on || liveWords.needsRecording ? [{ value: 'words' as const, label: 'Words' }] : [])]} /></div>
-            {sideNow === 'words' ? <WordList needsRecording={liveWords.needsRecording} words={liveWords.words} them={callName?.split(' ')[0] ?? 'Them'} /> : sideNow === 'script' ? <ScriptCard name={callName} company={person?.company ?? null} /> : <>
+            {sideNow === 'words' ? <WordList needsRecording={liveWords.needsRecording} words={liveWords.words} them={callName?.split(' ')[0] ?? 'Them'} /> : sideNow === 'script' ? <div className="flex flex-col gap-5"><AnswerList answers={answers} name={callName} company={person?.company ?? null} /><ScriptCard name={callName} company={person?.company ?? null} /></div> : <>
             {before[0] && <div className="lasttime"><b>Last time</b><span><Result value={resultOf(before[0])} note={ago(before[0].at).toLowerCase()} /></span>{(before[0].notes || before[0].summary) && <p>{before[0].notes || before[0].summary}</p>}</div>}
             {splitNotes(person?.notes).own && <div className="lasttime"><b>About them</b><p>{splitNotes(person?.notes).own}</p></div>}
             <div className="h-line" style={{ alignItems: 'center' }}>
@@ -1073,7 +1081,7 @@ export default function DialerPage() {
               {saveState && <span role={saveState.ok ? 'status' : 'alert'} style={{ color: saveState.ok ? 'var(--ok)' : 'var(--bad)' }}>{saveState.text}</span>}
               {upNext.length > 0 && <span className="mute ml-auto truncate">Next: {upNext.slice(0, 3).map((l) => l.name ?? phoneInfo(l.phone).text).join(', ')}</span>}
             </div>
-            {wide && <div className="lc-script"><h2 className="h15">Script</h2><ScriptCard name={callName} company={person?.company ?? null} /></div>}
+            {wide && <div className="lc-script"><AnswerList answers={answers} name={callName} company={person?.company ?? null} /><h2 className="h15">Script</h2><ScriptCard name={callName} company={person?.company ?? null} /></div>}
           </section>
         </div>
         {drawer}
