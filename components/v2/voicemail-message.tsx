@@ -113,7 +113,7 @@ export function VoicemailMessage() {
     <div className="set-row">
       <div className="set-text">
         <div className="t">Voicemail message</div>
-        <div className="mute">{saved && state === 'idle' ? `Press V in a call to leave it on their voicemail. The parallel dialer leaves it by itself. ${saved.seconds} seconds long, left ${saved.used} ${saved.used === 1 ? 'time' : 'times'}.` : `Leave it on a voicemail with one key, and by itself in the parallel dialer. Say your name, your company and a number to call back, in up to ${MAX_SECONDS} seconds.`}</div>
+        <div className="mute">{saved && state === 'idle' ? `Press V in a call to leave it on their voicemail. The parallel dialer can leave it by itself, once you turn that on under how you call. ${saved.seconds} seconds long, left ${saved.used} ${saved.used === 1 ? 'time' : 'times'}.` : `Leave it on a voicemail with one key. Say your name, your company and a number to call back, in up to ${MAX_SECONDS} seconds.`}</div>
         <div className="mute">In the United States, a recorded message to a mobile phone generally needs that person’s consent first.</div>
         {error && <div role="alert" className="text-[var(--bad)]">{error}</div>}
       </div>

@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
         user_id: user.id,
         lines_count,
         amd_enabled: body.amd_enabled ?? false,
-        vm_drop_enabled: body.vm_drop_enabled ?? true,
+        vm_drop_enabled: body.vm_drop_enabled ?? false,
         queue_config: body.queue_config ?? { tab: 'queue', sort: 'priority' },
         status: 'active',
       })

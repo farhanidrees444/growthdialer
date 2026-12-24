@@ -18,3 +18,8 @@ test('a line with a person on it never gets the message, and every line is ended
   assert.match(ended, /leg\.is_winner/);
   assert.match(drop, /await hangupCallControl/);
 });
+test('several lines leave the message only when the user turned it on', () => {
+  assert.match(read('app/(v2)/v2/dialer/page.tsx'), /vm_drop_enabled: leaveSelf === 'on'/);
+  assert.match(read('app/(v2)/v2/dialer/page.tsx'), /'gd_v2_leave_message', 'off'/);
+  assert.match(read('app/api/dialer/parallel-session/start/route.ts'), /vm_drop_enabled \?\? false/);
+});

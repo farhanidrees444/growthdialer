@@ -186,6 +186,8 @@ export default function DialerPage() {
   const notesRef = useRef<HTMLTextAreaElement>(null);
   // Your recorded voicemail message, and the call it is being left on.
   const [message, setMessage] = useState<{ seconds: number } | null>(null);
+  // Leaving it without a key press happens only after the user turned it on.
+  const [leaveSelf, setLeaveSelf] = useSaved<'on' | 'off'>('gd_v2_leave_message', 'off', ['on', 'off']);
   const [leaving, setLeaving] = useState<{ key: number; until: number | null } | null>(null);
   const leftSaved = useRef<number | null>(null);
   useEffect(() => {
@@ -447,7 +449,7 @@ export default function DialerPage() {
       list = list.slice(0, 500);
       const onlyIds = list.map((l) => l.id);
       if (onlyIds.length === 0) { setAutoAnswer(false); setPowerError('There is nobody to call right now with these filters. Change them, or import leads.'); return; }
-      const r = await parCall('start', { lines_count: lines, amd_enabled: true, vm_drop_enabled: true, queue_config: { tab: 'queue', sort: 'priority', onlyIds } });
+      const r = await parCall('start', { lines_count: lines, amd_enabled: true, vm_drop_enabled: leaveSelf === 'on' && Boolean(message), queue_config: { tab: 'queue', sort: 'priority', onlyIds } });
       if (!r.ok || !r.json.session) {
         setAutoAnswer(false);
         setPowerError(r.status === 429 && r.json.error ? r.json.error : r.status === 403 && r.json.code === 'PLAN' && r.json.error ? r.json.error : r.status === 402 || r.status === 403 ? 'Your plan does not allow calling several lines right now.' : 'We could not start calling. Try again in a moment.');
@@ -1052,6 +1054,9 @@ export default function DialerPage() {
                   <span>People at once</span>
                   {[2, 3, 4, 5].filter((n) => n <= limits.lines).map((n) => <button key={n} type="button" role="radio" aria-checked={lines === n} onClick={() => setLines(n)}>{n}</button>)}
                 </div>
+              )}
+              {lines > 1 && message && (
+                <label className="choice mode-leave"><input type="checkbox" checked={leaveSelf === 'on'} onChange={(e) => setLeaveSelf(e.target.checked ? 'on' : 'off')} /><div><b>Leave my message on voicemails</b><span>By itself, after the beep. In the United States, mobile phones generally need consent first.</span></div></label>
               )}
             </fieldset>
             <div className="mode-from">
