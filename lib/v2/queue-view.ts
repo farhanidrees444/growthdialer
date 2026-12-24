@@ -29,7 +29,7 @@ export function bestFirst(rows: QueueRow[], now: Date): QueueRow[] {
     + (r.status === 'interested' ? 0 : r.pickedUp ? 1 : 2 + Math.min(20, r.tries ?? 0));
   return rows.map((r, i) => ({ r, i, n: rank(r) })).sort((a, b) => a.n - b.n || a.i - b.i).map((x) => x.r);
 }
-const isNew = (r: QueueRow) => NEW.has(r.status ?? '');
+const isNew = (r: QueueRow) => NEW.has(r.status ?? '') && !r.tries && !r.lastAt;
 const isCallback = (r: QueueRow) => r.status === 'callback';
 
 export interface Queue {

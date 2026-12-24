@@ -2,65 +2,79 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Check, ChevronRight, Phone, PhoneCall, PhoneIncoming, PhoneOutgoing, Play, Target } from 'lucide-react';
+import { Check, Phone, PhoneCall } from 'lucide-react';
+import { toast } from 'sonner';
 import { formatDuration } from '@/lib/v2/call-view';
-import { adviceFrom, change, rate, type Tally } from '@/lib/v2/insights';
 import { setupSteps, todayList, type SetupState, type Todo } from '@/lib/v2/home-view';
-import { Avatar, LoadError, PageHeader, Tabs } from '@/components/v2/ui';
+import { reasonFor } from '@/lib/v2/next-up';
+import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
+import type { DayCall } from '@/lib/v2/day-line';
+import { LoadError, PageHeader, dayTime } from '@/components/v2/ui';
 import { PhoneNumber } from '@/components/v2/phone-number';
-import { Result, resultOf } from '@/components/v2/lead';
-import { Block, Dashboard } from '@/components/v2/templates';
-import { ActivityChart, ChartKey, Delta, Funnel, Kpis } from '@/components/v2/charts';
-import { useInsights } from '@/components/v2/use-insights';
-import { useSaved } from '@/components/v2/saved';
-import { useNav } from '@/components/v2/nav-context';
-import { Pop } from '@/components/v2/controls';
-import { createClient } from '@/lib/supabase/client';
-import { useSupabaseSession } from '@/lib/supabase/hooks';
+import { DayLine } from '@/components/v2/day-line';
+import { Pop, Select } from '@/components/v2/controls';
 import { useTexts } from '@/components/v2/texts';
 import { KIND, ago } from '@/components/v2/top-tools';
-import { toast } from 'sonner';
+import type { QueueLead } from '@/components/v2/queue-table';
+import { createClient } from '@/lib/supabase/client';
+import { useSupabaseSession } from '@/lib/supabase/hooks';
 
+interface Unfinished { id: string; contact: string; company: string | null; number: string | null; seconds: number; at: string }
 interface HomeData {
+  day: { date: string; isToday: boolean; calls: DayCall[] } | null;
+  open: Unfinished[]; openCount: number;
   needsReply: Array<{ id: string; contact: string; type: string; at: string; note?: string | null; number?: string | null }>;
   waiting?: number;
   callbacks: Array<{ id: string; name: string; company: string | null; due: string }>;
   setup?: SetupState;
-  leads?: number;
 }
+interface ListNow { next?: QueueLead[]; due: number; ready: number; booked: number; later: number }
+interface MyNumber { id: string; phone_number: string; status?: string; stats?: { calls_today?: number; daily_cap?: number } }
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const isNumber = (v: string) => /^\+\d{7,15}$/.test(v);
 const Who = ({ name }: { name: string }) => (isNumber(name) ? <PhoneNumber value={name} /> : <>{name}</>);
-interface MyNumber { id: string; phone_number: string; label: string | null; status?: string; stats?: { calls_today?: number; daily_cap?: number; connect_rate?: number; total_calls?: number } }
-interface ListNow { due: number; ready: number; booked: number; later: number; fresh: number; places: Array<{ name: string; count: number }> }
-type Period = '1' | '7' | '30';
-const PERIODS: Array<{ value: Period; label: string }> = [{ value: '1', label: 'Today' }, { value: '7', label: '7 days' }, { value: '30', label: '30 days' }];
-const hourText = (key: string) => `${Number(key) % 12 || 12} ${Number(key) < 12 ? 'AM' : 'PM'}`;
-const dayText = (key: string, long = false) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString([], long ? { weekday: 'long', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short' }); };
 const hand = (key: string, value: string) => { try { sessionStorage.setItem(key, value); } catch { /* the page opens empty */ } };
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
-/** One person who needs you: what happened, when, and the one thing to do about it. */
-function TodoRow({ t, now, onDone }: { t: Todo; now: number; onDone: (t: Todo) => void }) {
+/** The day in one sentence, only with what happened. */
+function daySentence(day: HomeData['day']): { first: string; rest: string } {
+  const made = day?.calls.filter((c) => c.direction === 'outgoing') ?? [];
+  const up = made.filter((c) => c.kind === 'talked' || c.kind === 'good').length;
+  const talk = (day?.calls ?? []).filter((c) => c.kind === 'talked' || c.kind === 'good').reduce((sum, c) => sum + c.seconds, 0);
+  const meetings = made.filter((c) => c.label === 'meeting_booked').length;
+  const rest = [up > 0 ? `${plural(up, 'person', 'people')} picked up` : made.length > 0 ? 'nobody picked up yet' : '', talk > 0 ? `${formatDuration(talk)} of talking` : '', meetings > 0 ? `${plural(meetings, 'meeting')} booked` : ''].filter(Boolean).join(', ');
+  if (!day) return { first: 'No calls this week yet.', rest: 'Every call you make shows here as a mark, as tall as the talk was long.' };
+  if (day.isToday) return { first: `${plural(made.length, 'call')} today`, rest };
+  const name = new Date(`${day.date}T12:00:00`).toLocaleDateString([], { weekday: 'long' });
+  return { first: 'No calls yet today.', rest: `On ${name} you made ${plural(made.length, 'call')}${rest ? `: ${rest}` : ''}.` };
+}
+
+/** One person who waits for you: what happened, when, and the one thing to do about it. */
+function WaitingRow({ t, now, onDone }: { t: Todo; now: number; onDone: (t: Todo) => void }) {
   const { icon: Icon, label } = KIND[t.kind];
   const late = t.kind === 'callback' && new Date(t.at).getTime() < now;
-  const what = t.kind === 'callback' ? [t.company, late ? 'Call back is overdue' : 'Call back due'].filter(Boolean).join(', ')
-    : t.kind === 'text' ? `${t.unread > 1 ? `${t.unread} new texts. ` : ''}${t.note ?? ''}`
-    : t.note ?? label;
-  const callBack = t.number ? <Link href="/v2/dialer" className="btn btn-sm no-underline" onClick={() => hand('gd_v2_dial_number', t.number!)}><Phone size={15} color="var(--violet)" aria-hidden="true" />Call back</Link> : null;
+  // The message without "Farhan called about:", because the name already stands above it.
+  const said = t.note?.replace(/^.{1,60}? called about: */, '').replace(/^./, (c) => c.toUpperCase());
+  const what = t.kind === 'callback' ? `Call promised for ${timeOf(t.at)}` : t.kind === 'text' ? t.note ?? '' : said ?? label;
   return (
-    <div className="todo" data-kind={t.kind}>
-      <span className="todo-pic" aria-hidden="true"><Icon size={17} /></span>
-      <div className="grow"><b><Who name={t.who} /></b><small title={t.note ?? undefined}>{what}</small></div>
-      <span className="when num" style={late ? { color: '#b3232b', fontWeight: 600 } : undefined}>{t.kind === 'callback' ? timeOf(t.at) : ago(t.at)}</span>
-      {t.kind === 'callback' ? <Link href={`/v2/dialer?lead=${t.leadId}`} className="btn btn-sm no-underline"><Phone size={15} color="var(--violet)" aria-hidden="true" />Call</Link>
+    <li className="hrow" data-late={late}>
+      <Icon size={17} aria-hidden="true" className="hrow-icon" />
+      <div className="hrow-main"><b><Who name={t.who} />{t.kind !== 'callback' && <em className="num">{ago(t.at)}</em>}</b><small title={t.note ?? undefined}>{what}</small></div>
+      {t.kind === 'callback' ? <Link href={`/v2/dialer?lead=${t.leadId}`} className="btn btn-sm no-underline">Call</Link>
         : t.kind === 'text' ? <Link href="/v2/texts" className="btn btn-sm no-underline" onClick={() => hand('gd_v2_text_number', t.number!)}>Reply</Link>
-        : t.kind === 'voicemail' ? <Link href={`/v2/inbox?call=${t.id}`} className="btn btn-sm no-underline">Listen</Link>
-        : callBack ?? <Link href={`/v2/inbox?call=${t.id}`} className="btn btn-sm no-underline">Open</Link>}
-      {t.kind !== 'callback' && <button type="button" className="btn btn-icon btn-ghost todo-done" aria-label={`Mark ${t.who} as done`} title={t.kind === 'text' ? 'Mark as read' : 'Mark as done'} onClick={() => onDone(t)}><Check size={16} aria-hidden="true" /></button>}
-    </div>
+        : <Link href={`/v2/inbox?call=${t.id}`} className="btn btn-sm no-underline">{t.kind === 'voicemail' ? 'Listen' : 'Open'}</Link>}
+      {t.kind !== 'callback' && <button type="button" className="btn btn-icon btn-ghost" aria-label={`Mark ${t.who} as done`} title={t.kind === 'text' ? 'Mark as read' : 'Mark as done'} onClick={() => onDone(t)}><Check size={16} aria-hidden="true" /></button>}
+    </li>
   );
 }
+
+const RESULTS: Array<{ value: string; label: string }> = [
+  { value: 'interested', label: 'Interested' }, { value: 'meeting_booked', label: 'Meeting booked' }, { value: 'callback', label: 'Call back tomorrow' },
+  { value: 'gatekeeper', label: 'Gatekeeper' }, { value: 'not_interested', label: 'Not interested' }, { value: 'wrong_number', label: 'Wrong number' }, { value: 'dnc', label: 'Do not call' }, { value: 'skip', label: 'Nothing to save' },
+];
+const SKIPPED = 'gd_v2_skipped_results';
+const readSkipped = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(SKIPPED) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; } catch { return []; } };
 
 /** How many calls you want to make today. Kept with the account, so it is the same on every device. */
 function Goal({ made }: { made: number }) {
@@ -80,44 +94,30 @@ function Goal({ made }: { made: number }) {
     if (error) { toast.error('We could not save your goal. Try again.'); return; }
     setMine(n); setOpen(false); toast(n ? `Goal set to ${n} calls a day` : 'Goal removed');
   };
-  const left = Math.max(0, goal - made);
   return (
-    <div className="goal">
-      <div className="goal-top">
-        <Target size={16} aria-hidden="true" />
-        <span className="grow">{goal ? (left ? <><b className="num">{made}</b> of {goal} calls today</> : <b>Goal reached: {made} calls</b>) : 'No daily goal yet'}</span>
-        <Pop label={goal ? 'Change your goal' : 'Set a goal'} triggerClass="link" trigger={goal ? 'Change' : 'Set a goal'} width={264} focusId="goal-input" open={open} onOpenChange={(o) => { setOpen(o); if (o) setInput(String(goal || 50)); }}>
-          <form className="goal-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-            <label htmlFor="goal-input">Calls you want to make each day</label>
-            <input id="goal-input" className="field num" type="number" min={0} max={2000} value={input} onChange={(e) => setInput(e.target.value)} />
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
-          </form>
-        </Pop>
-      </div>
-      {goal > 0 && <div className="goal-bar" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(made, goal)} aria-label="Calls made today against your goal"><i style={{ width: `${Math.min(100, (made / goal) * 100)}%` }} /></div>}
-    </div>
+    <Pop label={goal ? 'Change your goal' : 'Set a goal'} triggerClass="goal-btn" trigger={goal ? <><b className="num">{made}</b> of {goal.toLocaleString()} calls<span className="goal-track" aria-hidden="true"><i style={{ width: `${Math.min(100, (made / goal) * 100)}%` }} /></span></> : 'Set a goal for today'} width={264} focusId="goal-input" open={open} onOpenChange={(o) => { setOpen(o); if (o) setInput(String(goal || 50)); }}>
+      <form className="goal-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <label htmlFor="goal-input">Calls you want to make each day</label>
+        <input id="goal-input" className="field num" type="number" min={0} max={2000} value={input} onChange={(e) => setInput(e.target.value)} />
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+      </form>
+    </Pop>
   );
 }
 
 export default function HomePage() {
-  const { features } = useNav();
-  const [period, setPeriod] = useSaved<Period>('gd_v2_home_period', '1', ['1', '7', '30']);
-  const { data: ins, failed: insFailed, stale, reload } = useInsights(Number(period));
-  const [list, setList] = useState<ListNow | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const read = () => void fetch('/api/v2/queue?only=counts', { credentials: 'same-origin' })
-      .then((res) => (res.ok ? res.json() : null)).then((d: ListNow | null) => { if (alive && typeof d?.ready === 'number') setList(d); }).catch(() => undefined);
-    read();
-    const timer = window.setInterval(read, 120_000);
-    return () => { alive = false; window.clearInterval(timer); };
-  }, []);
   const [data, setData] = useState<HomeData | null>(null);
   const [failed, setFailed] = useState(false);
-  // The date depends on the viewer's clock, so it renders after mount.
-  const [today, setToday] = useState('');
+  const [list, setList] = useState<ListNow | null>(null);
+  const [numbers, setNumbers] = useState<MyNumber[] | null>(null);
+  // The clock belongs to the viewer, so it starts after the page is on screen.
+  const [now, setNow] = useState<Date | null>(null);
   const texts = useTexts();
-  useEffect(() => { queueMicrotask(() => setToday(new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }))); }, []);
+  useEffect(() => {
+    queueMicrotask(() => setNow(new Date()));
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -130,14 +130,13 @@ export default function HomePage() {
       setFailed(true);
     }
   }, []);
-
+  const loadList = useCallback(() => fetch('/api/v2/queue?only=next&sort=best', { credentials: 'same-origin' })
+    .then((res) => (res.ok ? res.json() : null)).then((d: ListNow | null) => { if (typeof d?.ready === 'number') setList(d); }).catch(() => undefined), []);
   useEffect(() => {
-    queueMicrotask(() => void load());
-    const timer = window.setInterval(() => void load(), 30_000);
-    return () => window.clearInterval(timer);
-  }, [load]);
-
-  const [numbers, setNumbers] = useState<MyNumber[] | null>(null);
+    queueMicrotask(() => { void load(); void loadList(); });
+    const timer = window.setInterval(() => void load(), 30_000), slow = window.setInterval(() => void loadList(), 120_000);
+    return () => { window.clearInterval(timer); window.clearInterval(slow); };
+  }, [load, loadList]);
   useEffect(() => {
     let alive = true;
     void fetch('/api/numbers/list', { credentials: 'same-origin' })
@@ -146,7 +145,6 @@ export default function HomePage() {
       .catch(() => undefined);
     return () => { alive = false; };
   }, []);
-  const now = new Date().getTime();
 
   const setup = data?.setup ? setupSteps(data.setup) : null;
   const firstRun = Boolean(setup?.next);
@@ -176,23 +174,44 @@ export default function HomePage() {
   // Callers beyond the ones listed are still counted, and reached from the last row.
   const more = Math.max(0, (data?.waiting ?? 0) - (data?.needsReply.length ?? 0));
 
+
+  // Talks that ended without a result. Picking one saves it on the call and on the lead.
+  const [saved, setSaved] = useState<string[]>([]);
+  useEffect(() => { queueMicrotask(() => setSaved((v) => [...v, ...readSkipped()])); }, []);
+  const saveResult = async (u: Unfinished, value: string) => {
+    setSaved((v) => [...v, u.id]);
+    if (value === 'skip') { try { localStorage.setItem(SKIPPED, JSON.stringify([...readSkipped(), u.id].slice(-200))); } catch { /* it shows again next time */ } return; }
+    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+    try {
+      const res = await fetch(`/api/calls/${u.id}/disposition`, {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ disposition: value, ...(value === 'callback' ? { callback_at: tomorrow.toISOString() } : {}) }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      toast(`Saved: ${RESULTS.find((x) => x.value === value)?.label}`);
+      void load(); void loadList();
+    } catch {
+      setSaved((v) => v.filter((id) => id !== u.id));
+      toast.error('We could not save this result. Try again.');
+    }
+  };
+  const unfinished = (data?.open ?? []).filter((u) => !saved.includes(u.id));
+  const resting = (numbers ?? []).filter((n) => (n.stats?.calls_today ?? 0) >= (n.stats?.daily_cap ?? 100));
+
   const header = (
-    <PageHeader title="Home" sub={today}>
-      {data && !firstRun && <Tabs label="Period" value={period} onChange={setPeriod} options={PERIODS} />}
+    <PageHeader title="Home" sub={now ? now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : ''}>
       {data && !firstRun && <Link href="/v2/dialer" className="btn btn-lg btn-primary no-underline"><PhoneCall size={16} aria-hidden="true" />Start dialing</Link>}
     </PageHeader>
   );
 
-  if (failed && !data) return <Dashboard header={header}><LoadError retry={() => void load()} /></Dashboard>;
-
+  if (failed && !data) return <div className="long">{header}<div className="py-4"><LoadError retry={() => void load()} /></div></div>;
   if (!data) {
     return (
-      <Dashboard header={header}>
-        <span className="skel" style={{ height: 30, width: '55%' }} />
-        <span className="skel" style={{ height: 30, width: '38%' }} />
-        <span className="skel" style={{ height: 64, width: '100%' }} />
-        <span className="skel" style={{ height: 150, width: '100%' }} />
-      </Dashboard>
+      <div className="long">
+        {header}
+        <div className="day bleed"><span className="skel" style={{ height: 24, width: '46%' }} /><span className="skel" style={{ height: 120, width: '100%', marginTop: 22 }} /></div>
+        <div className="home2 bleed"><section>{[0, 1, 2, 3].map((i) => <span key={i} className="skel" style={{ height: 34, width: '100%', marginBottom: 14 }} />)}</section><section><span className="skel" style={{ height: 34, width: '70%' }} /></section></div>
+      </div>
     );
   }
 
@@ -221,121 +240,70 @@ export default function HomePage() {
     );
   }
 
-  const callsLink = (q: string) => `/v2/calls?days=${period === '1' ? `7&day=${new Date().toLocaleDateString('en-CA')}` : period}&${q}`;
-  const vs = period === '1' ? 'yesterday by this time' : `the ${period} days before`;
-  const line = (pick: (t: Tally) => number) => ins?.daily.map(pick);
-  const pts = ins && ins.now.made > 0 && ins.before.made > 0 ? rate(ins.now.pickups, ins.now.made) - rate(ins.before.pickups, ins.before.made) : null;
-  const delta = (pick: (t: Tally) => number) => (ins ? <Delta value={change(pick(ins.now), pick(ins.before))} vs={vs} /> : null);
-  const madeToday = ins?.daily[ins.daily.length - 1]?.made ?? 0;
-  const tip = ins ? adviceFrom(ins)[0] : undefined;
+
+  const sentence = daySentence(data.day);
+  const madeToday = data.day?.isToday ? data.day.calls.filter((c) => c.direction === 'outgoing').length : 0;
   const open = (list?.due ?? 0) + (list?.ready ?? 0);
-  const all = open + (list?.booked ?? 0) + (list?.later ?? 0);
-
-  const side = (
-    <>
-      <section className="now">
-        {list ? (
-          <>
-            <h2><b className="num">{open.toLocaleString()}</b>{open === 1 ? 'person' : 'people'} you can call now</h2>
-            {all > 0 && (
-              <>
-                <div className="now-bar" aria-hidden="true">
-                  <i data-k="due" style={{ flexGrow: list.due }} /><i data-k="ready" style={{ flexGrow: list.ready }} /><i data-k="later" style={{ flexGrow: list.later + list.booked }} />
-                </div>
-                <ul>
-                  {list.due > 0 && <li><i data-k="due" />Call backs due<b className="num">{list.due.toLocaleString()}</b></li>}
-                  <li><i data-k="ready" />Inside calling hours<b className="num">{list.ready.toLocaleString()}</b></li>
-                  {list.later + list.booked > 0 && <li><i data-k="later" />Later<b className="num">{(list.later + list.booked).toLocaleString()}</b></li>}
-                </ul>
-                {list.places.length > 0 && <p>Most are in {list.places.map((x) => x.name).join(', ')}.</p>}
-              </>
-            )}
-            {all === 0 && <p>Everyone on your list is done. Import more leads to keep calling.</p>}
-          </>
-        ) : <><span className="skel" style={{ height: 24, width: '70%' }} /><span className="skel" style={{ height: 8, width: '100%', marginTop: 14 }} /><span className="skel" style={{ height: 40, width: '100%', marginTop: 14 }} /></>}
-        <Goal made={madeToday} />
-      </section>
-
-      {ins && ins.now.made > 0 && <Block title="From call to meeting" action={<Link href="/v2/reports">Reports</Link>}><Funnel t={ins.now} /></Block>}
-
-      {numbers && numbers.length > 0 && (
-        <Block title="Your numbers" action={<Link href="/v2/numbers">Manage</Link>}>
-          {numbers.slice(0, 4).map((n) => {
-            const used = n.stats?.calls_today ?? 0, cap = n.stats?.daily_cap ?? 100;
-            return (
-              <div key={n.id} className="num-row">
-                <div><b><PhoneNumber value={n.phone_number} /></b><span className="num">{used >= cap ? 'Resting until tomorrow' : `${used} of ${cap} today`}</span></div>
-                <div className="goal-bar" aria-hidden="true"><i data-full={used >= cap} style={{ width: `${Math.min(100, (used / cap) * 100)}%` }} /></div>
-                {(n.stats?.total_calls ?? 0) >= 10 && <small>{n.stats?.connect_rate ?? 0}% picked up in the last 30 days</small>}
-              </div>
-            );
-          })}
-        </Block>
-      )}
-
-      {features.includes('receptionist') && ins && (
-        <Block title="AI Receptionist" action={<Link href="/v2/receptionist">Open</Link>}>
-          <p className="desk-line">{ins.desk.calls > 0
-            ? <><b className="num">{ins.desk.calls}</b> {ins.desk.calls === 1 ? 'call' : 'calls'} answered for you, <b className="num">{formatDuration(ins.desk.seconds)}</b> of talking</>
-            : <span className="mute">No calls to answer {period === '1' ? 'today' : 'in this period'}.</span>}</p>
-        </Block>
-      )}
-    </>
-  );
+  const next = (list?.next ?? []).slice(0, 5);
+  // Promised calls that are due already stand first under "Call next".
+  const shownNext = new Set(next.map((l) => l.id));
+  const waitingNow = todo.filter((t) => t.kind !== 'callback' || !t.leadId || !shownNext.has(t.leadId));
+  const waitingAll = waitingNow.length + more;
 
   return (
-    <Dashboard header={header} side={side} top={ins ? (
-      <Kpis items={[
-        { label: 'Calls made', value: ins.now.made.toLocaleString(), delta: delta((t) => t.made), note: ins.now.incoming ? `and ${ins.now.incoming} incoming` : undefined, line: line((t) => t.made), href: callsLink('dir=outgoing') },
-        { label: 'Picked up', value: `${rate(ins.now.pickups, ins.now.made)}%`, delta: <Delta value={pts} unit=" pts" vs={vs} />, note: `${ins.now.pickups} of ${ins.now.made}`, line: ins.daily.filter((t) => t.made > 0).map((t) => rate(t.pickups, t.made)), href: callsLink('show=connected&dir=outgoing') },
-        { label: 'Conversations', value: ins.now.conversations.toLocaleString(), delta: delta((t) => t.conversations), note: '30 sec or more', line: line((t) => t.conversations) },
-        { label: 'Talk time', value: formatDuration(ins.now.talkSeconds), delta: delta((t) => t.talkSeconds), note: ins.now.pickups + ins.now.answered > 0 ? `${formatDuration(ins.now.talkSeconds / (ins.now.pickups + ins.now.answered))} a call` : undefined, line: line((t) => t.talkSeconds) },
-        { label: 'Meetings booked', value: ins.now.meetings.toLocaleString(), delta: delta((t) => t.meetings), note: ins.now.meetings ? `1 in ${Math.round(ins.now.made / ins.now.meetings)} calls` : undefined, line: line((t) => t.meetings) },
-      ]} />
-    ) : <div className="kpis bleed">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="kpi"><span className="skel" style={{ height: 12, width: 80 }} /><span className="skel" style={{ height: 26, width: 64, marginTop: 10 }} /><span className="skel" style={{ height: 12, width: 100, marginTop: 14 }} /></div>)}</div>}>
-      {todo.length + more > 0 && (
-        <Block title="Needs you" note={String(todo.length + more)} action={<Link href="/v2/inbox">Open Inbox</Link>}>
-          {todo.slice(0, 4).map((t) => <TodoRow key={t.key} t={t} now={now} onDone={(x) => void done(x)} />)}
-          {todo.length + more > 4 && <Link href="/v2/inbox" className="more-row">{todo.length + more - 4} more waiting<ChevronRight size={15} aria-hidden="true" /></Link>}
-        </Block>
-      )}
+    <div className="long">
+      {header}
+      <section className="day bleed" aria-label="Your calls today">
+        <div className="day-top"><h2>{sentence.first}{sentence.rest && <span>{sentence.rest}</span>}</h2><Goal made={madeToday} /></div>
+        {data.day && data.day.calls.length > 0 && <div className={data.day.isToday ? undefined : 'dl-past'}><DayLine calls={data.day.calls} now={data.day.isToday ? now : null} /></div>}
+        {resting.length > 0 && <p className="day-note">{resting.map((n) => phoneInfo(n.phone_number).text).join(' and ')} reached {resting.length === 1 ? 'its' : 'their'} calls for today and {resting.length === 1 ? 'is' : 'are'} back tomorrow.</p>}
+      </section>
 
-      {insFailed && !ins ? <LoadError retry={reload} /> : !ins ? <span className="skel" style={{ height: 230, width: '100%' }} /> : (
-        <div className="hq" data-stale={stale}>
-          <Block title={period === '1' ? 'Calls by hour' : 'Calls by day'} action={<ChartKey />}>
-            {ins.now.made > 0 ? (
-              <ActivityChart
-                slices={ins.series} label={(k) => (ins.days === 1 ? hourText(k) : dayText(k))} long={(k) => (ins.days === 1 ? hourText(k) : dayText(k, true))}
-                summary={`${ins.now.made} calls made, ${ins.now.pickups} picked up. Use the arrow keys to read each bar.`}
-              />
+      <div className="home2 bleed">
+        <section aria-labelledby="h-next">
+          <header><h2 id="h-next">Call next</h2>{list && open > 0 && <Link href="/v2/dialer">All {open.toLocaleString()} you can call now</Link>}</header>
+          {!list ? [0, 1, 2, 3].map((i) => <span key={i} className="skel" style={{ height: 34, width: '100%', marginBottom: 14 }} />)
+            : next.length === 0 ? (
+              <p className="home-none">{list.later + list.booked > 0 ? `Nobody is inside calling hours right now. ${plural(list.later + list.booked, 'person', 'people')} can be called later.` : <>Everyone on your list is done. <Link href="/v2/leads/import" className="link">Import leads</Link></>}</p>
             ) : (
-              <div className="chart-none"><b>{period === '1' ? 'No calls made yet today' : 'No calls made in this period'}</b><span>Your first call starts this chart.</span></div>
+              <ol className="hlist">
+                {next.map((l) => {
+                  const info = phoneInfo(l.phone), clock = timeThere(info.timeZone);
+                  const work = [l.title, l.company].filter(Boolean).join(', ');
+                  return (
+                    <li key={l.id} className="hrow">
+                      <div className="hrow-main"><b>{l.name ?? <PhoneNumber value={l.phone} />}</b><small>{work || (l.name ? info.text : 'No name yet')}</small></div>
+                      <div className="hrow-why"><span>{reasonFor(l, now ?? undefined)}</span><small>{[clock, info.place].filter(Boolean).join(' in ')}</small></div>
+                      <Link href={`/v2/dialer?lead=${l.id}`} className="btn btn-sm no-underline" aria-label={`Call ${l.name ?? info.text}`}><Phone size={15} aria-hidden="true" />Call</Link>
+                    </li>
+                  );
+                })}
+              </ol>
             )}
-            {tip && <Link href={tip.href} className="tip-row"><b>{tip.text}</b><span>{tip.more}</span><ChevronRight size={15} aria-hidden="true" /></Link>}
-          </Block>
+        </section>
 
-          <Block title="Latest calls" action={ins.latest.length > 0 ? <Link href="/v2/calls">All calls</Link> : undefined}>
-            {ins.latest.length === 0 ? <p className="mute m-0">Calls appear here as soon as they end.</p> : (
-              <table className="q q-latest">
-                <thead><tr><th scope="col">Who</th><th scope="col">Result</th><th scope="col" className="hide-phone">Length</th><th scope="col">When</th></tr></thead>
-                <tbody>
-                  {ins.latest.map((c) => {
-                    const Way = c.direction === 'incoming' ? PhoneIncoming : PhoneOutgoing;
-                    return (
-                      <tr key={c.id}>
-                        <th scope="row"><Link href={`/v2/calls?call=${c.id}`} className="who"><Avatar name={isNumber(c.contact) || c.contact === 'Hidden number' ? null : c.contact} /><span className="min-w-0"><b><Who name={c.contact} /></b><small><Way size={12} aria-label={c.direction === 'incoming' ? 'Incoming' : 'Outgoing'} />{c.company ?? (c.direction === 'incoming' ? 'Incoming' : 'Outgoing')}</small></span></Link></th>
-                        <td><Result value={c.message ? 'message_taken' : resultOf(c)} /></td>
-                        <td className="num mute hide-phone">{c.seconds > 0 && c.result !== 'missed' ? formatDuration(c.seconds) : ''}{c.recorded && <Play size={13} color="var(--violet)" aria-label="Has a recording" />}</td>
-                        <td className="num mute">{ago(c.at)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </Block>
+        <div>
+          <section aria-labelledby="h-wait">
+            <header><h2 id="h-wait">Waiting for you{waitingAll > 0 && <span className="num">{waitingAll}</span>}</h2>{waitingAll > 4 && <Link href="/v2/inbox">See all</Link>}</header>
+            {waitingAll === 0 ? <p className="home-none">Nobody. Missed calls, messages, promised calls and new texts come here.</p>
+              : <ul className="hlist">{waitingNow.slice(0, 4).map((t) => <WaitingRow key={t.key} t={t} now={now?.getTime() ?? 0} onDone={(x) => void done(x)} />)}</ul>}
+          </section>
+          {unfinished.length > 0 && (
+            <section aria-labelledby="h-open">
+              <header><h2 id="h-open">How did these go?</h2></header>
+              <p className="home-hint">You talked, but no result was saved. A result decides when they are called again.</p>
+              <ul className="hlist">
+                {unfinished.slice(0, 4).map((u) => (
+                  <li key={u.id} className="hrow">
+                    <div className="hrow-main"><b><Link href={`/v2/calls?call=${u.id}`}><Who name={u.contact} /></Link></b><small>Talked {formatDuration(u.seconds)}, {dayTime(u.at)}</small></div>
+                    <Select label={`Result for ${u.contact}`} placeholder="Result" value="" onChange={(v) => void saveResult(u, v)} options={RESULTS} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
-      )}
-    </Dashboard>
+      </div>
+    </div>
   );
 }

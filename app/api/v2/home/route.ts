@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isDeskMessage } from '@/lib/v2/receptionist';
+import { deskName, isDeskMessage } from '@/lib/v2/receptionist';
+import type { DayCall } from '@/lib/v2/day-line';
 import { summaryText } from '@/lib/v2/ai-text';
 import { createClient } from '@/lib/supabase/server';
 import { waitingCallers } from '@/lib/v2/waiting-callers';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import {
-  callResult, contactLabel, localDayHour, summarizeDay, type CallRowLite,
+  callResult, contactLabel, localDayHour, mergeLegs, type CallRowLite,
 } from '@/lib/v2/call-view';
 
 function safeTimeZone(tz: string | null): string {
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
   const timeZone = safeTimeZone(new URL(request.url).searchParams.get('tz'));
   const now = new Date();
   const today = localDayHour(now.toISOString(), timeZone).day;
-  const since = new Date(now.getTime() - 48 * 3600_000).toISOString();
+  const since = new Date(now.getTime() - 7 * 86_400_000).toISOString();
 
   const { data: callRows, error } = await supabase
     .from('calls')
@@ -47,39 +48,54 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Could not load your calls' }, { status: 500 });
   }
 
-  const rows = (callRows ?? []) as unknown as CallRowLite[];
-  const summary = summarizeDay(rows, timeZone, today);
-
-  const recent = rows.slice(0, 8).map((row) => ({
-    id: row.id,
-    contact: contactLabel(row),
-    company: row.leads?.company ?? null,
-    direction: row.direction === 'inbound' ? 'Incoming' : 'Outgoing',
-    result: callResult(row),
-    disposition: row.disposition,
-    seconds: row.duration_seconds ?? 0,
-    at: row.started_at ?? row.created_at,
-  }));
+  const rows = mergeLegs((callRows ?? []) as unknown as CallRowLite[]);
+  const dayOf = (row: CallRowLite) => localDayHour(row.started_at ?? row.created_at, timeZone).day;
 
   // The same callers as in the Inbox and its badge. Home still works without them.
   const waiters = await waitingCallers(supabase, user.id);
   if ('error' in waiters) console.warn('[v2/home] waiting callers skipped:', waiters.error);
   const waitingList = 'error' in waiters ? [] : waiters.list;
   const firstWaiting = waitingList.slice(0, 8);
+  // The day to draw: today, or the last day with calls when today has none yet.
+  const drawn = rows.some((row) => dayOf(row) === today) ? today : rows[0] ? dayOf(rows[0]) : null;
+  const drawnRows = drawn ? rows.filter((row) => dayOf(row) === drawn).slice(0, 400) : [];
   // Messages the receptionist took say what the caller wanted, so Home can show it.
-  const { data: texts } = firstWaiting.length
-    ? await supabase.from('calls').select('id, transcript, ai_summary').in('id', [...firstWaiting.map((t) => t.latest.id), ...recent.map((r) => r.id)])
-    : recent.length ? await supabase.from('calls').select('id, transcript, ai_summary').in('id', recent.map((r) => r.id)) : { data: [] };
+  const ask = [...new Set([...firstWaiting.map((t) => t.latest.id), ...drawnRows.filter((row) => row.direction === 'inbound').map((row) => row.id)])].slice(0, 200);
+  const { data: texts } = ask.length ? await supabase.from('calls').select('id, transcript, ai_summary').in('id', ask) : { data: [] };
   const taken = new Map((texts ?? []).filter((r) => isDeskMessage(r.transcript as string | null)).map((r) => [r.id as string, summaryText(r.ai_summary)]));
   const needsReply = firstWaiting.map((t) => ({
     id: t.latest.id,
-    contact: t.latest.contact,
+    contact: (t.latest.contact === 'Hidden number' ? deskName(taken.get(t.latest.id)) : null) ?? t.latest.contact,
     type: taken.has(t.latest.id) ? 'Message' : t.latest.result === 'voicemail' ? 'Voicemail' : 'Missed call',
     note: taken.get(t.latest.id) ?? null,
     number: t.latest.contact !== 'Hidden number' ? t.latest.number : null,
     at: t.latest.at,
   }));
-  const latest = recent.map((r) => ({ ...r, message: taken.has(r.id) }));
+
+  const GOOD = new Set(['interested', 'callback', 'meeting_booked']);
+  const calls: DayCall[] = drawnRows.map((row) => {
+    const result = callResult(row), desk = taken.has(row.id), good = GOOD.has(row.disposition ?? '');
+    const contact = contactLabel(row);
+    return {
+      id: row.id, at: row.started_at ?? row.created_at, direction: row.direction === 'inbound' ? 'incoming' : 'outgoing',
+      who: (contact === 'Hidden number' && desk ? deskName(taken.get(row.id)) : null) ?? contact,
+      seconds: result === 'connected' || result === 'voicemail' ? row.duration_seconds ?? 0 : 0,
+      kind: good ? 'good' : result === 'connected' ? 'talked' : desk || result === 'voicemail' ? 'message' : 'none',
+      label: desk ? 'message_taken' : row.disposition && row.disposition !== 'missed' ? row.disposition : row.direction === 'inbound' && result === 'voicemail' ? 'got_voicemail' : result,
+    };
+  });
+
+  // Talks of the last three days that ended without a result, one per person, newest first. A later call with a result settles it.
+  const settled = new Set<string>();
+  const open: Array<{ id: string; contact: string; company: string | null; number: string | null; seconds: number; at: string }> = [];
+  for (const row of rows) {
+    if (row.direction === 'inbound' || !row.to_number || settled.has(row.to_number)) continue;
+    if (now.getTime() - new Date(row.created_at).getTime() > 3 * 86_400_000) break;
+    if (row.disposition) { settled.add(row.to_number); continue; }
+    if (callResult(row) !== 'connected' || (row.duration_seconds ?? 0) < 15) continue;
+    settled.add(row.to_number);
+    open.push({ id: row.id, contact: contactLabel(row), company: row.leads?.company ?? null, number: row.to_number, seconds: row.duration_seconds ?? 0, at: row.started_at ?? row.created_at });
+  }
 
   // Callbacks due up to the end of today. A missing column must not break Home.
   const endOfWindow = new Date(now.getTime() + 24 * 3600_000).toISOString();
@@ -111,5 +127,5 @@ export async function GET(request: NextRequest) {
   ]);
   const setup = { hasNumber: (numbers.count ?? 0) > 0, hasLeads: (leadCount.count ?? 0) > 0, hasCalled: (firstCall.count ?? 0) > 0 };
 
-  return NextResponse.json({ timeZone, today, summary, recent: latest, needsReply, waiting: waitingList.length, callbacks, setup, leads: leadCount.count ?? 0 });
+  return NextResponse.json({ timeZone, today, day: drawn ? { date: drawn, isToday: drawn === today, calls } : null, open: open.slice(0, 5), openCount: open.length, needsReply, waiting: waitingList.length, callbacks, setup, leads: leadCount.count ?? 0 });
 }

@@ -87,3 +87,11 @@ export const turnsIn = (history: unknown): number => (Array.isArray(history) ? h
 
 /** True for a transcript written by the receptionist, so the Inbox can label it. */
 export const isDeskMessage = (transcript: string | null | undefined): boolean => Boolean(transcript?.startsWith('Receptionist:'));
+
+/** The name a caller gave the receptionist, read back from its message. */
+export function deskName(summary: string | null | undefined): string | null {
+  const m = (summary ?? '').match(/^(.{1,60}?) called (?:about:|and left no reason)/);
+  return m && m[1] !== 'The caller' ? m[1] : null;
+}
+/** True when the caller said something we can act on. */
+export const saidSomething = (summary: string | null | undefined): boolean => Boolean(summary) && !/did not (?:say anything|leave a message)/i.test(summary ?? '');

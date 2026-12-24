@@ -11,7 +11,7 @@ import { useNav } from '@/components/v2/nav-context';
 import type { ReactNode } from 'react';
 
 export const RESULT_STYLE: Record<string, { label: string; color: string }> = {
-  connected: { label: 'Connected', color: 'var(--ok)' },
+  connected: { label: 'Picked up', color: 'var(--ok)' },
   missed: { label: 'Missed', color: 'var(--bad)' },
   voicemail: { label: 'Voicemail', color: 'var(--wait)' },
   no_answer: { label: 'No answer', color: 'var(--mute)' },

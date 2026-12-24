@@ -1,17 +1,4 @@
 /** Words for the Home screen, worked out from the day's real numbers only. */
-import type { DaySummary } from './call-view';
-
-export const hourName = (h: number) => `${((h + 11) % 12) + 1} ${h < 12 ? 'am' : 'pm'}`;
-
-/** Two short lines: who needs you, then what today has brought so far. */
-export function todayHeadline(needs: number, s: DaySummary): [string, string] {
-  const first = needs === 0 ? 'You are all caught up.' : `${needs} ${needs === 1 ? 'person needs' : 'people need'} you.`;
-  if (s.calls === 0) return [first, 'No calls yet today.'];
-  const calls = `${s.calls} ${s.calls === 1 ? 'call' : 'calls'} today`;
-  if (s.connected === 0) return [first, `${calls}, nobody picked up yet.`];
-  const talks = `${s.connected} ${s.connected === 1 ? 'conversation' : 'conversations'}`;
-  return [first, `${calls}, ${talks}${s.meetings > 0 ? `, ${s.meetings} ${s.meetings === 1 ? 'meeting' : 'meetings'} booked` : ''}.`];
-}
 
 export type TodoKind = 'message' | 'callback' | 'voicemail' | 'missed' | 'text';
 export interface Todo {

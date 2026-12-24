@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import { toE164 } from '@/lib/phone';
-import { readStatus, storeStatus } from '@/lib/v2/lead-status';
+import { readStatus, seenStatus, storeStatus } from '@/lib/v2/lead-status';
 import { callResult, type CallRowLite } from '@/lib/v2/call-view';
 
 const PAGE = 50;
@@ -18,6 +18,7 @@ const SORTS: Record<string, { column: string; ascending: boolean }> = {
 /** One filter choice can cover several stored values (older rows used other words). */
 const STATUS_FILTER: Record<string, string[]> = {
   new: ['new', 'queued'],
+  tried: ['new', 'queued'],
   contacted: ['contacted', 'connected'],
   interested: ['contacted', 'connected'],
   callback: ['callback'],
@@ -150,6 +151,9 @@ export async function GET(request: NextRequest) {
     .range(page * size, page * size + size - 1);
   const wanted = params.get('status') ?? '';
   if (statuses) query = query.in('status', statuses);
+  // "New" is for people never called. The last call is stamped on the lead when it ends.
+  if (wanted === 'new') query = query.is('last_called_at', null);
+  if (wanted === 'tried') query = query.not('last_called_at', 'is', null);
   if (wanted === 'interested') query = query.eq('disposition', 'interested');
   if (wanted === 'contacted') query = query.or('disposition.is.null,disposition.neq.interested');
   const list = (params.get('list') ?? '').slice(0, 60);
@@ -167,7 +171,7 @@ export async function GET(request: NextRequest) {
 
   const rows = (data ?? []) as Array<Record<string, unknown>>;
   const ids = rows.map((r) => r.id as string);
-  const lastCall = new Map<string, { at: string; answered: boolean; count: number; result: string }>();
+  const lastCall = new Map<string, { at: string; answered: boolean; count: number; result: string; reached: boolean }>();
   for (let i = 0; i < ids.length; i += 100) {
     const { data: calls } = await supabase
       .from('calls')
@@ -179,8 +183,9 @@ export async function GET(request: NextRequest) {
     for (const c of calls ?? []) {
       const key = c.lead_id as string;
       const prev = lastCall.get(key);
-      if (prev) prev.count += 1;
-      else lastCall.set(key, { at: c.created_at as string, answered: Boolean(c.answered_at), count: 1, result: (c.disposition as string | null) ?? callResult(c as unknown as CallRowLite) });
+      const reached = callResult(c as unknown as CallRowLite) === 'connected';
+      if (prev) { prev.count += 1; prev.reached ||= reached; }
+      else lastCall.set(key, { at: c.created_at as string, answered: Boolean(c.answered_at), count: 1, result: (c.disposition as string | null) ?? callResult(c as unknown as CallRowLite), reached });
     }
   }
 
@@ -197,7 +202,7 @@ export async function GET(request: NextRequest) {
       email: str(r.email),
       notes: str(r.notes),
       addedAt: str(r.created_at),
-      status: readStatus(r),
+      status: seenStatus(readStatus(r), { tries: lastCall.get(id)?.count ?? 0, pickedUp: lastCall.get(id)?.reached ?? false }),
       list: str(r.source),
       callbackAt: str(r.callback_at),
       calls: lastCall.get(id)?.count ?? 0,

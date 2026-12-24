@@ -5,10 +5,8 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { LoadError, PageHeader, ago } from '@/components/v2/ui';
 import { useCalls } from '@/components/v2/use-calls';
-import { GOODBYE, MAX_BUSINESS, MAX_NOTES, greeting, isDeskMessage } from '@/lib/v2/receptionist';
+import { GOODBYE, MAX_BUSINESS, MAX_NOTES, deskName, greeting, isDeskMessage, saidSomething } from '@/lib/v2/receptionist';
 import { plansWith } from '@/lib/v2/plan';
-import { formatDuration } from '@/lib/v2/call-view';
-import { Kpis } from '@/components/v2/charts';
 import { useInsights } from '@/components/v2/use-insights';
 import { useNav } from '@/components/v2/nav-context';
 import { Bot } from 'lucide-react';
@@ -64,6 +62,7 @@ export default function ReceptionistPage() {
   const named = business.trim().length > 0;
   const changed = Boolean(desk) && (business.trim() !== desk!.business || notes.trim() !== desk!.notes.trim());
   const all = (calls ?? []).filter((c) => isDeskMessage(c.transcript));
+  const left = inboxThreads(calls ?? []).filter((t) => t.waiting && isDeskMessage(t.latest.transcript)).length;
 
   return (
     <div className="fit" style={{ overflowY: 'auto' }}>
@@ -83,14 +82,8 @@ export default function ReceptionistPage() {
         )
         : (
           <>
-          {(on || all.length > 0) && (
-            <Kpis items={[
-              { label: 'Calls answered', value: String(month?.desk.calls ?? all.length), note: 'last 30 days' },
-              { label: 'Messages taken', value: String(all.filter((c) => c.summary).length), note: 'last 30 days', href: '/v2/inbox' },
-              { label: 'Minutes used', value: String(Math.ceil((month?.desk.seconds ?? 0) / 60)), note: `last 30 days, ${limits.receptionistMinutes} a month in your plan` },
-              { label: 'Average call', value: month?.desk.calls ? formatDuration(month.desk.seconds / month.desk.calls) : '0:00', note: 'from hello to goodbye' },
-              { label: 'Still waiting', value: String(inboxThreads(calls ?? []).filter((t) => t.waiting && isDeskMessage(t.latest.transcript)).length), note: 'for a call back', href: '/v2/inbox' },
-            ]} />
+          {(on || all.length > 0) && month && (
+            <div className="day bleed"><div className="day-top"><h2>{month.desk.calls === 0 ? 'No calls to answer in the last 30 days.' : `${month.desk.calls} ${month.desk.calls === 1 ? 'call' : 'calls'} answered`}{month.desk.calls > 0 && <span>in the last 30 days, {left === 0 ? 'nobody waits for a call back' : `${left} ${left === 1 ? 'waits' : 'wait'} for a call back`}</span>}</h2><p className="mute m-0 num whitespace-nowrap">{Math.ceil(month.desk.seconds / 60)} minutes, your plan has {limits.receptionistMinutes} a month</p></div></div>
           )}
           <div className="with-aside bleed">
             <section>
@@ -101,7 +94,7 @@ export default function ReceptionistPage() {
                     : all.slice(0, 5).map((c) => (
                       <Link key={c.id} href={`/v2/inbox?call=${c.id}`} className="todo no-underline" style={{ color: 'inherit' }}>
                         <span className="todo-pic" aria-hidden="true"><Bot size={17} /></span>
-                        <span className="grow"><b>{c.contact}</b><small>{c.summary ?? 'Hung up before leaving a message'}</small></span>
+                        <span className="grow"><b>{deskName(c.summary) ?? c.contact}</b><small>{saidSomething(c.summary) ? c.summary : 'Hung up without leaving a message'}</small></span>
                         <span className="when">{ago(c.at)}</span>
                       </Link>
                     ))}

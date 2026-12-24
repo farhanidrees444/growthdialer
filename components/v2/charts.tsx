@@ -13,22 +13,7 @@ export function Delta({ value, unit = '%', vs }: { value: number | null; unit?: 
   return <span className="delta num" data-up={up} title={`${up ? 'Up' : 'Down'} ${Math.abs(value)}${unit} against ${vs}`}><Icon size={13} aria-hidden="true" /><span className="sr-only">{up ? 'Up' : 'Down'} </span>{Math.min(999, Math.abs(value))}{unit}</span>;
 }
 
-/** The last days as one small line. Decoration for the number next to it, so it is hidden from screen readers. */
-export function Spark({ values }: { values: number[] }) {
-  if (values.length < 2 || values.every((v) => v === 0)) return null;
-  const top = Math.max(...values), w = 76, h = 26;
-  const at = values.map((v, i) => [(i / (values.length - 1)) * (w - 4) + 2, h - 3 - (v / top) * (h - 6)] as const);
-  const line = at.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-  const [ex, ey] = at[at.length - 1];
-  return (
-    <svg className="spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-      <path d={`${line}L${ex} ${h}L2 ${h}Z`} fill="var(--tint)" /><path d={line} fill="none" stroke="var(--violet)" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={ex} cy={ey} r="2.5" fill="var(--violet)" stroke="#fff" />
-    </svg>
-  );
-}
-
-export interface Kpi { label: string; value: string; note?: string; delta?: ReactNode; line?: number[]; href?: string }
+export interface Kpi { label: string; value: string; note?: string; delta?: ReactNode; href?: string }
 
 /** The numbers across the top of Home and Reports. One with a link opens the calls behind it. */
 export function Kpis({ items }: { items: Kpi[] }) {
@@ -37,9 +22,9 @@ export function Kpis({ items }: { items: Kpi[] }) {
       {items.map((k) => {
         const inside = (
           <>
-            <span className="kpi-label">{k.label}</span>
-            <span className="kpi-row"><b className="num">{k.value}</b>{k.delta}</span>
-            <span className="kpi-foot"><small>{k.note ?? ''}</small>{k.line && <Spark values={k.line} />}</span>
+            <span className="kpi-head"><span className="kpi-label">{k.label}</span>{k.delta}</span>
+            <span className="kpi-row"><b className="num">{k.value}</b></span>
+            <span className="kpi-foot"><small>{k.note ?? ''}</small></span>
           </>
         );
         return k.href ? <Link key={k.label} href={k.href} className="kpi">{inside}</Link> : <div key={k.label} className="kpi">{inside}</div>;

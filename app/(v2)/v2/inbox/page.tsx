@@ -14,7 +14,7 @@ import { Player } from '@/components/v2/player';
 import { formatDuration } from '@/lib/v2/call-view';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
 import { isTyping, keysBlocked } from '@/components/v2/nav-context';
-import { isDeskMessage } from '@/lib/v2/receptionist';
+import { deskName, isDeskMessage } from '@/lib/v2/receptionist';
 import { toast } from 'sonner';
 import { useSaved } from '@/components/v2/saved';
 
@@ -153,7 +153,7 @@ export default function InboxPage() {
                   <button key={t.key} type="button" className="irow" aria-current={current?.key === t.key ? 'true' : undefined} data-cursor={i === cursor} data-done={t.returned || t.handled} onClick={() => { setCursor(i); setOpenOnPhone(true); }}>
                     <Avatar name={t.latest.contact} size={36} />
                     <span className="grow">
-                      <b>{isNumber(t.latest.contact) ? <PhoneNumber value={t.latest.contact} /> : t.latest.contact}</b>
+                      <b>{isNumber(t.latest.contact) ? <PhoneNumber value={t.latest.contact} /> : (t.latest.contact === 'Hidden number' && deskName(t.latest.summary)) || t.latest.contact}</b>
                       <small>
                         {t.returned || t.handled ? <Check size={14} color="var(--ok)" aria-hidden="true" /> : t.latest.result === 'voicemail' ? <Voicemail size={14} color="var(--wait)" aria-hidden="true" /> : <PhoneMissed size={14} color="var(--bad)" aria-hidden="true" />}
                         {isDeskMessage(t.latest.transcript) ? 'Message taken' : t.latest.result === 'voicemail' ? `Voicemail${t.latest.seconds > 0 ? `, ${formatDuration(t.latest.seconds)}` : ''}` : 'Missed call'}{t.count > 1 ? `, ${t.count} tries` : ''}
@@ -172,7 +172,7 @@ export default function InboxPage() {
                 <div className="d-head">
                   <Avatar name={c.contact} size={56} />
                   <div className="grow">
-                    <h2>{isNumber(c.contact) ? <PhoneNumber value={c.contact} copy={reachable} /> : c.contact}</h2>
+                    <h2>{isNumber(c.contact) ? <PhoneNumber value={c.contact} copy={reachable} /> : (c.contact === 'Hidden number' && deskName(c.summary)) || c.contact}</h2>
                     {place && <div className="mute">{place}</div>}
                     {reachable && !isNumber(c.contact) && <PhoneNumber value={c.number} copy />}
                   </div>

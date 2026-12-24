@@ -1071,7 +1071,7 @@ export default function DialerPage() {
 
       <footer className="q-foot bleed">
         <span><b>{todayCalls.filter((c) => c.direction === 'outgoing').length}</b> calls today</span>
-        <span><b>{todayCalls.filter((c) => c.result === 'connected').length}</b> conversations</span>
+        <span><b>{todayCalls.filter((c) => c.result === 'connected').length}</b> picked up</span>
         <span><b>{todayCalls.filter((c) => c.disposition === 'meeting_booked').length}</b> {todayCalls.filter((c) => c.disposition === 'meeting_booked').length === 1 ? 'meeting' : 'meetings'}</span>
         <span className="push"><kbd>J</kbd><kbd>K</kbd>move</span>
         <span><kbd>Enter</kbd>open</span>

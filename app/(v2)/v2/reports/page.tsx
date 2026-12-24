@@ -33,7 +33,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DAYS_LONG = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
 const RAMP = ['#f0eefe', '#dcd8fb', '#b3a9f3', '#7768eb', '#4b39d6'];
 /** Fewer calls than this in one hour say nothing about the hour. */
-const ENOUGH = 3;
+const ENOUGH = 5;
 /** And fewer than this are not enough to call it the best hour. */
 const SURE = 10;
 
@@ -61,13 +61,18 @@ function exportReport(d: InsightsData) {
     d.daily.slice(-d.days).map((x) => [x.day, x.made, x.pickups, x.conversations, x.interested, x.meetings, x.talkSeconds, x.incoming, x.answered]));
 }
 
+/** Leaves out the empty days before the first call, but never shows less than a week. */
+const fromFirst = (all: Slice[]) => { const at = all.findIndex((x) => x.made > 0); return at <= 0 ? all : all.slice(Math.max(0, Math.min(at, all.length - 7))); };
+
 export default function ReportsPage() {
   const [range, setRange] = useSaved<Range>('gd_v2_report_range', '30', ['7', '30', '90']);
   const { data, failed, stale, reload } = useInsights(Number(range));
   const report = data?.report ?? null;
 
-  // The working day, and any other hour with enough calls to say something.
-  const hours = (report?.byHour ?? []).filter((h) => (h.hour >= 8 && h.hour <= 17) || h.calls >= SURE).map((h) => h.hour);
+  // The hours in which people may be called; the evening only once there are calls in it.
+  const inHour = (h: number) => report?.grid.reduce((n, row) => n + row[h].calls, 0) ?? 0;
+  const hours = report ? Array.from({ length: 13 }, (_, i) => i + 8).filter((h) => h <= 17 || inHour(h) >= ENOUGH) : [];
+  const cells = report ? report.grid.flat().filter((c) => c.calls >= ENOUGH).length : 0;
   const days7 = report ? report.grid.map((_, i) => i).filter((i) => i < 5 || report.grid[i].some((c) => c.calls > 0)) : [];
   const share = (c: { calls: number; connected: number }) => Math.round((c.connected / c.calls) * 100);
   let best: { day: number; hour: number; value: number } | null = null;
@@ -78,7 +83,6 @@ export default function ReportsPage() {
   const nothing = data && data.now.made + data.now.incoming === 0;
   const vs = `the ${range} days before`;
   const delta = (pick: (t: Tally) => number) => (data ? <Delta value={change(pick(data.now), pick(data.before))} vs={vs} /> : null);
-  const line = (pick: (t: Tally) => number) => data?.daily.map(pick);
   const tips = data ? adviceFrom(data) : [];
   const link = (q: Record<string, string | number>) => `/v2/calls?${new URLSearchParams({ days: range, ...Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)])) })}`;
 
@@ -100,16 +104,16 @@ export default function ReportsPage() {
       {data && report && !nothing && (
         <div className="rep hq bleed" data-stale={stale}>
           <Kpis items={[
-            { label: 'Calls made', value: data.now.made.toLocaleString(), delta: delta((t) => t.made), note: `${Math.round(data.now.made / Math.max(1, report.byDay.filter((d) => d.calls > 0).length))} on a calling day`, line: line((t) => t.made), href: link({ dir: 'outgoing' }) },
-            { label: 'Picked up', value: `${rate(data.now.pickups, data.now.made)}%`, delta: <Delta value={data.before.made ? rate(data.now.pickups, data.now.made) - rate(data.before.pickups, data.before.made) : null} unit=" pts" vs={vs} />, note: `${data.now.pickups.toLocaleString()} calls`, line: data.daily.filter((t) => t.made > 0).map((t) => rate(t.pickups, t.made)), href: link({ show: 'connected', dir: 'outgoing' }) },
-            { label: 'Conversations', value: data.now.conversations.toLocaleString(), delta: delta((t) => t.conversations), note: '30 sec or more', line: line((t) => t.conversations) },
-            { label: 'Talk time', value: formatDuration(data.now.talkSeconds), delta: delta((t) => t.talkSeconds), note: data.now.pickups + data.now.answered > 0 ? `${formatDuration(data.now.talkSeconds / (data.now.pickups + data.now.answered))} a call` : undefined, line: line((t) => t.talkSeconds) },
-            { label: 'Meetings booked', value: data.now.meetings.toLocaleString(), delta: delta((t) => t.meetings), note: data.now.meetings ? `1 in ${Math.round(data.now.made / data.now.meetings)} calls` : undefined, line: line((t) => t.meetings), href: link({ outcome: 'meeting_booked', dir: 'outgoing' }) },
+            { label: 'Calls made', value: data.now.made.toLocaleString(), delta: delta((t) => t.made), note: `${Math.round(data.now.made / Math.max(1, report.byDay.filter((d) => d.calls > 0).length))} on a calling day`, href: link({ dir: 'outgoing' }) },
+            { label: 'Picked up', value: `${rate(data.now.pickups, data.now.made)}%`, delta: <Delta value={data.before.made ? rate(data.now.pickups, data.now.made) - rate(data.before.pickups, data.before.made) : null} unit=" pts" vs={vs} />, note: `${data.now.pickups.toLocaleString()} calls`, href: link({ show: 'connected', dir: 'outgoing' }) },
+            { label: 'Conversations', value: data.now.conversations.toLocaleString(), delta: delta((t) => t.conversations), note: '30 sec or more' },
+            { label: 'Talk time', value: formatDuration(data.now.talkSeconds), delta: delta((t) => t.talkSeconds), note: data.now.pickups + data.now.answered > 0 ? `${formatDuration(data.now.talkSeconds / (data.now.pickups + data.now.answered))} a call` : undefined },
+            { label: 'Meetings', value: data.now.meetings.toLocaleString(), delta: delta((t) => t.meetings), note: data.now.meetings ? `1 in ${Math.round(data.now.made / data.now.meetings)} calls` : undefined, href: link({ outcome: 'meeting_booked', dir: 'outgoing' }) },
           ]} />
           <div className="rep-two">
             <section className="rep-part">
               <div className="block-head"><h2>Calls by day</h2><ChartKey /></div>
-              <ActivityChart slices={data.series} label={shortDay} long={shortDay} height={210} summary={`${data.now.made} calls made, ${data.now.pickups} picked up. Use the arrow keys to read each day.`} />
+              <ActivityChart slices={fromFirst(data.series)} label={shortDay} long={shortDay} height={210} summary={`${data.now.made} calls made, ${data.now.pickups} picked up. Use the arrow keys to read each day.`} />
             </section>
             <section className="rep-part">
               <div className="block-head"><h2>What to do next</h2></div>
@@ -120,7 +124,8 @@ export default function ReportsPage() {
           </div>
           <div className="rep-two">
             <section className="rep-part">
-              <div className="block-head"><h2>When people pick up{best && best.value > 0 && <span className="mute">{DAYS_LONG[best.day]} at {hourLabel(best.hour)} work best: {best.value}%</span>}</h2></div>
+              <div className="block-head"><h2>When people pick up{best && best.value > 0 && <span className="mute">{DAYS_LONG[best.day]} at {hourLabel(best.hour)} their time work best: {best.value}%</span>}</h2></div>
+              {cells < 4 ? <p className="mute m-0" style={{ maxWidth: '58ch' }}>This shows the best hours to call, on the clock of the people you call. It fills in once a few hours have {ENOUGH} calls or more.</p> : <>
               <div className="heat-scroll"><div className="heat" style={{ gridTemplateColumns: `40px repeat(${hours.length}, minmax(34px, 1fr))` }}>
                 {days7.map((d) => (
                   <div key={d} style={{ display: 'contents' }}>
@@ -136,7 +141,8 @@ export default function ReportsPage() {
                 ))}
                 <span />{hours.map((h) => <span key={h} className="mute" style={{ textAlign: 'center' }}>{hours.length > 12 ? (h % 2 === 0 ? hourLabel(h).replace(' ', '').toLowerCase() : '') : hourLabel(h)}</span>)}
               </div></div>
-              <p className="mute" style={{ margin: '12px 0 0', fontSize: 12 }}>Percent of calls picked up. An hour needs at least {ENOUGH} calls before it shows a number.</p>
+              <p className="mute" style={{ margin: '12px 0 0', fontSize: 12 }}>Percent of calls picked up, on the clock of the people you called. An hour needs {ENOUGH} calls before it shows a number.</p>
+              </>}
             </section>
             <section className="rep-part"><div className="block-head"><h2>From call to meeting</h2></div><Funnel t={data.now} /></section>
           </div>

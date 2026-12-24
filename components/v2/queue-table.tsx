@@ -47,6 +47,8 @@ function Tries({ n }: { n: number }) {
 const NARROW = '(max-width: 1360px)';
 const watchWidth = (changed: () => void) => { const m = window.matchMedia(NARROW); m.addEventListener('change', changed); return () => m.removeEventListener('change', changed); };
 
+export const useNarrow = () => useSyncExternalStore(watchWidth, () => window.matchMedia(NARROW).matches, () => false);
+
 /** The queue as one full-width table: promised calls first, then everyone inside calling hours, then who waits. */
 export function QueueTable({ data, failed, retry, hidden, filtered, clear, picked, toggle, setAll, cursorId, open, call, canCall, compact = false, grouped = false }: {
   data: QueueData | null; failed: boolean; retry: () => void; hidden: Set<ColumnId>; filtered: boolean; clear: () => void;
@@ -62,7 +64,7 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
   const [showBlocked, setShowBlocked] = useState(false);
   useEffect(() => { document.querySelector('.q [data-cursor=true]')?.scrollIntoView({ block: 'nearest' }); }, [cursorId]);
 
-  const narrow = useSyncExternalStore(watchWidth, () => window.matchMedia(NARROW).matches, () => false);
+  const narrow = useNarrow();
   const cols = (COLUMNS.filter((c) => !hidden.has(c.id))).filter((c) => !(narrow && c.id === 'place'));
   const span = cols.length + 4;
   const callableIds = data ? [...data.groups.due.leads, ...data.groups.ready.leads].map((l) => l.id) : [];
@@ -72,7 +74,9 @@ export function QueueTable({ data, failed, retry, hidden, filtered, clear, picke
     const info = phoneInfo(l.phone);
     const time = timeThere(info.timeZone);
     // People you promised a call already sit under their own heading, so they need no tag.
-    const why = wait || l.status === 'callback' ? null : whyCall({ status: l.status, callbackAt: l.callbackAt, tries: l.tries, pickedUp: l.pickedUp === true });
+    const found = wait || l.status === 'callback' ? null : whyCall({ status: l.status, callbackAt: l.callbackAt, tries: l.tries, pickedUp: l.pickedUp === true });
+    // The last column already says when they picked up last time; a tag on every row would say nothing.
+    const why = found?.label === 'Picked up before' && l.lastResult === 'connected' ? null : found;
     return (
       <tr key={l.id} data-lead data-on={picked.has(l.id)} data-cursor={l.id === cursorId} data-wait={wait} onClick={() => open(l)}>
         <td className="c-pick">{!wait && <input type="checkbox" aria-label={`Select ${l.name ?? info.text}`} checked={picked.has(l.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(l.id)} />}</td>

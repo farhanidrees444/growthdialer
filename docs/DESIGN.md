@@ -62,7 +62,7 @@ No floating widgets and no modals over a live call.
 
 ## Data on Home and Reports (24 December 2026)
 Studied: Nooks (dialer, reporting), JustCall dashboard, Aircall outbound report, Orum glossary.
-- A number never stands alone: it has the change against the time before (`Delta`), a small line of the last days (`Spark`) and a note. When there is nothing to compare with, no change is shown.
+- Reports: a number has the change against the time before (`Delta`) and a note. No little trend lines and no chart where there are too few calls to say something.
 - All numbers come from `lib/v2/insights.ts` through `/api/v2/insights`. A conversation is a pick-up of 30 seconds or more, or a shorter one with a good result.
 - Charts and tables share `components/v2/charts.tsx`: gridlines with round numbers, two shades of violet, a dark tip on hover and on arrow keys.
 - Advice (`adviceFrom`) needs enough calls before it speaks, and always has one action.
@@ -72,3 +72,13 @@ Studied: Nooks (dialer, reporting), JustCall dashboard, Aircall outbound report,
 - The Dialer calls exactly the people on screen in the order on screen. Default order "Best to call" is `bestFirst` in `lib/v2/queue-view.ts`. Numbers that cannot be dialed sit in their own folded group with the way to fix them.
 - Lists: the name given at import is kept in the lead's `source`. Leads, Dialer and Reports can all be read by list.
 - Numbers in Reports open the calls behind them: `/v2/calls?days=&show=&outcome=&line=&place=&wd=&hour=`.
+
+## Home (24 December 2026, second version)
+The first version (five number boxes, bar chart, funnel) repeated Reports and looked like any dashboard. Home now answers three questions and nothing else:
+- How is my day going? One sentence and the day line (`DayLine`): every call is a mark at its time, as tall as the talk was long, incoming calls under the line. This is the one picture only a dialer can draw; keep it the only picture on Home.
+- Who do I call now? Five people from the real order, each with the reason in plain words and the time where they are.
+- Who waits for me, and which talks have no result yet?
+No boxes, tinted panels, icon circles or trends on Home. Trends live in Reports.
+- Hours of the day are always on the clock of the person called (`theirTime`), never the clock of the user. Never advise a call before 8 AM or after 9 PM there.
+- A lead without a name shows its number or "No name", never "Unknown Lead". "New" is only for people never called.
+- Always check a page with the shape of real data: missing names, few calls, hidden callers. Full, tidy sample data hides the faults.

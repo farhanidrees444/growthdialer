@@ -30,6 +30,7 @@ export interface Insights {
   places: Slice[];
   /** The lists the called leads came from. */
   lists: Array<Slice & { meetings: number }>;
+  /** The best hour to call, on the clock of the people called. */
   best: BestHour | null;
   report: RangeReport;
 }
@@ -52,6 +53,17 @@ export function add(t: Tally, c: ReportCall): Tally {
   if (good) t.interested += 1;
   if (c.disposition === 'meeting_booked') t.meetings += 1;
   return t;
+}
+
+const clocks = new Map<string, Intl.DateTimeFormat>();
+const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/** Weekday (0 is Monday) and hour on the clock of the person called. That is what decides whether they pick up, not the clock of the caller. */
+export function theirTime(iso: string, timeZone: string | null): { weekday: number; hour: number } | null {
+  if (!timeZone) return null;
+  let f = clocks.get(timeZone);
+  if (!f) { f = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', hour: '2-digit', hourCycle: 'h23' }); clocks.set(timeZone, f); }
+  const parts = f.formatToParts(new Date(iso));
+  return { weekday: WEEK.indexOf(parts.find((p) => p.type === 'weekday')?.value ?? 'Mon'), hour: Number(parts.find((p) => p.type === 'hour')?.value ?? 0) % 24 };
 }
 
 export const rate = (part: number, whole: number): number => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -80,6 +92,7 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
   const places = new Map<string, Slice>();
   const lists = new Map<string, Insights['lists'][number]>();
   const current: InsightCall[] = [];
+  const grid = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ calls: 0, connected: 0 })));
 
   for (const c of calls) {
     const { day, hour } = toLocal(c.at);
@@ -87,13 +100,15 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
     if (row) add(row, c);
     const outgoing = c.direction === 'outgoing';
     const up = reached(c) ? 1 : 0;
-    if (outgoing) { allHours[hour].made += 1; allHours[hour].pickups += up; }
+    const there = outgoing ? theirTime(c.at, phoneInfo(c.to).timeZone) : null;
+    if (there) { allHours[there.hour].made += 1; allHours[there.hour].pickups += up; }
     if (earlier.has(day) && (days > 1 || new Date(c.at).getTime() <= dayAgo)) add(out.before, c);
     if (!inRange.has(day)) continue;
     current.push(c);
     add(out.now, c);
     if (!outgoing) continue;
     hours[hour].made += 1; hours[hour].pickups += up;
+    if (there) { grid[there.weekday][there.hour].calls += 1; grid[there.weekday][there.hour].connected += up; }
     if (c.from) {
       const n = numbers.get(c.from) ?? { key: c.from, made: 0, pickups: 0, talkSeconds: 0, meetings: 0 };
       n.made += 1; n.pickups += up; n.talkSeconds += up ? Math.max(0, c.seconds) : 0; n.meetings += up && c.disposition === 'meeting_booked' ? 1 : 0;
@@ -116,7 +131,7 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
     : [...inRange].map((day) => ({ key: day, made: daily.get(day)?.made ?? 0, pickups: daily.get(day)?.pickups ?? 0 }));
 
   const total = allHours.reduce((s, h) => ({ made: s.made + h.made, pickups: s.pickups + h.pickups }), { made: 0, pickups: 0 });
-  const top = allHours.filter((h) => h.made >= ENOUGH_CALLS && h.pickups > 0).sort((a, b) => b.pickups / b.made - a.pickups / a.made)[0];
+  const top = allHours.filter((h) => h.made >= ENOUGH_CALLS && h.pickups > 0 && Number(h.key) >= 8 && Number(h.key) < 21).sort((a, b) => b.pickups / b.made - a.pickups / a.made)[0];
   const usual = rate(total.pickups, total.made);
   // An hour is worth naming only when it beats the usual hour.
   const best = top && rate(top.pickups, top.made) > usual ? { hour: Number(top.key), rate: rate(top.pickups, top.made), usual, calls: top.made } : null;
@@ -126,7 +141,7 @@ export function buildInsights(calls: InsightCall[], opts: { days: number; toLoca
     days, now: out.now, before: out.before, series, daily: [...daily.values()],
     numbers: byMade(numbers), places: byMade(places).slice(0, 8), lists: byMade(lists).slice(0, 8), best,
     // Results are those of the calls you made, so they add up with the steps to a meeting.
-    report: { ...summarizeRange(current, toLocal, today, days), results: summarizeRange(current.filter((c) => c.direction === 'outgoing'), toLocal, today, days).results },
+    report: { ...summarizeRange(current, toLocal, today, days), grid, results: summarizeRange(current.filter((c) => c.direction === 'outgoing'), toLocal, today, days).results },
   };
 }
 
@@ -138,7 +153,7 @@ const hourText = (h: number) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 export function adviceFrom(i: Pick<Insights, 'now' | 'numbers' | 'best'>): Advice[] {
   const out: Advice[] = [];
   if (i.best && i.best.rate - i.best.usual >= 5) {
-    out.push({ kind: 'hour', text: `Call at ${hourText(i.best.hour)}`, more: `${i.best.rate}% pick up then. Your usual is ${i.best.usual}%.`, href: '/v2/dialer', action: 'Open the Dialer' });
+    out.push({ kind: 'hour', text: `Call people at ${hourText(i.best.hour)} their time`, more: `${i.best.rate}% pick up then. Your usual is ${i.best.usual}%.`, href: '/v2/dialer', action: 'Open the Dialer' });
   }
   const solid = i.numbers.filter((n) => n.made >= ENOUGH_CALLS * 2);
   if (solid.length > 1) {

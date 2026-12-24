@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 import { buildQueue, type QueueRow, type QueueTab, type QueueWho } from '@/lib/v2/queue-view';
-import { readStatus } from '@/lib/v2/lead-status';
+import { readStatus, seenStatus } from '@/lib/v2/lead-status';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { callResult, type CallRowLite, isConnected } from '@/lib/v2/call-view';
 
@@ -91,11 +91,20 @@ export async function GET(request: NextRequest) {
     who: (WHO.has(params.get('who') ?? '') ? params.get('who') : '') as QueueWho, list: (params.get('list') ?? '').slice(0, 60),
     best: !SORTS[params.get('sort') ?? ''], grouped: params.get('sort') === 'company', only: ids.length ? new Set(ids) : undefined,
   });
+  const lead = (r: QueueRow) => {
+    const h = history.get(r.id);
+    return {
+      id: r.id, name: r.name, company: r.company, title: (r as Row).title ?? null, notes: (r as Row).notes ?? null, email: (r as Row).email ?? null, phone: r.phone,
+      status: seenStatus(r.status ?? 'new', { tries: h?.tries ?? 0, pickedUp: h?.pickedUp ?? false }), callbackAt: r.callback_at, tries: h?.tries ?? r.tries ?? 0, lastAt: h?.at ?? r.lastAt ?? null, lastResult: h?.result ?? null, pickedUp: h?.pickedUp ?? false,
+    };
+  };
+
   // Home only needs to know how many people can be called, and where they are.
-  if (countOnly) {
+  if (countOnly || params.get('only') === 'next') {
     const places = new Map<string, number>();
     for (const r of queue.ready) { const place = phoneInfo(r.phone).place; if (place) places.set(place, (places.get(place) ?? 0) + 1); }
     return NextResponse.json({
+      next: countOnly ? undefined : [...queue.due, ...queue.ready].slice(0, 6).map(lead),
       due: queue.due.length, ready: queue.ready.length, booked: queue.booked.length, later: queue.later.length, fresh: queue.counts.new,
       places: [...places.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([name, count]) => ({ name, count })),
     });
@@ -103,14 +112,6 @@ export async function GET(request: NextRequest) {
   const shown = {
     due: queue.due.slice(0, SHOW.due), ready: queue.ready.slice(0, SHOW.ready),
     booked: queue.booked.slice(0, SHOW.booked), later: queue.later.slice(0, SHOW.later), blocked: queue.blocked.slice(0, SHOW.blocked),
-  };
-
-  const lead = (r: QueueRow) => {
-    const h = history.get(r.id);
-    return {
-      id: r.id, name: r.name, company: r.company, title: (r as Row).title ?? null, notes: (r as Row).notes ?? null, email: (r as Row).email ?? null, phone: r.phone,
-      status: r.status ?? 'new', callbackAt: r.callback_at, tries: h?.tries ?? r.tries ?? 0, lastAt: h?.at ?? r.lastAt ?? null, lastResult: h?.result ?? null, pickedUp: h?.pickedUp ?? false,
-    };
   };
 
   return NextResponse.json({

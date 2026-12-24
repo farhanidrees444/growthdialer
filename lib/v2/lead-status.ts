@@ -18,3 +18,11 @@ export function storeStatus(status: string): { status: string; disposition: stri
   if (status === 'interested') return { status: 'connected', disposition: 'interested', dnc: false };
   return { status, disposition: null, dnc: status === 'do_not_call' };
 }
+
+const FRESH = new Set(['new', 'queued']);
+
+/** A lead nobody gave a status still has one: called without an answer, or reached. "New" is only for people never called. */
+export function seenStatus(status: string, past: { tries: number; pickedUp: boolean }): string {
+  if (!FRESH.has(status)) return status;
+  return past.pickedUp ? 'contacted' : past.tries > 0 ? 'tried' : 'new';
+}

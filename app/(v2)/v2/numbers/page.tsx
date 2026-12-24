@@ -39,11 +39,12 @@ const dial = (code: string) => { try { return `+${getCountryCallingCode(code as 
 
 const pretty = (phone: string) => phoneInfo(phone).text;
 /** What the carriers' view of a number means, in plain words. */
-function health(n: OwnedNumber): { color: string; label: string } {
+function health(n: OwnedNumber): { color: string; label: string; why?: string } {
   const tier = n.presentation_tier;
   if (n.stats.calls_today >= n.stats.daily_cap) return { color: 'var(--wait)', label: 'Resting' };
   if (tier === 'flagged' || tier === 'blocked') return { color: 'var(--bad)', label: n.presentation_label?.trim() || 'Marked as spam' };
-  if (tier === 'monitoring' || tier === 'needs_check' || tier === 'watch') return { color: 'var(--wait)', label: n.presentation_label?.trim() || 'Being checked' };
+  if (tier === 'watch') return { color: 'var(--wait)', label: 'Mixed', why: 'Call a little less from it for a few days' };
+  if (tier === 'monitoring' || tier === 'needs_check') return { color: '#c9c9d3', label: 'Not checked yet', why: 'We do not know how phones show it' };
   if (tier === 'active' || tier === 'ready') return { color: 'var(--ok)', label: 'Good' };
   return { color: '#c9c9d3', label: 'No data yet' };
 }
@@ -250,7 +251,7 @@ export default function NumbersPage() {
                     </th>
                     <td><div style={{ lineHeight: 1.45 }}>{info.place}{info.country && info.place !== countryName(info.country) && <small className="mute block text-xs">{countryName(info.country)}</small>}</div></td>
                     <td><div className="flex flex-col gap-1.5"><span className="num">{n.stats.calls_today} <span className="mute">of {n.stats.daily_cap}</span></span><span className="meter" role="img" aria-label={`${n.stats.calls_today} of ${n.stats.daily_cap} calls`}><i style={{ width: `${pct}%`, background: pct >= 100 ? 'var(--wait)' : undefined }} /></span></div></td>
-                    <td><div style={{ lineHeight: 1.45 }} title={n.health_insight ?? undefined}><span className="result"><i style={{ background: hs.color }} aria-hidden="true" />{hs.label}</span>{hs.label === 'Resting' && <small className="mute block pl-4 text-xs">Back tomorrow</small>}</div></td>
+                    <td><div style={{ lineHeight: 1.45 }} title={n.health_insight ?? undefined}><span className="result"><i style={{ background: hs.color }} aria-hidden="true" />{hs.label}</span>{(hs.why || hs.label === 'Resting') && <small className="mute block pl-4 text-xs">{hs.why ?? 'Back tomorrow'}</small>}</div></td>
                     {releasing !== n.id && <td><div className="num" style={{ lineHeight: 1.45 }}>{(() => {
                       const m = month?.numbers.find((x) => x.key === n.phone_number);
                       if (!(n.stats.total_calls > 0)) return <span className="mute">No calls yet</span>;
@@ -286,7 +287,7 @@ export default function NumbersPage() {
           {nanp && <label className="formrow">Area code<input inputMode="numeric" value={areaCode} onChange={(e) => setAreaCode(e.target.value.replace(/[^\d]/g, '').slice(0, 5))} placeholder="415" className="field num" style={{ width: 160, minHeight: 40 }} /></label>}
           <button type="submit" className={`btn btn-40 ${numbers && numbers.length === 0 ? 'btn-primary' : ''}`} disabled={searching || blocked}><Search size={15} aria-hidden="true" />{searching ? 'Searching…' : 'Show numbers'}</button>
         </form>
-        {facts && (
+        {facts && (!facts.available || !facts.calls || !facts.texts || facts.needs.length > 0) && (
           <div className="cfacts" role="status">
             <div className="cfacts-row">
               <Flag code={country} width={22} />

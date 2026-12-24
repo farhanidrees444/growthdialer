@@ -1,19 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { todayHeadline, todayList, setupSteps, hourName } from '../lib/v2/home-view.ts';
-
-const day = (calls, connected, bestHour = 10) => ({
-  calls, outgoing: calls, incoming: 0, connected, connectRate: 0, talkSeconds: 0, avgTalkSeconds: 0, meetings: 0, positive: 0,
-  byHour: Array.from({ length: 24 }, (_, hour) => ({ hour, calls: hour === bestHour ? calls : 0, connected: hour === bestHour ? connected : 0 })),
-});
-
-test('the headline says who needs you, then what today brought', () => {
-  assert.deepEqual(todayHeadline(0, day(0, 0)), ['You are all caught up.', 'No calls yet today.']);
-  assert.deepEqual(todayHeadline(1, day(12, 0)), ['1 person needs you.', '12 calls today, nobody picked up yet.']);
-  assert.deepEqual(todayHeadline(3, day(40, 5)), ['3 people need you.', '40 calls today, 5 conversations.']);
-  assert.equal(todayHeadline(0, { ...day(1, 1), meetings: 1 })[1], '1 call today, 1 conversation, 1 meeting booked.');
-  assert.equal(hourName(0), '12 am');
-});
+import { todayList, setupSteps } from '../lib/v2/home-view.ts';
 
 test('today is ordered: messages, promised calls, missed calls, new texts', () => {
   const list = todayList({

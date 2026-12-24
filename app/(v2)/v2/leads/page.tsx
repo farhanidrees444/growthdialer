@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { Avatar, LoadError, PageHeader, SearchField, ago } from '@/components/v2/ui';
 import { LeadDrawer, LeadName, Result, listName, SET_STATUS, STATUS, StatusTag, canCall, sendLead } from '@/components/v2/lead';
 import { Flag, PhoneNumber } from '@/components/v2/phone-number';
+import { useNarrow } from '@/components/v2/queue-table';
 import { phoneInfo } from '@/lib/v2/phone-info';
 import { Menu, MenuCheck, MenuCheckMark, Pop, Select } from '@/components/v2/controls';
 import { isTyping, keysBlocked } from '@/components/v2/nav-context';
@@ -22,7 +23,7 @@ interface Lead {
 interface LeadsData { leads: Lead[]; total: number; page: number; pageSize: number }
 
 const FILTERS: Array<[string, string]> = [
-  ['', 'All statuses'], ['new', 'New'], ['contacted', 'Contacted'], ['interested', 'Interested'], ['callback', 'Call back'],
+  ['', 'All statuses'], ['new', 'New'], ['tried', 'Called, no result yet'], ['contacted', 'Contacted'], ['interested', 'Interested'], ['callback', 'Call back'],
   ['meeting_booked', 'Meeting booked'], ['not_interested', 'Not interested'], ['wrong_number', 'Wrong number'], ['invalid_phone', 'Number not valid'], ['dnc', 'Do not call'],
 ];
 const SORTS: Array<[string, string]> = [
@@ -58,6 +59,7 @@ export default function LeadsPage() {
   const [naming, setNaming] = useState(false);
   const [viewName, setViewName] = useState('');
   const [exporting, setExporting] = useState(false);
+  const narrow = useNarrow();
   const shownColumns = COLUMNS.filter((c) => columns.includes(c.id));
   const router = useRouter();
   const [data, setData] = useState<LeadsData | null>(null);
@@ -233,7 +235,7 @@ export default function LeadsPage() {
         </div>
       ) : (
         <div className="q-scroll bleed">
-          <table className="q" style={{ minWidth: 340 + shownColumns.reduce((w, c) => w + c.width, 0) }}>
+          <table className="q" style={{ minWidth: 300 + shownColumns.reduce((w, c) => w + (narrow && c.id === 'place' ? 0 : c.width), 0) }}>
             <thead>
               <tr>
                 <th scope="col" className="c-pick" style={{ width: 48 }}><input type="checkbox" aria-label="Select every lead on this page" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(leads.map((l) => l.id)))} /></th>

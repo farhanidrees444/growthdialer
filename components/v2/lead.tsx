@@ -16,7 +16,7 @@ export interface LeadLite { id: string; name: string | null; company: string | n
 export const STATUS: Record<string, string> = {
   new: 'New', queued: 'New', contacted: 'Contacted', connected: 'Contacted', interested: 'Interested', callback: 'Call back',
   meeting_booked: 'Meeting booked', not_interested: 'Not interested', dnc: 'Do not call', do_not_call: 'Do not call', done: 'Done',
-  wrong_number: 'Wrong number', invalid_phone: 'Number not valid',
+  wrong_number: 'Wrong number', invalid_phone: 'Number not valid', tried: 'Tried',
 };
 /** Where a lead came from, in words. Imports carry the name of their list. */
 export const listName = (source: string) => (source === 'manual' ? 'Added by hand' : source === 'import' ? 'Imported' : source);
@@ -25,7 +25,7 @@ export const SET_STATUS: Array<[string, string]> = [
   ['meeting_booked', 'Meeting booked'], ['not_interested', 'Not interested'], ['do_not_call', 'Do not call'],
 ];
 const LOOK: Record<string, string> = {
-  contacted: 'blue', connected: 'blue', interested: 'green', callback: 'amber', meeting_booked: 'solid', not_interested: 'grey', dnc: 'red', do_not_call: 'red', done: 'grey', wrong_number: 'grey', invalid_phone: 'red',
+  contacted: 'blue', connected: 'blue', interested: 'green', callback: 'amber', meeting_booked: 'solid', not_interested: 'grey', dnc: 'red', do_not_call: 'red', done: 'grey', wrong_number: 'grey', invalid_phone: 'red', tried: 'grey',
 };
 export const editable = (s: string) => (s === 'queued' ? 'new' : s === 'connected' ? 'contacted' : s === 'dnc' ? 'do_not_call' : s);
 export const canCall = (l: { phone: string | null; status: string }) => /^\+\d{8,15}$/.test(l.phone ?? '') && l.status !== 'dnc' && l.status !== 'do_not_call';
@@ -194,5 +194,5 @@ function LeadForm({ lead, onSaved, onDelete, onCall }: { lead: LeadLite; onSaved
 /** A lead's name. Without one, the place says more than 700 rows of "Add name"; the action shows on hover. */
 export function LeadName({ name, place }: { name: string | null | undefined; place?: string | null }) {
   if (name) return <b>{name}</b>;
-  return <span className="anon"><span className="anon-place">{place || 'No name'}</span><span className="anon-none">No name</span><span className="anon-add link">Add name</span></span>;
+  return <span className="anon"><span className="anon-none">No name{place ? <span className="anon-place">, {place}</span> : null}</span><span className="anon-add link">Add name</span></span>;
 }

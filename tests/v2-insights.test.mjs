@@ -29,14 +29,20 @@ test('advice stays quiet on few calls, and names the hour and the weak number on
   assert.deepEqual(adviceFrom(buildInsights([up('2026-12-24T09:00:00Z', 90)], { days: 30, toLocal, now })), []);
   const many = [];
   for (let n = 0; n < 40; n += 1) {
-    many.push(n % 2 ? up('2026-12-20T10:00:00Z', 90) : call('2026-12-20T10:00:00Z'));
-    many.push(n % 10 ? call('2026-12-20T15:00:00Z', { from: '+15415550100' }) : up('2026-12-20T15:00:00Z', 90, null, { from: '+15415550100' }));
+    many.push(n % 2 ? up('2026-12-20T18:00:00Z', 90) : call('2026-12-20T18:00:00Z'));
+    many.push(n % 10 ? call('2026-12-20T23:00:00Z', { from: '+15415550100' }) : up('2026-12-20T23:00:00Z', 90, null, { from: '+15415550100' }));
   }
   const tips = adviceFrom(buildInsights(many, { days: 30, toLocal, now }));
   assert.deepEqual(tips.map((t) => t.kind), ['hour', 'number']);
-  assert.match(tips[0].text, /10 AM/); assert.match(tips[1].text, /541/);
+  assert.match(tips[0].text, /10 AM their time/); assert.match(tips[1].text, /541/);
 });
 test('merging legs stays fast on many calls', () => {
   const rows = Array.from({ length: 10000 }, (_, n) => ({ id: String(n), direction: 'outbound', status: 'completed', disposition: null, answered_at: null, duration_seconds: 0, from_number: '+1', to_number: `+1415555${n}`, created_at: new Date(now - n * 60000).toISOString() }));
   const t = Date.now(); assert.equal(mergeLegs(rows).length, 10000); assert.ok(Date.now() - t < 1500);
+});
+test('hours are counted on the clock of the person called, and nobody is told to call at night', () => {
+  const night = Array.from({ length: 30 }, () => up('2026-12-20T09:00:00Z', 60)); // 1 AM in California
+  const i = buildInsights(night, { days: 30, toLocal, now });
+  assert.equal(i.best, null);
+  assert.equal(i.report.grid[6][1].calls, 30); // a Sunday, 1 AM there
 });

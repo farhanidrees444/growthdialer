@@ -16,6 +16,7 @@ import { useSaved } from '@/components/v2/saved';
 import { saveCsv } from '@/components/v2/save-csv';
 import { isTyping, keysBlocked, useNav } from '@/components/v2/nav-context';
 import { plansWith } from '@/lib/v2/plan';
+import { theirTime } from '@/lib/v2/insights';
 
 type Filter = 'all' | 'incoming' | 'outgoing' | 'connected' | 'recorded';
 type Sort = 'newest' | 'oldest' | 'longest';
@@ -55,8 +56,8 @@ export default function CallsPage() {
       if (more.dir && c.direction !== more.dir) return false;
       if (more.day && localDay(c.at) !== more.day) return false;
       if (more.place && phoneInfo(c.number).place !== more.place) return false;
-      if (more.hour && new Date(c.at).getHours() !== Number(more.hour)) return false;
-      if (more.wd && (new Date(c.at).getDay() + 6) % 7 !== Number(more.wd)) return false;
+      // Reports counts hours on the clock of the person called.
+      if (more.hour || more.wd) { const there = theirTime(c.at, phoneInfo(c.number).timeZone); if (!there || (more.hour && there.hour !== Number(more.hour)) || (more.wd && there.weekday !== Number(more.wd))) return false; }
       if (!q) return true;
       return `${c.contact} ${c.company ?? ''} ${c.number ?? ''}`.toLowerCase().includes(q);
     });
@@ -128,10 +129,10 @@ export default function CallsPage() {
                 label="Filter calls" value={filter} onChange={(v) => { setFilter(v); setOpen(null); }}
                 options={[
                   { value: 'all', label: 'All' }, { value: 'outgoing', label: 'Outgoing' }, { value: 'incoming', label: 'Incoming' },
-                  { value: 'connected', label: 'Connected' }, { value: 'recorded', label: 'Recorded' },
+                  { value: 'connected', label: 'Picked up' }, { value: 'recorded', label: 'Recorded' },
                 ]}
               />
-              <div className="min-w-[110px] flex-1 lg:max-w-[180px] lg:ml-auto"><SearchField id="call-search" label="Find a call" value={query} onChange={setQuery} placeholder="Find a call" /></div>
+              <div className="min-w-[110px] flex-1 min-[1361px]:ml-auto min-[1361px]:max-w-[180px]"><SearchField id="call-search" label="Find a call" value={query} onChange={setQuery} placeholder="Find a call" /></div>
               <Pop label="Filter and sort" width={280} triggerClass="btn btn-icon36 filter-btn" trigger={<><ListFilter size={15} aria-hidden="true" />{extra > 0 && <i className="tool-dot" aria-hidden="true" />}</>}>
                 <div className="flex flex-col gap-3.5 p-4">
                   <div className="formrow">Result you chose<Select label="Result you chose" value={more.outcome} onChange={(v) => change({ outcome: v })} className="btn-wide" options={[{ value: '', label: 'Any result' }, ...OUTCOMES.map((o) => ({ value: o, label: dispositionLabel(o) ?? o }))]} /></div>
@@ -150,7 +151,7 @@ export default function CallsPage() {
                 {more.list && <button type="button" onClick={() => change({ list: '' })}>{listName(more.list)}<X size={13} aria-label="Remove" /></button>}
                 {more.dir && <button type="button" onClick={() => change({ dir: '' })}>{more.dir === 'outgoing' ? 'Calls you made' : 'Incoming'}<X size={13} aria-label="Remove" /></button>}
                 {more.day && <button type="button" onClick={() => change({ day: '' })}>{more.day === localToday() ? 'Today' : more.day}<X size={13} aria-label="Remove" /></button>}
-                {(more.wd || more.hour) && <button type="button" onClick={() => change({ wd: '', hour: '' })}>{[more.wd && `${WEEKDAYS[Number(more.wd)]}s`, more.hour && `at ${hourText(Number(more.hour))}`].filter(Boolean).join(' ')}<X size={13} aria-label="Remove" /></button>}
+                {(more.wd || more.hour) && <button type="button" onClick={() => change({ wd: '', hour: '' })}>{[more.wd && `${WEEKDAYS[Number(more.wd)]}s`, more.hour && `at ${hourText(Number(more.hour))} their time`].filter(Boolean).join(' ')}<X size={13} aria-label="Remove" /></button>}
               </div>
             )}
             {capped && <p className="mute m-0 px-6 py-2 text-[13px]">Only your latest 3,000 calls are here. Choose a shorter period to be sure nothing is missing.</p>}
@@ -164,7 +165,7 @@ export default function CallsPage() {
                 </div>
               ) : (
                 <table className="q q-calls">
-                  <thead><tr><th scope="col" className="c-who">Who</th><th scope="col" className="c-res" style={{ width: '26%' }}>Result</th><th scope="col" className="c-len" style={{ width: 70 }}>Length</th><th scope="col" style={{ width: 124 }}>When</th></tr></thead>
+                  <thead><tr><th scope="col" className="c-who">Who</th><th scope="col" className="c-res" style={{ width: '29%' }}>Result</th><th scope="col" className="c-len" style={{ width: 70 }}>Length</th><th scope="col" style={{ width: 124 }}>When</th></tr></thead>
                   <tbody>
                     {!calls ? Array.from({ length: 12 }, (_, i) => <tr key={i} aria-hidden="true"><th className="c-who"><div className="who"><span className="skel" style={{ width: 28, height: 28, borderRadius: '50%' }} /><span className="skel" style={{ width: 90 + ((i * 37) % 60), height: 12 }} /></div></th><td className="c-res"><span className="skel" style={{ width: '70%', height: 12 }} /></td><td className="c-len" /><td /></tr>)
                       : shownRows.map((c, i) => {

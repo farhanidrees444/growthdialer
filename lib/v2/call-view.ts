@@ -39,7 +39,8 @@ export function callResult(row: CallRowLite): CallResult {
 
 export function contactLabel(row: CallRowLite): string {
   const name = row.leads?.name?.trim();
-  if (name) return name;
+  // Imports without a name were stored as "Unknown Lead": the number says more.
+  if (name && !/^unknown\b/i.test(name)) return name;
   const number = (row.direction === 'inbound' ? row.from_number : row.to_number)?.trim() ?? '';
   // Callers who hide their number arrive as "Restricted@host" or similar.
   return /^\+?\d{7,15}$/.test(number) ? number : 'Hidden number';
