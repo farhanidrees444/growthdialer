@@ -29,7 +29,7 @@ const stubs = {
   '@/lib/voice/webhook-url': `export const resolveVoiceWebhookUrl = () => 'https://example.com';`,
   '@/lib/v2/call-cover-server': `export const callCover = async () => () => null;`,
   '@/lib/v2/plan-server': `export const planOf = async () => ({ trial: null });`,
-  '@/lib/compliance/dial-guard': `export const checkDialAllowed = async () => ({ allowed: true });`,
+  '@/lib/compliance/dial-guard': `export const checkDialAllowed = async (_s, x) => globalThis.__round.unchecked.includes(x.leadId) ? { allowed: false, reason: 'unchecked', message: 'not checked' } : { allowed: true };`,
   './leg-tracking': `export const triggerParallelLegTrackingAsync = () => {};`,
   './dial-batch': `export const cancelRingingLegs = async (s, id) => { const w = globalThis.__round; for (const l of w.tables.parallel_dial_legs) if (l.session_id === id && !l.is_winner && ['dialing','ringing','answered'].includes(l.status)) { w.actions.push(['hangup', l.telnyx_call_id]); l.status = 'canceled'; } };`,
 };
@@ -76,7 +76,7 @@ class Query {
 export const db = { from: (table) => new Query(table) };
 
 export function round(legs, more = {}) {
-  Object.assign(world, { actions: [], news: [], recorded: [], rows: [], joinFails: 0, roomFails: null, onRoom: null, message: false, leads: [] });
+  Object.assign(world, { actions: [], news: [], recorded: [], rows: [], joinFails: 0, roomFails: null, onRoom: null, message: false, leads: [], unchecked: [] });
   world.tables = {
     parallel_dial_sessions: [{ id: 's', user_id: 'u', workspace_id: null, status: 'dialing', total_connects: 0, vm_drop_enabled: false, amd_enabled: true, queue_config: { tab: 'queue', line: { key: 'k', id: 'line1', ready: true } }, ...more }],
     parallel_dial_legs: legs.map((id, i) => ({ id, session_id: 's', call_id: `call-${id}`, lead_id: id, lead_name: id, phone: `+1415555010${i}`, telnyx_call_id: `v3:${id}`, status: 'ringing', is_winner: false, batch_number: 1, hangup_cause: null, updated_at: '' })),

@@ -16,11 +16,12 @@
 export const CALLING_WINDOW_START_HOUR = 8;
 export const CALLING_WINDOW_END_HOUR = 21;
 
-export type DialBlockReason = 'dnc' | 'calling_hours' | 'sample';
+export type DialBlockReason = 'dnc' | 'calling_hours' | 'sample' | 'unchecked';
 
 /** Generic, vendor-neutral copy shown to end users when a dial is blocked. */
 export const DIAL_BLOCK_MESSAGES: Record<DialBlockReason, string> = {
   dnc: 'This contact is on your Do Not Call list',
+  unchecked: 'We could not check your Do Not Call list, so no call was made. Try again in a moment.',
   calling_hours: "It's outside calling hours (8am–9pm) for this contact",
   sample: 'This is a sample lead with a fictional number — it can’t be dialed. Import your own leads to make real calls.',
 };
@@ -82,7 +83,8 @@ export function isWithinCallingWindow(tz: string, now: Date = new Date(), window
  * the caller is expected to log it.
  */
 export function evaluateDial(input: {
-  dnc: boolean;
+  /** Null when the list could not be read. Then nobody is called. */
+  dnc: boolean | null;
   area: AreaTimezone | null;
   now?: Date;
   /** Destination is a fictional onboarding sample number (always blocked). */
@@ -96,6 +98,9 @@ export function evaluateDial(input: {
   }
   if (input.dnc) {
     return { allowed: false, reason: 'dnc', message: DIAL_BLOCK_MESSAGES.dnc, timezone };
+  }
+  if (input.dnc === null) {
+    return { allowed: false, reason: 'unchecked', message: DIAL_BLOCK_MESSAGES.unchecked, timezone };
   }
   if (!input.area) {
     return { allowed: true, timezone: null, unknownTimezone: true };

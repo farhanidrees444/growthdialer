@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { apiUnauthorized, apiForbidden } from '@/lib/api/errors';
 import { assertUserCanPlaceCalls } from '@/lib/billing/workspace-billing-gate';
-import { CallerIdCapError, LinesFullError, dialParallelBatch } from '@/lib/parallel-dial/dial-batch';
+import { CallerIdCapError, LinesFullError, UncheckedError, dialParallelBatch } from '@/lib/parallel-dial/dial-batch';
 import type { DialerQueueConfig } from '@/lib/dialer/queue-query';
 import { ensureLine } from '@/lib/parallel-dial/line';
 import type { ParallelDialSession } from '@/lib/parallel-dial/types';
@@ -67,7 +67,7 @@ export async function POST(
       line: lineOpen,
     });
   } catch (err) {
-    if (err instanceof CallerIdCapError || err instanceof LinesFullError) {
+    if (err instanceof CallerIdCapError || err instanceof LinesFullError || err instanceof UncheckedError) {
       return NextResponse.json({ error: err.message, code: err.code }, { status: 429 });
     }
     console.error('[parallel-session/batch]', err);

@@ -40,10 +40,10 @@ function phoneVariants(phone: string): string[] {
  * Do-Not-Call lookup. There is no separate workspace DNC list table, so the
  * "list" is any lead of this user or their team flagged `dnc` (or status do_not_call)
  * — either the lead being dialed or any other lead with the same number.
- * Lookup errors are logged and treated as not-DNC (fail open) so a transient
- * DB issue doesn't halt all dialing.
+ * Null when a lookup failed: someone who asked not to be called must not be
+ * called because of an outage, so the guard then blocks the call.
  */
-async function isDncForUser(supabase: SupabaseClient, input: DialGuardInput): Promise<boolean> {
+async function isDncForUser(supabase: SupabaseClient, input: DialGuardInput): Promise<boolean | null> {
   if (isLeadDnc(input.lead)) return true;
 
   if (input.leadId && input.lead === undefined) {
@@ -53,12 +53,19 @@ async function isDncForUser(supabase: SupabaseClient, input: DialGuardInput): Pr
       .eq('id', input.leadId)
       .eq('user_id', input.userId)
       .maybeSingle();
-    if (error) console.error('[DIAL-GUARD] lead DNC lookup failed:', input.leadId, error.message);
+    if (error) {
+      console.error('[DIAL-GUARD] lead DNC lookup failed:', input.leadId, error.message);
+      return null;
+    }
     if (isLeadDnc(data)) return true;
   }
 
   // One list for the whole team: someone who told a colleague not to call is not called by anyone.
-  const owners = await doNotCallOwners(supabase, input.userId);
+  const owners = await doNotCallOwners(supabase, input.userId).catch((err) => {
+    console.error('[DIAL-GUARD] team lookup failed:', err);
+    return null;
+  });
+  if (!owners) return null;
   const reader = owners.length > 1 ? createServiceClient() ?? supabase : supabase;
   const { data: matches, error: phoneErr } = await reader
     .from('leads')
@@ -69,9 +76,17 @@ async function isDncForUser(supabase: SupabaseClient, input: DialGuardInput): Pr
     .limit(1);
   if (phoneErr) {
     console.error('[DIAL-GUARD] phone DNC lookup failed:', phoneErr.message);
-    return false;
+    return null;
   }
   return (matches?.length ?? 0) > 0;
+}
+
+/** A short hiccup should not stop a call: the list is asked for a second time before it counts as unreadable. */
+async function askTwice(supabase: SupabaseClient, input: DialGuardInput): Promise<boolean | null> {
+  const first = await isDncForUser(supabase, input);
+  if (first !== null) return first;
+  await new Promise((done) => setTimeout(done, 300));
+  return isDncForUser(supabase, input);
 }
 
 const hoursOf = new WeakMap<SupabaseClient, Promise<CallingHours | undefined>>();
@@ -88,7 +103,7 @@ function windowFor(supabase: SupabaseClient, userId: string): Promise<CallingHou
 /**
  * Server-side outbound dial guard. Call before placing ANY outbound call
  * (manual, power, parallel, sequence). Checks:
- *  (a) Do-Not-Call (lead flag / same-number DNC lead)
+ *  (a) Do-Not-Call (lead flag / same-number DNC lead); a list that cannot be read blocks too
  *  (b) 08:00–21:00 in the destination's local time (area-code based);
  *      unknown timezone → allowed and logged.
  *  (c) Fictional onboarding sample numbers (555-01xx) — always blocked.
@@ -99,7 +114,7 @@ export async function checkDialAllowed(
 ): Promise<DialDecision> {
   const sample = isSamplePhone(input.phone);
   // Sample numbers are blocked without touching the DB.
-  const dnc = sample ? false : await isDncForUser(supabase, input);
+  const dnc = sample ? false : await askTwice(supabase, input);
   const decision = evaluateDial({ dnc, sample, area: getAreaInfo(input.phone), now: input.now, window: sample || dnc ? undefined : await windowFor(supabase, input.userId) });
 
   if (!decision.allowed) {

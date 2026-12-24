@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { db, load, round, world } from './helpers/round-sim.mjs';
 const { handleParallelLegHangup, putOnLine } = await load();
-const { dialParallelBatch, LinesFullError } = await import(new URL('../lib/parallel-dial/dial-batch.ts', import.meta.url).href);
+const { dialParallelBatch, LinesFullError, UncheckedError } = await import(new URL('../lib/parallel-dial/dial-batch.ts', import.meta.url).href);
 const { TelephonyHttpError } = await import('@/lib/telephony/telnyx/http');
 
 /** A session that is about to place its first round. */
@@ -62,4 +62,15 @@ test('too many requests in one second is tried again, not taken for full lines',
   const r = start(['a'], async () => { asked += 1; if (asked === 1) throw new TelephonyHttpError(429, '90103'); });
   const { legs, full } = await r.go();
   assert.deepEqual([asked, full, legs[0].status], [2, false, 'ringing']);
+});
+test('when the do not call list cannot be read, the round waits instead of being over', async () => {
+  const r = start(['a', 'b'], async () => { throw new Error('must not be called'); });
+  world.unchecked = ['a', 'b'];
+  await assert.rejects(r.go(), UncheckedError);
+  assert.deepEqual([world.tables.parallel_dial_legs.length, r.session().status], [0, 'active']);
+});
+test('only the people who could be checked are called', async () => {
+  const r = start(['a', 'b'], async () => {});
+  world.unchecked = ['a'];
+  assert.deepEqual((await r.go()).legs.map((l) => l.lead_id), ['b']);
 });

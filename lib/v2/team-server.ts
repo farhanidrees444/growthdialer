@@ -79,20 +79,27 @@ export async function teammateCall(supabase: SupabaseClient, userId: string, cal
 }
 
 const mates = new WeakMap<SupabaseClient, Map<string, Promise<string[]>>>();
-/** Everyone whose "do not call" list counts for this person: the whole team. Read once per request. */
+/** Everyone whose "do not call" list counts for this person: the whole team. Read once per request. Throws when the team cannot be read, so nobody's list is left out. */
 export function doNotCallOwners(supabase: SupabaseClient, userId: string): Promise<string[]> {
   const seen = mates.get(supabase) ?? new Map<string, Promise<string[]>>();
   mates.set(supabase, seen);
   let found = seen.get(userId);
   if (!found) {
     found = (async () => {
-      const team = await teamOf(supabase, userId);
       const db = createServiceClient();
       if (!db) return [userId];
-      const { data } = await db.from('team_people').select('user_id').eq('owner_id', team.ownerId).eq('status', 'active');
-      return [...new Set([userId, team.ownerId, ...(data ?? []).map((r) => r.user_id as string).filter(Boolean)])];
-    })().catch(() => [userId]);
+      const mine = await db.from('team_people').select('owner_id').eq('user_id', userId).eq('status', 'active').limit(1).maybeSingle();
+      // Before teams are set up in the database, everyone is on their own.
+      if (mine.error?.code === '42P01' || mine.error?.code === 'PGRST205') return [userId];
+      if (mine.error) throw new Error(mine.error.message);
+      const ownerId = (mine.data?.owner_id as string | undefined) ?? userId;
+      const { data, error } = await db.from('team_people').select('user_id').eq('owner_id', ownerId).eq('status', 'active');
+      if (error) throw new Error(error.message);
+      return [...new Set([userId, ownerId, ...(data ?? []).map((r) => r.user_id as string).filter(Boolean)])];
+    })();
     seen.set(userId, found);
+    // A failed read is not kept.
+    found.catch(() => seen.delete(userId));
   }
   return found;
 }

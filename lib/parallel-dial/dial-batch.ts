@@ -40,6 +40,11 @@ export class CallerIdCapError extends Error {
   }
 }
 
+/** The Do Not Call list could not be read, so nobody was called. */
+export class UncheckedError extends Error {
+  readonly code = 'unchecked';
+}
+
 export async function dialParallelBatch(
   supabase: SupabaseClient,
   session: ParallelDialSession,
@@ -75,12 +80,17 @@ export async function dialParallelBatch(
   // The plan or the calling balance has to pay for each call.
   const [cover, { trial }] = await Promise.all([callCover(supabase, userId), planOf(supabase, userId)]);
   let unpaid: string | null = null;
+  let unchecked: string | null = null;
   const allowed = async (leads: LeadRecord[]) => {
     const decisions = await Promise.all(leads.map((lead) => checkDialAllowed(supabase, {
       userId, phone: lead.phone, leadId: lead.id, lead: { dnc: lead.dnc, status: lead.status },
     })));
     return leads.filter((lead, i) => {
-      if (!decisions[i].allowed) return false;
+      const decision = decisions[i];
+      if (!decision.allowed) {
+        if (decision.reason === 'unchecked') unchecked = decision.message;
+        return false;
+      }
       const stop = cover(lead.phone);
       unpaid = stop ?? unpaid;
       return !stop;
@@ -106,6 +116,8 @@ export async function dialParallelBatch(
     allowedLeads.push(...(await allowed((found ?? []) as LeadRecord[])));
   }
   allowedLeads.splice(session.lines_count);
+  // Not "everyone was called": the round waits, and these people are asked about again.
+  if (!allowedLeads.length && unchecked) throw new UncheckedError(unchecked);
   if (!allowedLeads.length && unpaid) throw new CallerIdCapError(unpaid);
   if (!allowedLeads.length) return { legs: [], leads: [] };
 
