@@ -227,6 +227,12 @@ async function processTelnyxWebhookBackground(
     const callSessionId = payload.call_session_id;
 
     console.log(`[WEBHOOK] bg ${event_type} | session=${callSessionId} | control=${callControlId} | from=${payload.from} | to=${payload.to}`);
+    // What the call cost us. Nothing else to do with this report.
+    if ((event_type as string) === 'call.cost') {
+      const { saveLegCost } = await import('@/lib/v2/call-cost-server');
+      await saveLegCost(createServiceClient() as never, payload);
+      return;
+    }
     if (event_type === 'call.initiated') {
       console.log('[INBOUND-PAYLOAD]', JSON.stringify(payload, null, 2));
     }
