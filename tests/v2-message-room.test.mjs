@@ -80,18 +80,15 @@ test('the greeting can end before the detection: the message is left all the sam
   assert.deepEqual([did('message').length, r.ended()], [1, []]);
 });
 test('greeting end and detection at the same moment: taken off once, one message', async (t) => {
-  // The long wait for the end of the greeting must not keep the tests open.
+  // The long wait for the end of the greeting is over at once, so both can be waited for.
   const real = globalThis.setTimeout;
-  globalThis.setTimeout = (...args) => { const timer = real(...args); if (args[1] > 10_000) timer.unref(); return timer; };
+  globalThis.setTimeout = (fn, ms, ...rest) => real(fn, ms > 10_000 ? 0 : ms, ...rest);
   t.after(() => { globalThis.setTimeout = real; });
   for (let i = 0; i < 20; i += 1) {
     const r = round(['a', 'b'], withRoom);
     world.message = true;
     await up('a'); await up('b');
-    // The detection keeps waiting for the message in the background; only its first steps matter here.
-    void handleParallelLegAmd(db, 'v3:a', 'machine', null, 'a').catch(() => undefined);
-    await handleParallelGreetingEnded(db, 'v3:a');
-    await new Promise((done) => setTimeout(done, 60));
+    await Promise.all([handleParallelLegAmd(db, 'v3:a', 'machine', null, 'a'), handleParallelGreetingEnded(db, 'v3:a')]);
     assert.deepEqual([did(LEAVE), did('message'), r.leg('a').status], [['v3:a'], ['v3:a'], 'voicemail']);
   }
 });
