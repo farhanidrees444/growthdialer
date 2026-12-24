@@ -46,13 +46,16 @@ test("every sitemap path has a real marketing page", () => {
   const paths = [...src.matchAll(/path: '([^']+)'/g)].map((m) => m[1]);
   assert.ok(paths.length > 10, "could not read sitemap routes");
   const root = join(process.cwd(), "app", "(marketing)");
+  const data = readFileSync(join(process.cwd(), "lib", "marketing", "solutions.ts"), "utf8");
+  const solutions = new Set([...data.matchAll(/slug: '([^']+)'/g)].map((m) => m[1]));
   const isDir = (p) => { try { return statSync(p).isDirectory(); } catch { return false; } };
   for (const path of paths) {
     if (path === "/") continue;
     const parts = path.split("/").filter(Boolean);
     const dir = join(root, ...parts);
     const parent = join(root, ...parts.slice(0, -1));
-    const viaDynamic = isDir(parent) && readdirSync(parent).some((d) => d.startsWith("["));
+    // The only dynamic pages in this list are the solutions: the slug must be in their data.
+    const viaDynamic = parts[0] === "solutions" && isDir(parent) && solutions.has(parts[1]);
     assert.ok(isDir(dir) || viaDynamic, `${path} has no page in app/(marketing)`);
   }
 });

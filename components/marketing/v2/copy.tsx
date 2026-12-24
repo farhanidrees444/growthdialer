@@ -9,7 +9,7 @@ import { TRIAL_DAYS } from '@/lib/marketing/plan-pricing';
 export const FAQS = [
   {
     q: 'What do I get for free?',
-    a: `${TRIAL_DAYS} days and 50 minutes of calls to the US and Canada with the power dialer, from a GrowthDialer number. No credit card. Your own number, recording, transcripts, parallel dialing and the AI Receptionist come with the paid plans. When the trial ends, nothing is charged unless you choose a plan.`,
+    a: `${TRIAL_DAYS} days and 50 minutes of calls to the US and Canada with the power dialer, from a GrowthDialer number. No credit card. Your own number, recording, transcripts, parallel dialing and the AI Receptionist are part of the paid plans: recording on all of them, transcripts and the Receptionist from Growth, parallel dialing on Pro. When the trial ends, nothing is charged unless you choose a plan.`,
   },
   {
     q: 'Will people hear silence when they pick up?',
@@ -33,7 +33,7 @@ export const FAQS = [
   },
   {
     q: 'Is it legal to call my list?',
-    a: 'That depends on who you call and where, and it stays your responsibility. GrowthDialer helps: it checks the local time before every call, keeps people marked Do Not Call out of every list, and saves the outcome of each call. It does not check the national do-not-call registry for you.',
+    a: 'That depends on who you call and where, and it stays your responsibility. GrowthDialer helps: before a call it checks your Do Not Call marks and, when the area code tells it where the person is, the local time. It also saves the outcome of each call. It does not check the national do-not-call registry for you.',
   },
   {
     q: 'What do I need to start?',

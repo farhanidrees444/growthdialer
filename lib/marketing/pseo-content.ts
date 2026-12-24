@@ -27,11 +27,11 @@ export function buildVsFaqs(competitor: PseoCompetitor) {
     },
     {
       q: `How much does ${name} cost next to GrowthDialer?`,
-      a: `On ${FACTS_CHECKED} the ${name} pricing page said: ${facts.price ?? 'no price'}. GrowthDialer starts at ${OUR_FACTS.price}. Compare the plans that have the features you need, not only the lowest price.`,
+      a: `On ${FACTS_CHECKED} the ${name} pricing page said: ${facts.price ?? 'no price'}. GrowthDialer starts at ${OUR_FACTS.price}, for each seat. Compare the plans that have the features you need, not only the lowest price.`,
     },
     {
       q: `How do I move from ${name}?`,
-      a: `Export your leads from ${name} as a CSV file and upload it here. Names, companies and numbers are matched for you. Run both side by side during the ${TRIAL_DAYS}-day trial before you cancel anything. Phone numbers cannot be moved to GrowthDialer yet, so you call from a new one.`,
+      a: `Get your leads out of ${name} as a CSV file, if it lets you, or use the list you started from, and upload it here. Names, companies and numbers are matched for you. Run both side by side during the ${TRIAL_DAYS}-day trial before you cancel anything. Phone numbers cannot be moved to GrowthDialer yet, so you call from a new one.`,
     },
     {
       q: 'What does GrowthDialer not have yet?',

@@ -79,8 +79,6 @@ export default function ConnectRates2027() {
         lede="Most connect-rate problems are decided before a rep says a word: by the number on the screen, the hour of the call and the row in the spreadsheet. Here is what moves the needle, and what only looks like it does."
         date="December 18, 2026"
         readTime="9 min read"
-        wordCount={2002}
-        crumb="Connect rates in 2027"
       />
 
       <div className="pm-container-narrow max-w-3xl pb-24">

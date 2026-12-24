@@ -21,7 +21,7 @@ export default function Page() {
         <h2>Free trial</h2>
         <p>A new account has a free trial with limited days and minutes. It ends by itself. Nothing is charged unless you choose a plan and pay.</p>
         <h2>Plans and payment</h2>
-        <p>Plans are paid ahead, monthly or yearly, for each seat, in US dollars. Calls beyond your plan, calls to other countries and extra phone numbers cost more, and are paid from the balance you add. Taxes may be added.</p>
+        <p>Plans are paid ahead, monthly or yearly, for each seat, in US dollars. Calls beyond your plan and calls to other countries cost more, and are paid from the balance you add. Extra phone numbers have their own price, which you see before you add one. Taxes may be added.</p>
         <p>You can cancel at any time. Your plan then runs until the end of the period you paid for.</p>
         <h2>Your data</h2>
         <p>Your leads, notes and recordings are yours. We use them only to run the service, as the <a href="/privacy">privacy policy</a> explains. You can export your leads and calls while your account is open.</p>

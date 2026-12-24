@@ -34,12 +34,21 @@ Sentry.init({
 // Product analytics and session replay start only after cookie consent
 // (no-op without NEXT_PUBLIC_POSTHOG_KEY or with DNT/GPC set).
 let replayAdded = false;
+let replayStopped = false;
 function startConsentedTracking() {
   initAnalytics();
   if (!replayAdded) {
     replayAdded = true;
     try {
       Sentry.addIntegration(Sentry.replayIntegration());
+    } catch {
+      /* never break the app */
+    }
+  } else if (replayStopped) {
+    // Accepted again after a decline: back to keeping replays of errors only.
+    replayStopped = false;
+    try {
+      Sentry.getReplay()?.startBuffering();
     } catch {
       /* never break the app */
     }
@@ -52,6 +61,7 @@ onConsentChange((choice) => {
     startConsentedTracking();
   } else {
     stopAnalytics();
+    replayStopped = replayAdded;
     try {
       Sentry.getReplay()?.stop();
     } catch {

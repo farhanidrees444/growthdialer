@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { LIMITS } from '@/lib/v2/plan';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/marketing/v2/JsonLd';
 import { CallRecord, PowerList } from '@/components/marketing/home/Visuals';
@@ -69,8 +70,8 @@ export default async function VsCompetitorPage({ params }: PageProps) {
       <Band>
         <Feature
           title="A list that calls itself"
-          body="Upload your CSV and press start. One key saves how the call went and the next person rings. On Pro, up to five ring at once and you talk to the one who picks up."
-          plan="Power dialer on every plan. Five lines on Pro."
+          body={`Upload your CSV and press start. One key saves how the call went and the next person rings. On Pro, up to ${LIMITS.pro.lines} phones ring at once and you talk to the person who picks up.`}
+          plan={`Power dialer on every plan. Up to ${LIMITS.pro.lines} lines on Pro.`}
           visual={<PowerList />}
         />
         <Feature

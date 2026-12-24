@@ -36,5 +36,8 @@ test('declining later stops counting, accepting starts it again', () => {
 test('no ads anywhere', () => {
   const rules = sent().filter((a) => a[0] === 'consent' && a[1] === 'default').map((a) => a[2]);
   assert.ok(rules.length > 0);
+  const updates = sent().filter((a) => a[0] === 'consent' && a[1] === 'update').map((a) => a[2]);
+  assert.ok(updates.length > 0);
+  for (const u of updates) for (const k of ['ad_storage', 'ad_user_data', 'ad_personalization']) assert.notEqual(u[k], 'granted');
   for (const r of rules) assert.deepEqual([r.ad_storage, r.ad_user_data, r.ad_personalization], ['denied', 'denied', 'denied']);
 });

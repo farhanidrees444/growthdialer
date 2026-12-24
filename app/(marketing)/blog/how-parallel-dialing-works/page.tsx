@@ -59,8 +59,6 @@ export default function Page() {
         lede="You press start and three phones ring in three places. Here is what happens next, what can go wrong, and how to use it without annoying anyone."
         date="Updated December 24, 2026"
         readTime="4 min read"
-        wordCount={800}
-        crumb="How parallel dialing works"
       />
 
       <div className="pm-container-narrow max-w-3xl pb-24">

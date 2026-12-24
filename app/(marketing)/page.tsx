@@ -128,7 +128,7 @@ export default function LandingPage() {
               <div>
                 <CallHours />
                 <h3>No more 6 AM apologies</h3>
-                <p className="gd-body">The dialer checks the clock where they are and only calls between 8 AM and 9 PM. Someone who said “don’t call me again” leaves every list.</p>
+                <p className="gd-body">The dialer reads the area code, checks the clock there and stops calls outside 8 AM to 9 PM. Mark someone Do Not Call and they leave every list.</p>
               </div>
             </div>
           </div>

@@ -24,6 +24,8 @@ export function PostHogIdentify() {
   const createdAt = user?.created_at;
   const provider = (user?.app_metadata?.provider as string | undefined) ?? "email";
   const prevUserId = useRef<string | undefined>(undefined);
+  /** Kept in memory too, for browsers that block storage. */
+  const signupSentFor = useRef<string | undefined>(undefined);
   // Re-run identify when the visitor accepts the cookie banner mid-session.
   const [consentVersion, setConsentVersion] = useState(0);
   useEffect(() => onConsentChange(() => setConsentVersion((v) => v + 1)), []);
@@ -47,8 +49,10 @@ export function PostHogIdentify() {
       provider !== "email" &&
       Number.isFinite(createdMs) &&
       Date.now() - createdMs < OAUTH_SIGNUP_WINDOW_MS &&
+      signupSentFor.current !== userId &&
       !signupAlreadyTracked(userId)
     ) {
+      signupSentFor.current = userId;
       trackSignup(userId, provider);
     }
 

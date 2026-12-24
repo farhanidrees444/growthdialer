@@ -58,7 +58,7 @@ export const ROBOTS_DISALLOW: readonly string[] = [
   '/billing-preview',
   '/checkout',
   '/pricing/success',
-  '/accept-invite',
+  '/join',
   '/forgot-password',
   '/reset-password',
   '/sentry-example-page',

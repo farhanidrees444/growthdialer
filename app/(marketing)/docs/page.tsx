@@ -26,7 +26,7 @@ export default function DocsPage() {
               <section key={s.id} id={s.id} className="scroll-mt-28">
                 <h2>{s.title}</h2>
                 <dl>{s.answers.map((a) => <div key={a.q}><dt>{a.q}</dt><dd>{a.a}</dd></div>)}</dl>
-                {s.more && <p><Link href={s.more.href} className="gd-link">{s.more.label}</Link></p>}
+                {s.more && <p className="flex flex-wrap gap-x-8 gap-y-3">{s.more.map((m) => <Link key={m.href} href={m.href} className="gd-link">{m.label}</Link>)}</p>}
               </section>
             ))}
           </div>

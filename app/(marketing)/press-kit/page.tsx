@@ -47,7 +47,7 @@ export default function PressKitPage() {
         <div className="gd-two">
           <h2>In a few words</h2>
           <div>
-            <p className="gd-body !mt-0">GrowthDialer is a sales dialer that runs in the browser. It calls a list for you, one person at a time or up to five at once, records and writes up the calls, and takes a message when someone calls back and nobody can answer.</p>
+            <p className="gd-body !mt-0">GrowthDialer is a sales dialer that runs in the browser. It calls a list for you, one person at a time or, on the Pro plan, up to five at once. It records and writes up the calls, and takes a message when someone calls back and nobody can answer.</p>
             <dl className="mt-10">
               {FACTS.map(([k, v]) => <div key={k} className="grid grid-cols-[130px_1fr] gap-4 border-t border-[#e4e4ec] py-4"><dt className="text-[#565664]">{k}</dt><dd className="font-medium">{v}</dd></div>)}
             </dl>

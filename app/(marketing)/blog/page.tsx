@@ -80,7 +80,7 @@ const TOPICS = [...new Set(POSTS.map((p) => p.topic))];
 export default function BlogPage() {
   return (
     <Site>
-      <Top cta={false} title="Notes from people who call" lede="How dialers work, what makes people pick up, and what the rules are. Written by the team that builds GrowthDialer." />
+      <Top trail={[{ name: 'Blog', path: '/blog' }]} cta={false} title="Notes from people who call" lede="How dialers work, what makes people pick up, and what the rules are. Written by the team that builds GrowthDialer." />
       {TOPICS.map((topic, i) => (
         <Band key={topic} tight tone={i % 2 ? 'soft' : undefined} title={topic}>
           <LinkList items={POSTS.filter((p) => p.topic === topic).map((p) => ({ title: p.title, body: `${p.excerpt} ${p.readTime}, ${p.date}.`, href: `/blog/${p.slug}` }))} />

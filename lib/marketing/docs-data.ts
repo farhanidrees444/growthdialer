@@ -6,7 +6,7 @@ export type DocSection = {
   id: string;
   title: string;
   answers: { q: string; a: string }[];
-  more?: { label: string; href: string };
+  more?: { label: string; href: string }[];
 };
 
 /** Help on the website. Say only what the app does today. */
@@ -27,9 +27,9 @@ export const DOC_SECTIONS: DocSection[] = [
       { q: 'Power dialer', a: 'Choose a list and press start. People ring one after another. Say how each call went and the next one begins.' },
       { q: 'Parallel dialer', a: `On Pro, up to ${LIMITS.pro.lines} people ring at once. The first person to pick up is put through to you and the other lines end.` },
       { q: 'Voicemail drop', a: 'Record your message once. When a call reaches a voicemail, one key leaves it and you carry on.' },
-      { q: 'Calling hours', a: 'Calls are stopped outside 8 AM to 9 PM on the clock of the person you are calling.' },
+      { q: 'Calling hours', a: 'The dialer works out the local time from the area code and stops calls outside 8 AM to 9 PM there. If it does not know the area code, it does not stop the call, so check the time yourself.' },
     ],
-    more: { label: 'Try the dialer in the demo', href: '/demo' },
+    more: [{ label: 'Try the dialer in the demo', href: '/demo' }],
   },
   {
     id: 'leads',
@@ -48,7 +48,7 @@ export const DOC_SECTIONS: DocSection[] = [
       { q: 'Turn recording on', a: 'It is in Settings, on every paid plan. You choose if the other person hears a notice. Many places require one, so check the rules where you call.' },
       { q: 'Transcript and summary', a: 'On Growth and Pro, recorded calls over 30 seconds are written up after you hang up. You find them on the call and on the lead.' },
     ],
-    more: { label: 'What the AI does and does not do', href: '/features/ai' },
+    more: [{ label: 'What the AI does and does not do', href: '/features/ai' }],
   },
   {
     id: 'incoming',
@@ -74,6 +74,6 @@ export const DOC_SECTIONS: DocSection[] = [
       { q: 'CRM', a: 'CSV in and out works with every CRM today. Direct connections are being built, HubSpot first.' },
       { q: 'API', a: 'A public API is planned and not available yet.' },
     ],
-    more: { label: 'See what is being built', href: '/integrations' },
+    more: [{ label: 'See what is being built', href: '/integrations' }, { label: 'What the API will do', href: '/docs/api' }],
   },
 ];

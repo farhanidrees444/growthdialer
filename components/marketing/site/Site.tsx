@@ -115,16 +115,16 @@ export function Questions({ title = 'Questions people ask first', items }: { tit
   );
 }
 
-export function EndBand({ title = 'Someone on your list would pick up today.', second }: { title?: ReactNode; second?: Action }) {
+export function EndBand({ title = 'Someone on your list would pick up today.', cta = true, second }: { title?: ReactNode; cta?: boolean; second?: Action }) {
   return (
     <section className="gd-end">
       <div className="gd-wrap">
         <h2>{title}</h2>
         <div className="gd-acts">
-          <TrialButton kind="white" />
-          {second && <Link href={second.href} className="gd-btn" data-kind="ghost">{second.label}</Link>}
+          {cta && <TrialButton kind="white" />}
+          {second && <Link href={second.href} className="gd-btn" data-kind={cta ? 'ghost' : 'white'}>{second.label}</Link>}
         </div>
-        <ul>{[`${TRIAL_DAYS} days free`, `${TRIAL_MINUTES} minutes of calls to the US and Canada`, 'No credit card'].map((x) => <li key={x}><Check size={16} strokeWidth={3} aria-hidden="true" />{x}</li>)}</ul>
+        {cta && <ul>{[`${TRIAL_DAYS} days free`, `${TRIAL_MINUTES} minutes of calls to the US and Canada`, 'No credit card'].map((x) => <li key={x}><Check size={16} strokeWidth={3} aria-hidden="true" />{x}</li>)}</ul>}
       </div>
     </section>
   );

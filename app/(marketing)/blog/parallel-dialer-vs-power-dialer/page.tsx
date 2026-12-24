@@ -91,8 +91,6 @@ export default function ParallelVsPower() {
         lede="Parallel dialing gets the headlines, but it is not automatically the right choice. Here is how to pick a mode based on your list, your team and the rules you dial under, with a worked cost example you can redo with your own numbers."
         date="December 18, 2026"
         readTime="9 min read"
-        wordCount={2023}
-        crumb="Parallel vs power dialer"
       />
 
       <div className="pm-container-narrow max-w-3xl pb-24">

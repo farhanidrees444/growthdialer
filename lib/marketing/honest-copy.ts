@@ -54,13 +54,13 @@ export const ROADMAP_NOT_LIVE = [
 ] as const;
 
 export const EDITORIAL_DISCLAIMER =
-  'We make GrowthDialer, so we are not neutral. What we say about other tools comes from their own public pages. Prices change, so check theirs before you buy.';
+  'We make GrowthDialer, so we are not neutral. Facts about other tools come from their own public pages. Who should choose which is our opinion. Prices change, so check theirs before you buy.';
 
 export const NO_VANITY_METRICS =
   'We do not publish customer counts, star ratings, or performance guarantees we cannot verify. Start a free trial and judge the product on your own calls.';
 
 export const AUTHOR_BIO =
-  'We build a sales dialer and make calls with it ourselves. What we write here comes from that.';
+  'We build a sales dialer and make calls with it ourselves. That is the point of view you get here. Where we use a source, we link to it.';
 
 export const BLOG_CTA =
   `Start a 7-day free trial, no credit card. Call your own list with the power dialer. Plans start at ${planPriceLine('starter')}.`;

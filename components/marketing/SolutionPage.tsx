@@ -42,6 +42,7 @@ export function SolutionPage({ data }: { data: SolutionPageData }) {
         title={data.title}
         lede={data.description}
         visual={PICTURES[data.picture]}
+        cta={!data.talk}
         second={data.talk ? { label: 'Talk to us', href: '/contact-sales' } : undefined}
       />
       <Band title="What changes for you"><Points items={data.points} /></Band>
@@ -51,7 +52,7 @@ export function SolutionPage({ data }: { data: SolutionPageData }) {
       <Band tight title="Other teams">
         <LinkList items={Object.values(SOLUTION_PAGES).filter((s) => s.slug !== data.slug).map((s) => ({ title: s.team, body: s.short, href: `/solutions/${s.slug}` }))} />
       </Band>
-      <EndBand title={data.end} second={data.talk ? { label: 'Talk to us', href: '/contact-sales' } : { label: 'See the prices', href: '/pricing' }} />
+      <EndBand title={data.end} cta={!data.talk} second={data.talk ? { label: 'Talk to us', href: '/contact-sales' } : { label: 'See the prices', href: '/pricing' }} />
     </Site>
   );
 }

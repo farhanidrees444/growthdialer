@@ -40,7 +40,7 @@ export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
       'Transcript and summary of recorded calls on Growth and Pro',
       'Search a transcript for a word, then play that moment',
       'Calls that ring in the browser first, then on your own phone',
-      'A message for every call you miss, on Growth and Pro',
+      'Messages from the calls you miss, on Growth and Pro, within the plan’s receptionist minutes',
     ],
     end: 'Walk into the next call knowing everything.',
   },
@@ -95,7 +95,7 @@ export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
     picture: 'report',
     points: [
       { title: 'Nothing to install', body: 'Reps call from the browser on the laptops they have, with any headset.' },
-      { title: 'Rules built into the dialer', body: 'Do Not Call, calling hours and recording notices are checked on every call, and each call stays in the history.' },
+      { title: 'Rules built into the dialer', body: 'Do Not Call and calling hours are checked before a call. You choose if a recording notice plays, and each call stays in the history.' },
       { title: 'We say what is missing', body: 'CRM connections, listening in on live calls and a public API are not live yet. If you need them now, tell us before you buy.' },
     ],
     gets: [

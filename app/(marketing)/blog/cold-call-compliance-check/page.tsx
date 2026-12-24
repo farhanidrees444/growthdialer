@@ -82,8 +82,6 @@ export default function ComplianceCheck() {
         lede="Adding reps or lines multiplies whatever your process already does, including its mistakes. This is a step-by-step check of the basics across the US, UK and Australia, written for sales leaders rather than lawyers."
         date="December 18, 2026"
         readTime="9 min read"
-        wordCount={1992}
-        crumb="Cold-call compliance check"
       />
 
       <div className="pm-container-narrow max-w-3xl pb-24">

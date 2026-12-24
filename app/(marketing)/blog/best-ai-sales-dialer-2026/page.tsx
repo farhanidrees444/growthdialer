@@ -72,8 +72,6 @@ export default function BestAISalesDialers2026() {
         lede="What each one costs, what it does and who it suits, from its own pricing page. One of the seven is ours, so we also say where the others are the better choice."
         date="Updated December 24, 2026"
         readTime="6 min read"
-        wordCount={1300}
-        crumb="7 AI sales dialers in 2026"
       />
 
       <div className="pm-container-narrow max-w-3xl pb-24">

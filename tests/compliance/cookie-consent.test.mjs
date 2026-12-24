@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CONSENT_CHANGE_EVENT,
   CONSENT_STORAGE_KEY,
+  browserPrivacySignal,
+  onConsentChange,
   parseConsent,
   readStoredConsent,
   resolveConsent,
@@ -47,4 +50,44 @@ test('a saved choice is read back; blocked storage never throws', () => {
   const blocked = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
   assert.equal(readStoredConsent(blocked), 'unset');
   assert.doesNotThrow(() => saveConsent('granted', blocked));
+});
+
+/** Runs `fn` as if in a browser with this navigator. */
+function inBrowser(nav, fn) {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { value: nav, configurable: true });
+  globalThis.window = new EventTarget();
+  try { fn(globalThis.window); } finally {
+    delete globalThis.window;
+    if (before) Object.defineProperty(globalThis, 'navigator', before); else delete globalThis.navigator;
+  }
+}
+
+test('the browser signals are read: Do-Not-Track and Global Privacy Control', () => {
+  inBrowser({ doNotTrack: '1' }, () => assert.equal(browserPrivacySignal(), true));
+  inBrowser({ globalPrivacyControl: true }, () => assert.equal(browserPrivacySignal(), true));
+  inBrowser({ doNotTrack: '0', globalPrivacyControl: false }, () => assert.equal(browserPrivacySignal(), false));
+});
+
+test('an accept is announced as a decline while a privacy signal is on', () => {
+  for (const [nav, want] of [[{ globalPrivacyControl: true }, 'denied'], [{}, 'granted']]) {
+    inBrowser(nav, (win) => {
+      const heard = [];
+      win.addEventListener(CONSENT_CHANGE_EVENT, (e) => heard.push(e.detail));
+      saveConsent('granted', memoryStore());
+      assert.deepEqual(heard, [want]);
+    });
+  }
+});
+
+test('a choice made in another tab reaches this one', () => {
+  inBrowser({}, (win) => {
+    const heard = [];
+    const off = onConsentChange((c) => heard.push(c));
+    const fromTab = (key, newValue) => win.dispatchEvent(Object.assign(new Event('storage'), { key, newValue }));
+    fromTab(CONSENT_STORAGE_KEY, 'denied'); fromTab('other', 'granted'); fromTab(CONSENT_STORAGE_KEY, null);
+    off();
+    fromTab(CONSENT_STORAGE_KEY, 'granted');
+    assert.deepEqual(heard, ['denied']);
+  });
 });

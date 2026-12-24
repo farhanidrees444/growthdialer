@@ -10,7 +10,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Home shows who to call next and who is waiting for you',
       'One history for each lead: calls, notes, messages and status',
       'AI Receptionist for missed calls, on Growth and Pro',
-      'Number health, with a daily limit of 100 calls for each number',
+      'Number health, with a daily limit of 100 calls for each number you own',
       'Calling hours and Do Not Call checked before every call',
       'Reports for each person, and the hours when your leads answer',
       'A free trial with 50 minutes of calls and no credit card',

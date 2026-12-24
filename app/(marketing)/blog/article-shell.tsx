@@ -34,19 +34,17 @@ export function ArticleShell({ children }: { children: React.ReactNode }) {
 }
 
 /* ── Article header ───────────────────────────────────── */
-export function ArticleHeader({ category, title, lede, date, readTime, crumb }: {
+export function ArticleHeader({ category, title, lede, date, readTime }: {
   category: string;
   title: React.ReactNode;
   lede: string;
   date: string;
   readTime: string;
-  wordCount: number;
-  crumb: string;
 }) {
   return (
     <div className="gd-home"><header className="gd-top">
       <div className="gd-wrap">
-        <nav aria-label="Breadcrumb" className="gd-trail"><span><Link href="/blog">Blog</Link> /</span><span className="sr-only" aria-current="page">{crumb}</span><span>{category}</span></nav>
+        <nav aria-label="Breadcrumb" className="gd-trail"><span><Link href="/blog">Blog</Link> /</span><span>{category}</span></nav>
         <h1 className="!max-w-[24ch] !text-[clamp(2.2rem,4.2vw,3.5rem)]">{title}</h1>
         <p className="gd-top-lede">{lede}</p>
         <p className="gd-top-fine">{date}, {readTime}</p>

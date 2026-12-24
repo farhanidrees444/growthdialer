@@ -55,13 +55,13 @@ export default function CompareHubPage() {
         fine={`Last read on ${FACTS_CHECKED}`}
       />
 
-      <Band title="What a dialer costs" lede="The price for one person, in the words of each pricing page.">
+      <Band title="What a dialer costs" lede="The price for one person, from each pricing page. Some tools also have a smallest team size.">
         <table className="gd-facts">
           <thead><tr><th scope="col">Dialer</th><th scope="col">Price for one person</th><th scope="col">Free trial</th></tr></thead>
           <tbody>
             <tr><th scope="row">GrowthDialer</th><td data-us>{OUR_FACTS.price}. Several lines at once: {OUR_FACTS.lines.toLowerCase().replace('on pro', 'on Pro')}</td><td data-us>{OUR_FACTS.trial}</td></tr>
             {PRICE_TABLE.map((c) => (
-              <tr key={c.slug}><th scope="row"><a href={comparePath(c.slug)} className="underline underline-offset-4">{c.name}</a></th><td>{c.facts.price}</td><td>{c.facts.trial ?? 'Not mentioned'}</td></tr>
+              <tr key={c.slug}><th scope="row"><a href={comparePath(c.slug)} className="underline underline-offset-4">{c.name}</a></th><td>{c.facts.price}{c.facts.seats && <small className="block text-[#565664]">Smallest start: {c.facts.seats}</small>}</td><td>{c.facts.trial ?? 'Not mentioned'}</td></tr>
             ))}
           </tbody>
         </table>

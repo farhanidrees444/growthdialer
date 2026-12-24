@@ -60,8 +60,6 @@ export default function Page() {
         lede="Short answer: not the talking. It can take most of the typing. Here is how to tell the two apart before you change your team."
         date="Updated December 24, 2026"
         readTime="4 min read"
-        wordCount={800}
-        crumb="Can AI replace an SDR team?"
       />
 
       <div className="pm-container-narrow max-w-3xl pb-24">

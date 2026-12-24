@@ -166,8 +166,6 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         lede={post.excerpt}
         date={post.date}
         readTime={post.readTime}
-        wordCount={wordCount}
-        crumb={post.title}
       />
 
       <div className="pm-container-narrow pb-24">

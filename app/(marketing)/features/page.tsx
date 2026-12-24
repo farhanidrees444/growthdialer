@@ -34,7 +34,7 @@ const FAQS = [
   },
   {
     q: 'What about calling rules?',
-    a: 'Leads marked Do Not Call are taken out of every list, calls outside 8 AM to 9 PM on the lead’s own clock are stopped, and every call stays in the lead’s history. These are tools, not legal advice. You stay responsible for your own consent and calling rules.',
+    a: 'Leads marked Do Not Call are taken out of every list, calls outside 8 AM to 9 PM are stopped when the area code tells us the lead’s local time, and every call stays in the lead’s history. These are tools, not legal advice. You stay responsible for your own consent and calling rules.',
   },
 ] as const;
 
@@ -98,7 +98,7 @@ export default function FeaturesPage() {
         />
         <div className="gd-pair scroll-mt-28" id="deliverability">
           <div><NumberCare /><h3>Rest a number before it goes bad</h3><p className="gd-body">See how often people pick up on each number you own. Each one also stops at 100 calls a day.</p></div>
-          <div><CallHours /><h3>Call at a decent hour</h3><p className="gd-body">The dialer checks the clock where the lead is and only calls between 8 AM and 9 PM.</p></div>
+          <div><CallHours /><h3>Call at a decent hour</h3><p className="gd-body">The dialer reads the area code, checks the clock there and stops calls outside 8 AM to 9 PM.</p></div>
         </div>
       </Band>
 

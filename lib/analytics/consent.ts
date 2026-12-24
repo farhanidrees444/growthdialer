@@ -81,19 +81,30 @@ export function saveConsent(choice: ConsentChoice, store: StorageLike | null = s
     /* storage blocked: the choice lasts for this page only */
   }
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent<ConsentChoice>(CONSENT_CHANGE_EVENT, { detail: choice }));
+    // Listeners get the effective answer: a browser privacy signal wins over an accept.
+    const detail: ConsentChoice = browserPrivacySignal() ? 'denied' : choice;
+    window.dispatchEvent(new CustomEvent<ConsentChoice>(CONSENT_CHANGE_EVENT, { detail }));
   }
 }
 
-/** Run `fn` with every later choice. Returns an unsubscribe function. */
+/** Run `fn` with every later choice, made here or in another tab. Returns an unsubscribe function. */
 export function onConsentChange(fn: (choice: ConsentChoice) => void): () => void {
   if (typeof window === 'undefined') return () => {};
   const handler = (e: Event) => {
     const choice = (e as CustomEvent<ConsentChoice>).detail;
     if (choice === 'granted' || choice === 'denied') fn(choice);
   };
+  const otherTab = (e: StorageEvent) => {
+    if (e.key !== CONSENT_STORAGE_KEY) return;
+    const choice = resolveConsent(parseConsent(e.newValue), browserPrivacySignal());
+    if (choice !== 'unset') fn(choice);
+  };
   window.addEventListener(CONSENT_CHANGE_EVENT, handler);
-  return () => window.removeEventListener(CONSENT_CHANGE_EVENT, handler);
+  window.addEventListener('storage', otherTab);
+  return () => {
+    window.removeEventListener(CONSENT_CHANGE_EVENT, handler);
+    window.removeEventListener('storage', otherTab);
+  };
 }
 
 /** Reopen the banner (footer "Cookie settings" link). */

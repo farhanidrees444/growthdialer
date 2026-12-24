@@ -53,7 +53,7 @@ test("every /vs/<slug> link has a page in the competitor catalog", () => {
 test("old comparison URLs redirect permanently to the one canonical URL", () => {
   const cfg = read("next.config.ts");
   assert.match(cfg, /source: "\/compare\/vs-:slug", destination: "\/vs\/:slug", permanent: true/);
-  assert.equal(existsSync(join(ROOT, "app/(marketing)/compare/vs-orum")), false);
+  assert.deepEqual(readdirSync(join(ROOT, "app/(marketing)/compare")).filter((d) => d.startsWith("vs-")), []);
 });
 
 test("hub pages exist, are in the sitemap and in the navigation", () => {
