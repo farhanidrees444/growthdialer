@@ -14,6 +14,9 @@
 - What a plan opens is one table: `lib/v2/plan.ts`. The Billing page, the server and the public pricing page read it.
 - What the website may say is `lib/marketing/feature-status.ts`; `tests/v2-site-claims.test.mjs` fails when the site promises something the app does not have.
 - The AI Receptionist comes with paid Growth and Pro, and stops at the plan's minutes each month (then voicemail).
+- Free trial (`lib/v2/trial.ts`): 7 days, 50 minutes, US and Canada, calls go out from one shared number (`lib/v2/trial-number.ts`, `TRIAL_CALLER_NUMBER`). Accounts from before billing stay open.
+- A browser call needs a permit the server wrote a moment before (`lib/v2/call-permit.ts`). The voice webhook ends any browser call without one.
+- Account emails (confirm, reset) are sent by the app (`lib/email/account.ts`) and open `/auth/confirm`. Google sign-in goes through `/auth/google` with `GOOGLE_CLIENT_ID`. Nothing a customer sees may name a supplier.
 
 ---
 
