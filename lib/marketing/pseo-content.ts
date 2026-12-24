@@ -1,107 +1,62 @@
 import type { Metadata } from 'next';
-import type { PseoCompetitor } from './pseo-competitors';
-import { GROWTHDIALER_PRICE, GROWTHDIALER_PRICE_ANNUAL } from './pseo-competitors';
+import { FACTS_CHECKED, OUR_FACTS, comparePath, type PseoCompetitor } from './pseo-competitors';
 import { MARKETING_SITE } from './navigation';
+import { STARTING_PRICE, TRIAL_DAYS } from './plan-pricing';
 import { withShareMeta } from './share-metadata';
 
 export function buildVsPageMetadata(competitor: PseoCompetitor): Metadata {
-  const title = `${competitor.name} Alternative — GrowthDialer AI Sales Dialer`;
-  const description = `Looking for a ${competitor.name} alternative? Meet GrowthDialer — a power and parallel dialer with call recording, AI summaries, and per-seat pricing from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL} billed annually). 7-day free trial, no credit card.`;
-  const url = `${MARKETING_SITE}/vs/${competitor.slug}`;
+  const url = `${MARKETING_SITE}${comparePath(competitor.slug)}`;
+  const description = `GrowthDialer and ${competitor.name} side by side: price, trial, dialing and what each one lacks, read from their own pricing page on ${FACTS_CHECKED}.`;
 
   return withShareMeta({
     // Absolute: the name already carries the brand, so the site's "| GrowthDialer" suffix would repeat it.
-    title: { absolute: title },
+    title: { absolute: `GrowthDialer vs ${competitor.name}: price and features` },
     description,
     alternates: { canonical: url },
-    openGraph: {
-      title: `GrowthDialer vs ${competitor.name}`,
-      description: `Compare GrowthDialer and ${competitor.name} — AI summaries, power dialing, and transparent per-seat pricing.`,
-      url,
-      type: 'website',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-    },
+    openGraph: { title: `GrowthDialer vs ${competitor.name}`, description, url, type: 'website' },
     robots: { index: true, follow: true },
   });
 }
 
-export function buildVsHeroTitle(competitor: PseoCompetitor): string {
-  return `${competitor.name} dials. GrowthDialer understands every call.`;
-}
-
-export function buildVsHeroSubtitle(competitor: PseoCompetitor): string {
-  return `${competitor.positioning} GrowthDialer brings power and parallel dialing, AI summaries, and an AI Receptionist into one place, with per-seat pricing from ${GROWTHDIALER_PRICE}/seat/mo (${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually) and a 7-day free trial, no credit card.`;
-}
-
-export function buildValueProps(competitor: PseoCompetitor) {
-  const priceNote =
-    competitor.priceModel === 'per-seat'
-      ? `${competitor.name} bills per seat — costs compound as you hire.`
-      : competitor.priceModel === 'custom'
-        ? `${competitor.name} typically requires custom enterprise quotes.`
-        : `${competitor.name} uses workspace-style pricing — compare total cost at your team size.`;
-
-  return [
-    {
-      title: 'Intelligence included, not bolted on',
-      description: `${competitor.name} is known for ${competitor.knownFor}. GrowthDialer includes transcripts and AI summaries on Growth and Pro, and recordings on every plan.`,
-    },
-    {
-      title: 'Transparent per-seat pricing',
-      description: `${priceNote} GrowthDialer starts at ${GROWTHDIALER_PRICE}/seat/mo, or ${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually — power dialing and recording included. Transcripts, summaries, and the AI Receptionist come with Growth; parallel dialing comes with Pro. CRM connectors are in development.`,
-    },
-    {
-      title: 'Start with a trial, not a contract',
-      description: `Run a 7-day free trial — no credit card — and judge the power dialer and call quality on your own calls. Monthly billing, no annual lock-in.`,
-    },
-    {
-      title: 'Built for managers who review async',
-      description: `Reports per rep, recordings, and AI summaries on Growth and Pro let managers coach from what was said.`,
-    },
-  ];
-}
-
 export function buildVsFaqs(competitor: PseoCompetitor) {
+  const { name, facts } = competitor;
   return [
     {
-      question: `Is GrowthDialer a good ${competitor.name} alternative?`,
-      answer: `Yes, if you want power or parallel dialing, AI call summaries, and a published per-seat price. ${competitor.name} is known for ${competitor.knownFor}. If you need a CRM connection or live call coaching today, GrowthDialer does not have those yet.`,
+      q: `Is GrowthDialer a good alternative to ${name}?`,
+      a: `It is if ${competitor.ours} ${name} is the better choice if ${competitor.better}`,
     },
     {
-      question: `How does GrowthDialer pricing compare to ${competitor.name}?`,
-      answer: `GrowthDialer starts at ${GROWTHDIALER_PRICE}/seat/mo (or ${GROWTHDIALER_PRICE_ANNUAL}/seat/mo billed annually) with a 7-day free trial and no credit card. ${competitor.name} public pricing starts around ${competitor.priceFrom} (${competitor.priceModel.replace('-', ' ')}). Compare total cost at your team size before switching.`,
+      q: `How much does ${name} cost next to GrowthDialer?`,
+      a: `On ${FACTS_CHECKED} the ${name} pricing page said: ${facts.price ?? 'no price'}. GrowthDialer starts at ${OUR_FACTS.price}. Compare the plans that have the features you need, not only the lowest price.`,
     },
     {
-      question: `Can I migrate from ${competitor.name} to GrowthDialer?`,
-      answer: `Import leads via CSV, export call history the same way, and run a phased rollout alongside your current stack. CRM connectors are in development, HubSpot first.`,
+      q: `How do I move from ${name}?`,
+      a: `Export your leads from ${name} as a CSV file and upload it here. Names, companies and numbers are matched for you. Run both side by side during the ${TRIAL_DAYS}-day trial before you cancel anything. Phone numbers cannot be moved to GrowthDialer yet, so you call from a new one.`,
+    },
+    {
+      q: 'What does GrowthDialer not have yet?',
+      a: 'Direct CRM connections, listening in on live calls, call sequences and a public API. If you need one of those today, choose a tool that has it.',
     },
   ];
 }
 
 export function buildVsJsonLd(competitor: PseoCompetitor) {
-  const url = `${MARKETING_SITE}/vs/${competitor.slug}`;
-  const faqs = buildVsFaqs(competitor);
-
   return [
     {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
       name: `GrowthDialer vs ${competitor.name}`,
-      description: buildVsHeroSubtitle(competitor),
-      url,
+      description: `GrowthDialer from ${STARTING_PRICE.monthly} a seat each month, next to ${competitor.name}.`,
+      url: `${MARKETING_SITE}${comparePath(competitor.slug)}`,
       isPartOf: { '@type': 'WebSite', name: 'GrowthDialer', url: MARKETING_SITE },
     },
     {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
-      mainEntity: faqs.map((f) => ({
+      mainEntity: buildVsFaqs(competitor).map((f) => ({
         '@type': 'Question',
-        name: f.question,
-        acceptedAnswer: { '@type': 'Answer', text: f.answer },
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
       })),
     },
   ];

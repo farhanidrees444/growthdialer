@@ -20,7 +20,8 @@ test('what belongs to a plan is not promised on every plan', () => {
   assert.equal(LIMITS.starter.lines, 1);
   assert.equal(LIMITS.growth.lines, 1);
   assert.equal(LIMITS.starter.transcripts, false);
-  for (const { path, text } of site) {
+  // What other tools include in their plans is in pseo-competitors.ts; this test is about ours.
+  for (const { path, text } of site.filter((f) => !f.path.endsWith('/pseo-competitors.ts'))) {
     const sentences = text.replace(/\s+/g, ' ').split(/(?<=[.!?'"`])\s/);
     for (const s of sentences) {
       if (/(on|in) (every|all) (GrowthDialer )?plans?/i.test(s) && /parallel|transcri|summar|receptionist/i.test(s)) assert.match(s, /\bPro\b/, `${path}: ${s.slice(0, 160)}`);

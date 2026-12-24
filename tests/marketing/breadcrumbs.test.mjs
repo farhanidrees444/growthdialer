@@ -34,13 +34,15 @@ test('empty names are dropped and positions stay continuous', () => {
 test('nested marketing templates emit breadcrumbs', () => {
   const files = [
     'app/(marketing)/blog/article-shell.tsx',
-    'components/marketing/v2/CompareVs.tsx',
-    'components/marketing/SolutionPage.tsx',
-    'app/(marketing)/features/ai/page.tsx',
+    'components/marketing/site/Site.tsx',
     'app/(marketing)/docs/api/page.tsx',
   ];
   for (const f of files) {
     const src = readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
     assert.match(src, /BreadcrumbJsonLd/, `${f} has no BreadcrumbJsonLd`);
+  }
+  // Pages built from Site.tsx pass their path as `trail`.
+  for (const f of ['components/marketing/SolutionPage.tsx', 'app/(marketing)/features/ai/page.tsx', 'app/(marketing)/vs/[competitor]/page.tsx']) {
+    assert.match(readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), /trail=\{\[/, `${f} has no trail`);
   }
 });

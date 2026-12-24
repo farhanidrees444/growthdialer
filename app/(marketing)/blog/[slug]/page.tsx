@@ -240,14 +240,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
             {post.relatedPosts && <RelatedPosts posts={post.relatedPosts} />}
 
-            <ArticleCtaEssay title={post.title} />
+            <ArticleCtaEssay />
 
             <div className="mt-10 text-center">
               <Link
                 href="/blog"
                 className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-violet-700 hover:underline"
               >
-                <ArrowLeft className="h-4 w-4" /> Back to the journal
+                <ArrowLeft className="h-4 w-4" /> All articles
               </Link>
             </div>
           </div>

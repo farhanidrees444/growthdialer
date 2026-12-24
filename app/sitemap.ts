@@ -20,7 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: marketingUrlFor(`/vs/${c.slug}`),
     lastModified: new Date(),
     changeFrequency: 'monthly' as const,
-    priority: c.sitemapPriority ?? 0.72,
+    priority: 0.72,
   }));
 
   return [...staticRoutes, ...programmaticVsRoutes];

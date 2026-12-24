@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
-import { MarketingShell } from '@/components/marketing/MarketingShell';
+import '@/app/(marketing)/home.css';
+import '@/components/marketing/site/site.css';
+import { Footer, Navbar } from '@/components/marketing/v2/Chrome';
 import { NotFoundContent } from '@/components/marketing/NotFoundContent';
 
 export const metadata: Metadata = {
@@ -10,8 +12,10 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <MarketingShell>
-      <NotFoundContent />
-    </MarketingShell>
+    <div className="theme-marketing gd-home marketing-site">
+      <Navbar tone="onBrand" />
+      <main><NotFoundContent /></main>
+      <Footer />
+    </div>
   );
 }

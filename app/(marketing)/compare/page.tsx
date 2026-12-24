@@ -1,126 +1,79 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
-import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
-import { PageHero, SectionHead } from '@/components/marketing/v2/Sections';
 import { JsonLd } from '@/components/marketing/v2/JsonLd';
-import { Reveal } from '@/components/ui/reveal';
-import { APP_SIGNUP, MARKETING_SITE } from '@/lib/marketing/navigation';
+import { Band, EndBand, LinkList, Site, Top } from '@/components/marketing/site/Site';
+import { MARKETING_SITE } from '@/lib/marketing/navigation';
 import { withShareMeta } from '@/lib/marketing/share-metadata';
 import {
   COMPETITOR_CATEGORY_LABELS,
+  FACTS_CHECKED,
+  OUR_FACTS,
   PSEO_COMPETITORS,
   comparePath,
+  getCompetitorBySlug,
   type CompetitorCategory,
 } from '@/lib/marketing/pseo-competitors';
 
 const URL = `${MARKETING_SITE}/compare`;
 
 export const metadata: Metadata = withShareMeta({
-  title: { absolute: 'Compare GrowthDialer With Other Sales Dialers' },
+  title: { absolute: 'Compare sales dialers: prices and features | GrowthDialer' },
   description:
-    'Honest, side-by-side comparisons of GrowthDialer with Orum, Nooks, Kixie, Aircall, JustCall and other dialers: features, pricing model and who should pick which.',
+    `GrowthDialer next to Nooks, Orum, Kixie, PhoneBurner, Aircall and other dialers. Prices and features read from each one's own pricing page on ${FACTS_CHECKED}.`,
   alternates: { canonical: URL },
 });
 
-/** Hub order: closest alternatives first. */
-const CATEGORY_ORDER: CompetitorCategory[] = [
-  'parallel-dialer',
-  'power-dialer',
-  'voip',
-  'conversation-intelligence',
-];
+/** Closest alternatives first. */
+const ORDER: CompetitorCategory[] = ['parallel-dialer', 'power-dialer', 'voip', 'conversation-intelligence', 'email'];
+const PRICE_TABLE = ['nooks', 'orum', 'kixie', 'phoneburner', 'close', 'mojo', 'aircall'].map((s) => getCompetitorBySlug(s)!);
 
 export default function CompareHubPage() {
-  const groups = CATEGORY_ORDER.map((category) => ({
-    category,
-    label: COMPETITOR_CATEGORY_LABELS[category],
-    items: PSEO_COMPETITORS.filter((c) => c.category === category),
-  })).filter((g) => g.items.length > 0);
-
   return (
-    <div className="min-h-screen bg-white text-zinc-950 antialiased">
-      <Navbar />
-      <main>
-        <JsonLd
-          data={{
-            '@context': 'https://schema.org',
-            '@type': 'CollectionPage',
-            name: 'GrowthDialer comparisons',
-            description: 'Side-by-side comparisons of GrowthDialer with other sales dialers.',
-            url: URL,
-            mainEntity: {
-              '@type': 'ItemList',
-              itemListElement: PSEO_COMPETITORS.map((c, i) => ({
-                '@type': 'ListItem',
-                position: i + 1,
-                name: `GrowthDialer vs ${c.name}`,
-                url: `${MARKETING_SITE}${comparePath(c.slug)}`,
-              })),
-            },
-          }}
-        />
-        <PageHero
-          eyebrow="Compare"
-          title={
-            <>
-              GrowthDialer next to{' '}
-              <br />
-              the dialers you know.
-            </>
-          }
-          lede="Each comparison is written from public product information. We say where we are unsure, and we say when the other tool is the better pick."
-        />
+    <Site>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'GrowthDialer comparisons',
+          description: 'Side-by-side comparisons of GrowthDialer with other sales dialers.',
+          url: URL,
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: PSEO_COMPETITORS.map((c, i) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              name: `GrowthDialer vs ${c.name}`,
+              url: `${MARKETING_SITE}${comparePath(c.slug)}`,
+            })),
+          },
+        }}
+      />
+      <Top
+        trail={[{ name: 'Compare', path: '/compare' }]}
+        title="Pick the right dialer, even if it is not ours"
+        lede={`We read the pricing page of ${PSEO_COMPETITORS.length} tools and wrote down what each one says. Every comparison tells you when the other tool is the better choice.`}
+        cta={false}
+        fine={`Last read on ${FACTS_CHECKED}`}
+      />
 
-        {groups.map((group) => (
-          <section key={group.category} className="pm-section-tight">
-            <div className="pm-container">
-              <SectionHead eyebrow={group.label} title={`GrowthDialer vs ${group.label.toLowerCase()}.`} align="left" />
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {group.items.map((c, i) => (
-                  <Reveal key={c.slug} delay={Math.min(i, 5) * 60}>
-                    <Link
-                      href={comparePath(c.slug)}
-                      className="pm-card pm-card-hover group flex h-full flex-col p-7"
-                    >
-                      <h2 className="pm-h-card">GrowthDialer vs {c.name}</h2>
-                      <p className="pm-body mt-3 flex-1 !text-[14.5px]">{c.positioning}</p>
-                      <span className="mt-5 inline-flex items-center gap-1 text-[13px] font-semibold text-violet-700">
-                        Read the comparison
-                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </Link>
-                  </Reveal>
-                ))}
-              </div>
-            </div>
-          </section>
-        ))}
+      <Band title="What a dialer costs" lede="The price for one person, in the words of each pricing page.">
+        <table className="gd-facts">
+          <thead><tr><th scope="col">Dialer</th><th scope="col">Price for one person</th><th scope="col">Free trial</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">GrowthDialer</th><td data-us>{OUR_FACTS.price}. Several lines at once: {OUR_FACTS.lines.toLowerCase().replace('on pro', 'on Pro')}</td><td data-us>{OUR_FACTS.trial}</td></tr>
+            {PRICE_TABLE.map((c) => (
+              <tr key={c.slug}><th scope="row"><a href={comparePath(c.slug)} className="underline underline-offset-4">{c.name}</a></th><td>{c.facts.price}</td><td>{c.facts.trial ?? 'Not mentioned'}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </Band>
 
-        <div className="pm-section-tight">
-          <div className="pm-container-narrow">
-            <Reveal>
-              <div className="pm-card p-8 text-center sm:p-10">
-                <p className="pm-eyebrow pm-eyebrow-centered">Judge it yourself</p>
-                <h2 className="pm-h-section mt-3">Compare on your own calls.</h2>
-                <p className="pm-body mx-auto mt-4 max-w-md">
-                  Run GrowthDialer on your own list for 7 days, no credit card, and compare the
-                  numbers with the tool you use today.
-                </p>
-                <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                  <a href={APP_SIGNUP} className="pm-btn pm-btn-primary w-full sm:w-auto">
-                    Start free trial <ArrowRight className="h-4 w-4" />
-                  </a>
-                  <Link href="/pricing" className="pm-btn pm-btn-secondary w-full sm:w-auto">
-                    See pricing
-                  </Link>
-                </div>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </main>
-      <Footer />
-    </div>
+      {ORDER.map((category, i) => (
+        <Band key={category} tight tone={i % 2 === 0 ? 'soft' : undefined} title={COMPETITOR_CATEGORY_LABELS[category]}>
+          <LinkList items={PSEO_COMPETITORS.filter((c) => c.category === category).map((c) => ({ title: c.name, body: c.about, href: comparePath(c.slug) }))} />
+        </Band>
+      ))}
+
+      <EndBand title="The best comparison is your own list." second={{ label: 'See the prices', href: '/pricing' }} />
+    </Site>
   );
 }

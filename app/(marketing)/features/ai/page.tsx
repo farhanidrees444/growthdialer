@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
-import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
-import { Faq, PricingTeaser } from '@/components/marketing/v2/Sections';
+import { CallRecord, MissedCall } from '@/components/marketing/home/Visuals';
+import { Band, EndBand, Feature, Points, Questions, Site, Top } from '@/components/marketing/site/Site';
+import { withShareMeta } from '@/lib/marketing/share-metadata';
 import { MARKETING_SITE } from '@/lib/marketing/navigation';
-import { BreadcrumbJsonLd } from '@/components/marketing/v2/BreadcrumbJsonLd';
-import { FeaturePageCta } from '@/components/marketing/pages/features-floorplan';
-import { AiHero, AiStages, AiHonesty, AiRoadmap } from '@/components/marketing/pages/features-ai';
-import { withShareMeta } from "@/lib/marketing/share-metadata";
+import { LIMITS } from '@/lib/v2/plan';
 
 export const metadata: Metadata = withShareMeta({
   title: 'AI Call Transcripts, Summaries & Receptionist',
@@ -19,52 +17,58 @@ export const metadata: Metadata = withShareMeta({
   },
 });
 
-const AI_FAQS = [
+const FAQS = [
   {
-    q: 'Can the AI answer or place calls?',
-    a: 'It answers. The AI Receptionist picks up calls you miss, asks who is calling, why, and when to call back, and puts the message in your Inbox. It works in English and is part of paid Growth and Pro plans. AI that places calls on its own is on the roadmap, not live.',
+    q: 'Can the AI make calls for me?',
+    a: 'Not today. The AI answers calls you miss and writes up calls you made. AI that places calls on its own is on the roadmap.',
   },
   {
-    q: 'Which AI features are live today?',
-    a: 'Transcripts and summaries of recorded calls, voicemail detection in the parallel dialer, and the AI Receptionist. Transcripts, summaries, and the Receptionist are on Growth and Pro. The parallel dialer is on Pro.',
+    q: 'What do I need for a transcript?',
+    a: 'A recording. You turn recording on in Settings and choose if the other person hears a notice. Calls over 30 seconds are kept, and on Growth and Pro each one is written up after you hang up.',
   },
   {
-    q: 'Do I have to trust the AI blindly?',
-    a: 'No. Every summary sits next to the transcript and recording it was written from, so reps can read the short version and managers can always verify against the source.',
+    q: 'Can I check what the AI wrote?',
+    a: 'Always. The summary sits beside the transcript and the recording it came from, so you can read or hear the exact words.',
   },
   {
-    q: 'Does AI work on unrecorded calls?',
-    a: 'No. Transcripts and summaries need a recording to work from. You turn recording on in Settings, and calls over 30 seconds are kept.',
+    q: 'Does the receptionist pretend to be a person?',
+    a: 'No. It says that it is an automated assistant, then asks who is calling, why, and when to call back. It speaks English and does not book meetings or pass calls on.',
   },
 ] as const;
 
 export default function AiFeaturesPage() {
   return (
-    <div className="theme-marketing min-h-screen bg-white text-zinc-950 antialiased">
-      <Navbar />
-      <BreadcrumbJsonLd
-        crumbs={[
-          { name: 'Features', path: '/features' },
-          { name: 'AI', path: '/features/ai' },
-        ]}
+    <Site>
+      <Top
+        trail={[{ name: 'Features', path: '/features' }, { name: 'AI', path: '/features/ai' }]}
+        title="You do the talking. AI does the typing."
+        lede="It writes up the calls you made and answers the ones you missed. The conversation itself stays yours."
+        visual={<CallRecord />}
       />
-      <main>
-        <AiHero />
-        <AiStages />
-        <AiHonesty />
-        <AiRoadmap />
-        <PricingTeaser />
-        <div className="pm-divider">
-          <Faq items={AI_FAQS} eyebrow="AI FAQ" title="Honest answers about the AI." />
-        </div>
-        <FeaturePageCta
-          eyebrow="Get started"
-          title="Let the notes write themselves."
-          lede="Start with the dialer, free for 7 days, no credit card. Transcripts and summaries come with Growth and Pro."
-          secondary={{ label: 'See all features', href: '/features' }}
+      <Band title="Before, during and after a call">
+        <Points items={[
+          { title: 'Before', body: 'The summary of your last call is on the lead, next to your notes and your script. No digging through old recordings.' },
+          { title: 'During', body: 'When you call several people at once, voicemail greetings are recognised and skipped. You only hear people.' },
+          { title: 'After', body: 'A transcript, a short summary and the next step are written on the lead. You go straight to the next call.' },
+        ]} />
+      </Band>
+      <Band tone="soft">
+        <Feature
+          title="A receptionist for the calls you miss"
+          body="People call back while you are on another call. The AI Receptionist picks up, says what it is, asks the right three questions and leaves the message in your Inbox."
+          plan={`Growth, ${LIMITS.growth.receptionistMinutes} minutes a month. Pro, ${LIMITS.pro.receptionistMinutes} minutes a month.`}
+          visual={<MissedCall />}
         />
-      </main>
-      <Footer />
-    </div>
+      </Band>
+      <Band title="What it will not do">
+        <Points items={[
+          { title: 'Hide its source', body: 'Every summary has the transcript and the recording beside it. If it got something wrong, you can see that.' },
+          { title: 'Make up numbers', body: 'It writes what was said on the call. It does not guess at deal sizes or forecasts.' },
+          { title: 'Call people for you', body: 'Your prospects talk to you. AI that places calls is on the roadmap, and we will say so clearly when it exists.' },
+        ]} />
+      </Band>
+      <Questions title="Questions about the AI" items={FAQS} />
+      <EndBand title="Hang up. It is already written." second={{ label: 'See all features', href: '/features' }} />
+    </Site>
   );
 }

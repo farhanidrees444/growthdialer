@@ -1,83 +1,43 @@
-export type ChangelogEntry = {
-  date: string;
-  version: string;
-  title: string;
-  summary: string;
-  tags: ('feature' | 'fix' | 'integration' | 'infra')[];
-  items: string[];
-};
+export type ChangelogEntry = { date: string; title: string; summary: string; items: string[] };
 
-/** Shipped updates — aligned with product truth in roadmap */
+/** Shipped updates, newest first. Only things a customer can notice; must agree with feature-status.ts. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    date: '2026-05-28',
-    version: '0.9.0',
-    title: 'Call Logs hub + inbound history',
-    summary: 'Full call history with filters, stats, and inbound panel in settings.',
-    tags: ['feature'],
+    date: '2026-12-24',
+    title: 'A new app',
+    summary: 'We rebuilt GrowthDialer around the call day. Some older parts did not come along and are back on the roadmap: call sequences and the first HubSpot connection.',
     items: [
-      'Call Logs page with inbound/outbound filters and daily connect stats',
-      'Inbound call history panel in Settings → Calling',
-      'Sidebar badge for total workspace calls',
+      'Home shows who to call next and who is waiting for you',
+      'One history for each lead: calls, notes, messages and status',
+      'AI Receptionist for missed calls, on Growth and Pro',
+      'Number health, with a daily limit of 100 calls for each number',
+      'Calling hours and Do Not Call checked before every call',
+      'Reports for each person, and the hours when your leads answer',
+      'A free trial with 50 minutes of calls and no credit card',
     ],
+  },
+  {
+    date: '2026-05-28',
+    title: 'All your calls in one place',
+    summary: 'The full call history, with filters.',
+    items: ['Filter by incoming and outgoing', 'See daily pickups', 'Incoming calls have their own history'],
   },
   {
     date: '2026-05-20',
-    version: '0.8.5',
-    title: 'Parallel dialer — AMD + VM drop',
-    summary: 'Parallel sessions with answering-machine detection and auto voicemail on losers.',
-    tags: ['feature'],
-    items: [
-      '2–10 line parallel dial with live leg grid',
-      'AMD webhook skips machines; auto VM drop on non-winner lines',
-      'Realtime leg status in the parallel dialer',
-    ],
-  },
-  {
-    date: '2026-05-12',
-    version: '0.8.0',
-    title: 'HubSpot connection, first version',
-    summary: 'Built and later taken back: it is being redone for the new app and is not available today.',
-    tags: ['integration'],
-    items: [
-      'HubSpot OAuth from workspace Integrations tab',
-      'Call duration, disposition, and recording link on contact timeline',
-      'Integration waitlist for Salesforce and Slack',
-    ],
-  },
-  {
-    date: '2026-05-01',
-    version: '0.7.0',
-    title: 'Sequences, first version, and custom outcomes',
-    summary: 'Multi-step cadences. Not part of the new app yet, see the roadmap.',
-    tags: ['feature'],
-    items: [
-      'Sequence builder with call and wait steps',
-      'Lead enrollment from Sequences page',
-      'Custom disposition types in Settings',
-    ],
+    title: 'Parallel dialer',
+    summary: 'Call several people at once and talk to the one who answers.',
+    items: ['Voicemail detection on each line', 'See every line while it rings'],
   },
   {
     date: '2026-04-18',
-    version: '0.6.0',
     title: 'Power dialer',
-    summary: 'Session-based auto-dial with countdown.',
-    tags: ['feature'],
-    items: [
-      'Power dial sessions with pause, skip, and queue remaining',
-      'Eight default dispositions with callback scheduling',
-    ],
+    summary: 'The next person rings by itself.',
+    items: ['Pause, skip and see who is left', 'Eight call results, with dates for callbacks'],
   },
   {
     date: '2026-04-01',
-    version: '0.5.0',
-    title: 'Workspaces + team roles',
-    summary: 'Multi-tenant workspaces with owner, admin, manager, and agent roles.',
-    tags: ['infra'],
-    items: [
-      'Workspace setup flow after Google sign-in',
-      'Team invites and member management',
-      'Row-level security per workspace',
-    ],
+    title: 'Teams',
+    summary: 'More than one person in an account.',
+    items: ['Invite people by email', 'Roles for owners, managers and reps'],
   },
 ];

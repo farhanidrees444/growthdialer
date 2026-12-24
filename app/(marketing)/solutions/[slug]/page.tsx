@@ -16,11 +16,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = SOLUTION_PAGES[slug];
   if (!data) return {};
   return withShareMeta({
-    title: data.eyebrow,
+    title: `GrowthDialer for ${data.team}`,
     description: data.description,
     alternates: { canonical: `${MARKETING_SITE}/solutions/${slug}` },
     openGraph: {
-      title: `${data.eyebrow}`,
+      title: data.title,
       description: data.description,
       url: `${MARKETING_SITE}/solutions/${slug}`,
     },
