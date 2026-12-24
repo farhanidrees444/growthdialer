@@ -119,7 +119,7 @@ export default function BestAISalesDialers2026() {
         <ArticleStats
           items={[
             { value: '5', label: 'Parallel lines per rep on GrowthDialer Pro' },
-            { value: `${TRIAL_DAYS} days`, label: 'Free trial — dial, record, AI summaries, no card' },
+            { value: `${TRIAL_DAYS} days`, label: 'Free trial of the power dialer, no card' },
             { value: STARTING_PRICE.monthly, label: `Per seat / mo to start (${STARTING_PRICE.annual} billed annually)` },
           ]}
         />
@@ -240,7 +240,7 @@ export default function BestAISalesDialers2026() {
               <div className="mt-4">
                 <ProsCons
                   pros={[
-                    '7-day free trial, no credit card — validate recording and AI summaries before you pay',
+                    '7-day free trial, no credit card — try the power dialer on your own list before you pay',
                     'Parallel dialing (up to 5 lines) with voicemail detection on Pro',
                     'Published per-seat prices — no quote or sales call needed',
                     'AI Receptionist answers missed calls on paid Growth and Pro plans',

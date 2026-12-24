@@ -976,7 +976,7 @@ export default function DialerPage() {
             {machine === 'screening' && !leavingNow ? <ShieldCheck size={20} aria-hidden="true" /> : <Voicemail size={20} aria-hidden="true" />}
             {leavingNow ? <span>Leaving your message{leaveUntil ? <>, <b className="num">{Math.max(0, Math.ceil((leaveUntil - now) / 1000))}</b> seconds left. The call ends by itself</> : ''}.</span>
               : machine === 'screening' ? <span>Their phone asks who is calling. Say your name and why you call.</span>
-                : <><span>This is their voicemail.{message ? ' Wait for the beep.' : ''}</span>{message ? <button type="button" className="btn btn-primary" onClick={() => void leaveMessage()}>Leave my message<kbd>V</kbd></button> : <Link href="/v2/settings" className="link">Record a message to leave here with one key</Link>}</>}
+                : <><span>This is their voicemail.{message ? ' Wait for the beep.' : ''}</span>{message ? <button type="button" className="btn btn-primary" onClick={() => void leaveMessage()}>Leave my message<kbd>V</kbd></button> : limits.callTools && <Link href="/v2/settings" className="link">Record a message to leave here with one key</Link>}</>}
           </div>
         ) : talking && heard ? <div className="heard bleed"><i aria-hidden="true" /><span>{heard.text}</span></div> : null}
         {(notice || dialing) && (

@@ -875,3 +875,10 @@
 @media (prefers-reduced-motion: reduce) { .v2 .tour-card { animation: none; } }
 /* The trial's shared number (25 Dec 2026). */
 .v2 .own-page { max-width: 560px; padding: 32px 0 48px; } .v2 .own-page > p { margin: 6px 0 22px; line-height: 1.55; } .v2 .own-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .v2 .own-plan { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); } .v2 .own-plan p { margin: 4px 0 8px; color: var(--mute); line-height: 1.55; }
+/* The free trial (25 Dec 2026): minutes left beside Help, everything about it in the account menu, a lock where a control comes with a plan. */
+.v2 .tool-trial { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; margin-right: 4px; border-radius: 9px; font-size: 13px; color: var(--mute); white-space: nowrap; text-decoration: none; } .v2 .tool-trial b { color: var(--ink); font-weight: 600; } .v2 a.tool-trial:hover { background: var(--soft); }
+.v2 .tool-trial .use-meter { width: 64px; } .v2 .tool-trial[data-over=true] b { color: #84420b; }
+@media (max-width: 1279px) { .v2 .tool-trial .wide, .v2 .tool-trial .use-meter { display: none; } }
+@media (max-width: 1099px) { .v2 .topbar-row > .tools > .tool-trial { display: none; } }
+.v2 .menu-trial { padding: 10px 10px 12px; display: flex; flex-direction: column; gap: 9px; } .v2 .menu-trial > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--mute); } .v2 .menu-trial > div b, .v2 .menu-trial > div > :last-child { color: var(--ink); font-weight: 600; } .v2 .menu-trial .use-meter { width: 100%; margin-top: -3px; } .v2 .menu-trial p { margin: 0; font-size: 13px; line-height: 1.5; }
+.v2 .plan-lock { gap: 6px; height: 26px; text-decoration: none; } .v2 a.plan-lock:hover { background: #dcd6fb; }

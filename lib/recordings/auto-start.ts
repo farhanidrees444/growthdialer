@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getTelephonyProvider } from '@/lib/telephony';
 import { resolveRecordableControlId, speakOnCall, startMediaForkRecording } from '@/lib/telephony/telnyx/recording';
+import { hasCallTools } from '@/lib/v2/plan-server';
 import { getAreaInfo } from '@/lib/utils/timezone';
 import {
   RECORDING_NOTICE_TEXT,
@@ -122,6 +123,11 @@ export async function maybeAutoStartRecording(
   if (!consent.record) {
     // no_record_all_party_states: remote party is in an all-party-consent state.
     console.log('[REC-A] Skipping recording (all-party consent state) | call:', callRow.id, '| state:', consent.state);
+    return false;
+  }
+
+  if (!(await hasCallTools(supabase, callRow.user_id))) {
+    console.log('[REC-A] Not recording, not in the plan | call:', callRow.id);
     return false;
   }
 

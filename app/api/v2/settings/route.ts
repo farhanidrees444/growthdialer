@@ -3,17 +3,20 @@ import { createClient } from '@/lib/supabase/server';
 import { toE164 } from '@/lib/phone';
 import { deskUseOf, receptionistAccess, type DeskAccess } from '@/lib/v2/receptionist-server';
 import { MAX_BUSINESS, MAX_NOTES, clean, type DeskUse } from '@/lib/v2/receptionist';
+import { hasCallTools } from '@/lib/v2/plan-server';
 import { RECORDING_CONSENT_MODES, parseRecordingConsentMode } from '@/lib/compliance/dial-rules';
 
 type Row = Record<string, unknown> | null;
 
-function shape(row: Row, access: 'open' | 'locked', use: DeskUse | null) {
+function shape(row: Row, access: 'open' | 'locked', use: DeskUse | null, tools: boolean) {
   const forward = typeof row?.inbound_forward_number === 'string' ? row.inbound_forward_number.trim() : '';
   const ring = Number(row?.inbound_ring_seconds);
   return {
-    noiseCancellation: row?.noise_cancellation === true,
-    forwardNumber: forward || null,
-    recordCalls: row?.recording_mode === 'always',
+    /** The call tools are not in this account's plan: the page shows them with a lock. What was chosen is kept for later. */
+    locked: !tools,
+    noiseCancellation: tools && row?.noise_cancellation === true,
+    forwardNumber: tools && forward ? forward : null,
+    recordCalls: tools && row?.recording_mode === 'always',
     // null = this account's database cannot store the choice yet.
     recordingNotice: row && 'recording_consent_mode' in row ? parseRecordingConsentMode(row.recording_consent_mode) : null,
     ringSeconds: Number.isFinite(ring) && ring >= 10 ? Math.min(60, ring) : 25,
@@ -42,8 +45,8 @@ export async function GET() {
     console.error('[v2/settings] load failed:', error.message);
     return NextResponse.json({ error: 'Could not load your settings' }, { status: 500 });
   }
-  const desk = await receptionistAccess(supabase, user.id);
-  return NextResponse.json(shape(data as Row, desk.access, await minutesOf(supabase, user.id, desk)));
+  const [desk, tools] = await Promise.all([receptionistAccess(supabase, user.id), hasCallTools(supabase, user.id)]);
+  return NextResponse.json(shape(data as Row, desk.access, await minutesOf(supabase, user.id, desk), tools));
 }
 
 export async function POST(request: NextRequest) {
@@ -58,7 +61,10 @@ export async function POST(request: NextRequest) {
   if (typeof body.recordCalls === 'boolean') patch.recording_mode = body.recordCalls ? 'always' : 'manual';
   if (typeof body.missedCallEmail === 'boolean') patch.missed_call_notify = body.missedCallEmail;
 
-  const desk = await receptionistAccess(supabase, user.id);
+  const [desk, tools] = await Promise.all([receptionistAccess(supabase, user.id), hasCallTools(supabase, user.id)]);
+  if (!tools && (body.noiseCancellation === true || body.recordCalls === true || body.forwardNumber || 'ringSeconds' in body || 'recordingNotice' in body)) {
+    return NextResponse.json({ error: 'This comes with a plan.' }, { status: 403 });
+  }
   if (desk.access === 'open') {
     if (typeof body.receptionistBusiness === 'string') patch.receptionist_business = clean(body.receptionistBusiness, MAX_BUSINESS) || null;
     if (typeof body.receptionistNotes === 'string') patch.receptionist_notes = body.receptionistNotes.trim().slice(0, MAX_NOTES) || null;
@@ -123,5 +129,5 @@ export async function POST(request: NextRequest) {
     console.error('[v2/settings] save failed:', error.message);
     return NextResponse.json({ error: 'Could not save this setting' }, { status: 500 });
   }
-  return NextResponse.json(shape(data as Row, desk.access, await minutesOf(supabase, user.id, desk)));
+  return NextResponse.json(shape(data as Row, desk.access, await minutesOf(supabase, user.id, desk), tools));
 }

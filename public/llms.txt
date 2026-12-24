@@ -9,7 +9,7 @@ App: https://app.growthdialer.com
 - Starter: $49, or $39 billed annually. Power dialer, click-to-call, 1 phone number, call recording, voicemail drop, Inbox.
 - Growth: $79, or $63 billed annually. Everything in Starter, 3 phone numbers, transcripts and AI summaries, AI Receptionist (60 minutes a month).
 - Pro: $119, or $95 billed annually. Everything in Growth, parallel dialer (up to 5 lines), 5 phone numbers, AI Receptionist (200 minutes a month).
-- Free trial: 7 days, no credit card. The AI Receptionist is not part of the trial.
+- Free trial: 7 days, no credit card. 50 minutes of calls to the US and Canada with the power dialer, from a shared GrowthDialer number. Own numbers, recording, transcripts, parallel dialing and the AI Receptionist come with paid plans.
 - Phone numbers and call usage can cost extra.
 
 ## Live today

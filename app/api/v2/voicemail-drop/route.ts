@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { resolveRecordableControlId } from '@/lib/telephony/telnyx/recording';
+import { hasCallTools } from '@/lib/v2/plan-server';
 import { playMessage, savedMessage } from '@/lib/voicemail/drop-on-call';
 
 /** Leave the user's recorded message on the call they are on. The browser ends the call when the message is over. */
@@ -8,6 +9,8 @@ export async function POST(request: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  if (!(await hasCallTools(supabase, user.id))) return NextResponse.json({ error: 'Leaving a recorded message comes with a plan.' }, { status: 403 });
 
   const body = (await request.json().catch(() => ({}))) as { call?: unknown };
   const id = typeof body.call === 'string' ? body.call : '';

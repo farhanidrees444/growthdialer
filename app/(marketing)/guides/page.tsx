@@ -100,7 +100,7 @@ export default function GuidesPage() {
                 <p className="pm-eyebrow pm-eyebrow-centered">Go live</p>
                 <h2 className="pm-h-section mt-3">Put the playbooks to work.</h2>
                 <p className="pm-body mx-auto mt-4 max-w-md">
-                  Start a free trial and run the parallel-dial playbook against your own list — 7
+                  Start a free trial and call your own list with the power dialer — 7
                   days, no credit card.
                 </p>
                 <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">

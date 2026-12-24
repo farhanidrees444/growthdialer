@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { hasCallTools } from '@/lib/v2/plan-server';
 import { telephonyRequest } from '@/lib/telephony/telnyx/http';
 
 /**
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
   if (settings?.noise_cancellation !== true) {
     return NextResponse.json({ started: false, reason: 'off' });
   }
+  if (!(await hasCallTools(supabase, user.id))) return NextResponse.json({ started: false, reason: 'plan' });
 
   // Only the user's own call. The row is written a moment after dialing, so the
   // browser retries this request while it is not there yet.

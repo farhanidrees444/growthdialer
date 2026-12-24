@@ -63,7 +63,7 @@ export const AUTHOR_BIO =
   'Written by the GrowthDialer team from building and using our own dialer. Live features are separated from roadmap items in every guide.';
 
 export const BLOG_CTA =
-  `Start a 7-day free trial, no credit card — dial, record, and test AI summaries on your own calls. Plans start at ${planPriceLine('starter')}.`;
+  `Start a 7-day free trial, no credit card — call your own list with the power dialer. Plans start at ${planPriceLine('starter')}.`;
 
 /** @deprecated Use LIVE_TODAY — kept for older imports */
 export const SHIPPED_TODAY = LIVE_TODAY;

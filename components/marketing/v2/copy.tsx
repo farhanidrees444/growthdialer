@@ -152,7 +152,7 @@ export const HOW_IT_WORKS = {
     },
     {
       title: 'Dial',
-      body: 'Press start and the list calls itself. In the trial you can also call up to five people at once.',
+      body: 'Press start and the list calls itself. On Pro you can also call up to five people at once.',
     },
   ],
 } as const;
@@ -181,7 +181,7 @@ export const PRICING_TEASER = {
 export const FAQS = [
   {
     q: 'Is there really a free trial?',
-    a: `Yes. Every new account gets ${TRIAL_DAYS} days with the whole dialer, parallel dialing included, and you don’t need a credit card to start. The AI Receptionist is the one thing that starts with a paid Growth or Pro plan. When the trial ends, you choose a plan and seat count at checkout — nothing is charged before that.`,
+    a: `Yes. Every new account gets ${TRIAL_DAYS} days and 50 minutes of calls to the US and Canada with the power dialer, from a GrowthDialer number, and you don’t need a credit card to start. Your own number, recording, transcripts, parallel dialing and the AI Receptionist come with the paid plans. When the trial ends, you choose a plan and seat count at checkout — nothing is charged before that.`,
   },
   {
     q: 'Do I need special hardware or a phone system?',

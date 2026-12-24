@@ -9,8 +9,8 @@ import { TRIAL_MINUTES, trialOf, trialStart, type Trial } from '@/lib/v2/trial';
 import { isBillingEnabled } from '@/lib/billing/billing-flag';
 import { isGrandfatheredBillingAccess } from '@/lib/billing/access-rollout';
 
-/** On the trial everything is open to try, from one shared GrowthDialer number: a business number comes with a plan. The receptionist is decided in receptionist-server. */
-export const TRIAL_LIMITS: Limits = { ...LIMITS.pro, numbers: 0, receptionist: false, receptionistMinutes: 0, callMinutes: TRIAL_MINUTES };
+/** The trial is for calling: the power dialer, leads and reports, from one shared GrowthDialer number. Everything else comes with a plan (owner, 25 Dec 2026). The receptionist is decided in receptionist-server. */
+export const TRIAL_LIMITS: Limits = { lines: 1, numbers: 0, transcripts: false, receptionist: false, receptionistMinutes: 0, callMinutes: TRIAL_MINUTES, callTools: false };
 
 export interface AccountPlan { plan: PlanKey | 'trial'; limits: Limits; /** Set for a new account on the free trial, or one whose plan ended. Not set for accounts from before billing. */ trial?: Trial }
 
@@ -53,6 +53,10 @@ export async function ownPlanOf(supabase: SupabaseClient, userId: string): Promi
     return { plan: 'trial', limits: OPEN };
   }
 }
+
+/** Whether this person's calls can be recorded and use the other call tools. When it cannot be read, a paying customer must not lose a recording. */
+export const hasCallTools = (supabase: SupabaseClient, userId: string): Promise<boolean> =>
+  planOf(supabase, userId).then((p) => p.limits.callTools).catch(() => true);
 
 /** What someone may use: in a team that is the plan of its owner, otherwise their own. */
 export async function planOf(supabase: SupabaseClient, userId: string): Promise<AccountPlan> {

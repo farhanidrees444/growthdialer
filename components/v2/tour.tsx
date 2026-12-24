@@ -12,7 +12,7 @@ const STOPS: Stop[] = [
   { place: 'people', pic: 'upload', title: 'Bring your leads', text: 'Import a CSV or add people one by one. Each person keeps their calls, notes and texts in one history.' },
   { place: 'dialer', pic: 'queue', title: 'Call from the Dialer', text: 'Pick a list and press Start. When you save a result, the next call begins by itself. Calling hours and do-not-call are checked for you.' },
   { place: 'inbox', pic: 'inbox', title: 'Call back from the Inbox', text: 'Missed calls and voicemails wait here until you call back or mark them done.' },
-  { place: 'calls', pic: 'list', title: 'Every call is kept', text: 'Calls and Reports show what happened: who picked up, the recording, and how the week is going.' },
+  { place: 'calls', pic: 'list', title: 'Every call is kept', text: 'Calls and Reports show what happened: who picked up, how long you talked, and how the week is going.' },
 ];
 export const TOUR_SEEN = 'gd_v2_tour';
 

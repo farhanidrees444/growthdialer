@@ -11,7 +11,7 @@ import { SoundPanel } from '@/components/v2/sound-panel';
 import { useCallAlerts } from '@/components/v2/call-alert';
 import { useFlash } from '@/components/v2/flash';
 import { AccountSettings } from '@/components/v2/account-settings';
-import { SetPart, SetRow, Switch } from '@/components/v2/set';
+import { PlanLock, SetPart, SetRow, Switch } from '@/components/v2/set';
 import { ownName } from '@/lib/v2/person';
 import { PhoneNumber } from '@/components/v2/phone-number';
 import { LEGAL_HOURS, hourText, readHours, type CallingHours } from '@/lib/v2/calling-hours';
@@ -23,6 +23,8 @@ interface SettingsData {
   noiseCancellation: boolean;
   forwardNumber: string | null;
   recordCalls: boolean;
+  /** Not in the account's plan. */
+  locked?: boolean;
   recordingNotice: Notice | null;
   ringSeconds: number;
   receptionist: { on: boolean; business: string; notes: string } | null;
@@ -138,6 +140,7 @@ export default function SettingsPage() {
 
   const forwardOn = Boolean(data?.forwardNumber);
   const off = !data || saving;
+  const locked = data?.locked === true;
   const ring = data?.ringSeconds ?? 25;
 
   return (
@@ -160,9 +163,9 @@ export default function SettingsPage() {
           <Pop label="Test my sound" width={360} triggerClass="btn btn-40" trigger={<><Headphones size={15} aria-hidden="true" />Test my sound</>}><SoundPanel /></Pop>
         </SetRow>
         <SetRow id="nc" title="Noise cancellation" text="Removes background noise before it reaches them. Applies from your next call.">
-          <Switch id="nc" on={data?.noiseCancellation === true} disabled={off} onToggle={() => void save({ noiseCancellation: !data?.noiseCancellation })} />
+          {locked ? <PlanLock /> : <Switch id="nc" on={data?.noiseCancellation === true} disabled={off} onToggle={() => void save({ noiseCancellation: !data?.noiseCancellation })} />}
         </SetRow>
-        <VoicemailMessage />
+        <VoicemailMessage locked={locked} />
       </SetPart>
 
       <SetPart title="Who you can call" text="Checked before every call, one line or five.">
@@ -191,14 +194,14 @@ export default function SettingsPage() {
           </SetRow>
         )}
         <SetRow id="ring" title="Ring here first" text="Then the call moves on.">
-          <Select
+          {locked ? <PlanLock /> : <Select
             label="How long a call rings here" value={String(ring)} disabled={off} className="btn-40 w-[190px]"
             onChange={(v) => void save({ ringSeconds: Number(v) })}
             options={[...new Set([15, 20, 25, 30, 35, 40, 45, 50, 60, ring])].sort((x, y) => x - y).map((n) => ({ value: String(n), label: `For ${n} seconds` }))}
-          />
+          />}
         </SetRow>
         <SetRow id="forward" title="Then ring my phone" text={forwardOn && !editForward ? <PhoneNumber value={data?.forwardNumber ?? ''} /> : 'When the app is closed or nobody answers here. Charged like a call you make to that number.'}>
-          {forwardOn && !editForward ? (
+          {locked ? <PlanLock /> : forwardOn && !editForward ? (
             <div className="flex items-center gap-4"><button type="button" className="btn btn-40" onClick={() => setEditForward(true)}>Change</button><Switch id="forward" on disabled={off} onToggle={() => void save({ forwardNumber: null })} /></div>
           ) : (
             <form className="set-wide flex gap-2" onSubmit={(e) => { e.preventDefault(); if (forward.trim()) void save({ forwardNumber: forward.trim() }); }}>
@@ -209,13 +212,13 @@ export default function SettingsPage() {
           )}
         </SetRow>
         <SetRow id="vm" title={data?.receptionist?.on ? 'Then your receptionist answers' : 'Then take a voicemail'} text={data?.receptionist?.on ? 'It takes a message, which lands in your Inbox as text. Calls you decline go here too.' : 'It lands in your Inbox. Calls you decline go here too.'}>
-          {data?.receptionist ? <Link href="/v2/receptionist" className="btn btn-40 no-underline">{data.receptionist.on ? 'Change' : 'Use a receptionist'}</Link> : <span className="mute">Always on</span>}
+          {locked ? <PlanLock /> : data?.receptionist ? <Link href="/v2/receptionist" className="btn btn-40 no-underline">{data.receptionist.on ? 'Change' : 'Use a receptionist'}</Link> : <span className="mute">Always on</span>}
         </SetRow>
       </SetPart>
 
       <SetPart title="Recording" text="Calls over 30 seconds are kept.">
         <SetRow id="rec" title="Record calls" text="Listen again in Calls.">
-          <Switch id="rec" on={data?.recordCalls === true} disabled={off} onToggle={() => void save({ recordCalls: !data?.recordCalls })} />
+          {locked ? <PlanLock /> : <Switch id="rec" on={data?.recordCalls === true} disabled={off} onToggle={() => void save({ recordCalls: !data?.recordCalls })} />}
         </SetRow>
         {data?.recordCalls && data.recordingNotice !== null && (
           <SetRow id="notice" title="Tell people they are recorded" text={`${NOTICE.find((n) => n.value === data.recordingNotice)?.text} Recording laws differ by place; check what applies to you.`}>

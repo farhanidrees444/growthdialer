@@ -128,7 +128,7 @@ export default function DemoPage() {
             <Reveal delay={160}>
               <p className="pm-lead mx-auto mt-6 max-w-2xl">
                 No video. No 2x speed. Four chapters through the real product — the same
-                dialer, summaries, and reports you open the moment your trial starts.
+                dialer and reports you open the moment your trial starts. Summaries come with Growth and Pro.
               </p>
             </Reveal>
             <Reveal delay={240}>

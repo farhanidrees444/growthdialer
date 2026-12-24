@@ -1,9 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Bell, Bot, CircleHelp, Compass, Clock, CreditCard, Keyboard, LogOut, Mail, MessageSquare, PhoneMissed, RefreshCw, Search, UserRound, Voicemail, type LucideIcon } from 'lucide-react';
-import { useNav } from '@/components/v2/nav-context';
+import { PhoneNumber } from '@/components/v2/phone-number';
+import { useNav, type TrialNow } from '@/components/v2/nav-context';
 import { useCallAlerts } from '@/components/v2/call-alert';
 import { usePhone } from '@/components/v2/phone';
 import { Menu, MenuItem } from '@/components/v2/controls';
@@ -11,6 +13,7 @@ import type { TodoKind } from '@/lib/v2/home-view';
 import { NotificationBell } from '@/components/v2/bell';
 import { Avatar } from '@/components/v2/ui';
 import { ownName, pictureOf } from '@/lib/v2/person';
+import { TRIAL_DAYS } from '@/lib/v2/trial';
 import { createClient } from '@/lib/supabase/client';
 import { resetAnalytics } from '@/lib/analytics/client';
 import { useSupabaseSession } from '@/lib/supabase/hooks';
@@ -40,11 +43,22 @@ function Help() {
   );
 }
 
+const minutesLeft = (t: TrialNow) => Math.max(0, t.minutes - t.usedMinutes);
+const TrialBar = ({ trial }: { trial: TrialNow }) => <span className="use-meter" aria-hidden="true"><span style={{ width: `${(minutesLeft(trial) / trial.minutes) * 100}%` }} /></span>;
+
+/** What is left of the free trial, always in sight. The days are on the Upgrade button in the menu. */
+function TrialLeft() {
+  const { trial, role } = useNav();
+  if (!trial) return null;
+  const inside = trial.over ? <b>Trial ended</b> : <><span><b className="num">{minutesLeft(trial)}</b><span className="wide"> of {trial.minutes}</span> min left</span><TrialBar trial={trial} /></>;
+  return role === 'admin' ? <Link href="/v2/billing" className="tool-trial" data-over={trial.over} title="Your free trial">{inside}</Link> : <span className="tool-trial" data-over={trial.over}>{inside}</span>;
+}
+
 const READY = 'Phone line ready';
 
 function Account() {
   const router = useRouter();
-  const { role, plan } = useNav();
+  const { role, plan, trial } = useNav();
   const { state, reconnect } = usePhone();
   const session = useSupabaseSession();
   const [leaving, setLeaving] = useState(false);
@@ -88,6 +102,18 @@ function Account() {
           {/* A line that works is not news: the green dot says it. */}
           {line.text !== READY && <span className="me-line" role="status">{line.text}</span>}</div>
       </div>
+      {trial && (
+        <div className="menu-part menu-trial">
+          {trial.over ? <p>{trial.why === 'minutes' ? `Your ${trial.minutes} trial minutes are used.` : 'Your trial week is over.'} Choose a plan to keep calling.</p> : (
+            <>
+              <div><span>Minutes left</span><b className="num">{minutesLeft(trial)} of {trial.minutes}</b></div>
+              <TrialBar trial={trial} />
+              <div><span>Days left</span><b className="num">{trial.daysLeft} of {TRIAL_DAYS}</b></div>
+              {trial.callsFrom && <div><span>You call from</span><PhoneNumber value={trial.callsFrom} /></div>}
+            </>
+          )}
+        </div>
+      )}
       <div className="menu-part">
         <MenuItem className="mi" onClick={() => router.push('/v2/settings')}><UserRound size={17} aria-hidden="true" />Your profile</MenuItem>
         {role === 'admin' && <MenuItem className="mi" onClick={() => router.push('/v2/billing')}><CreditCard size={17} aria-hidden="true" />Plan and billing</MenuItem>}
@@ -106,6 +132,7 @@ export function TopTools() {
   const { focus } = useNav();
   return (
     <div className="tools">
+      {!focus && <TrialLeft />}
       {!focus && <Help />}
       {!focus && <NotificationBell />}
       <Account />

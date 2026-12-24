@@ -120,7 +120,7 @@ const COMPETITORS = [
 const FAQS = [
   {
     q: "Is there a free trial?",
-    a: `Yes. Every new account gets a ${TRIAL_DAYS}-day free trial, and you don’t need a credit card to start it. A paid subscription begins only when you complete checkout, and your exact recurring total and any taxes are shown before you pay.`,
+    a: `Yes. Every new account gets a ${TRIAL_DAYS}-day free trial with 50 minutes of calls to the US and Canada on the power dialer, and you don’t need a credit card to start it. Your own number, call recording and the rest come with a plan. A paid subscription begins only when you complete checkout, and your exact recurring total and any taxes are shown before you pay.`,
   },
   {
     q: "Can I pay monthly?",
@@ -136,7 +136,7 @@ const FAQS = [
   },
   {
     q: "Which plan has the parallel dialer?",
-    a: `Pro. It rings up to ${LIMITS.pro.lines} people at once and connects you to the one who picks up. Starter and Growth use the power dialer, which calls your list one person after another. You can try both during the free trial.`,
+    a: `Pro. It rings up to ${LIMITS.pro.lines} people at once and connects you to the one who picks up. Starter and Growth use the power dialer, which calls your list one person after another. The free trial has the power dialer.`,
   },
   {
     q: "What does the AI Receptionist do?",

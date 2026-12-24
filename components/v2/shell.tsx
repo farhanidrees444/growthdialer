@@ -2,15 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { CircleArrowUp, Ellipsis, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { pagesFor, placesFor, findPage, type Feature, type PlaceId, type Role } from '@/lib/nav';
-import { NavContext, isTyping, markSequence, sequencePending } from '@/components/v2/nav-context';
+import { NavContext, type TrialNow, isTyping, markSequence, sequencePending } from '@/components/v2/nav-context';
 import { CommandMenu, ShortcutSheet } from '@/components/v2/command-menu';
 import { CallAlert } from '@/components/v2/call-alert';
-import { PhoneProvider } from '@/components/v2/phone';
+import { PhoneProvider, usePhone } from '@/components/v2/phone';
 import { CallBar } from '@/components/v2/call-bar';
 import { LayerContext, Menu, MenuItem } from '@/components/v2/controls';
 import { createClient } from '@/lib/supabase/client';
@@ -39,7 +39,7 @@ function useInboxWaiting(): { calls: number; texts: number; known: boolean } {
 interface Plan { text: string; paid: boolean; daysLeft?: number }
 
 /** What the account is on, in words that are true: a paid plan by name, the free trial, or no plan. Read again after Billing. */
-function usePlan(onBilling: boolean): Plan | null {
+function usePlan(onBilling: boolean, asked: number): Plan | null {
   const [plan, setPlan] = useState<Plan | null>(null);
   useEffect(() => {
     let alive = true;
@@ -57,15 +57,32 @@ function usePlan(onBilling: boolean): Plan | null {
       })
       .catch(() => undefined);
     return () => { alive = false; };
-  }, [onBilling]);
+  }, [onBilling, asked]);
   return plan;
+}
+
+/** Trial minutes change with every call. The length is known a moment after it ends, so ask twice. */
+function AfterCall({ ask }: { ask: () => void }) {
+  const { state } = usePhone();
+  const talking = state.call?.phase === 'active' || state.call?.phase === 'held';
+  const talked = useRef(false);
+  useEffect(() => {
+    if (talking) { talked.current = true; return undefined; }
+    if (!talked.current) return undefined;
+    talked.current = false;
+    const timers = [3000, 12_000].map((ms) => window.setTimeout(ask, ms));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [talking, ask]);
+  return null;
 }
 
 export function V2Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const waiting = useInboxWaiting();
-  const plan = usePlan(pathname === '/v2/billing');
+  const [asked, setAsked] = useState(0);
+  const askAgain = useCallback(() => setAsked((n) => n + 1), []);
+  const plan = usePlan(pathname === '/v2/billing', asked);
   // The owner sees everything, a manager also sees the team, a rep sees what they need to call.
   // The role from last time is used until the answer comes, so the menu does not jump.
   const [team, setTeam] = useState<{ role: 'owner' | 'manager' | 'rep'; owner: string | null } | null>(null);
@@ -83,18 +100,20 @@ export function V2Shell({ children }: { children: ReactNode }) {
   }, []);
   const onBilling = pathname === '/v2/billing';
   const [limits, setLimits] = useState<Limits>(OPEN);
+  const [trial, setTrial] = useState<TrialNow | null>(null);
   useEffect(() => {
     let alive = true;
     void fetch('/api/v2/plan', { credentials: 'same-origin', cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
-      .then((d: { limits?: Limits; team?: { role: 'owner' | 'manager' | 'rep'; owner: string | null } } | null) => {
+      .then((d: { limits?: Limits; trial?: Omit<TrialNow, 'callsFrom'> & { lapsed: boolean }; callsFrom?: string | null; team?: { role: 'owner' | 'manager' | 'rep'; owner: string | null } } | null) => {
         if (!alive || !d?.limits) return;
         setLimits(d.limits);
+        setTrial(d.trial && !d.trial.lapsed ? { ...d.trial, callsFrom: d.callsFrom ?? null } : null);
         if (d.team) { setTeam(d.team); try { localStorage.setItem('gd_v2_role', d.team.role); } catch { /* asked again next time */ } }
       })
       .catch(() => undefined);
     return () => { alive = false; };
-  }, [onBilling]);
+  }, [onBilling, asked]);
   const [open, setOpen] = useState(true);
   const [ready, setReady] = useState(false);
   const [focus, setFocus] = useState(false);
@@ -148,7 +167,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
   // Someone in a team is on the plan of its owner, so there is nothing for them to buy.
   const member: Plan | null = team && team.role !== 'owner' ? { text: team.owner ? `${team.owner.split(' ')[0]}’s team` : 'Your team', paid: true } : null;
   const shownPlan = member ?? plan;
-  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), openTour, setFocus, focus, features, limits, plan: shownPlan, waiting, me: team };
+  const nav = { role, openSearch: () => setSearch(true), openKeys: () => setKeys(true), openTour, setFocus, focus, features, limits, plan: shownPlan, trial, waiting, me: team };
   const groups = places.reduce<Array<{ name?: string; places: typeof places }>>((all, p) => {
     const last = all[all.length - 1];
     if (last && last.name === p.group) last.places.push(p); else all.push({ name: p.group, places: [p] });
@@ -223,6 +242,7 @@ export function V2Shell({ children }: { children: ReactNode }) {
           </nav>
 
           <CallAlert />
+          {trial && <AfterCall ask={askAgain} />}
           {pathname !== '/v2/dialer' && <CallBar />}
           <CommandMenu open={search} onClose={() => setSearch(false)} role={role} showKeys={() => setKeys(true)} />
           {!focus && <Tour open={tour} onClose={closeTour} places={places.map((p) => p.id)} onStop={setTourAt} />}

@@ -54,7 +54,7 @@ export function buildValueProps(competitor: PseoCompetitor) {
     },
     {
       title: 'Start with a trial, not a contract',
-      description: `Run a 7-day free trial — no credit card — and judge call quality and AI summaries on your own calls. Monthly billing, no annual lock-in.`,
+      description: `Run a 7-day free trial — no credit card — and judge the power dialer and call quality on your own calls. Monthly billing, no annual lock-in.`,
     },
     {
       title: 'Built for managers who review async',

@@ -566,7 +566,7 @@ export default function ReplaceSDRTeamWithAI() {
               },
               {
                 q: 'What if AI doesn\u2019t work well for our market/industry?',
-                a: 'The 7-day free trial is exactly for this. Try it with a real list. If your qualification process is unusual or your buyers specifically dislike AI summaries, you\u2019ll find out in week one.',
+                a: 'Start with the 7-day free trial and call a real list with the power dialer. Transcripts and AI summaries come with the Growth plan, so try them on one seat for a month before you add more.',
               },
               {
                 q: 'Do we need a dedicated person to manage the AI?',

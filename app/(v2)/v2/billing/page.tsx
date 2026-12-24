@@ -241,7 +241,7 @@ export default function BillingPage() {
                   <p className="mute m-0 mt-1">{trial
                     ? trial.lapsed ? 'Choose a plan to keep calling. Your leads, calls and recordings are still here.'
                       : trial.over ? `${trial.why === 'minutes' ? `The ${trial.minutes} trial minutes are used.` : 'The trial week is over.'} Choose a plan to keep calling. Your leads, calls and recordings are still here.`
-                      : `${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left. No card on file. Calls to the US and Canada, from a GrowthDialer number.`
+                      : `${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left. No card on file. Power dialer calls to the US and Canada, from a GrowthDialer number. Recording and the other tools open with a plan.`
                     : free ? 'Everything but the AI Receptionist is open, and no card is on file.' : 'Choose a plan to keep calling.'}</p>
                 </div>
                 <button type="button" className="btn btn-lg btn-primary" disabled={waiting !== null} onClick={() => setChoosing(true)}>Choose a plan</button>
@@ -252,8 +252,8 @@ export default function BillingPage() {
           <div style={{ maxWidth: 860, paddingBottom: 32 }}>
             {paid && <SetRow id="change" title="Plan and seats" text="To change your plan or seats, contact support so you are not billed twice." />}
             {trial && !trial.lapsed ? (
-              <SetRow id="mins" title="Trial minutes" text={`${trial.usedMinutes} of ${trial.minutes} minutes used.`}>
-                <span className="use-meter" role="img" aria-label={`${Math.round((trial.usedMinutes / trial.minutes) * 100)}% used`}><span style={{ width: `${(trial.usedMinutes / trial.minutes) * 100}%` }} /></span>
+              <SetRow id="mins" title="Trial minutes" text={`${trial.minutes - trial.usedMinutes} of ${trial.minutes} left.`}>
+                <span className="use-meter" role="img" aria-label={`${Math.round((1 - trial.usedMinutes / trial.minutes) * 100)}% left`}><span style={{ width: `${(1 - trial.usedMinutes / trial.minutes) * 100}%` }} /></span>
               </SetRow>
             ) : wallet?.ready && !trial && (
               <SetRow id="mins" title="Calls to the US and Canada" text={`${wallet.month.usedMinutes.toLocaleString('en-US')} of ${wallet.month.includedMinutes.toLocaleString('en-US')} minutes used this month. They are part of ${paid ? 'your plan' : 'the trial'}.`}>

@@ -52,7 +52,7 @@ export default function AiFeaturesPage() {
         <FeaturePageCta
           eyebrow="Get started"
           title="Let the notes write themselves."
-          lede="Try transcripts and summaries on your own calls. Free for 7 days, no credit card."
+          lede="Start with the dialer, free for 7 days, no credit card. Transcripts and summaries come with Growth and Pro."
           secondary={{ label: 'See all features', href: '/features' }}
         />
       </main>

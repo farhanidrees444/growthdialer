@@ -30,3 +30,14 @@ test('people who signed up before the trial opened get their full week', async (
   assert.equal(trialOf(trialStart('2026-11-05T18:41:00Z'), 0, Date.parse('2026-12-26T00:00:00Z')).daysLeft, 6);
   assert.equal(trialOf(TRIAL_OPENED, 0, Date.parse(TRIAL_OPENED) - 3600_000).daysLeft, 7);
 });
+
+test('the trial calls one person at a time, without recording or the other paid tools', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { LIMITS, OPEN } = await import('../lib/v2/plan.ts');
+  const line = readFileSync(new URL('../lib/v2/plan-server.ts', import.meta.url), 'utf8').match(/TRIAL_LIMITS: Limits = (.*);/)[1];
+  assert.match(line, /lines: 1, numbers: 0, transcripts: false, receptionist: false/); assert.match(line, /callTools: false/);
+  for (const plan of [...Object.values(LIMITS), OPEN]) assert.equal(plan.callTools, true);
+  for (const f of ['lib/recordings/auto-start.ts', 'app/api/calls/[id]/record/route.ts', 'app/api/v2/noise/route.ts', 'app/api/v2/voicemail-drop/route.ts', 'app/api/v2/voicemail-message/route.ts', 'app/api/v2/settings/route.ts']) {
+    assert.match(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), /await hasCallTools\(|hasCallTools\(supabase, user\.id\)\]/, f);
+  }
+});

@@ -234,7 +234,7 @@ export default function LandingPage() {
         </div>
         <FinalCta
           title="Put your list on five lines."
-          lede="Start your 7-day trial: dial up to five lines at once, and get a transcript of each call you record. No credit card, no sales call needed."
+          lede="Start your 7-day trial: 50 minutes of calls to the US and Canada with the power dialer. No credit card, no sales call needed."
         />
       </main>
       <Footer />

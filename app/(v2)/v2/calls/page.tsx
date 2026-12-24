@@ -244,7 +244,7 @@ function CallDetail({ call, back, close }: { call: CallItem; back: () => void; c
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><Result value={value} />{!hidden && <PhoneNumber value={call.number} copy />}</div>
       {call.hasRecording ? <Player callId={call.id} seconds={call.seconds} label={`the call with ${call.contact}`} />
-        : <p className="mute m-0">{call.result === 'connected' ? <>This call was not recorded. Calls over 30 seconds are kept when recording is on. <Link href="/v2/settings" className="link">Recording settings</Link></> : value === 'message_taken' ? 'Your receptionist answered and took this message.' : 'Nobody spoke, so there is nothing to play.'}</p>}
+        : <p className="mute m-0">{call.result === 'connected' && !limits.callTools ? <>Calls are recorded when you are on a plan. <Link href="/v2/billing" className="link">See plans</Link></> : call.result === 'connected' ? <>This call was not recorded. Calls over 30 seconds are kept when recording is on. <Link href="/v2/settings" className="link">Recording settings</Link></> : value === 'message_taken' ? 'Your receptionist answered and took this message.' : 'Nobody spoke, so there is nothing to play.'}</p>}
       {call.hasRecording && !call.transcript && !limits.transcripts && <p className="mute m-0">Transcripts and summaries are part of the {plansWith('transcripts')} plans. <Link href="/v2/billing" className="link">See plans</Link></p>}
       {call.summary && <div><h3 className="h15">Summary</h3><p className="d-text">{call.summary}</p></div>}
       {call.notes && <div><h3 className="h15">{by ? `${by}’s notes` : 'Your notes'}</h3><p className="d-text whitespace-pre-line">{call.notes}</p></div>}

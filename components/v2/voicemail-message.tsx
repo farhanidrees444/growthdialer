@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Mic, Square, Trash2 } from 'lucide-react';
+import { PlanLock, SetRow } from '@/components/v2/set';
 import { Player } from '@/components/v2/player';
 
 interface Saved { seconds: number; used: number; playUrl: string | null }
@@ -35,7 +36,7 @@ async function toWav(blob: Blob): Promise<{ wav: Blob; seconds: number }> {
 }
 
 /** Settings section: record the message that is left when a call reaches an answering machine. */
-export function VoicemailMessage() {
+export function VoicemailMessage({ locked = false }: { locked?: boolean }) {
   const [available, setAvailable] = useState(true);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -109,6 +110,7 @@ export function VoicemailMessage() {
   };
 
   if (!available) return null;
+  if (locked) return <SetRow id="vm-message" title="Voicemail message" text="Leave your recorded message on a voicemail with one key."><PlanLock /></SetRow>;
   return (
     <div className="set-row">
       <div className="set-text">

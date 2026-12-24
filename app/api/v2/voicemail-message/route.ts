@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { hasCallTools } from '@/lib/v2/plan-server';
 import { isWorkspaceError, requireWorkspaceFromRequest } from '@/lib/auth/workspace-access';
 
 const BUCKET = 'voicemail-recordings';
@@ -19,6 +20,7 @@ async function signedIn(request: NextRequest) {
 export async function GET(request: NextRequest) {
   const ctx = await signedIn(request);
   if ('fail' in ctx) return ctx.fail;
+  if (!(await hasCallTools(ctx.supabase, ctx.userId))) return NextResponse.json({ available: true, message: null });
   const { data, error } = await ctx.supabase
     .from('voicemails').select('id, audio_url, duration_seconds, drop_count, created_at')
     .eq('user_id', ctx.userId).order('created_at', { ascending: true }).limit(1).maybeSingle();
@@ -41,6 +43,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const ctx = await signedIn(request);
   if ('fail' in ctx) return ctx.fail;
+  if (!(await hasCallTools(ctx.supabase, ctx.userId))) return NextResponse.json({ error: 'A voicemail message comes with a plan.' }, { status: 403 });
   const seconds = Math.round(Number(new URL(request.url).searchParams.get('seconds') ?? 0));
   const bytes = Buffer.from(await request.arrayBuffer());
   if (bytes.length < 2000 || seconds < 2) return NextResponse.json({ error: 'The recording is too short. Record at least a few seconds.' }, { status: 400 });

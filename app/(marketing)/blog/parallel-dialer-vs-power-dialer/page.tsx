@@ -381,12 +381,12 @@ export default function ParallelVsPower() {
             two or three lines rather than the maximum; you can always add more.
           </p>
           <p className={artP}>
-            If you want to run that test without changing tools halfway through, GrowthDialer Pro and the free trial let you switch
+            If you want to run that test without changing tools halfway through, GrowthDialer Pro lets you switch
             between power and parallel on the same list, with every call and outcome saved in one place.{" "}
             <a href={APP_SIGNUP} className="font-semibold text-violet-700 hover:underline">
-              The 7-day trial needs no card
+              The 7-day trial of the power dialer needs no card
             </a>
-            , which is enough time for a first read.
+            , and gives you the power half of the comparison first.
           </p>
         </section>
 

@@ -6,6 +6,7 @@ import { hasPermission } from '@/lib/auth/permissions';
 import { getTelephonyProvider } from '@/lib/telephony';
 import { resolveRecordableControlId, speakOnCall } from '@/lib/telephony/telnyx/recording';
 import { RECORDING_NOTICE_TEXT } from '@/lib/compliance/dial-rules';
+import { hasCallTools } from '@/lib/v2/plan-server';
 import { resolveRecordingConsent } from '@/lib/recordings/auto-start';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -50,6 +51,9 @@ export async function POST(request: NextRequest, { params }: Ctx) {
 
   try {
     if (action === 'record_start') {
+      if (!(await hasCallTools(supabase, call.user_id ?? user.id))) {
+        return NextResponse.json({ error: 'Recording comes with a plan.' }, { status: 403 });
+      }
       // Recording-consent setting applies to manual starts too.
       const consent = await resolveRecordingConsent(supabase, {
         id: call.id,
