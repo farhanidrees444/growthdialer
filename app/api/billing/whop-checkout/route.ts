@@ -132,6 +132,14 @@ export async function POST(request: NextRequest) {
       { idempotencyKey: intentId },
     );
     if (!config.plan?.id) throw new Error("Missing checkout plan");
+    // Prices are in US dollars everywhere. Best effort: a plan in local currency still works.
+    if (config.plan.adaptive_pricing_enabled !== false) {
+      try {
+        await getWhop().plans.update({ id: config.plan.id, adaptive_pricing_enabled: false });
+      } catch {
+        console.error("[BILLING] Could not fix the checkout currency");
+      }
+    }
     const { error } = await db
       .from("billing_checkout_intents")
       .update({ checkout_id: config.id, provider_plan_id: config.plan.id })

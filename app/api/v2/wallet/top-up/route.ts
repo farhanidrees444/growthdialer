@@ -39,6 +39,9 @@ export async function POST(request: NextRequest) {
       },
       metadata: { growthdialer_top_up: user.id, growthdialer_amount: String(amount) },
     }, { idempotencyKey: randomUUID() });
+    // Always charged in US dollars: the balance is in dollars, and a local-currency price would not match it.
+    if (!config.plan?.id) throw new Error('no plan');
+    if (config.plan.adaptive_pricing_enabled !== false) await getWhop().plans.update({ id: config.plan.id, adaptive_pricing_enabled: false });
     return NextResponse.json({ sessionId: config.id, amount });
   } catch (err) {
     console.error('[top-up] could not start:', err instanceof Error ? err.message : err);
