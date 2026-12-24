@@ -36,15 +36,6 @@ function checkoutNext() {
   return safeReturnPath(next);
 }
 
-const APP_ORIGIN = 'https://app.growthdialer.com';
-function authCallbackUrl(): string {
-  if (typeof window !== 'undefined') {
-    const h = window.location.hostname;
-    if (h === 'localhost' || h === '127.0.0.1' || /^growthdialer-[a-z0-9-]+-growthdialers-projects-1864ecf9\.vercel\.app$/.test(h)) return `${window.location.origin}/auth/callback?next=${encodeURIComponent(checkoutNext())}`;
-  }
-  return `${APP_ORIGIN}/auth/callback?next=${encodeURIComponent(checkoutNext())}`;
-}
-
 const GoogleIcon = () => (
   <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" aria-hidden>
     <path
@@ -138,21 +129,10 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
     }
   }
 
-  async function handleGoogle() {
+  function handleGoogle() {
     setError(null);
     setLoading(true);
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: authCallbackUrl() },
-      });
-      if (error) throw error;
-    } catch {
-      setError('Google sign-in is unavailable right now. Please try email sign-in or retry.');
-    } finally {
-      setLoading(false);
-    }
+    window.location.assign(`/auth/google?next=${encodeURIComponent(checkoutNext())}`);
   }
 
   /** Also used by "Send it again". */
@@ -176,8 +156,8 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
     setLoading(true);
 
     try {
-      const supabase = createClient();
       if (!isSignup) {
+        const supabase = createClient();
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) setError(error.message);
         else router.push(checkoutNext());
