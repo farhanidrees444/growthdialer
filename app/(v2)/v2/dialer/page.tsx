@@ -248,8 +248,13 @@ export default function DialerPage() {
       return null;
     }
   }, [filterQuery]);
+  // Only the newest question counts: a slow answer for the filters before must not come back over it.
+  const askedQueue = useRef(0);
   const loadQueue = useCallback(async () => {
+    askedQueue.current += 1;
+    const mine = askedQueue.current;
     const data = await fetchQueue();
+    if (mine !== askedQueue.current) return;
     if (data) { setQueue(data); setQueueFailed(false); } else setQueueFailed(true);
   }, [fetchQueue]);
   useEffect(() => { queueMicrotask(() => { setPicked(new Set()); setCursor(0); }); }, [filterQuery]);

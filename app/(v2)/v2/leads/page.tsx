@@ -4,7 +4,7 @@ import { useSaved, useSavedValue } from '@/components/v2/saved';
 import { saveCsv } from '@/components/v2/save-csv';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpDown, Bookmark, Columns3, Download, FolderInput, Phone, PhoneCall, Trash2, Upload, UserRoundCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, LoadError, PageHeader, SearchField, ago } from '@/components/v2/ui';
@@ -82,14 +82,20 @@ export default function LeadsPage() {
     return () => window.clearTimeout(timer);
   }, [input]);
 
+  // Only the newest question counts: a slow answer for the filters before must not come back over it.
+  const asked = useRef(0);
   const load = useCallback(async () => {
+    asked.current += 1;
+    const mine = asked.current;
     try {
       const res = await fetch(`/api/v2/leads?page=${page}&q=${encodeURIComponent(q)}&status=${status}&list=${encodeURIComponent(list)}&sort=${sort}`, { credentials: 'same-origin' });
       if (!res.ok) throw new Error(String(res.status));
-      setData((await res.json()) as LeadsData);
+      const json = (await res.json()) as LeadsData;
+      if (mine !== asked.current) return;
+      setData(json);
       setFailed(false);
     } catch {
-      setFailed(true);
+      if (mine === asked.current) setFailed(true);
     }
   }, [page, q, status, list, sort]);
 
