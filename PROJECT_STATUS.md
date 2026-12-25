@@ -16,6 +16,8 @@
 - The AI Receptionist comes with paid Growth and Pro, and stops at the plan's minutes each month (then voicemail).
 - Free trial (`lib/v2/trial.ts`): 7 days, 50 minutes, US and Canada, calls go out from one shared number (`lib/v2/trial-number.ts`, `TRIAL_CALLER_NUMBER`). Accounts from before billing stay open.
 - A browser call needs a permit the server wrote a moment before (`lib/v2/call-permit.ts`). The voice webhook ends any browser call without one.
+- Parallel dialing (`lib/parallel-dial/`): `dial-batch.ts` picks who is called; whom the next round leaves out or calls again is `lib/v2/round.ts`; a line nobody reports about is closed by `watch.ts`. Pickup to the user's line is saved in `call_events` as `line.joined` and shown where the number of lines is picked.
+- With "Leave my message on voicemails" the user's line sits in a room (`room.ts`), so people are heard at once. Not proven on a real call: open on the owner's account only, then set `MESSAGE_ROOM_OWNER_IDS=all`.
 - Account emails (confirm, reset) are sent by the app (`lib/email/account.ts`) and open `/auth/confirm`. Google sign-in goes through `/auth/google` with `GOOGLE_CLIENT_ID`. Nothing a customer sees may name a supplier.
 
 ---

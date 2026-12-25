@@ -23,7 +23,8 @@ export async function POST(
   await supabase
     .from('parallel_dial_sessions')
     .update({ status: 'active', updated_at: new Date().toISOString() })
-    .eq('id', id);
+    .eq('id', id)
+    .eq('status', 'paused');
 
   return NextResponse.json({ ok: true });
 }

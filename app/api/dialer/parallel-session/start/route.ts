@@ -5,7 +5,7 @@ import { hasPermission } from '@/lib/auth/permissions';
 import { assertUserCanPlaceCalls } from '@/lib/billing/workspace-billing-gate';
 import { apiUnauthorized } from '@/lib/api/errors';
 import type { DialerQueueConfig } from '@/lib/dialer/queue-query';
-import { CallerIdCapError, dialParallelBatch } from '@/lib/parallel-dial/dial-batch';
+import { CallerIdCapError, LinesFullError, UncheckedError, dialParallelBatch } from '@/lib/parallel-dial/dial-batch';
 import { clampParallelLines } from '@/lib/parallel-dial/architecture';
 import { closeLine, closeSessionLine, ensureLine, lineOf } from '@/lib/parallel-dial/line';
 import type { ParallelDialSession } from '@/lib/parallel-dial/types';
@@ -84,6 +84,7 @@ export async function POST(request: NextRequest) {
     // Your line and the first calls start together. The line is up before most people reach their phone.
     const line = ensureLine(supabase, session, body.line_key);
     let legs: unknown[] = [];
+    let full = false;
     if (body.auto_dial !== false) {
       try {
         const batch = await dialParallelBatch(
@@ -92,8 +93,9 @@ export async function POST(request: NextRequest) {
           user.id,
         );
         legs = batch.legs;
+        full = batch.full === true;
       } catch (err) {
-        if (!(err instanceof CallerIdCapError)) throw err;
+        if (!(err instanceof CallerIdCapError || err instanceof LinesFullError || err instanceof UncheckedError)) throw err;
         await supabase
           .from('parallel_dial_sessions')
           .update({ status: 'ended', ended_at: new Date().toISOString() })
@@ -114,6 +116,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       session: refreshed ?? session,
       legs,
+      full,
       line: lineOpen && legs.length > 0,
     });
   } catch (err) {

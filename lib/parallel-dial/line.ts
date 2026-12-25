@@ -8,13 +8,14 @@
 import { trialCallerNumber } from '@/lib/v2/trial-number';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolveInboundBrowserCredential } from '@/lib/inbound/browser-credential';
-import { dialVoiceLeg, telnyxCallActionDetailed } from '@/lib/inbound/telnyx-actions';
+import { dialVoiceLeg } from '@/lib/inbound/telnyx-actions';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getActiveCallControlAppId } from '@/lib/voice/configure-connection';
 import { hangupCallControl } from './agent-bridge';
+import { bringTogether, openRoom, roomsOn } from './room';
 
-/** Kept in the session's settings. `key` is made by the browser, so it knows its own line when it rings. */
-export interface OpenLine { key: string; id: string; ready: boolean }
+/** Kept in the session's settings. `key` is made by the browser, so it knows its own line when it rings. `room` is there when messages are left. */
+export interface OpenLine { key: string; id: string; ready: boolean; room?: string }
 type WithLine = { queue_config?: unknown };
 
 export const LINE_KEY = /^[0-9a-f-]{36}$/i;
@@ -24,7 +25,13 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function lineOf(session: WithLine | null | undefined): OpenLine | null {
   const line = (session?.queue_config as { line?: Partial<OpenLine> } | null | undefined)?.line;
-  return line && typeof line.id === 'string' && typeof line.key === 'string' ? { key: line.key, id: line.id, ready: line.ready === true } : null;
+  return line && typeof line.id === 'string' && typeof line.key === 'string' ? { key: line.key, id: line.id, ready: line.ready === true, ...(typeof line.room === 'string' ? { room: line.room } : {}) } : null;
+}
+
+/** Whoever picks up can be put through before it is known who they are: nothing has to be left on a voicemail, or the line has a room. */
+export function joinsAtOnce(session: (WithLine & { vm_drop_enabled?: boolean | null }) | null | undefined): boolean {
+  const line = lineOf(session);
+  return Boolean(line && (!session?.vm_drop_enabled || line.room));
 }
 
 async function saveLine(supabase: SupabaseClient, sessionId: string, change: (now: OpenLine | null) => OpenLine | null | undefined): Promise<void> {
@@ -66,7 +73,12 @@ export async function ensureLine(supabase: SupabaseClient, session: { id: string
 
 /** The browser picked up its line. */
 export async function lineAnswered(supabase: SupabaseClient, sessionId: string, key: string, id: string): Promise<void> {
-  await saveLine(supabase, sessionId, () => ({ key, id, ready: true }));
+  const { data: session } = await supabase.from('parallel_dial_sessions').select('user_id, vm_drop_enabled').eq('id', sessionId).maybeSingle();
+  if (!session?.vm_drop_enabled || !roomsOn(session.user_id as string)) { await saveLine(supabase, sessionId, () => ({ key, id, ready: true })); return; }
+  // Written down first: if the browser is closed while the room is made, the line stays gone.
+  await saveLine(supabase, sessionId, () => ({ key, id, ready: false }));
+  const room = await openRoom(id, key);
+  await saveLine(supabase, sessionId, (now) => (now?.id === id ? { key, id, ready: true, ...(room ? { room } : {}) } : undefined));
 }
 
 /** The line is gone: the browser was closed or lost its connection. */
@@ -90,9 +102,7 @@ export async function joinLine(supabase: SupabaseClient, session: { id: string }
   const line = await readyLine(supabase, session);
   if (!line) return null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const joined = await telnyxCallActionDetailed(line.id, 'bridge', { call_control_id: callControlId, park_after_unbridge: 'self' });
-    if (joined.ok) return line;
-    console.error('[LINE] join failed:', joined.status, joined.detail);
+    if (await bringTogether(line, callControlId)) return line;
     // The call before this one may be ending at this very moment.
     if (attempt === 0) await wait(250);
   }

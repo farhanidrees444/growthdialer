@@ -40,6 +40,8 @@ export async function fetchNextDialableLead(
       lead: { dnc: lead.dnc, status: lead.status },
     });
     if (decision.allowed) return { lead, skippedIds, error: null };
+    // Nothing is known about this person yet, so they are not skipped.
+    if (decision.reason === 'unchecked') return { lead: null, skippedIds, error: new Error(decision.message) };
     skippedIds.push(lead.id);
   }
 

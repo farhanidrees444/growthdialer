@@ -26,6 +26,10 @@ import { lastObjection } from '@/lib/v2/objections';
 import { ScriptCard } from '@/components/v2/script-card';
 import { WordList, useLiveWords } from '@/components/v2/live-words';
 import { machineHeard } from '@/lib/v2/greeting';
+import { comesBack, leaveOut, neverPlaced } from '@/lib/v2/round';
+import { readLeft, writeLeft, type LeftList } from '@/lib/v2/left-list';
+import { inSeconds, type PickupTime } from '@/lib/v2/pickup-time';
+import { createClient } from '@/lib/supabase/client';
 import { Keypad } from '@/components/v2/call-bar';
 import { useCalls } from '@/components/v2/use-calls';
 import { keysBlocked, useFocusMode, useNav } from '@/components/v2/nav-context';
@@ -55,7 +59,7 @@ interface Session {
   /** True once this call was counted as a conversation in the session totals. */
   reached: boolean;
 }
-interface Leg { id: string; lead_id: string | null; lead_name: string | null; phone: string; status: string; is_winner: boolean; batch_number: number; call_id: string | null; hangup_cause?: string | null }
+interface Leg { id: string; lead_id: string | null; lead_name: string | null; phone: string; status: string; is_winner: boolean; batch_number: number; call_id: string | null; hangup_cause?: string | null; telnyx_call_id?: string | null }
 type LineCount = '1' | '2' | '3' | '4' | '5';
 interface Parallel {
   id: string; status: string; dialed: number; connects: number; legs: Leg[];
@@ -98,12 +102,19 @@ interface Power {
   /** Calls in a row that ended within a few seconds. Three of them pause the list. */
   quick: number;
   finished: boolean;
+  /** People left out because they cannot be called now: do not call, or outside calling hours. */
+  skipped: number;
 }
 /** Countries offered in the number box. Any other works too: start the number with + and its country code. */
 const DIAL_COUNTRIES: CountryCode[] = ['US', 'CA', 'GB', 'AU', 'IE', 'NZ', 'DE', 'FR', 'ES', 'IT', 'NL', 'BE', 'CH', 'AT', 'SE', 'NO', 'DK', 'FI', 'PL', 'PT', 'AE', 'SA', 'IN', 'PK', 'SG', 'ZA', 'MX', 'BR'];
 const SORTS = [{ value: 'best', label: 'Best to call' }, { value: 'company', label: 'Group by company' }, { value: 'newest', label: 'Newest first' }, { value: 'oldest', label: 'Oldest first' }, { value: 'name_az', label: 'Name A to Z' }];
 type TabId = 'all' | 'callbacks' | 'new' | 'tried';
 const GAP_SECONDS = 4;
+/** Between two people who cannot be called, so a long run of them is not taken for misuse. */
+const SKIP_MS = 1000;
+/** A phone that rings longer than this has no voicemail: the list goes on. */
+const RING_MS = 45_000;
+const LEFT_LIST = 'gd_v2_left_list';
 
 const sameNumber = (a: string | null | undefined, b: string) => { const x = (a ?? '').replace(/\D/g, ''), y = b.replace(/\D/g, ''); return x.length >= 10 && (x === y || x === `1${y}`); };
 
@@ -191,6 +202,15 @@ export default function DialerPage() {
   const lines = allows(limits, 'parallel') ? Math.min(Number(savedLines), limits.lines) : 1;
   const setLines = useCallback((n: number) => setSavedLines(String(n) as LineCount), [setSavedLines]);
   const [modeOpen, setModeOpen] = useState(false);
+  // How fast people who picked up were on your line. Read when the way of calling is opened.
+  const [pickup, setPickup] = useState<PickupTime | null>(null);
+  useEffect(() => {
+    if (!modeOpen || lines === 1) return undefined;
+    let alive = true;
+    void fetch('/api/v2/pickup-time', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null))
+      .then((j: { time?: PickupTime | null } | null) => { if (alive) setPickup(j?.time ?? null); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [modeOpen, lines]);
   const [par, setPar] = useState<Parallel | null>(null);
   const parBusy = useRef(false);
   const parAdvanced = useRef<string>('');
@@ -349,22 +369,72 @@ export default function DialerPage() {
   const callLead = (l: Lead) => { if (l.phone) void callNow(l.phone, l); };
 
   // ── Power dialing ──────────────────────────────────────────────
-  const dialAt = useCallback(async (queue: Lead[], index: number, fromKey: number | null) => {
-    const target = queue[index];
-    if (!target?.phone) {
-      setPower((p) => (p ? { ...p, index: queue.length, stage: 'dialing', paused: true, finished: true, note: null } : p));
+  /** Goes up whenever the list is paused, stopped or moved on, so an older run of it places no more calls. */
+  const powerRun = useRef(0);
+  useEffect(() => () => { powerRun.current += 1; }, []);
+  const dialAt = useCallback(async (queue: Lead[], from: number, fromKey: number | null) => {
+    powerRun.current += 1;
+    const run = powerRun.current;
+    for (let index = from; ; index += 1) {
+      const target = queue[index];
+      if (!target) {
+        setPower((p) => (p ? { ...p, index: queue.length, stage: 'dialing', paused: true, finished: true, note: null } : p));
+        return;
+      }
+      if (!target.phone) { setPower((p) => (p ? { ...p, skipped: p.skipped + 1 } : p)); continue; }
+      setPower((p) => (p ? { ...p, index, stage: 'dialing', fromKey, note: null, retry: false, finished: false } : p));
+      setLead(target);
+      setNumber(target.phone);
+      setDialError(null);
+      const outcome = await dial(target.phone, target.id, () => powerRun.current === run);
+      // Paused, stopped or moved on while it was being checked: nobody was called.
+      if (!outcome.ok && powerRun.current !== run) return;
+      if (!outcome.ok && outcome.skip) {
+        // Only this person cannot be called. The list goes on, unless it was paused or stopped meanwhile.
+        setPower((p) => (p ? { ...p, skipped: p.skipped + 1 } : p));
+        await new Promise((r) => window.setTimeout(r, SKIP_MS));
+        if (powerRun.current !== run) return;
+        continue;
+      }
+      setPower((p) => {
+        if (!p || p.index !== index) return p;
+        return outcome.ok ? { ...p, stage: 'on_call' } : { ...p, paused: true, retry: true, note: `This lead was not called: ${outcome.error}` };
+      });
       return;
     }
-    setPower((p) => (p ? { ...p, index, stage: 'dialing', fromKey, note: null, retry: false, finished: false } : p));
-    setLead(target);
-    setNumber(target.phone);
-    setDialError(null);
-    const outcome = await dial(target.phone, target.id);
-    setPower((p) => {
-      if (!p || p.index !== index) return p;
-      return outcome.ok ? { ...p, stage: 'on_call' } : { ...p, paused: true, retry: true, note: `This lead was not called: ${outcome.error}` };
-    });
   }, [dial]);
+
+  // A list left in the middle can be gone on with after a reload, or after a look at another page.
+  const [left, setLeft] = useState<LeftList<Lead> | null>(null);
+  const [userId, setUserId] = useState('');
+  useEffect(() => {
+    let alive = true;
+    void createClient().auth.getSession().then(({ data }) => {
+      if (!alive) return;
+      const id = data.session?.user.id ?? '';
+      try { setLeft(readLeft<Lead>(sessionStorage.getItem(LEFT_LIST), id, Date.now())); } catch { /* nothing kept */ }
+      setUserId(id);
+    }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+  const forgetLeft = useCallback(() => { setLeft(null); try { sessionStorage.removeItem(LEFT_LIST); } catch { /* nothing kept */ } }, []);
+  useEffect(() => {
+    if (!power || !userId) return;
+    const next = power.finished ? power.queue.length : power.stage === 'on_call' ? power.index + 1 : power.index;
+    try {
+      if (next >= power.queue.length) sessionStorage.removeItem(LEFT_LIST);
+      else sessionStorage.setItem(LEFT_LIST, writeLeft({ queue: power.queue, next }, userId, Date.now()));
+    } catch { /* it is just not kept */ }
+  }, [power, userId]);
+  const stopPower = () => { powerRun.current += 1; setCountdown(null); setPower(null); forgetLeft(); };
+  const goOnWithLeft = () => {
+    if (!left || live) return;
+    const fromKey = session?.key ?? null;
+    track('dial_session_started', { mode: 'power', lines: 1 });
+    setLeft(null);
+    setPower({ queue: left.queue, index: left.next, stage: 'dialing', fromKey, paused: false, note: null, retry: false, quick: 0, finished: false, skipped: 0 });
+    void dialAt(left.queue, left.next, fromKey);
+  };
 
   const startPower = async () => {
     if (powerLoading || live) return;
@@ -385,7 +455,8 @@ export default function DialerPage() {
       setPicked(new Set());
       const fromKey = session?.key ?? null;
       track('dial_session_started', { mode: 'power', lines: 1 });
-      setPower({ queue, index: 0, stage: 'dialing', fromKey, paused: false, note: null, retry: false, quick: 0, finished: false });
+      setPower({ queue, index: 0, stage: 'dialing', fromKey, paused: false, note: null, retry: false, quick: 0, finished: false, skipped: 0 });
+      setLeft(null);
       void dialAt(queue, 0, fromKey);
     } catch {
       setPowerError('We could not load your leads. Check your connection and try again.');
@@ -394,12 +465,15 @@ export default function DialerPage() {
     }
   };
 
-  const nextLead = () => {
+  const goTo = (index: number) => {
     if (!power || live) return;
     setCountdown(null);
     setPower({ ...power, paused: false, quick: 0 });
-    void dialAt(power.queue, power.index + 1, session?.key ?? null);
+    void dialAt(power.queue, index, session?.key ?? null);
   };
+  const nextLead = () => { if (power) goTo(power.index + 1); };
+  /** After a pause: on with the next one, or with the one whose call had not gone out yet. */
+  const resumeList = () => { if (power) goTo(power.stage === 'on_call' ? power.index + 1 : power.index); };
   const retryLead = () => {
     if (!power || live) return;
     setPower({ ...power, paused: false, quick: 0 });
@@ -439,6 +513,14 @@ export default function DialerPage() {
     }, 250);
     return () => window.clearInterval(timer);
   }, [readyForNext, powerQueue, powerIndex, powerQuick, instant, sessionKey, dialAt]);
+
+  // Nobody answers and no voicemail either: the list does not wait forever.
+  const ringsSince = power && call?.direction === 'outgoing' && call.phase === 'dialing' ? call.startedAt : null;
+  useEffect(() => {
+    if (ringsSince === null) return undefined;
+    const timer = window.setTimeout(hangup, Math.max(0, ringsSince + RING_MS - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [ringsSince, hangup]);
 
   // ── Calling several lines at once ──────────────────────────────
   const parCall = async (path: string, body?: unknown) => {
@@ -502,20 +584,23 @@ export default function DialerPage() {
       setPowerLoading(false);
     }
   };
-  const nextBatch = useCallback(async (id: string, exclude: string[], key: string) => {
+  const nextBatch = useCallback(async (id: string, legs: Leg[], key: string) => {
     if (parBusy.current) return;
     parBusy.current = true;
     try {
       openLine(key);
-      const ask = () => fetch(`/api/dialer/parallel-session/${id}/batch`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exclude_lead_ids: exclude, line_key: key }) });
+      type Answer = { session?: { id: string; status: string; total_dialed?: number; total_connects?: number }; legs?: Leg[]; leads_dialed?: number; line?: boolean; full?: boolean; error?: string };
+      const ask = (again = false) => fetch(`/api/dialer/parallel-session/${id}/batch`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exclude_lead_ids: leaveOut(legs, again), line_key: key }) });
       let res = await ask();
       // The call before this one is still being closed.
       for (let i = 0; res.status === 400 && i < 3; i += 1) { await new Promise((r) => window.setTimeout(r, 900)); res = await ask(); }
-      const json = (await res.json().catch(() => ({}))) as { session?: { id: string; status: string; total_dialed?: number; total_connects?: number }; legs?: Leg[]; leads_dialed?: number; error?: string };
-      if (res.ok && (json as { line?: boolean }).line === false) closeLine();
+      let json = (await res.json().catch(() => ({}))) as Answer;
+      // The list is through. Now those whose phone we stopped, because someone else picked up first.
+      if (res.ok && (json.leads_dialed ?? 0) === 0 && comesBack(legs).size > 0) { res = await ask(true); json = (await res.json().catch(() => ({}))) as Answer; }
+      if (res.ok && json.line === false) closeLine();
       if (!res.ok) { setPar((p) => (p ? { ...p, paused: true, note: (res.status === 429 || res.status === 403) && json.error ? json.error : 'The next calls could not start. Press Resume to try again.' } : p)); return; }
       if ((json.leads_dialed ?? 0) === 0) { closeLine(); setPar((p) => (p ? { ...p, finished: true, note: `Everyone in this round was called${(queue?.groups.ready.count ?? 0) > 200 ? '. Start again to go on with the next people' : ''}.` } : p)); return; }
-      setPar((p) => (p && json.session ? { ...p, status: json.session.status, dialed: json.session.total_dialed ?? p.dialed, connects: json.session.total_connects ?? p.connects, legs: [...(json.legs ?? []), ...p.legs], note: null } : p));
+      setPar((p) => (p && json.session ? { ...p, status: json.session.status, dialed: json.session.total_dialed ?? p.dialed, connects: json.session.total_connects ?? p.connects, legs: [...(json.legs ?? []), ...p.legs], note: json.full ? 'Not every line could start, because many calls are going on. Those people are called in the next round.' : null } : p));
     } catch {
       setPar((p) => (p ? { ...p, paused: true, note: 'The next calls could not start. Check your connection, then press Resume.' } : p));
     } finally {
@@ -579,7 +664,7 @@ export default function DialerPage() {
       parAdvanced.current = parNextKey;
       const now = roundRef.current;
       if (now.session !== null) { setDismissed(now.session); setSession(null); }
-      void nextBatch(parId, now.legs.map((l) => l.lead_id).filter((v): v is string => Boolean(v)), now.key);
+      void nextBatch(parId, now.legs, now.key);
     }, 1000);
     return () => window.clearTimeout(timer);
   }, [parNextKey, parId, nextBatch]);
@@ -674,7 +759,7 @@ export default function DialerPage() {
         setLog((l) => l.map((c) => (c.key === String(session.key) ? { ...c, result: outcome, name: session.leadName ?? c.name } : c)));
         const going = (power && !power.finished && !power.paused) || (par && !par.finished);
         if (thenStop || !going) {
-          if (thenStop) { setCountdown(null); setPower(null); if (par) stopParallel(); }
+          if (thenStop) { stopPower(); if (par) stopParallel(); }
           setDismissed(session.key);
           setSession(null);
         }
@@ -843,7 +928,7 @@ export default function DialerPage() {
   const before = callsWith(allCalls, callNumber).filter((c) => new Date(c.at).getTime() < (session?.key ?? 0) - 1000).slice(0, 6);
 
   const finishedLegs: SessionCall[] = (par?.legs ?? []).filter(legOver)
-    .map((l) => ({ key: l.id, name: l.lead_name, phone: l.phone, result: l.is_winner ? 'connected' : l.status === 'voicemail' ? 'got_voicemail' : l.status === 'canceled' ? 'stopped' : 'no_answer', at: null }));
+    .map((l) => ({ key: l.id, name: l.lead_name, phone: l.phone, result: l.is_winner ? 'connected' : l.status === 'voicemail' ? 'got_voicemail' : l.status === 'canceled' || neverPlaced(l) ? 'stopped' : 'no_answer', at: null }));
   // The running list, in calling order: finished, live now, then who waits.
   const listLines: ListLine[] = [];
   if (power) {
@@ -867,6 +952,9 @@ export default function DialerPage() {
     }));
     const called = new Set(par.legs.map((l) => l.lead_id));
     (par.list ?? []).filter((l) => !called.has(l.id)).forEach((l) => listLines.push({ key: l.id, name: l.name, phone: l.phone ?? '', company: l.company, state: 'wait', label: 'Waiting' }));
+    // Their phone was stopped because someone else picked up first: they are called once more at the end.
+    const back = par.finished ? new Set<string>() : comesBack(par.legs);
+    (par.list ?? []).filter((l) => back.has(l.id)).forEach((l) => listLines.push({ key: `again-${l.id}`, name: l.name, phone: l.phone ?? '', company: l.company, state: 'wait', label: 'Again later' }));
   }
   const listLeft = power ? Math.max(0, power.queue.length - power.index - 1 + (power.stage === 'dialing' && power.paused ? 1 : 0)) : par?.list ? listLines.filter((l) => l.state === 'wait').length : null;
   const spokeCount = par ? par.connects : log.filter((c) => !['no_answer', 'voicemail', 'got_voicemail', 'missed', 'stopped'].includes(c.result)).length;
@@ -884,11 +972,11 @@ export default function DialerPage() {
     power.paused
       ? (power.retry
           ? <button type="button" className="btn btn-lg" onClick={retryLead} disabled={live}>Try this lead again</button>
-          : <button type="button" className="btn btn-lg btn-primary" onClick={nextLead} disabled={live}><Play size={15} aria-hidden="true" />Resume</button>)
-      : <button type="button" className="btn btn-lg" onClick={() => { setCountdown(null); setPower({ ...power, paused: true }); }}><Pause size={15} aria-hidden="true" />{live ? 'Pause after this call' : 'Pause'}</button>
+          : <button type="button" className="btn btn-lg btn-primary" onClick={resumeList} disabled={live}><Play size={15} aria-hidden="true" />Resume</button>)
+      : <button type="button" className="btn btn-lg" onClick={() => { powerRun.current += 1; setCountdown(null); setPower({ ...power, paused: true }); }}><Pause size={15} aria-hidden="true" />{live ? 'Pause after this call' : 'Pause'}</button>
   ) : null;
   const notice = powerError ?? (power
-    ? (power.finished ? 'Everyone in this list was called.' : power.note ? power.note : power.paused ? 'Paused. No new call starts until you resume.' : readyForNext ? `Next call in ${countdown ?? GAP_SECONDS}…` : null)
+    ? (power.finished ? (power.skipped > 0 ? `The list is done. ${power.skipped === 1 ? 'One person was' : `${power.skipped} people were`} left out: on your Do Not Call list, outside calling hours, or a number that cannot be called.` : 'Everyone in this list was called.') : power.note ? power.note : power.paused ? 'Paused. No new call starts until you resume.' : readyForNext ? `Next call in ${countdown ?? GAP_SECONDS}…` : null)
     : par ? (par.note ?? (par.paused ? 'Paused. No new calls start until you resume.' : null)) : null);
   const noticeBad = Boolean(powerError || power?.note || (par?.note && !par.finished));
   const strip = notice && (
@@ -900,7 +988,7 @@ export default function DialerPage() {
 
   const dialing = Boolean(par || power);
   const done = par ? par.dialed : power ? Math.min(power.index + (power.finished ? 0 : 1), power.queue.length) : 0;
-  const stopButton = dialing && <button type="button" className="btn btn-lg btn-danger-text" onClick={() => { if (par) stopParallel(); else { setCountdown(null); setPower(null); } }}><Square size={14} aria-hidden="true" />{par?.finished || power?.finished ? 'Close' : 'Stop dialing'}</button>;
+  const stopButton = dialing && <button type="button" className="btn btn-lg btn-danger-text" onClick={() => { if (par) stopParallel(); else stopPower(); }}><Square size={14} aria-hidden="true" />{par?.finished || power?.finished ? 'Close' : 'Stop dialing'}</button>;
   // On a phone the header has no room for these, so they sit under the list.
   const footSession = <div className="foot-session">{pauseButton}{stopButton}</div>;
   const dialHeader = (
@@ -1129,6 +1217,9 @@ export default function DialerPage() {
                   {[2, 3, 4, 5].filter((n) => n <= limits.lines).map((n) => <button key={n} type="button" role="radio" aria-checked={lines === n} onClick={() => setLines(n)}>{n}</button>)}
                 </div>
               )}
+              {lines > 1 && pickup && (
+                <p className="mute m-0 num">Pickup to your line: {inSeconds(pickup.half)} for half of the calls, up to {inSeconds(pickup.most)} for 9 in 10. Last 30 days, {pickup.calls.toLocaleString()} {pickup.calls === 1 ? 'pickup' : 'pickups'}.</p>
+              )}
               {lines > 1 && message && (
                 <label className="choice mode-leave"><input type="checkbox" checked={leaveSelf === 'on'} onChange={(e) => setLeaveSelf(e.target.checked ? 'on' : 'off')} /><div><b>Leave my message on voicemails</b><span>By itself, after the beep. In the United States, mobile phones generally need consent first.</span></div></label>
               )}
@@ -1171,7 +1262,16 @@ export default function DialerPage() {
           <PhoneCall size={16} aria-hidden="true" />{powerLoading ? 'Starting…' : state.line !== 'ready' ? 'Connecting…' : picked.size > 1 && lines > 1 ? `Call ${picked.size} selected, ${Math.min(lines, picked.size)} at a time` : picked.size > 0 ? `Call ${picked.size} selected` : lines > 1 ? `Start dialing ${lines} at once` : 'Start dialing'}
         </button>
       </PageHeader>
-      <div className="bleed">{strip}</div>
+      <div className="bleed">
+        {strip}
+        {!strip && left && !live && (
+          <div role="status" className="strip">
+            <span>You left a list in the middle. {left.queue.length - left.next === 1 ? 'One person is' : `${(left.queue.length - left.next).toLocaleString()} people are`} still to call.</span>
+            <button type="button" className="btn btn-sm btn-primary" style={{ marginLeft: 'auto' }} onClick={goOnWithLeft}>Go on</button>
+            <button type="button" className="btn btn-sm" onClick={forgetLeft}>Forget it</button>
+          </div>
+        )}
+      </div>
 
       {only.length > 0 && <div className="strip bleed" role="status"><span>Showing the {only.length} {only.length === 1 ? 'lead' : 'leads'} you picked in Leads.</span><button type="button" className="btn btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setOnly([])}>Show everyone</button></div>}
       <div className="q-tools bleed">

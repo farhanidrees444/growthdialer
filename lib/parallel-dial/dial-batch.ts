@@ -14,10 +14,22 @@ import { resolveWorkspaceOutboundTrust } from '@/lib/compliance/workspace-trust'
 import { resolveVoiceWebhookUrl } from '@/lib/voice/webhook-url';
 import { getTelephonyProvider } from '@/lib/telephony';
 import { triggerParallelLegTrackingAsync } from './leg-tracking';
+import { releaseSessionIfIdle } from './handle-answered';
 import { callCover } from '@/lib/v2/call-cover-server';
 import { planOf } from '@/lib/v2/plan-server';
 import { trialCallSeconds } from '@/lib/v2/trial';
 import { checkDialAllowed } from '@/lib/compliance/dial-guard';
+import { TelephonyHttpError } from '@/lib/telephony/telnyx/http';
+import { noRoom } from '@/lib/v2/round';
+
+/** Not one call of the round could go out because too many are going on already. Nobody was called. */
+export class LinesFullError extends Error {
+  readonly code = 'lines_full';
+  constructor() {
+    super('All our phone lines are busy at the moment, so nobody was called. Wait a minute, then try again.');
+    this.name = 'LinesFullError';
+  }
+}
 
 /** Every caller ID is at/over today's safe calling limit. */
 export class CallerIdCapError extends Error {
@@ -28,6 +40,11 @@ export class CallerIdCapError extends Error {
   }
 }
 
+/** The Do Not Call list could not be read, so nobody was called. */
+export class UncheckedError extends Error {
+  readonly code = 'unchecked';
+}
+
 export async function dialParallelBatch(
   supabase: SupabaseClient,
   session: ParallelDialSession,
@@ -36,7 +53,7 @@ export async function dialParallelBatch(
     excludeLeadIds?: string[];
     queueConfig?: DialerQueueConfig;
   } = {},
-): Promise<{ legs: ParallelDialLeg[]; leads: LeadRecord[] }> {
+): Promise<{ legs: ParallelDialLeg[]; leads: LeadRecord[]; full?: boolean }> {
   const provider = getTelephonyProvider();
   if (!provider.isConfigured()) {
     throw new Error('Voice dial application is not configured');
@@ -63,12 +80,17 @@ export async function dialParallelBatch(
   // The plan or the calling balance has to pay for each call.
   const [cover, { trial }] = await Promise.all([callCover(supabase, userId), planOf(supabase, userId)]);
   let unpaid: string | null = null;
+  let unchecked: string | null = null;
   const allowed = async (leads: LeadRecord[]) => {
     const decisions = await Promise.all(leads.map((lead) => checkDialAllowed(supabase, {
       userId, phone: lead.phone, leadId: lead.id, lead: { dnc: lead.dnc, status: lead.status },
     })));
     return leads.filter((lead, i) => {
-      if (!decisions[i].allowed) return false;
+      const decision = decisions[i];
+      if (!decision.allowed) {
+        if (decision.reason === 'unchecked') unchecked = decision.message;
+        return false;
+      }
       const stop = cover(lead.phone);
       unpaid = stop ?? unpaid;
       return !stop;
@@ -94,6 +116,8 @@ export async function dialParallelBatch(
     allowedLeads.push(...(await allowed((found ?? []) as LeadRecord[])));
   }
   allowedLeads.splice(session.lines_count);
+  // Not "everyone was called": the round waits, and these people are asked about again.
+  if (!allowedLeads.length && unchecked) throw new UncheckedError(unchecked);
   if (!allowedLeads.length && unpaid) throw new CallerIdCapError(unpaid);
   if (!allowedLeads.length) return { legs: [], leads: [] };
 
@@ -135,6 +159,7 @@ export async function dialParallelBatch(
       trust_tier: 'unverified' as const,
     };
 
+  let full = false;
   const dialLead = async (lead: LeadRecord, fromNumber: string): Promise<ParallelDialLeg | null> => {
     const e164 = toE164(lead.phone);
     if (!e164) return null;
@@ -158,7 +183,7 @@ export async function dialParallelBatch(
     }
 
     try {
-      const handle = await provider.makeCall({
+      const place = () => provider.makeCall({
         tenantId: userId,
         agentId: userId,
         to: e164,
@@ -172,18 +197,38 @@ export async function dialParallelBatch(
         parallelLegId: legRow.id,
         trust,
       });
+      // Too many requests in one second is not the same as no free line: that passes, so it is asked once more.
+      const handle = await place().catch(async (err) => {
+        if (!(err instanceof TelephonyHttpError) || err.status !== 429) throw err;
+        await new Promise((done) => setTimeout(done, 1100));
+        return place();
+      });
 
       const { data: updatedLeg } = await supabase
         .from('parallel_dial_legs')
         .update({
           telnyx_call_id: handle.callControlId,
           call_id: handle.dbCallId,
-          status: 'ringing',
-          updated_at: new Date().toISOString(),
         })
         .eq('id', legRow.id)
         .select('*')
         .single();
+
+      // The round was stopped while this call was on its way out: it must not ring.
+      if (updatedLeg?.status === 'canceled') {
+        await provider.hangupCall(handle.callControlId).catch((err) => console.error('[PARALLEL] late hangup failed:', err));
+        await supabase.from('parallel_dial_legs').update({ call_id: null }).eq('id', legRow.id);
+        await supabase.from('calls').delete().eq('telnyx_call_id', handle.callControlId).is('answered_at', null);
+        return { ...(updatedLeg as ParallelDialLeg), call_id: null };
+      }
+      // It may have been picked up already. Only a line that is still being dialed is now ringing.
+      const { data: ringing } = await supabase
+        .from('parallel_dial_legs')
+        .update({ status: 'ringing', updated_at: new Date().toISOString() })
+        .eq('id', legRow.id)
+        .eq('status', 'dialing')
+        .select('*')
+        .maybeSingle();
 
       triggerParallelLegTrackingAsync({
         event: 'batch_started',
@@ -197,19 +242,25 @@ export async function dialParallelBatch(
         at: new Date().toISOString(),
       });
 
-      return (updatedLeg as ParallelDialLeg | null) ?? null;
+      return ((ringing ?? updatedLeg) as ParallelDialLeg | null) ?? null;
     } catch (err) {
-      console.error(`[PARALLEL] dial failed for ${e164}:`, err);
-      await supabase
+      if (err instanceof TelephonyHttpError && noRoom(err.status, err.body)) full = true;
+      console.error(`[PARALLEL] dial failed for ${e164}:`, err, err instanceof TelephonyHttpError ? err.body.slice(0, 300) : '');
+      const { data: failed } = await supabase
         .from('parallel_dial_legs')
         .update({ status: 'failed', updated_at: new Date().toISOString() })
-        .eq('id', legRow.id);
-      return null;
+        .eq('id', legRow.id)
+        .select('*')
+        .maybeSingle();
+      return failed as ParallelDialLeg | null;
     }
   };
 
   // From here on someone may pick up. Set before the first call goes out: a voicemail can answer within a second.
-  await supabase.from('parallel_dial_sessions').update({ status: 'dialing', updated_at: new Date().toISOString() }).eq('id', session.id);
+  // A session that was stopped in the meantime stays stopped.
+  const { data: goes } = await supabase.from('parallel_dial_sessions').update({ status: 'dialing', updated_at: new Date().toISOString() })
+    .eq('id', session.id).in('status', ['active', 'paused']).select('id').maybeSingle();
+  if (!goes) return { legs: [], leads: [] };
 
   // Genuine race — originate every line concurrently, not sequentially.
   const settled = await Promise.allSettled(
@@ -221,18 +272,33 @@ export async function dialParallelBatch(
     .map((r) => r.value)
     .filter((leg): leg is ParallelDialLeg => Boolean(leg));
 
+  const placed = legs.filter((leg) => leg.telnyx_call_id);
+  if (full && placed.length === 0) {
+    // As if this round never happened: these people are still to be called.
+    await supabase.from('parallel_dial_legs').delete().eq('session_id', session.id).eq('batch_number', batchNumber);
+    await supabase.from('parallel_dial_sessions').update({ status: 'active' }).eq('id', session.id).eq('status', 'dialing');
+    throw new LinesFullError();
+  }
   await supabase
     .from('parallel_dial_sessions')
     .update({
       total_batches: batchNumber,
-      total_dialed: session.total_dialed + legs.length,
+      total_dialed: session.total_dialed + placed.length,
       updated_at: new Date().toISOString(),
     })
     .eq('id', session.id);
   // None of the calls could be placed.
-  if (legs.length === 0) await supabase.from('parallel_dial_sessions').update({ status: 'active' }).eq('id', session.id).eq('status', 'dialing');
+  if (placed.length === 0) {
+    await supabase.from('parallel_dial_sessions').update({ status: 'active' }).eq('id', session.id).eq('status', 'dialing');
+  } else {
+    const { data: now } = await supabase.from('parallel_dial_sessions').select('status').eq('id', session.id).maybeSingle();
+    // Paused or stopped while the calls were going out.
+    if (now?.status === 'paused' || now?.status === 'ended') await cancelRingingLegs(supabase, session.id);
+    // All of them ended before the last one was out.
+    else await releaseSessionIfIdle(supabase, session.id);
+  }
 
-  return { legs, leads };
+  return { legs, leads, full };
 }
 
 export async function cancelRingingLegs(

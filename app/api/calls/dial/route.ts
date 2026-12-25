@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
 
     const e164 = normalizePhone(to) ?? normalizeE164(to);
     if (!e164) {
-      return NextResponse.json({ error: 'Phone number format is invalid' }, { status: 400 });
+      return NextResponse.json({ error: 'Phone number format is invalid', code: 'DIAL_BLOCKED', reason: 'bad_number' }, { status: 400 });
     }
 
     const access = await requireWorkspaceFromRequest(request, supabase, userId, { body: rawBody });
