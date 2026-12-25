@@ -117,22 +117,3 @@ export function safeSlug(value: string | null | undefined, fallback = 'other'): 
   const slug = (value ?? '').trim().toLowerCase();
   return /^[a-z][a-z0-9_]{0,39}$/.test(slug) ? slug : fallback;
 }
-
-/** European time zones that do not start with "Europe/". */
-const EUROPE_ELSEWHERE = new Set(['Atlantic/Reykjavik', 'Atlantic/Canary', 'Atlantic/Madeira', 'Atlantic/Azores', 'Atlantic/Faroe', 'Atlantic/Faeroe', 'Arctic/Longyearbyen', 'Asia/Nicosia', 'Asia/Famagusta']);
-
-/**
- * Visitors who are counted without cookies. Told from the browser's time zone, which can include
- * a few countries outside the EEA. An unknown zone counts as Europe.
- */
-export function inCookielessRegion(zone = localZone()): boolean {
-  return !zone || zone.startsWith('Europe/') || EUROPE_ELSEWHERE.has(zone);
-}
-
-function localZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
-  } catch {
-    return '';
-  }
-}

@@ -1,11 +1,6 @@
 import { EDITORIAL_DISCLAIMER } from '@/lib/marketing/honest-copy';
 
-/** Visible on long-form blog posts — sets trust before any comparison tables. */
+/** Says who wrote the article before any comparison in it. */
 export function BlogHonestyBanner() {
-  return (
-    <div className="mb-10 rounded-xl border border-[#7C3AED]/20 bg-[#7C3AED]/[0.06] px-5 py-4 text-[14px] leading-relaxed text-zinc-600">
-      <p className="font-medium text-[#6D28D9]">Honest editorial standard</p>
-      <p className="mt-1.5">{EDITORIAL_DISCLAIMER}</p>
-    </div>
-  );
+  return <p className="mb-10 border-l-[3px] border-[#5a49e6] pl-5 text-[15px] leading-relaxed text-zinc-600">{EDITORIAL_DISCLAIMER}</p>;
 }

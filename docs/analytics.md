@@ -30,7 +30,7 @@ Pageviews use `capture_pageview: 'history_change'`, so the old manual `PostHogPa
 - **Identify traits:** only `role`, `workspace_id`, `auth_method`, `signup_at`, first-touch UTMs and plan traits (`plan`, `plan_status`, `billing_cycle`, `seats`). **No email or name.** This change removed the email trait the old code sent.
 - **Dispositions** are forced to a slug (`safeSlug`). Notes are never sent.
 - **Reset on logout:** `resetAnalytics()` runs in the user menu sign-out and after account deletion, and when the session ends in another tab. Signing in as a different user also resets the browser first.
-- **Europe:** browsers on a European time zone are counted without cookies or a stored visitor id (`persistence: 'memory'`, first touch and known user kept in memory) and never replayed, because there is no consent banner. One thing is still stored: the `gd_signup_tracked` flag after a sign-up, so it is not counted twice.
+- **Consent:** nothing loads in the browser until the visitor presses Accept in the cookie message (`lib/analytics/consent.ts`). Server events (`plan_started`, `plan_cancelled`) do not depend on it; the privacy page says so.
 - **Exceptions:** `capture_exceptions: false` (Sentry owns errors).
 
 Recommended PostHog project settings: turn on "Discard client IP data" and set a data retention period.

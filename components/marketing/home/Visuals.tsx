@@ -31,11 +31,18 @@ export function PowerList() {
   );
 }
 
-/** Two tracks, you and them, from fixed numbers so server and browser draw the same. */
-const TRACK = Array.from({ length: 64 }, (_, i) => {
-  const them = Math.floor(i / 9) % 2 === 1;
-  return { them, h: 5 + ((i * 7919) % 17) };
-});
+/** The call as it sounds: who speaks (you, them), how loud, and the pauses between. Fixed, so server and browser draw the same. */
+const TURNS: [them: boolean, loud: number[]][] = [
+  [true, [3, 9, 14, 7, 2]],
+  [false, [4, 12, 19, 21, 13, 6, 2, 8, 17, 20, 15, 9, 4]],
+  [true, [6, 11, 5, 2]],
+  [false, [5, 14, 10, 18, 22, 16, 8, 3]],
+  [true, [2, 7, 15, 21, 18, 11, 13, 19, 16, 9, 5, 2, 6, 14, 17, 8, 3]],
+  [false, [7, 13, 4]],
+  [true, [4, 10, 18, 14, 6, 2]],
+  [false, [3, 11, 16, 19, 12, 5, 9, 4]],
+];
+const TRACK = TURNS.flatMap(([them, loud], t) => loud.map((h, i) => ({ them, h, x: (TURNS.slice(0, t).reduce((n, [, l]) => n + l.length + 1, 0) + i) * 4.5 })));
 
 export function CallRecord() {
   return (
@@ -44,7 +51,7 @@ export function CallRecord() {
       <div className="gd-track">
         <span className="gd-play"><Play size={15} fill="currentColor" /></span>
         <svg viewBox="0 0 320 52" preserveAspectRatio="none">
-          {TRACK.map((b, i) => <rect key={i} x={i * 5} width={3} rx={1.5} height={b.h} y={b.them ? 28 : 24 - b.h} fill={b.them ? 'var(--live)' : 'var(--violet)'} />)}
+          {TRACK.map((b, i) => <rect key={i} x={b.x} width={2.5} rx={1.25} height={b.h} y={b.them ? 28 : 24 - b.h} fill={b.them ? 'var(--live)' : 'var(--violet)'} />)}
         </svg>
       </div>
       <div className="gd-lines">

@@ -25,13 +25,19 @@ test('pages go out without the search, and events without phone numbers', () => 
   assert.ok(sent().some((a) => a[0] === 'event' && a[1] === 'sign_up' && a[2].method === 'email'));
   assert.ok(sent().some((a) => a[1] === 'page_view' && a[2].page_location === 'https://app.growthdialer.com/v2/inbox'));
 });
-test('no cookies in Europe, no ads anywhere', () => {
-  const rules = sent().filter((a) => a[0] === 'consent').map((a) => a[2]);
-  assert.equal(rules[0].analytics_storage, 'denied'); assert.ok(rules[0].region.includes('DE') && rules[0].region.includes('GB'));
-  for (const r of rules) assert.deepEqual([r.ad_storage, r.ad_user_data, r.ad_personalization], ['denied', 'denied', 'denied']);
+test('declining later stops counting, accepting starts it again', () => {
+  g.stopGoogle();
+  const before = sent().length;
+  g.googlePage('/pricing'); g.googleEvent('signed_up', {});
+  assert.equal(sent().length, before);
+  assert.deepEqual(sent().at(-1), ['consent', 'update', { analytics_storage: 'denied' }]);
+  assert.equal(g.initGoogle(), true); assert.ok(sent().some((a) => a[1] === 'update' && a[2].analytics_storage === 'granted'));
 });
-test('Europe is counted without cookies, by time zone', async () => {
-  const { inCookielessRegion } = await import('../lib/analytics/privacy.ts');
-  for (const zone of ['Europe/Berlin', 'Europe/London', 'Atlantic/Canary', 'Atlantic/Faeroe', 'Asia/Nicosia', '']) assert.equal(inCookielessRegion(zone), true, zone);
-  for (const zone of ['America/New_York', 'Asia/Karachi', 'Australia/Sydney']) assert.equal(inCookielessRegion(zone), false, zone);
+test('no ads anywhere', () => {
+  const rules = sent().filter((a) => a[0] === 'consent' && a[1] === 'default').map((a) => a[2]);
+  assert.ok(rules.length > 0);
+  const updates = sent().filter((a) => a[0] === 'consent' && a[1] === 'update').map((a) => a[2]);
+  assert.ok(updates.length > 0);
+  for (const u of updates) for (const k of ['ad_storage', 'ad_user_data', 'ad_personalization']) assert.notEqual(u[k], 'granted');
+  for (const r of rules) assert.deepEqual([r.ad_storage, r.ad_user_data, r.ad_personalization], ['denied', 'denied', 'denied']);
 });

@@ -54,16 +54,16 @@ export const ROADMAP_NOT_LIVE = [
 ] as const;
 
 export const EDITORIAL_DISCLAIMER =
-  'Editorial note: Competitor pricing and features reflect public list prices as of April 2026. Verify with each vendor before purchasing. GrowthDialer labels live vs roadmap features on our site — this article follows the same standard.';
+  'We make GrowthDialer, so we are not neutral. Facts about other tools come from their own public pages. Who should choose which is our opinion. Prices change, so check theirs before you buy.';
 
 export const NO_VANITY_METRICS =
   'We do not publish customer counts, star ratings, or performance guarantees we cannot verify. Start a free trial and judge the product on your own calls.';
 
 export const AUTHOR_BIO =
-  'Written by the GrowthDialer team from building and using our own dialer. Live features are separated from roadmap items in every guide.';
+  'We build a sales dialer and make calls with it ourselves. That is the point of view you get here.';
 
 export const BLOG_CTA =
-  `Start a 7-day free trial, no credit card — call your own list with the power dialer. Plans start at ${planPriceLine('starter')}.`;
+  `Start a 7-day free trial, no credit card. Call your own list with the power dialer. Plans start at ${planPriceLine('starter')}.`;
 
 /** @deprecated Use LIVE_TODAY — kept for older imports */
 export const SHIPPED_TODAY = LIVE_TODAY;

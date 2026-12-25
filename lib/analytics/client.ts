@@ -2,15 +2,17 @@
  * Browser analytics (product analytics only — errors stay in the error tracker).
  *
  * Safe by default:
- * - no-op when no key is set (see posthogKey), outside the browser, or when
- *   the visitor sends Do-Not-Track / Global Privacy Control;
+ * - no-op when no key is set (see posthogKey), outside the browser, until the
+ *   visitor accepts the cookie banner, or when the visitor sends
+ *   Do-Not-Track / Global Privacy Control (see ./consent);
  * - session replay masks every input and all text, and blocks media;
  * - autocapture never records element text or attributes;
  * - every event, pageview and person property passes through `scrubCapture`.
  */
 import posthog, { type CaptureResult } from 'posthog-js';
-import { inCookielessRegion, scrubProperties, sanitizeUrl } from './privacy';
-import { googleEvent, googleId, initGoogle } from './google';
+import { scrubProperties, sanitizeUrl } from './privacy';
+import { googleEvent, googleId, initGoogle, stopGoogle } from './google';
+import { browserPrivacySignal, currentConsent } from './consent';
 import { WORKSPACE_GROUP, type AnalyticsEventName, type AnalyticsEvents, type DialMode, type FirstTouch } from './events';
 
 const DEFAULT_HOST = 'https://us.i.posthog.com';
@@ -28,13 +30,14 @@ function posthogKey(): string {
   return process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim() || process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim() || '';
 }
 
-function privacySignalSet(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const nav = navigator as Navigator & { globalPrivacyControl?: boolean; msDoNotTrack?: string };
-  const win = window as Window & { doNotTrack?: string };
-  const dnt = nav.doNotTrack ?? win.doNotTrack ?? nav.msDoNotTrack;
-  return dnt === '1' || dnt === 'yes' || nav.globalPrivacyControl === true;
-}
+/**
+ * The landing URL and referrer as first seen, kept in memory only, so first
+ * touch is still right when the visitor accepts on a later page.
+ */
+const landing: { search: string; referrer: string; path: string } | null =
+  typeof window !== 'undefined'
+    ? { search: window.location.search, referrer: document.referrer, path: window.location.pathname }
+    : null;
 
 function safeStorage(): Storage | null {
   try {
@@ -42,20 +45,6 @@ function safeStorage(): Storage | null {
   } catch {
     return null;
   }
-}
-
-type KeyValue = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-
-const memory = new Map<string, string>();
-const memoryStorage: KeyValue = {
-  getItem: (key) => memory.get(key) ?? null,
-  setItem: (key, value) => void memory.set(key, value),
-  removeItem: (key) => void memory.delete(key),
-};
-
-/** Where first touch and the known user are kept. In Europe that is this page only, never the browser. */
-function visitorStorage(): KeyValue | null {
-  return inCookielessRegion() ? memoryStorage : safeStorage();
 }
 
 /** before_send hook: scrub properties, person properties and URLs on every event. */
@@ -71,40 +60,59 @@ function scrubCapture(cr: CaptureResult | null): CaptureResult | null {
 
 /** Store first-touch attribution once, before anything else rewrites the URL. */
 function recordFirstTouch() {
-  const storage = visitorStorage();
+  const storage = safeStorage();
   if (!storage || storage.getItem(FIRST_TOUCH_KEY)) return;
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(landing?.search ?? window.location.search);
   const touch: FirstTouch = {};
   for (const key of ['source', 'medium', 'campaign', 'term', 'content'] as const) {
     const value = params.get(`utm_${key}`)?.slice(0, 120);
     if (value) touch[`first_utm_${key}`] = value;
   }
   try {
-    if (document.referrer) {
-      const host = new URL(document.referrer).hostname;
+    const referrer = landing?.referrer ?? document.referrer;
+    if (referrer) {
+      const host = new URL(referrer).hostname;
       if (host && host !== window.location.hostname) touch.first_referring_domain = host;
     }
   } catch {
     /* ignore malformed referrer */
   }
-  touch.first_landing_path = sanitizeUrl(window.location.pathname);
+  touch.first_landing_path = sanitizeUrl(landing?.path ?? window.location.pathname);
   storage.setItem(FIRST_TOUCH_KEY, JSON.stringify(touch));
 }
 
 export function getFirstTouch(): FirstTouch {
   try {
-    const raw = visitorStorage()?.getItem(FIRST_TOUCH_KEY);
+    const raw = safeStorage()?.getItem(FIRST_TOUCH_KEY);
     return raw ? (JSON.parse(raw) as FirstTouch) : {};
   } catch {
     return {};
   }
 }
 
-/** Called once from instrumentation-client.ts. */
+let optedOut = false;
+
+/**
+ * Called from instrumentation-client.ts on load and again when the visitor
+ * accepts the cookie banner. Does nothing without consent.
+ */
 export function initAnalytics() {
-  if (initialized || typeof window === 'undefined') return;
+  if (typeof window === 'undefined') return;
+  if (currentConsent() !== 'granted') return;
+  if (counting) {
+    if (optedOut) {
+      try {
+        initGoogle();
+        if (initialized) posthog.opt_in_capturing();
+        optedOut = false;
+      } catch {
+        /* ignore */
+      }
+    }
+    return;
+  }
   const key = posthogKey();
-  if ((!key && !googleId()) || privacySignalSet()) return;
+  if ((!key && !googleId()) || browserPrivacySignal()) return;
 
   try {
     recordFirstTouch();
@@ -114,9 +122,6 @@ export function initAnalytics() {
       api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || DEFAULT_HOST,
       ui_host: process.env.NEXT_PUBLIC_POSTHOG_UI_HOST?.trim() || undefined,
       person_profiles: 'identified_only',
-      // We have no consent banner, so visitors in Europe are counted without cookies or a stored visitor id.
-      persistence: inCookielessRegion() ? 'memory' : 'localStorage+cookie',
-      disable_session_recording: inCookielessRegion(),
       capture_pageview: 'history_change',
       capture_pageleave: 'if_capture_pageview',
       respect_dnt: true,
@@ -141,13 +146,28 @@ export function initAnalytics() {
   }
 }
 
+/** Called when the visitor declines after having accepted: stop capture and forget the visitor id. */
+export function stopAnalytics() {
+  if (!counting || optedOut) return;
+  try {
+    stopGoogle();
+    if (initialized) {
+      posthog.opt_out_capturing();
+      posthog.reset();
+    }
+  } catch {
+    /* ignore */
+  }
+  optedOut = true;
+}
+
 export function analyticsEnabled(): boolean {
-  return counting;
+  return counting && !optedOut;
 }
 
 /** Capture a typed product event. No-op when analytics is disabled. */
 export function track<E extends AnalyticsEventName>(event: E, properties: AnalyticsEvents[E]) {
-  if (!counting) return;
+  if (!analyticsEnabled()) return;
   try {
     const mode = activeDialMode;
     const props = { ...(properties as Record<string, unknown>) };
@@ -190,9 +210,9 @@ export interface IdentifyInput {
  * workspace in single-user mode, so the workspace group key is the user id.
  */
 export function identifyUser({ userId, signupAt, role, authMethod }: IdentifyInput) {
-  if (!initialized || !userId) return;
+  if (!analyticsEnabled() || !userId) return;
   try {
-    const storage = visitorStorage();
+    const storage = safeStorage();
     const previous = storage?.getItem(IDENTIFIED_KEY);
     if (previous && previous !== userId) posthog.reset();
     const workspaceId = userId;
@@ -216,7 +236,7 @@ export interface PlanTraits {
 }
 
 export function setPlanTraits(userId: string, traits: PlanTraits) {
-  if (!initialized || !userId) return;
+  if (!analyticsEnabled() || !userId) return;
   try {
     posthog.setPersonProperties({ ...traits });
     posthog.group(WORKSPACE_GROUP, userId, { ...traits });
@@ -229,7 +249,7 @@ export function setPlanTraits(userId: string, traits: PlanTraits) {
 export function trackSignup(userId: string, method: string) {
   const storage = safeStorage();
   const flag = `${SIGNUP_FLAG_PREFIX}${userId}`;
-  if (!counting || storage?.getItem(flag)) return;
+  if (!analyticsEnabled() || storage?.getItem(flag)) return;
   storage?.setItem(flag, '1');
   identifyUser({ userId, signupAt: new Date().toISOString(), authMethod: method });
   track('signed_up', { method, ...getFirstTouch() });
@@ -243,7 +263,7 @@ export function signupAlreadyTracked(userId: string): boolean {
 /** Call on logout so the next user on this browser is not merged into this one. */
 export function resetAnalytics() {
   activeDialMode = null;
-  visitorStorage()?.removeItem(IDENTIFIED_KEY);
+  safeStorage()?.removeItem(IDENTIFIED_KEY);
   if (!initialized) return;
   try {
     posthog.reset();
