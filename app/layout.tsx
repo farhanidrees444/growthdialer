@@ -25,6 +25,7 @@ const dmSans = localFont({
 const jetbrainsMono = localFont({
   src: "./fonts/jetbrains-mono.woff2",
   variable: "--font-jetbrains",
+  preload: false, // the app and sign-in pages do not use it; some marketing pages do, for labels
   weight: "100 800",
   display: "swap",
 });
@@ -32,13 +33,6 @@ const jetbrainsMono = localFont({
 const inter = localFont({
   src: "./fonts/inter.woff2",
   variable: "--font-inter",
-  weight: "100 900",
-  display: "swap",
-});
-
-const hanken = localFont({
-  src: "./fonts/hanken-grotesk.woff2",
-  variable: "--font-hanken",
   weight: "100 900",
   display: "swap",
 });
@@ -155,7 +149,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bricolage.variable} ${dmSans.variable} ${jetbrainsMono.variable} ${inter.variable} ${hanken.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${dmSans.variable} ${jetbrainsMono.variable} ${inter.variable} h-full antialiased`}
     >
       <head>
         <script

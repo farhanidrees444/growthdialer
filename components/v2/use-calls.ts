@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { pollWhileVisible } from '@/lib/v2/poll';
 
 export interface CallItem {
   id: string;
@@ -46,8 +47,7 @@ export function useCalls(days = 14, person = '') {
 
   useEffect(() => {
     queueMicrotask(() => void load());
-    const timer = window.setInterval(() => void load(), 30_000);
-    return () => window.clearInterval(timer);
+    return pollWhileVisible(() => void load(), 30_000);
   }, [load]);
 
   return { calls, failed, capped, reload: load };

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Check, CheckCheck, CircleAlert, PhoneIncoming, PhoneMissed, PhoneOutgoing, Send, Voicemail } from 'lucide-react';
 import type { CallItem } from '@/components/v2/use-calls';
 import { formatDuration } from '@/lib/v2/call-view';
+import { pollWhileVisible } from '@/lib/v2/poll';
 import type { TextRow, TextThread } from '@/lib/v2/texting-rules';
 import { MAX_TEXT_LENGTH } from '@/lib/v2/texting-rules';
 
@@ -23,8 +24,7 @@ export function useTexts() {
   }, []);
   useEffect(() => {
     queueMicrotask(() => void load());
-    const timer = window.setInterval(() => void load(), 20_000);
-    return () => window.clearInterval(timer);
+    return pollWhileVisible(() => void load(), 20_000);
   }, [load]);
   return { threads, available, unread: (threads ?? []).reduce((n, t) => n + t.unread, 0), reload: load };
 }
@@ -87,8 +87,7 @@ export function Conversation({ number, name, calls, onSent }: { number: string; 
   }, [number]);
   useEffect(() => {
     queueMicrotask(() => void load());
-    const timer = window.setInterval(() => void load(), 8000);
-    return () => window.clearInterval(timer);
+    return pollWhileVisible(() => void load(), 8000);
   }, [load]);
   // Stay at the newest message when one arrives.
   useEffect(() => {

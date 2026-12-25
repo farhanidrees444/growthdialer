@@ -19,6 +19,7 @@ import { createClient } from '@/lib/supabase/client';
 import { BrandMarkSvg, BrandWordmarkSvg } from '@/components/ui/brand-logo';
 import { Tour } from '@/components/v2/tour';
 import { OPEN, type Limits } from '@/lib/v2/plan';
+import { pollWhileVisible } from '@/lib/v2/poll';
 
 /** Callers waiting for a call back; refreshed every minute. */
 function useInboxWaiting(): { calls: number; texts: number; known: boolean } {
@@ -32,8 +33,8 @@ function useInboxWaiting(): { calls: number; texts: number; known: boolean } {
         .catch(() => undefined);
     };
     load();
-    const timer = window.setInterval(load, 60_000);
-    return () => { alive = false; window.clearInterval(timer); };
+    const rest = pollWhileVisible(load, 60_000);
+    return () => { alive = false; rest(); };
   }, []);
   return waiting;
 }

@@ -13,8 +13,8 @@ Sentry.init({
   // Session replay is added only after the visitor accepts the cookie banner (below).
   integrations: [],
 
-  // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
-  tracesSampleRate: 1,
+  // One page load in ten is timed. Errors are always sent.
+  tracesSampleRate: 0.1,
   // Enable logs to be sent to Sentry
   enableLogs: true,
 
@@ -33,22 +33,40 @@ Sentry.init({
 
 // Product analytics and session replay start only after cookie consent
 // (PostHog needs a key, Google Analytics has its own built-in id; DNT/GPC turns both off).
-let replayAdded = false;
+// Kept here instead of asking Sentry.getReplay(), which would pull the recorder into every page.
+let replay: ReturnType<typeof import("./lib/analytics/replay").replayIntegration> | null = null;
 let replayStopped = false;
+let replayLoading = false;
+// The recorder is large, so it is fetched after the page has loaded, and added only if the visitor still agrees.
+function loadReplayWhenQuiet() {
+  if (replayLoading) return;
+  replayLoading = true;
+  const add = () => {
+    void import("./lib/analytics/replay")
+      .then((m) => {
+        if (replay || currentConsent() !== "granted") return;
+        replay = m.replayIntegration();
+        Sentry.addIntegration(replay);
+      })
+      .catch(() => undefined) // never break the app
+      .finally(() => { replayLoading = false; });
+  };
+  const whenQuiet = () => {
+    if ("requestIdleCallback" in window) window.requestIdleCallback(add, { timeout: 8000 });
+    else setTimeout(add, 3000);
+  };
+  if (document.readyState === "complete") whenQuiet();
+  else window.addEventListener("load", whenQuiet, { once: true });
+}
 function startConsentedTracking() {
   initAnalytics();
-  if (!replayAdded) {
-    replayAdded = true;
-    try {
-      Sentry.addIntegration(Sentry.replayIntegration());
-    } catch {
-      /* never break the app */
-    }
+  if (!replay) {
+    loadReplayWhenQuiet();
   } else if (replayStopped) {
     // Accepted again after a decline: back to keeping replays of errors only.
     replayStopped = false;
     try {
-      Sentry.getReplay()?.startBuffering();
+      replay.startBuffering();
     } catch {
       /* never break the app */
     }
@@ -61,9 +79,9 @@ onConsentChange((choice) => {
     startConsentedTracking();
   } else {
     stopAnalytics();
-    replayStopped = replayAdded;
+    replayStopped = replay !== null;
     try {
-      Sentry.getReplay()?.stop();
+      void replay?.stop();
     } catch {
       /* ignore */
     }
