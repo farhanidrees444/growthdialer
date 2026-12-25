@@ -101,7 +101,7 @@ export default function Page() {
 
         <section id="prices" className="scroll-mt-28">
           <h2 className={artH2}>Prices for 1, 3 and 10 people</h2>
-          <p className={artP}>We read each pricing page on December 25, 2026, and took the cheapest plan that calls several people at once. Prices are in US dollars for one month, before tax, without any discount you might negotiate.</p>
+          <p className={artP}>We read each pricing page on December 25, 2026, and took the cheapest plan that calls several people at once. Prices are in US dollars for one month, before tax, to the nearest dollar, without any discount you might negotiate.</p>
           <ArticleTable
             label="Monthly price of parallel dialers for one, three and ten people"
             head={['Tool and plan', '1 person', '3 people', '10 people', 'Lines at once']}
@@ -114,7 +114,7 @@ export default function Page() {
               ['Autotouch', ...AUTOTOUCH, 'Up to 6'],
             ]}
           />
-          <p className={artP}>Two notes on the table. PowerDialer.ai does not say whether its price is for one person or an account, so we left the team columns open. Autotouch looks the most expensive for one person, but its price includes credits for finding phone numbers and emails, and each person after the second adds $100. If you already pay for a data tool, compare the two together.</p>
+          <p className={artP}>Two notes on the table. PowerDialer.ai does not say whether its price is for one person or an account. One person pays $139 either way, but we cannot tell what a team pays. That price is also for a year paid at once, while the others are month to month. Autotouch looks the most expensive for one person, but its price includes credits for finding phone numbers and emails, and each person after the second adds $100. If you already pay for a data tool, compare the two together.</p>
           <p className={artP}>Paying for a year brings some of these down. Our Pro plan goes from {usd(PRO.monthly)} to {usd(PRO.annual)} a month, paid as {usd(PRO.annualBilled)} once. Do not do that with any dialer in your first month, ours included. You will know after three weeks if your reps still open it.</p>
         </section>
 
