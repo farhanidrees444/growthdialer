@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PostHogProvider } from "@/components/PostHogProvider";
 import { AppToaster } from "@/components/ui/app-toaster";
+import { CookieConsent } from "@/components/CookieConsent";
 import "./globals.css";
 import { planOffersJsonLd } from "@/lib/marketing/plan-pricing";
 
@@ -64,9 +65,6 @@ export const metadata: Metadata = {
     "sales calling platform",
   ],
   authors: [{ name: "GrowthDialer" }],
-  alternates: {
-    canonical: "https://growthdialer.com",
-  },
   robots: {
     index: true,
     follow: true,
@@ -86,7 +84,7 @@ export const metadata: Metadata = {
     title: "GrowthDialer — AI Sales Dialer",
     description: "Power and parallel dialing, call transcripts, AI summaries, and a receptionist for the calls you miss.",
     type: "website",
-    url: "https://growthdialer.com",
+    siteName: "GrowthDialer",
     images: [
       {
         url: "https://growthdialer.com/og-image.png",
@@ -174,6 +172,7 @@ export default function RootLayout({
           </TooltipProvider>
         </PostHogProvider>
         <AppToaster />
+        <CookieConsent />
       </body>
     </html>
   );

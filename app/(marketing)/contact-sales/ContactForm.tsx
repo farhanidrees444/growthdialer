@@ -6,8 +6,6 @@ import { Loader2, Check } from 'lucide-react';
 import { readAttribution } from '@/lib/marketing/attribution';
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
-const inputClass =
-  'w-full rounded-xl border border-zinc-950/[0.10] bg-white px-4 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 outline-none transition focus:border-[#7C3AED]/50 focus:ring-2 focus:ring-[#7C3AED]/20';
 
 type FieldErrors = Partial<Record<'name' | 'email' | 'company' | 'message', string[]>>;
 
@@ -105,7 +103,7 @@ export function ContactForm() {
 
   const fieldError = (k: keyof FieldErrors) =>
     fieldErrors[k]?.[0] ? (
-      <p id={`${k}-error`} className="mt-1 text-xs text-red-600">
+      <p id={`${k}-error`} className="mt-1.5 text-sm text-red-700">
         {fieldErrors[k]?.[0]}
       </p>
     ) : null;
@@ -116,7 +114,7 @@ export function ContactForm() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: EASE_OUT }}
-        className="relative overflow-hidden rounded-2xl border border-emerald-600/20 bg-emerald-50 p-8 text-center"
+        className="relative overflow-hidden rounded-2xl bg-white p-10 text-center"
       >
         <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-700">
           <Check className="h-5 w-5" />
@@ -127,26 +125,26 @@ export function ContactForm() {
   }
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} className="pm-card relative overflow-hidden p-6 sm:p-8">
+    <form ref={formRef} onSubmit={onSubmit} className="gd-form relative overflow-hidden">
       <div className="space-y-4">
         <div>
-          <label htmlFor="name" className="mb-1.5 block text-xs font-medium text-zinc-600">Name</label>
-          <input id="name" name="name" required minLength={2} maxLength={200} autoComplete="name" aria-invalid={!!fieldErrors.name} aria-describedby={fieldErrors.name ? 'name-error' : undefined} className={inputClass} placeholder="Your name" />
+          <label htmlFor="name">Name</label>
+          <input id="name" name="name" required minLength={2} maxLength={200} autoComplete="name" aria-invalid={!!fieldErrors.name} aria-describedby={fieldErrors.name ? 'name-error' : undefined} placeholder="Your name" />
           {fieldError('name')}
         </div>
         <div>
-          <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-zinc-600">Work email</label>
-          <input id="email" name="email" type="email" required maxLength={320} autoComplete="email" aria-invalid={!!fieldErrors.email} aria-describedby={fieldErrors.email ? 'email-error' : undefined} className={inputClass} placeholder="you@company.com" />
+          <label htmlFor="email">Work email</label>
+          <input id="email" name="email" type="email" required maxLength={320} autoComplete="email" aria-invalid={!!fieldErrors.email} aria-describedby={fieldErrors.email ? 'email-error' : undefined} placeholder="you@company.com" />
           {fieldError('email')}
         </div>
         <div>
-          <label htmlFor="company" className="mb-1.5 block text-xs font-medium text-zinc-600">Company</label>
-          <input id="company" name="company" required maxLength={200} autoComplete="organization" aria-invalid={!!fieldErrors.company} aria-describedby={fieldErrors.company ? 'company-error' : undefined} className={inputClass} placeholder="Your company" />
+          <label htmlFor="company">Company</label>
+          <input id="company" name="company" required maxLength={200} autoComplete="organization" aria-invalid={!!fieldErrors.company} aria-describedby={fieldErrors.company ? 'company-error' : undefined} placeholder="Your company" />
           {fieldError('company')}
         </div>
         <div>
-          <label htmlFor="team_size" className="mb-1.5 block text-xs font-medium text-zinc-600">Team size <span className="text-zinc-400">(optional)</span></label>
-          <select id="team_size" name="team_size" defaultValue="" className={inputClass}>
+          <label htmlFor="team_size">Team size <span className="font-normal text-[#565664]">(optional)</span></label>
+          <select id="team_size" name="team_size" defaultValue="">
             <option value="">Select</option>
             <option value="1">Just me</option>
             <option value="2-5">2–5 reps</option>
@@ -156,7 +154,7 @@ export function ContactForm() {
           </select>
         </div>
         <fieldset>
-          <legend className="mb-1.5 block text-xs font-medium text-zinc-600">What would you like?</legend>
+          <legend>What would you like?</legend>
           <div className="flex gap-2">
             {([
               ['sales', 'Talk to sales'],
@@ -164,7 +162,7 @@ export function ContactForm() {
             ] as const).map(([value, label]) => (
               <label
                 key={value}
-                className="flex-1 cursor-pointer rounded-xl border border-zinc-950/[0.10] px-3 py-2 text-center text-sm text-zinc-600 transition has-[:checked]:border-[#7C3AED]/50 has-[:checked]:bg-[#7C3AED]/5 has-[:checked]:text-zinc-950 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#7C3AED]/20"
+                className="!mb-0 flex-1 cursor-pointer rounded-[10px] border border-[#c9c9d6] px-3 py-3 text-center transition has-[:checked]:border-[#5a49e6] has-[:checked]:bg-[#f0eefe] has-[:checked]:text-[#4534c9] has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-[#d8d3fc]"
               >
                 <input
                   type="radio"
@@ -179,8 +177,8 @@ export function ContactForm() {
           </div>
         </fieldset>
         <div>
-          <label htmlFor="message" className="mb-1.5 block text-xs font-medium text-zinc-600">How can we help?</label>
-          <textarea id="message" name="message" rows={4} required minLength={10} maxLength={5000} aria-invalid={!!fieldErrors.message} aria-describedby={fieldErrors.message ? 'message-error' : undefined} className={`${inputClass} resize-none`} placeholder="Tell us about your team and what you're looking for." />
+          <label htmlFor="message">How can we help?</label>
+          <textarea id="message" name="message" rows={4} required minLength={10} maxLength={5000} aria-invalid={!!fieldErrors.message} aria-describedby={fieldErrors.message ? 'message-error' : undefined} className="resize-none" placeholder="Tell us about your team and what you're looking for." />
           {fieldError('message')}
         </div>
         {/* Honeypot: hidden from people and screen readers; bots fill it. */}
@@ -192,14 +190,15 @@ export function ContactForm() {
           <input key={k} type="hidden" name={k} defaultValue="" />
         ))}
         {error && (
-          <p className="text-sm text-red-600" role="alert">
+          <p className="text-sm text-red-700" role="alert">
             {error}
           </p>
         )}
         <button
           type="submit"
           disabled={loading}
-          className="pm-btn pm-btn-primary w-full justify-center disabled:opacity-60"
+          className="gd-btn w-full disabled:opacity-60"
+          data-kind="brand"
         >
           {loading ? <><Loader2 className="h-4 w-4 animate-spin" /><span className="sr-only">Sending…</span></> : 'Send message'}
         </button>

@@ -2,7 +2,6 @@
 
 import './marketing-motion.css';
 import { useEffect } from 'react';
-import { ScrollProgress } from '@/components/marketing/v2/motion';
 import { captureAttribution } from '@/lib/marketing/attribution';
 
 /**
@@ -21,7 +20,6 @@ export default function MarketingLayout({
 
   return (
     <div className="marketing-site theme-marketing">
-      <ScrollProgress />
       {children}
     </div>
   );

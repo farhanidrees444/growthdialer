@@ -1,6 +1,15 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { pageNow } from '@/lib/v2/old-pages'
+import { isNoindexHost, NOINDEX_HEADER_VALUE } from '@/lib/marketing/crawl'
+
+/** Only growthdialer.com is indexable; app, admin and preview hosts are not. */
+function withCrawlHeaders(request: NextRequest, response: NextResponse) {
+  if (isNoindexHost(request.headers.get('host'))) {
+    response.headers.set('X-Robots-Tag', NOINDEX_HEADER_VALUE)
+  }
+  return response
+}
 
 const PROTECTED = [
   '/dashboard', '/dialer', '/leads', '/call-logs', '/sequences', '/leaderboard',
@@ -18,6 +27,10 @@ function toLogin(request: NextRequest) {
 }
 
 export async function proxy(request: NextRequest) {
+  return withCrawlHeaders(request, await handle(request))
+}
+
+async function handle(request: NextRequest): Promise<NextResponse> {
   // No session cookie: a visitor on the website, or signed out. Nothing to look up.
   if (!request.cookies.getAll().some(({ name }) => /^sb-.+-auth-token/.test(name))) {
     return isProtected(request.nextUrl.pathname) ? toLogin(request) : NextResponse.next({ request })
@@ -65,5 +78,5 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // API routes check the session themselves (lib/supabase/server.ts, which also renews the cookie),
   // so running this first only did the same lookup twice.
-  matcher: ['/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+  matcher: ['/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
 }

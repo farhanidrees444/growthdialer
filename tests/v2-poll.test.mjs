@@ -29,7 +29,7 @@ test('the sign-in check covers pages, not API calls or files', () => {
   const src = readFileSync(new URL('../proxy.ts', import.meta.url), 'utf8');
   const matcher = new RegExp(`^${src.match(/matcher: \['(.+)'\]/)[1].replaceAll('\\\\', '\\')}$`);
   for (const path of ['/', '/v2', '/v2/dialer', '/login', '/billing', '/dashboard', '/apiary']) assert.match(path, matcher);
-  for (const path of ['/api/v2/home', '/api/telnyx/webhook', '/_next/static/a.js', '/logo.png', '/sitemap.xml']) assert.doesNotMatch(path, matcher);
+  for (const path of ['/api/v2/home', '/api/telnyx/webhook', '/_next/static/a.js', '/logo.png']) assert.doesNotMatch(path, matcher);
 });
 test('the heartbeat that lets a hidden tab ring is never paused', () => {
   const src = readFileSync(new URL('../components/v2/phone.tsx', import.meta.url), 'utf8');

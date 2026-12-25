@@ -4,10 +4,14 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { googlePage } from "./lib/analytics/google";
-import { initAnalytics } from "./lib/analytics/client";
+import { initAnalytics, stopAnalytics } from "./lib/analytics/client";
+import { currentConsent, onConsentChange } from "./lib/analytics/consent";
 
 Sentry.init({
   dsn: "https://60fb19c95d0013b0e7eb4323b7018b7d@o4511438645624832.ingest.us.sentry.io/4511438647197696",
+
+  // Session replay is added only after the visitor accepts the cookie banner (below).
+  integrations: [],
 
   // One page load in ten is timed. Errors are always sent.
   tracesSampleRate: 0.1,
@@ -27,16 +31,62 @@ Sentry.init({
   sendDefaultPii: false, // no IPs, cookies or user PII in error reports
 });
 
-// The session recorder is large, so it loads after the page is up and running.
-const addReplay = () => {
-  void import("./lib/analytics/replay").then((m) => Sentry.addIntegration(m.replayIntegration())).catch(() => undefined);
-};
-const whenQuiet = () => ("requestIdleCallback" in window ? window.requestIdleCallback(addReplay, { timeout: 8000 }) : setTimeout(addReplay, 3000));
-if (document.readyState === "complete") whenQuiet();
-else window.addEventListener("load", whenQuiet, { once: true });
+// Product analytics and session replay start only after cookie consent
+// (no-op without NEXT_PUBLIC_POSTHOG_KEY or with DNT/GPC set).
+// Kept here instead of asking Sentry.getReplay(), which would pull the recorder into every page.
+let replay: ReturnType<typeof import("./lib/analytics/replay").replayIntegration> | null = null;
+let replayStopped = false;
+let replayLoading = false;
+// The recorder is large, so it is fetched after the page has loaded, and added only if the visitor still agrees.
+function loadReplayWhenQuiet() {
+  if (replayLoading) return;
+  replayLoading = true;
+  const add = () => {
+    void import("./lib/analytics/replay")
+      .then((m) => {
+        if (replay || currentConsent() !== "granted") return;
+        replay = m.replayIntegration();
+        Sentry.addIntegration(replay);
+      })
+      .catch(() => undefined) // never break the app
+      .finally(() => { replayLoading = false; });
+  };
+  const whenQuiet = () => {
+    if ("requestIdleCallback" in window) window.requestIdleCallback(add, { timeout: 8000 });
+    else setTimeout(add, 3000);
+  };
+  if (document.readyState === "complete") whenQuiet();
+  else window.addEventListener("load", whenQuiet, { once: true });
+}
+function startConsentedTracking() {
+  initAnalytics();
+  if (!replay) {
+    loadReplayWhenQuiet();
+  } else if (replayStopped) {
+    // Accepted again after a decline: back to keeping replays of errors only.
+    replayStopped = false;
+    try {
+      replay.startBuffering();
+    } catch {
+      /* never break the app */
+    }
+  }
+}
 
-// Product analytics (no-op without NEXT_PUBLIC_POSTHOG_KEY or with DNT/GPC set).
-initAnalytics();
+if (currentConsent() === "granted") startConsentedTracking();
+onConsentChange((choice) => {
+  if (choice === "granted") {
+    startConsentedTracking();
+  } else {
+    stopAnalytics();
+    replayStopped = replay !== null;
+    try {
+      void replay?.stop();
+    } catch {
+      /* ignore */
+    }
+  }
+});
 
 export function onRouterTransitionStart(...args: Parameters<typeof Sentry.captureRouterTransitionStart>) {
   Sentry.captureRouterTransitionStart(...args);

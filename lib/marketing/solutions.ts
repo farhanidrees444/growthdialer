@@ -4,157 +4,108 @@ import { PRICING_SUMMARY } from './plan-pricing';
 export const SOLUTION_PAGES: Record<string, SolutionPageData> = {
   'sdr-teams': {
     slug: 'sdr-teams',
-    eyebrow: 'SDR Teams',
-    title: 'More connects.',
-    titleAccent: 'Less admin after every dial.',
-    description:
-      'Built for reps who live in the queue: power-dial through call lists, auto-record every conversation, disposition in one click — and keep full call history on every lead.',
-    pains: [
-      {
-        title: 'Queue friction',
-        body: 'Reps lose minutes between calls updating fields. One-click dispositions keep the rhythm unbroken — every outcome logged automatically.',
-      },
-      {
-        title: 'No context at pickup',
-        body: 'Earlier calls, notes, and your script are on screen before the prospect answers, with no tab switching.',
-      },
-      {
-        title: 'Coaching without shadowing',
-        body: 'Managers see calls, pickups, and talk time per rep, then open the recording. On Growth and Pro they can read the summary instead.',
-      },
+    team: 'SDR teams',
+    short: 'A long list, a daily number to hit, and too much time listening to it ring.',
+    title: 'More conversations before lunch',
+    description: 'Your reps are paid to talk. The dialer handles the ringing, the voicemails and the logging, so more of the day is spent with a person on the line.',
+    picture: 'list',
+    points: [
+      { title: 'No gap between calls', body: 'The next lead rings as soon as the last result is saved. On Pro, up to five ring at once.' },
+      { title: 'They know who picked up', body: 'Name, company, earlier calls and the script are on screen when the person answers.' },
+      { title: 'You see the day as it was', body: 'Calls, pickups and talk time for each rep, with the recording behind every number.' },
     ],
-    capabilities: [
-      'Power dialer that starts the next call by itself, parallel dialing on Pro',
-      'One-click outcomes with callback and meeting times',
-      'Call recording, with transcripts and AI summaries on Growth and Pro',
-      'Local numbers, with a daily cap and a health check from your own calls',
-      'CSV import and export today, CRM connectors in development',
+    gets: [
+      'Power dialer on every plan, up to five lines on Pro',
+      'Eight call results, with a date for callbacks and meetings',
+      'Recordings, and transcripts and summaries on Growth and Pro',
+      'Local numbers with a daily limit and a health check',
+      'Leads in and calls out as CSV',
     ],
-    outcome:
-      'SDR managers get connect rates per rep in Reports while reps spend their shift talking — not typing.',
+    end: 'Give the team one good call morning.',
   },
   'ae-teams': {
     slug: 'ae-teams',
-    eyebrow: 'AE Teams',
-    title: 'Every discovery call',
-    titleAccent: 'becomes a searchable record.',
-    description:
-      'AEs run fewer, higher-stakes calls. GrowthDialer keeps the full conversation: recording, transcript, and summary, all on the lead.',
-    pains: [
-      {
-        title: 'Lost nuance in notes',
-        body: 'AEs paraphrase; buyers forget details. On Growth and Pro, full transcripts and short summaries stay on the lead.',
-      },
-      {
-        title: 'Handoff gaps from SDR',
-        body: 'Prior SDR calls, dispositions, and recordings roll up to one lead profile — no Slack threads to reconstruct context.',
-      },
-      {
-        title: 'Missed calls from buyers',
-        body: 'The AI Receptionist answers when you’re in a meeting, takes a message, and puts it in your Inbox. On paid Growth and Pro plans.',
-      },
+    team: 'Account executives',
+    short: 'Fewer calls, bigger ones, and every word matters.',
+    title: 'Remember every word they said',
+    description: 'The price they named, the person who has to sign, the date they promised. It is all on the lead, in their own words, long after the call.',
+    picture: 'record',
+    points: [
+      { title: 'Listen, don’t type', body: 'Recorded calls come back as a transcript and a short summary, so you can stay in the conversation.' },
+      { title: 'Pick up a deal cold', body: 'Every earlier call, note and recording from the rep before you is on one page.' },
+      { title: 'Buyers reach someone', body: 'If they call while you are in a meeting, the AI Receptionist takes a message for you.' },
     ],
-    capabilities: [
-      'Manual dial + click-to-call from lead detail',
+    gets: [
+      'Call straight from the lead, with its history beside you',
       'Transcript and summary of recorded calls on Growth and Pro',
-      'One history per lead with outcomes and notes',
-      'Listen again, or search the transcript for a word',
-      'Calls that ring in the browser, then on your own phone',
+      'Search a transcript for a word, then play that moment',
+      'Calls that ring in the browser first, then on your own phone',
+      'Messages from the calls you miss, on Growth and Pro, within the plan’s receptionist minutes',
     ],
-    outcome:
-      'AEs close with full context. Managers review calls asynchronously instead of joining live.',
+    end: 'Walk into the next call knowing everything.',
   },
   'revenue-ops': {
     slug: 'revenue-ops',
-    eyebrow: 'Revenue Ops',
-    title: 'Call data that',
-    titleAccent: 'stays clean by default.',
-    description:
-      'RevOps runs on clean call objects, consistent dispositions, and exportable metrics. GrowthDialer writes structured records by default — not free-text chaos.',
-    pains: [
-      {
-        title: 'Dirty activity data',
-        body: 'Manual logging creates duplicate tasks and missing durations. Every outbound call registers once with standardized outcomes.',
-      },
-      {
-        title: 'No funnel visibility',
-        body: 'Reports show connects, meetings booked, and talk time by rep, period, and outcome.',
-      },
-      {
-        title: 'Integration backlog',
-        body: 'CRM connectors are in development, HubSpot first. Until yours ships, CSV export keeps every record portable.',
-      },
+    team: 'Revenue operations',
+    short: 'You need call data you can trust, without chasing reps for it.',
+    title: 'Call data nobody had to type',
+    description: 'Each call is saved by the dialer itself, with the same results for the whole team. What you export is what happened.',
+    picture: 'report',
+    points: [
+      { title: 'One set of results', body: 'Everyone picks from the same eight outcomes, so a “callback” means the same thing on every team.' },
+      { title: 'Reports by person and hour', body: 'See who is reaching people, when your leads answer and which numbers are wearing out.' },
+      { title: 'Your data leaves with you', body: 'Leads and calls export as CSV, which every CRM can read. Direct CRM connections are being built, HubSpot first.' },
     ],
-    capabilities: [
-      'The same call outcomes for the whole team',
-      'Every call and recording in one place, filtered by person',
-      'Reports by day, hour, person, and number',
-      'CSV lead import with field mapping',
-      'CRM connectors in development — join the waitlist',
+    gets: [
+      'Every call saved once, with its length and result',
+      'Reports by day, hour, person and number',
+      'CSV import that matches your columns',
+      'Roles for owners, managers and reps',
+      'A public roadmap, so you know what is live and what is not',
     ],
-    outcome:
-      'RevOps gets one dialer that respects data hygiene — and a straight answer on what’s live versus roadmap.',
+    end: 'See a clean week of calls.',
   },
   agencies: {
     slug: 'agencies',
-    eyebrow: 'Agencies',
-    title: 'One dialer.',
-    titleAccent: 'A list for every client.',
-    description:
-      'Agencies running outbound for many brands keep a lead list per client and a number per rep, and export each client’s calls for the report.',
-    pains: [
-      {
-        title: 'Client lists mixed up',
-        body: 'Each client’s leads stay in their own list, and reps call one list at a time.',
-      },
-      {
-        title: 'Per-seat pricing stacks up',
-        body: `Per-seat plans (${PRICING_SUMMARY}) scale by team size — not per-client platform fees.`,
-      },
-      {
-        title: 'Proof of performance',
-        body: 'Export calls with their outcomes as CSV, so clients see the work without getting a login.',
-      },
+    team: 'Agencies',
+    short: 'Many clients, many lists, and a report due on Friday.',
+    title: 'A separate list for every client',
+    description: 'Keep each client’s leads apart, give each rep a number, and send the client their calls at the end of the week.',
+    picture: 'csv',
+    points: [
+      { title: 'New client by lunch', body: 'Upload their list, choose who calls it, and start. There is nothing to install.' },
+      { title: 'You pay for seats, not clients', body: `${PRICING_SUMMARY}. Adding a client does not change the bill.` },
+      { title: 'Proof you did the work', body: 'Export the calls with their results. Clients see what happened without a login.' },
     ],
-    capabilities: [
-      'A lead list per client',
-      'Roles for owner, managers, and reps',
-      'Phone numbers given to each person',
-      'Team invites by email',
-      'Recordings for quality checks and client reports',
+    gets: [
+      'A lead list for each client',
+      'Roles for owners, managers and reps',
+      'A phone number for each person',
+      'Recordings to check the quality of the calls',
+      'Calls and results as CSV for the weekly report',
     ],
-    outcome:
-      'Agencies import a new client’s list in minutes and hand reps a dialer they already know.',
+    end: 'Load one client’s list and see.',
   },
   enterprise: {
     slug: 'enterprise',
-    eyebrow: 'Enterprise',
-    title: 'Outbound at scale',
-    titleAccent: 'with straight answers.',
-    description:
-      'Enterprise sales orgs need straight answers about what ships today versus what’s roadmap — and a dialer built to pass procurement and security review.',
-    pains: [
-      {
-        title: 'Procurement needs facts',
-        body: 'We document live features (dialer, recordings, AI summaries, AI Receptionist) separately from waitlist integrations and roadmap items.',
-      },
-      {
-        title: 'Global teams',
-        body: 'WebRTC dialing from the browser — no desktop installer. Reps dial from managed laptops with standard headset hardware.',
-      },
-      {
-        title: 'Compliance',
-        body: 'Recording notices, a do-not-call list, and calling hours are checked on every call, and every call stays on the lead’s history.',
-      },
+    team: 'Larger teams',
+    short: 'More seats, a security review, and no patience for surprises.',
+    title: 'Straight answers for bigger teams',
+    description: 'You will ask what is live, what it costs and what is missing. The answers are on this site, and a person will go through the rest with you.',
+    picture: 'report',
+    points: [
+      { title: 'Nothing to install', body: 'Reps call from the browser on the laptops they have, with any headset.' },
+      { title: 'Rules built into the dialer', body: 'Do Not Call and calling hours are checked before a call. You choose if a recording notice plays, and each call stays in the history.' },
+      { title: 'We say what is missing', body: 'CRM connections, listening in on live calls and a public API are not live yet. If you need them now, tell us before you buy.' },
     ],
-    capabilities: [
-      'Growth and Pro plans, with annual billing',
-      'Browser-based voice with purchased local numbers',
-      'Number health from your own calls, with a daily cap per number',
-      'Custom onboarding and security questionnaire support',
-      'API and webhooks on the roadmap — talk to us about SLAs',
+    gets: [
+      'Growth and Pro plans, monthly or yearly',
+      'Roles for owners, managers and reps',
+      'Number health from your own calls, with a daily limit for each number',
+      'Help with setup and your security questions',
+      'A person to talk to before you buy',
     ],
-    outcome:
-      'Talk to us about seat volume, CRM requirements, and deployment timeline — we will not oversell what is not live.',
+    end: 'Ask us the hard questions.',
+    talk: true,
   },
 };

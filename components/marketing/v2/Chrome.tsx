@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { CookieSettingsLink } from '@/components/CookieConsent';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/brand-logo';
@@ -38,14 +39,22 @@ export function Navbar({ signupLabel = "Start free trial", tone = "light" }: { s
       >
         <BrandLogo href="/" showText size="nav" priority wordmarkTone={white ? "onDark" : "onLight"} className="shrink-0" />
 
-        <nav className="hidden items-center gap-1 lg:flex" onMouseLeave={() => setDrop(null)}>
+        <nav className="hidden items-center gap-1 xl:flex" onPointerLeave={(e) => { if (e.pointerType === 'mouse') setDrop(null); }}>
           {TOP_NAV.map((item) =>
             item.children ? (
-              <div key={item.label} className="relative" onMouseEnter={() => setDrop(item.label)}>
+              <div
+                key={item.label}
+                className="relative"
+                onPointerEnter={(e) => { if (e.pointerType === 'mouse') setDrop(item.label); }}
+                onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDrop(null); }}
+                onKeyDown={(e) => { if (e.key === 'Escape' && drop) { setDrop(null); e.currentTarget.querySelector('button')?.focus(); } }}
+              >
                 <button
                   type="button"
                   className={cn('flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2.5 text-[14.5px] font-medium transition-colors xl:px-4', linkTone)}
                   aria-expanded={drop === item.label}
+                  // A key or a finger opens and closes. A mouse has already opened it by pointing.
+                  onClick={(e) => setDrop((e.nativeEvent as PointerEvent).pointerType !== 'mouse' && drop === item.label ? null : item.label)}
                 >
                   {item.label}
                   <ChevronDown className={cn('h-3.5 w-3.5 transition-transform duration-200', drop === item.label && 'rotate-180')} />
@@ -86,7 +95,7 @@ export function Navbar({ signupLabel = "Start free trial", tone = "light" }: { s
           )}
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 xl:flex">
           <a
             href={APP_SIGNIN}
             className={cn('whitespace-nowrap rounded-full px-4 py-2.5 text-[14.5px] font-medium transition-colors', linkTone)}
@@ -103,7 +112,7 @@ export function Navbar({ signupLabel = "Start free trial", tone = "light" }: { s
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-label={open ? 'Close menu' : 'Open menu'}
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-950/[0.1] bg-white/70 text-zinc-900 backdrop-blur lg:hidden"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-950/[0.1] bg-white/70 text-zinc-900 backdrop-blur xl:hidden"
         >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -116,7 +125,7 @@ export function Navbar({ signupLabel = "Start free trial", tone = "light" }: { s
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.25, ease: EASE }}
-            className="mx-4 mt-2 overflow-hidden rounded-2xl border border-zinc-950/[0.08] bg-white/95 p-3 shadow-[0_32px_64px_-24px_rgba(9,9,11,0.3)] backdrop-blur-xl lg:hidden"
+            className="mx-4 mt-2 overflow-hidden rounded-2xl border border-zinc-950/[0.08] bg-white/95 p-3 shadow-[0_32px_64px_-24px_rgba(9,9,11,0.3)] backdrop-blur-xl xl:hidden"
           >
             {TOP_NAV.map((item) => (
               <div key={item.label}>
@@ -172,6 +181,13 @@ function SocialIcon({ label }: { label: string }) {
   );
 }
 
+/** At most 6 links per footer column; an "All …" hub link always stays, last. */
+function footerLinks<T extends { label: string; href: string }>(links: T[]): T[] {
+  const hubs = links.filter((l) => l.label.startsWith('All '));
+  const rest = links.filter((l) => !l.label.startsWith('All '));
+  return [...rest.slice(0, 6 - hubs.length), ...hubs];
+}
+
 export function Footer({ signupLabel = "Start free trial" }: { signupLabel?: string } = {}) {
   // GoHighLevel is the founder's named competitor: surface it first in the
   // Compare column (the column renders its first 6 links).
@@ -179,7 +195,7 @@ export function Footer({ signupLabel = "Start free trial" }: { signupLabel?: str
     col.heading === 'Compare'
       ? {
           ...col,
-          links: [{ label: 'vs GoHighLevel', href: '/compare/vs-gohighlevel' }, ...col.links],
+          links: [{ label: 'vs GoHighLevel', href: '/vs/gohighlevel' }, ...col.links],
         }
       : col
   );
@@ -215,11 +231,11 @@ export function Footer({ signupLabel = "Start free trial" }: { signupLabel?: str
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5">
             {footerColumns.map((col) => (
               <div key={col.heading}>
-                <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                <p className="mb-4 text-[13.5px] font-semibold text-zinc-950">
                   {col.heading}
                 </p>
                 <ul className="space-y-2.5">
-                  {col.links.slice(0, 6).map((l) => (
+                  {footerLinks(col.links).map((l) => (
                     <li key={l.label}>
                       <Link
                         href={l.href}
@@ -235,18 +251,12 @@ export function Footer({ signupLabel = "Start free trial" }: { signupLabel?: str
           </div>
         </div>
 
-        <p
-          aria-hidden
-          className="pointer-events-none mt-14 select-none text-center font-display text-[clamp(3.2rem,11vw,8.5rem)] font-semibold leading-none tracking-[-0.04em] text-zinc-950/[0.045]"
-        >
-          GrowthDialer
-        </p>
-
-        <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-zinc-950/[0.07] pt-7 sm:flex-row">
+        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-zinc-950/[0.07] pt-7 sm:flex-row">
           <p className="text-[12.5px] text-zinc-500">© {new Date().getFullYear()} GrowthDialer. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center gap-5 text-[12.5px]">
             <Link href="/privacy" className="text-zinc-500 transition-colors hover:text-zinc-950">Privacy</Link>
             <Link href="/terms" className="text-zinc-500 transition-colors hover:text-zinc-950">Terms</Link>
+            <CookieSettingsLink className="text-zinc-500 transition-colors hover:text-zinc-950" />
             <Link href="/status" className="inline-flex items-center gap-1.5 text-zinc-500 transition-colors hover:text-zinc-950">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Status
             </Link>
