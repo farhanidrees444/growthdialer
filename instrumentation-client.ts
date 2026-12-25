@@ -32,7 +32,7 @@ Sentry.init({
 });
 
 // Product analytics and session replay start only after cookie consent
-// (no-op without NEXT_PUBLIC_POSTHOG_KEY or with DNT/GPC set).
+// (PostHog needs a key, Google Analytics has its own built-in id; DNT/GPC turns both off).
 let replayAdded = false;
 let replayStopped = false;
 function startConsentedTracking() {
