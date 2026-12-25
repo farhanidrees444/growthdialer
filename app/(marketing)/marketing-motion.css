@@ -77,18 +77,6 @@
 }
 .theme-marketing .mx-noise-light { mix-blend-mode: overlay; }
 
-/* ── scroll progress bar ──────────────────────────────── */
-.theme-marketing .mx-scroll-progress {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  z-index: 80;
-  transform-origin: 0 50%;
-  background: linear-gradient(90deg, var(--mx-brand), var(--mx-brand-soft), #38bdf8);
-}
-
 /* ── marquee ──────────────────────────────────────────── */
 .theme-marketing .mx-marquee {
   overflow: hidden;

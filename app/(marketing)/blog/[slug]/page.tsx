@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { ArrowLeft, Share2, Link2 } from "lucide-react";
 import { BlogHonestyBanner } from "@/components/marketing/BlogHonestyBanner";
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 import {
   ArticleCtaEssay,
   ArticleHeader,
@@ -44,8 +45,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const post = posts[slug];
   if (!post) return {};
 
-  return {
-    title: `${post.title} | Blog`,
+  return withShareMeta({
+    title: post.title,
+    alternates: { canonical: `https://growthdialer.com/blog/${slug}` },
     description: post.excerpt,
     keywords: `${post.category.toLowerCase()}, sales dialer, b2b sales, ${post.title.toLowerCase()}`,
     openGraph: {
@@ -65,7 +67,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       "article:published_time": new Date(post.date).toISOString(),
       "article:section": post.category,
     },
-  };
+  });
 }
 
 /** Lightweight markdown-ish renderer — kit-styled article typography. */
@@ -164,8 +166,6 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         lede={post.excerpt}
         date={post.date}
         readTime={post.readTime}
-        wordCount={wordCount}
-        crumb={post.title}
       />
 
       <div className="pm-container-narrow pb-24">
@@ -238,14 +238,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
             {post.relatedPosts && <RelatedPosts posts={post.relatedPosts} />}
 
-            <ArticleCtaEssay title={post.title} />
+            <ArticleCtaEssay />
 
             <div className="mt-10 text-center">
               <Link
                 href="/blog"
                 className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-violet-700 hover:underline"
               >
-                <ArrowLeft className="h-4 w-4" /> Back to the journal
+                <ArrowLeft className="h-4 w-4" /> All articles
               </Link>
             </div>
           </div>
