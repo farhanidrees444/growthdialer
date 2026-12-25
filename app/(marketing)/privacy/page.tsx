@@ -1,89 +1,38 @@
 import type { Metadata } from "next";
-import { Navbar, Footer } from "@/components/marketing/v2/Chrome";
-import { Reveal } from "@/components/ui/reveal";
+import { Site, Top } from "@/components/marketing/site/Site";
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description: "How GrowthDialer collects, uses, and protects your data on the calling platform.",
+export const metadata: Metadata = withShareMeta({
+  title: "Privacy policy",
+  description: "How GrowthDialer collects, uses and protects your data.",
   alternates: { canonical: "https://growthdialer.com/privacy" },
-};
+});
 
-export default function PrivacyPage() {
+export default function Page() {
   return (
-    <div className="min-h-screen bg-white text-zinc-950 antialiased">
-      <Navbar />
-      <main>
-        <article className="pm-container-narrow pb-24 pt-36 sm:pt-44">
-          <Reveal>
-            <p className="pm-eyebrow">Legal</p>
-            <h1 className="pm-h-display !text-[clamp(2.2rem,5vw,3.25rem)]">Privacy Policy</h1>
-            <p className="pm-small mt-4">Template — final legal copy to be added.</p>
-          </Reveal>
-
-          <div className="mt-12 space-y-10">
-            <Reveal>
-              <section>
-                <h2 className="pm-h-group !text-[1.3rem]">Overview</h2>
-                <p className="pm-body mt-3">
-                  GrowthDialer respects your privacy. This page describes how we collect, use and protect
-                  data when you use our calling platform. [Replace this section with your finalized policy.]
-                </p>
-              </section>
-            </Reveal>
-            <Reveal delay={40}>
-              <section>
-                <h2 className="pm-h-group !text-[1.3rem]">Data we process</h2>
-                <p className="pm-body mt-3">
-                  Account details you provide at sign-up, call metadata required to place and record calls,
-                  recordings and transcripts you choose to capture, and product usage that helps us improve.
-                </p>
-              </section>
-            </Reveal>
-            <Reveal delay={60}>
-              <section>
-                <h2 className="pm-h-group !text-[1.3rem]">How it&apos;s used</h2>
-                <p className="pm-body mt-3">
-                  To deliver dialing, recording, transcription and analytics; to secure your account; and to
-                  support you. We do not sell your data.
-                </p>
-              </section>
-            </Reveal>
-            <Reveal delay={70}>
-              <section>
-                <h2 className="pm-h-group !text-[1.3rem]">Counting visits</h2>
-                <p className="pm-body mt-3">
-                  We use Google Analytics to count visits and see which parts of GrowthDialer are used. It may set
-                  a cookie. We send page addresses and simple counts, never your leads, phone numbers, notes or
-                  recordings, and we do not use it for ads. Visitors from the European Economic Area, the United
-                  Kingdom and Switzerland are counted without cookies. If your browser asks not to be tracked, we
-                  do not count you.
-                </p>
-              </section>
-            </Reveal>
-            <Reveal delay={80}>
-              <section>
-                <h2 className="pm-h-group !text-[1.3rem]">Your choices</h2>
-                <p className="pm-body mt-3">
-                  You control recording behavior in settings and can request export or deletion of your data
-                  at any time.
-                </p>
-              </section>
-            </Reveal>
-            <Reveal delay={100}>
-              <section>
-                <h2 className="pm-h-group !text-[1.3rem]">Contact</h2>
-                <p className="pm-body mt-3">
-                  Questions? Email{" "}
-                  <a href="mailto:privacy@growthdialer.com" className="font-semibold text-violet-700 underline-offset-2 hover:underline">
-                    privacy@growthdialer.com
-                  </a>.
-                </p>
-              </section>
-            </Reveal>
-          </div>
-        </article>
-      </main>
-      <Footer />
-    </div>
+    <Site>
+      <Top cta={false} title="Privacy policy" lede="What GrowthDialer keeps about you and the people you call, why, and what you can ask us to do." fine="Last changed 25 December 2026" />
+      <div className="gd-wrap gd-sec-tight"><article className="gd-text">
+        <h2>Who we are</h2>
+        <p>GrowthDialer runs this website and the GrowthDialer app. For questions about your data, write to <a href="mailto:hello@growthdialer.com">hello@growthdialer.com</a>.</p>
+        <h2>What we keep</h2>
+        <p>Your account: name, email address, picture if you add one, and your settings.</p>
+        <p>Your work: the leads you upload, your notes, your calls with their time, length and result, and the texts and messages you receive.</p>
+        <p>Recordings and transcripts of the calls you record. Automatic recording is a switch in your settings, and you can turn it off there at any time.</p>
+        <p>Your plan and payments. Card details are handled by our payment company; we do not see or keep your card number.</p>
+        <h2>Why we keep it</h2>
+        <p>To place and receive your calls, write up the ones you record, show you your history, bill you, keep accounts safe and help you when you write to us. We do not sell your data.</p>
+        <h2>Who else handles it</h2>
+        <p>Companies that carry calls, store data, write transcripts and summaries, send email and take payments work for us and receive only what they need for that job.</p>
+        <h2>The people you call</h2>
+        <p>You decide who is in your lists. You are responsible for having the right to call them, to record them and to keep their details. If someone you called asks us about their data, we will pass the question to you.</p>
+        <h2>Cookies and counting visits</h2>
+        <p>We use a few cookies to keep you signed in. We use Google Analytics and a product analytics service to count visits and see which parts of GrowthDialer are used, and only after you press Accept in the cookie message. They may set cookies or use browser storage. They receive page addresses, clicks and simple counts, never your leads, phone numbers, notes or recordings, and we do not use them for ads. If you are signed in, the product analytics service also receives your account id, role, sign-in method, sign-up date, how you first found us, and your plan and number of seats. When a plan starts or is cancelled, our server sends it that change with your account id, whatever you chose in the cookie message. You can change your answer with “Cookie settings” at the bottom of the page. If your browser asks not to be tracked, we do not count your visits.</p>
+        <h2>What you can ask for</h2>
+        <p>You can export your leads and calls yourself at any time. You can ask us for a copy of your data, a correction, or to delete your account and what is in it. Write to <a href="mailto:hello@growthdialer.com">hello@growthdialer.com</a> from the email address of your account.</p>
+        <h2>Changes</h2>
+        <p>When we change this page in a way that matters to you, we tell you by email or in the app.</p>
+      </article></div>
+    </Site>
   );
 }

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { formatDuration } from '@/lib/v2/call-view';
 import { setupSteps, todayList, type SetupState, type Todo } from '@/lib/v2/home-view';
 import { reasonFor } from '@/lib/v2/next-up';
+import { pollWhileVisible } from '@/lib/v2/poll';
 import { deskWords } from '@/lib/v2/receptionist';
 import { phoneInfo, timeThere } from '@/lib/v2/phone-info';
 import type { DayCall } from '@/lib/v2/day-line';
@@ -135,8 +136,8 @@ export default function HomePage() {
     .then((res) => (res.ok ? res.json() : null)).then((d: ListNow | null) => { if (typeof d?.ready === 'number') setList(d); }).catch(() => undefined), []);
   useEffect(() => {
     queueMicrotask(() => { void load(); void loadList(); });
-    const timer = window.setInterval(() => void load(), 30_000), slow = window.setInterval(() => void loadList(), 120_000);
-    return () => { window.clearInterval(timer); window.clearInterval(slow); };
+    const stops = [pollWhileVisible(() => void load(), 30_000), pollWhileVisible(() => void loadList(), 120_000)];
+    return () => stops.forEach((stop) => stop());
   }, [load, loadList]);
   useEffect(() => {
     let alive = true;

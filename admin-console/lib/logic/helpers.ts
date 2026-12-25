@@ -38,7 +38,7 @@ export const ENV_CHECKS: EnvCheck[] = [
   { name: 'RESEND_API_KEY', group: 'Email', required: true, purpose: 'Transactional email + lead alerts' },
   { name: 'EMAIL_FROM', group: 'Email', required: false, purpose: 'Sender address' },
   { name: 'LEADS_NOTIFY_EMAIL', group: 'Email', required: false, purpose: 'Where website leads are emailed' },
-  { name: 'NEXT_PUBLIC_POSTHOG_KEY', alternatives: ['POSTHOG_KEY'], group: 'Analytics', required: false, purpose: 'Product + site analytics capture' },
+  { name: 'NEXT_PUBLIC_POSTHOG_KEY', alternatives: ['NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN', 'POSTHOG_KEY'], group: 'Analytics', required: false, purpose: 'Product + site analytics capture' },
   { name: 'POSTHOG_PERSONAL_API_KEY', group: 'Analytics', required: false, purpose: 'Lets this panel read visitor counts' },
   { name: 'POSTHOG_PROJECT_ID', group: 'Analytics', required: false, purpose: 'PostHog project for visitor counts' },
   { name: 'GROQ_API_KEY', alternatives: ['GEMINI_API_KEY', 'OPENAI_API_KEY'], group: 'AI', required: true, purpose: 'Call analysis + AI briefs' },

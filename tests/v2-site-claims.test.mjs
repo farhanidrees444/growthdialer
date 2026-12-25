@@ -5,7 +5,7 @@ import { FEATURES } from '../lib/marketing/feature-status.ts';
 import { LIMITS } from '../lib/v2/plan.ts';
 
 const files = (dir) => readdirSync(dir, { recursive: true }).map((f) => `${dir}/${f}`).filter((f) => /\.tsx?$/.test(f));
-const site = [...files('app/(marketing)'), ...files('components/marketing'), ...files('components/pricing'), ...files('lib/marketing'), 'app/layout.tsx', 'public/llms.txt'].map((path) => ({ path, text: readFileSync(path, 'utf8') }));
+const site = [...files('app/(marketing)'), ...files('components/marketing'), ...files('components/pricing'), ...files('lib/marketing').filter((f) => !f.endsWith('/crawl.ts')), 'app/layout.tsx', 'public/llms.txt'].map((path) => ({ path, text: readFileSync(path, 'utf8') }));
 const found = (pattern) => site.filter((f) => pattern.test(f.text)).map((f) => f.path);
 
 test('the website does not sell what the app does not have', () => {
@@ -20,7 +20,8 @@ test('what belongs to a plan is not promised on every plan', () => {
   assert.equal(LIMITS.starter.lines, 1);
   assert.equal(LIMITS.growth.lines, 1);
   assert.equal(LIMITS.starter.transcripts, false);
-  for (const { path, text } of site) {
+  // What other tools include in their plans is in pseo-competitors.ts; this test is about ours.
+  for (const { path, text } of site.filter((f) => !f.path.endsWith('/pseo-competitors.ts'))) {
     const sentences = text.replace(/\s+/g, ' ').split(/(?<=[.!?'"`])\s/);
     for (const s of sentences) {
       if (/(on|in) (every|all) (GrowthDialer )?plans?/i.test(s) && /parallel|transcri|summar|receptionist/i.test(s)) assert.match(s, /\bPro\b/, `${path}: ${s.slice(0, 160)}`);

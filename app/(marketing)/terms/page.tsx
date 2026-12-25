@@ -1,77 +1,37 @@
 import type { Metadata } from "next";
-import { Navbar, Footer } from "@/components/marketing/v2/Chrome";
-import { Reveal } from "@/components/ui/reveal";
+import { Site, Top } from "@/components/marketing/site/Site";
+import { withShareMeta } from "@/lib/marketing/share-metadata";
 
-export const metadata: Metadata = {
-  title: "Terms of Service",
-  description: "The terms for using GrowthDialer — lawful use, accounts, billing, and changes.",
+export const metadata: Metadata = withShareMeta({
+  title: "Terms of service",
+  description: "The terms for using GrowthDialer: lawful calling, accounts, payment and changes.",
   alternates: { canonical: "https://growthdialer.com/terms" },
-};
+});
 
-export default function TermsPage() {
+export default function Page() {
   return (
-    <div className="min-h-screen bg-white text-zinc-950 antialiased">
-      <Navbar />
-      <main>
-        <article className="pm-container-narrow pb-24 pt-36 sm:pt-44">
-          <Reveal>
-            <p className="pm-eyebrow">Legal</p>
-            <h1 className="pm-h-display !text-[clamp(2.2rem,5vw,3.25rem)]">Terms of Service</h1>
-            <p className="pm-small mt-4">Template — final legal copy to be added.</p>
-          </Reveal>
-
-          <div className="mt-12 space-y-10">
-            <Reveal>
-              <section>
-                <h2 className="pm-h-group !text-[1.3rem]">Using GrowthDialer</h2>
-                <p className="pm-body mt-3">
-                  By using GrowthDialer you agree to use the service lawfully and to comply with applicable
-                  calling regulations (including TCPA and local telemarketing rules) when placing calls.
-                  [Replace this section with your finalized terms.]
-                </p>
-              </section>
-            </Reveal>
-            <Reveal delay={40}>
-              <section>
-                <h2 className="pm-h-group !text-[1.3rem]">Accounts</h2>
-                <p className="pm-body mt-3">
-                  You are responsible for activity under your account and for keeping your credentials secure.
-                </p>
-              </section>
-            </Reveal>
-            <Reveal delay={60}>
-              <section>
-                <h2 className="pm-h-group !text-[1.3rem]">Billing</h2>
-                <p className="pm-body mt-3">
-                  Paid plans are billed in advance. You can change or cancel your plan from your account
-                  settings; changes take effect at the end of the current billing period.
-                </p>
-              </section>
-            </Reveal>
-            <Reveal delay={80}>
-              <section>
-                <h2 className="pm-h-group !text-[1.3rem]">Changes</h2>
-                <p className="pm-body mt-3">
-                  The product evolves quickly; features may change as we improve. We&apos;ll communicate
-                  material changes to these terms.
-                </p>
-              </section>
-            </Reveal>
-            <Reveal delay={100}>
-              <section>
-                <h2 className="pm-h-group !text-[1.3rem]">Contact</h2>
-                <p className="pm-body mt-3">
-                  Questions? Email{" "}
-                  <a href="mailto:legal@growthdialer.com" className="font-semibold text-violet-700 underline-offset-2 hover:underline">
-                    legal@growthdialer.com
-                  </a>.
-                </p>
-              </section>
-            </Reveal>
-          </div>
-        </article>
-      </main>
-      <Footer />
-    </div>
+    <Site>
+      <Top cta={false} title="Terms of service" lede="The agreement between you and GrowthDialer when you use the app, in plain words." fine="Last changed 24 December 2026" />
+      <div className="gd-wrap gd-sec-tight"><article className="gd-text">
+        <h2>Calling lawfully</h2>
+        <p>You decide who to call and what to say, so you are responsible for following the law where you and the person you call are. That includes consent, do-not-call lists, calling hours and rules about recording, such as the TCPA in the United States. The checks in GrowthDialer help you. They do not replace that responsibility.</p>
+        <p>You may not use GrowthDialer for fraud, harassment, false caller identity or automated calls to people who did not agree to them. We can stop an account that does.</p>
+        <h2>Your account</h2>
+        <p>Keep your password to yourself. You are responsible for what is done from your account and by the people you invite. Tell us at once if you think someone else got in.</p>
+        <h2>Free trial</h2>
+        <p>A new account has a free trial with limited days and minutes. It ends by itself. Nothing is charged unless you choose a plan and pay.</p>
+        <h2>Plans and payment</h2>
+        <p>Plans are paid ahead, monthly or yearly, for each seat, in US dollars. Calls beyond your plan and calls to other countries cost more, and are paid from the balance you add. Extra phone numbers have their own price, which you see before you add one. Taxes may be added.</p>
+        <p>You can cancel at any time. Your plan then runs until the end of the period you paid for.</p>
+        <h2>Your data</h2>
+        <p>Your leads, notes and recordings are yours. We use them only to run the service, as the <a href="/privacy">privacy policy</a> explains. You can export your leads and calls while your account is open.</p>
+        <h2>If something goes wrong</h2>
+        <p>We work to keep calls running but cannot promise that the service never stops. GrowthDialer is not for emergency calls. Do not rely on it to reach emergency services.</p>
+        <h2>Changes</h2>
+        <p>The app changes often. When we change these terms in a way that matters to you, we tell you by email or in the app before it applies.</p>
+        <h2>Questions</h2>
+        <p>Write to <a href="mailto:hello@growthdialer.com">hello@growthdialer.com</a>.</p>
+      </article></div>
+    </Site>
   );
 }

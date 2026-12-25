@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
     return [
       // Align legacy/alias auth path to the canonical /login route
       { source: "/signin", destination: "/login", permanent: false },
+      // One URL per competitor: the old /compare/vs-<slug> pages live at /vs/<slug>
+      { source: "/compare/vs-:slug", destination: "/vs/:slug", permanent: true },
     ]
   },
 };

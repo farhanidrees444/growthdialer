@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSupabaseSession } from "@/lib/supabase/hooks";
 import { useWorkspace } from "@/contexts/workspace-context";
 import {
@@ -11,6 +11,7 @@ import {
   signupAlreadyTracked,
   trackSignup,
 } from "@/lib/analytics/client";
+import { onConsentChange } from "@/lib/analytics/consent";
 
 /** OAuth sign-ups never pass through the signup form, so detect them here. */
 const OAUTH_SIGNUP_WINDOW_MS = 15 * 60 * 1000;
@@ -23,6 +24,11 @@ export function PostHogIdentify() {
   const createdAt = user?.created_at;
   const provider = (user?.app_metadata?.provider as string | undefined) ?? "email";
   const prevUserId = useRef<string | undefined>(undefined);
+  /** Kept in memory too, for browsers that block storage. */
+  const signupSentFor = useRef<string | undefined>(undefined);
+  // Re-run identify when the visitor accepts the cookie banner mid-session.
+  const [consentVersion, setConsentVersion] = useState(0);
+  useEffect(() => onConsentChange(() => setConsentVersion((v) => v + 1)), []);
 
   useEffect(() => {
     if (!analyticsEnabled()) return;
@@ -43,8 +49,10 @@ export function PostHogIdentify() {
       provider !== "email" &&
       Number.isFinite(createdMs) &&
       Date.now() - createdMs < OAUTH_SIGNUP_WINDOW_MS &&
+      signupSentFor.current !== userId &&
       !signupAlreadyTracked(userId)
     ) {
+      signupSentFor.current = userId;
       trackSignup(userId, provider);
     }
 
@@ -64,7 +72,7 @@ export function PostHogIdentify() {
     return () => {
       cancelled = true;
     };
-  }, [userId, createdAt, provider, currentRole]);
+  }, [userId, createdAt, provider, currentRole, consentVersion]);
 
   return null;
 }
