@@ -108,7 +108,7 @@ export default function Page() {
           <h2 className={artH2}>Recording</h2>
           <p className={artP}>In most US states it is enough that one person on the call knows. In about eleven, everybody has to agree. <a href="https://reporterscommittee.org/introduction-to-reporters-recording-guide" target="_blank" rel="noopener noreferrer">The Reporters Committee lists</a> California, Delaware, Florida, Illinois, Maryland, Massachusetts, Michigan, Montana, New Hampshire, Pennsylvania and Washington, and a few more for phone calls or private places. When the two of you are in different states, assume the stricter one.</p>
           <p className={artP}>In the UK a recording is personal data, so you need a reason for it and you have to tell people. In Australia it changes from state to state.</p>
-          <p className={artP}>One habit covers all of it. Say it in the first few seconds, every time, and stop recording if they mind. Do not leave it to memory: let the dialer play the notice, or put it in the first line of the script.</p>
+          <p className={artP}>So make it a habit. Say it in the first few seconds, every time, and stop recording if they mind. Where everybody has to agree, get a yes before you record, because telling people may not be enough. Do not leave it to memory: let the dialer play the notice, or put it in the first line of the script.</p>
         </section>
 
         <section id="caller-id" className="scroll-mt-28">
@@ -119,7 +119,7 @@ export default function Page() {
 
         <section id="stop" className="scroll-mt-28">
           <h2 className={artH2}>When someone says stop</h2>
-          <p className={artP}>In the US a request to stop must be honoured <a href="https://www.law.cornell.edu/cfr/text/47/64.1200" target="_blank" rel="noopener noreferrer">within ten business days</a>. Do it the same minute. It is the easiest rule to keep and the one people complain about most when you do not.</p>
+          <p className={artP}>For the telemarketing calls it covers, the FCC says a request to stop must be honoured <a href="https://www.law.cornell.edu/cfr/text/47/64.1200" target="_blank" rel="noopener noreferrer">within ten business days</a>. Other rules can be stricter, so do it the same minute. It is the easiest rule to keep and the one people complain about most when you do not.</p>
           <p className={artP}>Then test it. Mark a test lead as Do Not Call and try to reach them every way a rep could: the dialer, the keypad, a fresh import of the same file, your CRM, your texting tool. If one of them lets you through, you have found your next job.</p>
         </section>
 

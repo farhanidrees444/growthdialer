@@ -86,7 +86,7 @@ export default function Page() {
           <ul className={artBullets}>
             <li>Stop calling from it for a while and spread its calls over your other numbers.</li>
             <li>Call your own mobile from it, on more than one network, and look at what the screen says.</li>
-            <li>Register it. In the US the <a href="https://blog.hiya.com/dont-pay-a-vendor-to-register-your-phone-numbers-across-carriers-use-free-caller-registry" target="_blank" rel="noopener noreferrer">Free Caller Registry</a> passes your numbers to the companies behind the labels at AT&amp;T, Verizon and T-Mobile. It is free, and it does not promise a clean label.</li>
+            <li>Register it. In the US the <a href="https://www.freecallerregistry.com/fcr/" target="_blank" rel="noopener noreferrer">Free Caller Registry</a> passes your numbers to the companies behind the labels at AT&amp;T, Verizon and T-Mobile. It is free, and it does not promise a clean label.</li>
             <li>Do not swap numbers every few days to stay ahead of the label. People who call back reach nobody, and the new number starts with no history.</li>
           </ul>
           <p className={artP}>In GrowthDialer you see pick-ups for every number you own, and each one stops at 100 calls a day. Nobody publishes a safe number of calls. We chose 100 to be careful.</p>
