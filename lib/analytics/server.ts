@@ -19,7 +19,7 @@ function serverHost(): string {
 }
 
 function serverKey(): string {
-  return (process.env.POSTHOG_KEY ?? process.env.NEXT_PUBLIC_POSTHOG_KEY ?? '').trim();
+  return process.env.POSTHOG_KEY?.trim() || process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim() || process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim() || '';
 }
 
 export async function captureServerEvent<E extends AnalyticsEventName>(

@@ -1,7 +1,7 @@
 # Product analytics (PostHog)
 
 Internal doc. This covers the activation and revenue funnel. Errors and performance
-stay in Sentry. Analytics is **off unless `NEXT_PUBLIC_POSTHOG_KEY` is set**.
+stay in Sentry. PostHog is **off unless a project key is set** (see Environment variables). Google Analytics has its own built-in id.
 
 ## Architecture
 
@@ -30,6 +30,7 @@ Pageviews use `capture_pageview: 'history_change'`, so the old manual `PostHogPa
 - **Identify traits:** only `role`, `workspace_id`, `auth_method`, `signup_at`, first-touch UTMs and plan traits (`plan`, `plan_status`, `billing_cycle`, `seats`). **No email or name.** This change removed the email trait the old code sent.
 - **Dispositions** are forced to a slug (`safeSlug`). Notes are never sent.
 - **Reset on logout:** `resetAnalytics()` runs in the user menu sign-out and after account deletion, and when the session ends in another tab. Signing in as a different user also resets the browser first.
+- **Consent:** nothing loads in the browser until the visitor presses Accept in the cookie message (`lib/analytics/consent.ts`). Server events (`plan_started`, `plan_cancelled`) do not depend on it; the privacy page says so.
 - **Exceptions:** `capture_exceptions: false` (Sentry owns errors).
 
 Recommended PostHog project settings: turn on "Discard client IP data" and set a data retention period.
@@ -38,7 +39,8 @@ Recommended PostHog project settings: turn on "Discard client IP data" and set a
 
 | Var | Scope | Required | Notes |
 |---|---|---|---|
-| `NEXT_PUBLIC_POSTHOG_KEY` | Production (+ Preview if wanted) | **yes** | Project API key (`phc_…`). Inlined at build time, so **redeploy after setting it**. Server events reuse it. |
+| `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | Production | **yes** (or the next one) | Filled in by the Vercel Marketplace install (`posthog-erin-pebble`, connected to the `growthdialer` project on 24 Dec 2026, Production only). Do not edit by hand. |
+| `NEXT_PUBLIC_POSTHOG_KEY` | Production | no, overrides the one above | Project API key (`phc_…`). Inlined at build time, so **redeploy after setting it**. Server events reuse it. |
 | `NEXT_PUBLIC_POSTHOG_HOST` | same | no | Defaults to `https://us.i.posthog.com`. EU: `https://eu.i.posthog.com`. A relative reverse-proxy path such as `/ingest` works in the browser; the server falls back to `POSTHOG_HOST`/US. |
 | `NEXT_PUBLIC_POSTHOG_UI_HOST` | same | no | Only needed with a reverse proxy, e.g. `https://us.posthog.com`. |
 | `POSTHOG_KEY` | server | no | Overrides the key for server events (same project key). |

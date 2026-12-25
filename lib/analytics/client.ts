@@ -2,7 +2,7 @@
  * Browser analytics (product analytics only — errors stay in the error tracker).
  *
  * Safe by default:
- * - no-op when NEXT_PUBLIC_POSTHOG_KEY is unset, outside the browser, until the
+ * - no-op when no key is set (see posthogKey), outside the browser, until the
  *   visitor accepts the cookie banner, or when the visitor sends
  *   Do-Not-Track / Global Privacy Control (see ./consent);
  * - session replay masks every input and all text, and blocks media;
@@ -26,7 +26,8 @@ let counting = false;
 let activeDialMode: DialMode | null = null;
 
 function posthogKey(): string {
-  return process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim() ?? '';
+  // Two names for one key: ours, and the one the hosting marketplace fills in. Written out in full so the build can inline them.
+  return process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim() || process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim() || '';
 }
 
 /**
@@ -49,7 +50,9 @@ function safeStorage(): Storage | null {
 /** before_send hook: scrub properties, person properties and URLs on every event. */
 function scrubCapture(cr: CaptureResult | null): CaptureResult | null {
   if (!cr) return cr;
-  cr.properties = scrubProperties(cr.properties);
+  // `token` is our own public project key. Without it the event is refused, so it goes back in after the scrub.
+  const { token } = cr.properties;
+  cr.properties = { ...scrubProperties(cr.properties), token };
   if (cr.$set) cr.$set = scrubProperties(cr.$set);
   if (cr.$set_once) cr.$set_once = scrubProperties(cr.$set_once);
   return cr;
