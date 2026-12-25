@@ -114,3 +114,28 @@ test("weak steps need a minimum sample and fall under the threshold", () => {
   // Later steps have a previous count of 1 (< 5): ignored as noise.
   assert.equal(weakFunnelSteps(computeFunnel([u("a"), u("b")]), 20).length, 0);
 });
+
+test("a calling line: own number, the shared trial number, or a call out", async () => {
+  const { hasCallingLine, TRIAL_OPENED } = await import("../lib/logic/funnel.ts");
+  // Trial accounts call from the shared number, so they have a line without buying one.
+  assert.equal(hasCallingLine({ ownsNumber: false, createdAt: "2026-12-25T09:00:00.000Z" }), true);
+  assert.equal(hasCallingLine({ ownsNumber: false, createdAt: TRIAL_OPENED }), true);
+  // Older accounts need a number of their own, or proof they called out.
+  assert.equal(hasCallingLine({ ownsNumber: false, createdAt: "2026-12-20T09:00:00.000Z" }), false);
+  assert.equal(hasCallingLine({ ownsNumber: true, createdAt: "2026-12-20T09:00:00.000Z" }), true);
+  assert.equal(hasCallingLine({ ownsNumber: false, createdAt: "2026-12-20T09:00:00.000Z", placedCall: true }), true);
+  // Unknown signup date reads as no line.
+  assert.equal(hasCallingLine({ ownsNumber: false, createdAt: null }), false);
+  assert.equal(hasCallingLine({ ownsNumber: false, createdAt: "not a date" }), false);
+});
+
+test("trial signups are no longer all stopped at the number step", async () => {
+  const { hasCallingLine } = await import("../lib/logic/funnel.ts");
+  const trial = (id, flags) => u(id, { hasNumber: hasCallingLine({ ownsNumber: false, createdAt: "2026-12-25T10:00:00.000Z" }), ...flags });
+  const r = computeFunnel([trial("a"), trial("b", { hasLeads: true }), trial("c", { hasLeads: true, placedCall: true })]);
+  const byKey = Object.fromEntries(r.steps.map((s) => [s.key, s.count]));
+  assert.equal(byKey.has_number, 3);
+  assert.equal(byKey.has_leads, 2);
+  assert.equal(byKey.first_call, 1);
+  assert.notEqual(r.biggestDropKey, "has_number");
+});

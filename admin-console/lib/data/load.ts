@@ -18,6 +18,7 @@ import {
   type FunnelStepKey,
   type FunnelUser,
   type FunnelWindow,
+  hasCallingLine,
 } from '@/lib/logic/funnel';
 import {
   computeMoney,
@@ -205,12 +206,14 @@ async function pool<T, R>(items: readonly T[], limit: number, fn: (item: T) => P
  */
 export async function buildFunnelUsers(
   db: SupabaseClient,
-  userIds: readonly string[],
+  accounts: readonly { id: string; createdAt: string | null | undefined }[],
   numberOwners: Set<string> | null,
   paidUsers: Set<string>,
 ): Promise<FunnelUser[]> {
   const sig = () => AbortSignal.timeout(QUERY_TIMEOUT_MS);
-  return pool(userIds, FUNNEL_CONCURRENCY, async (id) => {
+  const calledOut = (id: string) =>
+    exists(db.from('calls').select('id').eq('user_id', id).eq('direction', 'outbound').limit(1).abortSignal(sig()));
+  return pool(accounts, FUNNEL_CONCURRENCY, async ({ id, createdAt }) => {
     const user: FunnelUser = {
       id,
       hasNumber: false,
@@ -220,9 +223,15 @@ export async function buildFunnelUsers(
       paid: paidUsers.has(id),
     };
 
-    user.hasNumber = numberOwners
+    // A line to call from: an own number, or the shared trial number every
+    // account made since the trial opened calls from. Older accounts without a
+    // number count when they have called out (they did have a line then).
+    const ownsNumber = numberOwners
       ? numberOwners.has(id)
       : await exists(db.from('purchased_numbers').select('id').eq('user_id', id).limit(1).abortSignal(sig()));
+    let called: boolean | undefined;
+    if (!hasCallingLine({ ownsNumber, createdAt })) called = await calledOut(id);
+    user.hasNumber = hasCallingLine({ ownsNumber, createdAt, placedCall: called });
     if (!user.hasNumber) return user;
 
     user.hasLeads = await exists(
@@ -238,9 +247,7 @@ export async function buildFunnelUsers(
     );
     if (!user.hasLeads) return user;
 
-    user.placedCall = await exists(
-      db.from('calls').select('id').eq('user_id', id).eq('direction', 'outbound').limit(1).abortSignal(sig()),
-    );
+    user.placedCall = called ?? (await calledOut(id));
     if (!user.placedCall) return user;
 
     user.connectedCall = await exists(
@@ -460,8 +467,8 @@ export async function loadFounderDashboard(windowDays: FunnelWindow): Promise<Fo
     funnelCapped = cohortAll.length > cohort.length;
     const recent = sorted.slice(0, RECENT_SIGNUPS);
 
-    const ids = [...new Set([...cohort.map((u) => u.id), ...recent.map((u) => u.id)])];
-    const activation = await buildFunnelUsers(db, ids, numberOwners, paidUsers);
+    const toCheck = [...new Map([...cohort, ...recent].map((u) => [u.id, { id: u.id, createdAt: u.created_at }])).values()];
+    const activation = await buildFunnelUsers(db, toCheck, numberOwners, paidUsers);
     const byId = new Map(activation.map((a) => [a.id, a]));
 
     funnel = computeFunnel(cohort.map((u) => byId.get(u.id)!).filter(Boolean));

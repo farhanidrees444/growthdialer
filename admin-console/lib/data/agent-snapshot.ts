@@ -50,7 +50,7 @@ export async function buildAgentSnapshot(now = Date.now(), opts: { crawl?: boole
       })
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
       .slice(0, MAX_ACTIVATION_CHECKS);
-    const activation = db && candidates.length ? await buildFunnelUsers(db, candidates.map((a) => a.id), null, new Set()) : [];
+    const activation = db && candidates.length ? await buildFunnelUsers(db, candidates.map((a) => ({ id: a.id, createdAt: a.createdAt })), null, new Set()) : [];
     const actById = new Map(activation.map((a) => [a.id, a]));
 
     accounts = accountsRes.rows.map((a) => {

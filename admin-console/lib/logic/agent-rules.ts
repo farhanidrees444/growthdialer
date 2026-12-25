@@ -160,7 +160,7 @@ export function paulRules(s: AgentSnapshot): FindingDraft[] {
   const out: FindingDraft[] = [];
   const now = s.now;
 
-  // Fully set up (number + leads) but no call 3+ days after signup → likely a
+  // Fully set up (line + leads) but no call 3+ days after signup → likely a
   // technical blocker. Accounts still missing a number or leads are Jake's.
   if (s.accounts) {
     const stuck = s.accounts
@@ -184,9 +184,9 @@ export function paulRules(s: AgentSnapshot): FindingDraft[] {
         agent: 'paul',
         kind: 'no_calls_after_signup',
         category: 'tech',
-        title: `${a.email}: set up (number + leads) but no call ${age} days after signup`,
+        title: `${a.email}: set up (line + leads) but no call ${age} days after signup`,
         detailsMd: [
-          `Signed up ${age} days ago, bought a number and imported leads, but has not placed a single call.`,
+          `Signed up ${age} days ago, has a line to call from (own or trial number) and imported leads, but has not placed a single call.`,
           `That usually means something blocked them: microphone permission, browser or caller ID.`,
           '',
           `- Plan: ${a.plan}`,
@@ -320,7 +320,7 @@ export type PipelineStage = (typeof PIPELINE_STAGES)[number];
 
 export const STAGE_LABEL: Record<PipelineStage, string> = {
   signup: 'Signed up',
-  number: 'Has number',
+  number: 'Has a line',
   leads: 'Has leads',
   first_call: 'First call',
   connected: 'Connected',

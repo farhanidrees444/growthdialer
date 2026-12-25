@@ -12,7 +12,7 @@
 
 export const FUNNEL_STEPS = [
   { key: 'signed_up', label: 'Signed up' },
-  { key: 'has_number', label: 'Has a phone number' },
+  { key: 'has_number', label: 'Has a line to call from' },
   { key: 'has_leads', label: 'Has leads (not sample)' },
   { key: 'first_call', label: 'Placed first call' },
   { key: 'first_connected', label: 'First connected call' },
@@ -21,8 +21,27 @@ export const FUNNEL_STEPS = [
 
 export type FunnelStepKey = (typeof FUNNEL_STEPS)[number]['key'];
 
+/**
+ * When the free trial opened (mirrors TRIAL_OPENED in lib/v2/trial.ts). From
+ * then on every account without a plan calls from the one shared trial number,
+ * so it has a line from the moment it signs up without buying a number.
+ */
+export const TRIAL_OPENED = '2026-12-24T20:00:00.000Z';
+
+/**
+ * Whether the account had a line to call from: a number of its own, the shared
+ * trial number (any account made since the trial opened), or proof it called
+ * out. Owning a number alone would stop every trial account at step two.
+ */
+export function hasCallingLine(a: { ownsNumber: boolean; createdAt: string | null | undefined; placedCall?: boolean }): boolean {
+  if (a.ownsNumber || a.placedCall) return true;
+  const created = a.createdAt ? Date.parse(a.createdAt) : NaN;
+  return Number.isFinite(created) && created >= Date.parse(TRIAL_OPENED);
+}
+
 export interface FunnelUser {
   id: string;
+  /** Has a line to call from (own number or the shared trial number); see hasCallingLine. */
   hasNumber: boolean;
   hasLeads: boolean;
   placedCall: boolean;
