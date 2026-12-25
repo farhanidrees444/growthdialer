@@ -231,7 +231,7 @@ export function Footer({ signupLabel = "Start free trial" }: { signupLabel?: str
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5">
             {footerColumns.map((col) => (
               <div key={col.heading}>
-                <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                <p className="mb-4 text-[13.5px] font-semibold text-zinc-950">
                   {col.heading}
                 </p>
                 <ul className="space-y-2.5">
@@ -251,14 +251,7 @@ export function Footer({ signupLabel = "Start free trial" }: { signupLabel?: str
           </div>
         </div>
 
-        <p
-          aria-hidden
-          className="pointer-events-none mt-14 select-none text-center font-display text-[clamp(3.2rem,11vw,8.5rem)] font-semibold leading-none tracking-[-0.04em] text-zinc-950/[0.045]"
-        >
-          GrowthDialer
-        </p>
-
-        <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-zinc-950/[0.07] pt-7 sm:flex-row">
+        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-zinc-950/[0.07] pt-7 sm:flex-row">
           <p className="text-[12.5px] text-zinc-500">© {new Date().getFullYear()} GrowthDialer. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center gap-5 text-[12.5px]">
             <Link href="/privacy" className="text-zinc-500 transition-colors hover:text-zinc-950">Privacy</Link>

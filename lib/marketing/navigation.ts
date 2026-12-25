@@ -36,7 +36,7 @@ export const TOP_NAV: NavItem[] = [
       { label: 'Compare dialers', href: '/compare' },
     ],
   },
-  { label: 'How it Works', href: '/#how-it-works' },
+  { label: 'How it works', href: '/#how-it-works' },
   { label: 'Pricing', href: '/pricing' },
   { label: 'Demo', href: '/demo' },
   {

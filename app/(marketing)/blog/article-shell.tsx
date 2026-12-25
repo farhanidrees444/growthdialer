@@ -2,25 +2,22 @@
  * Shared article building blocks for the GrowthDialer blog.
  * Used by the blog index cards, the [slug] template, and the three static post pages.
  */
-import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { Navbar, Footer } from '@/components/marketing/v2/Chrome';
 import { Reveal } from '@/components/ui/reveal';
-import { Counter, GlowCard } from '@/components/marketing/v2/motion';
+import { GlowCard } from '@/components/marketing/v2/motion';
 import { BlogHonestyBanner } from '@/components/marketing/BlogHonestyBanner';
 import { AUTHOR_BIO, BLOG_CTA } from '@/lib/marketing/honest-copy';
 import { APP_SIGNUP } from '@/lib/marketing/navigation';
-import { cn } from '@/lib/utils';
 import '../home.css';
 import '@/components/marketing/site/site.css';
 import { BreadcrumbJsonLd } from '@/components/marketing/v2/BreadcrumbJsonLd';
 
 /* ── Article typography tokens ────────────────────────── */
 export const artH2 = 'pm-h-group mt-14 scroll-mt-28 !text-[1.55rem]';
-export const artH3 = 'mt-10 font-display text-[1.2rem] font-semibold tracking-tight text-zinc-950';
 export const artP = 'pm-body mt-5';
-export const artList = 'mt-5 space-y-3';
+export const artBullets = 'pm-body mt-5 list-disc space-y-3 pl-5 marker:text-violet-600 [&>li]:pl-1';
 
 /* ── Page chrome ──────────────────────────────────────── */
 export function ArticleShell({ children }: { children: React.ReactNode }) {
@@ -53,41 +50,17 @@ export function ArticleHeader({ category, title, lede, date, readTime }: {
   );
 }
 
-/* ── Stats strip ──────────────────────────────────────── */
-export function ArticleStats({ items }: { items: { value: string; label: string }[] }) {
-  return (
-    <div className="pm-card mt-10 grid grid-cols-1 gap-6 p-7 sm:grid-cols-3">
-      {items.map((s, si) => {
-        const m = s.value.match(/^(\d+)(.*)$/);
-        return (
-          <Reveal key={s.label} delay={60 + si * 80} className="sm:border-l sm:border-zinc-950/[0.06] sm:pl-6 sm:first:border-0 sm:first:pl-0">
-            <p className="pm-stat-num !text-[1.9rem]">
-              {m ? <Counter to={Number(m[1])} suffix={m[2]} /> : s.value}
-            </p>
-            <p className="pm-small mt-1.5">{s.label}</p>
-          </Reveal>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ── Key takeaways ────────────────────────────────────── */
+/* ── In short ────────────────────────────────────── */
 export function KeyTakeaways({ items }: { items: string[] }) {
   return (
     <Reveal>
       <div className="mt-10 rounded-2xl border border-violet-600/20 bg-violet-600/[0.04] p-7 sm:p-8">
         <h2 className="font-display text-[1.15rem] font-semibold tracking-tight text-violet-800">
-          Key takeaways
+          In short
         </h2>
-        <ul className="mt-5 space-y-3.5">
-          {items.map((item, i) => (
-            <Reveal key={i} as="li" delay={i * 60}>
-              <span className="flex items-start gap-3 text-[14.5px] leading-relaxed text-zinc-700">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-violet-700" />
-                <span dangerouslySetInnerHTML={{ __html: item }} />
-              </span>
-            </Reveal>
+        <ul className="mt-4 list-disc space-y-2.5 pl-5 text-[15px] leading-relaxed text-zinc-700 marker:text-violet-600">
+          {items.map((item) => (
+            <li key={item} className="pl-1" dangerouslySetInnerHTML={{ __html: item }} />
           ))}
         </ul>
       </div>
@@ -121,74 +94,21 @@ export function Toc({ items }: { items: { id: string; title: string }[] }) {
   );
 }
 
-/* ── Article figure (original SVG illustrations under /public/blog) ── */
-export function ArticleFigure({
-  src,
-  alt,
-  width,
-  height,
-  caption,
-  priority = false,
-}: {
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-  caption?: string;
-  priority?: boolean;
-}) {
+/* ── Table ────────────────────────────────────────────── */
+export function ArticleTable({ label, head, rows }: { label: string; head: string[]; rows: string[][] }) {
   return (
-    <figure className="mt-10">
-      <div className="overflow-hidden rounded-2xl border border-zinc-950/[0.08] bg-white">
-        <Image
-          src={src}
-          alt={alt}
-          width={width}
-          height={height}
-          priority={priority}
-          className="h-auto w-full"
-        />
-      </div>
-      {caption && <figcaption className="pm-small mt-3">{caption}</figcaption>}
-    </figure>
-  );
-}
-
-/* ── Callouts (pro tip / warning) ─────────────────────── */
-export function Callout({
-  tone = 'violet',
-  title,
-  children,
-}: {
-  tone?: 'violet' | 'amber';
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        'mt-8 rounded-2xl border p-6 sm:p-7',
-        tone === 'violet'
-          ? 'border-violet-600/20 bg-violet-600/[0.04]'
-          : 'border-amber-500/25 bg-amber-500/[0.06]'
-      )}
-    >
-      <h3
-        className={cn(
-          'text-[15px] font-bold',
-          tone === 'violet' ? 'text-violet-800' : 'text-amber-700'
-        )}
-      >
-        {title}
-      </h3>
-      <div
-        className={cn(
-          'mt-2 text-[14.5px] leading-relaxed',
-          tone === 'violet' ? 'text-zinc-700' : 'text-zinc-700'
-        )}
-      >
-        {children}
-      </div>
+    <div className="mt-8 overflow-x-auto rounded-2xl border border-zinc-950/[0.08]" tabIndex={0} role="region" aria-label={label}>
+      <table className="w-full min-w-[480px] text-left text-sm">
+        <thead><tr className="bg-zinc-50/80">{head.map((h) => <th key={h} scope="col" className="p-4 font-semibold">{h || <span className="sr-only">What</span>}</th>)}</tr></thead>
+        <tbody>
+          {rows.map(([name, ...cells]) => (
+            <tr key={name} className="border-t border-zinc-950/[0.08]">
+              <th scope="row" className="p-4 font-semibold">{name}</th>
+              {cells.map((c, i) => <td key={i} className="p-4 text-zinc-600">{c}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -221,7 +141,7 @@ export function AuthorCard() {
           <h3 className="text-[15px] font-bold text-zinc-950">Written by the GrowthDialer team</h3>
           <p className="pm-body mt-2 !text-[14px]">{AUTHOR_BIO}</p>
           <Link href="/about" className="mt-3 inline-flex items-center gap-1 text-[13.5px] font-semibold text-violet-700 hover:underline">
-            Learn more about our team <ArrowRight className="h-3.5 w-3.5" />
+            About us <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>

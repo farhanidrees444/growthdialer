@@ -41,8 +41,8 @@ export default function AiFeaturesPage() {
     <Site>
       <Top
         trail={[{ name: 'Features', path: '/features' }, { name: 'AI', path: '/features/ai' }]}
-        title="You do the talking. AI does the typing."
-        lede="It writes up the calls you made and answers the ones you missed. The conversation itself stays yours."
+        title="Nobody took this job to type up calls"
+        lede="So GrowthDialer writes up the calls you made and answers the ones you missed. The talking stays with you."
         visual={<CallRecord />}
       />
       <Band title="Before, during and after a call">
@@ -68,7 +68,7 @@ export default function AiFeaturesPage() {
         ]} />
       </Band>
       <Questions title="Questions about the AI" items={FAQS} />
-      <EndBand title="Hang up. It is already written." second={{ label: 'See all features', href: '/features' }} />
+      <EndBand title="Make a call and read what it wrote." second={{ label: 'See all features', href: '/features' }} />
     </Site>
   );
 }

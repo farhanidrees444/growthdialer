@@ -137,7 +137,7 @@ export default function LandingPage() {
         <section className="gd-sec gd-soft">
           <div className="gd-wrap gd-feat">
             <div>
-              <h2>You run the team. You hear about a bad week on Friday.</h2>
+              <h2>See a bad week coming before Friday</h2>
               <p className="gd-body">See today who is calling, who is getting through and who has gone quiet. Then open the recording and listen to what happened, so you coach the call and not the call count.</p>
               <p className="gd-in">In every plan</p>
             </div>

@@ -8,7 +8,7 @@
  * - rAF-throttled pointer/scroll handlers
  * - every primitive no-ops or renders statically under
  *   prefers-reduced-motion
- * No new dependencies — framer-motion only (already installed).
+ * No animation library needed.
  */
 import {
   useEffect,
@@ -17,7 +17,6 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { motion, useScroll, useSpring } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 /* ── reduced motion + coarse pointer hooks ────────────── */
@@ -66,15 +65,6 @@ export function Noise({ className, opacity }: { className?: string; opacity?: nu
       style={opacity !== undefined ? ({ '--mx-noise-o': opacity } as CSSProperties) : undefined}
     />
   );
-}
-
-/* ── scroll progress bar (fixed, top) ─────────────────── */
-export function ScrollProgress({ className }: { className?: string }) {
-  const reduced = usePrefersReducedMotion();
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 160, damping: 30, mass: 0.35 });
-  if (reduced) return null;
-  return <motion.div aria-hidden className={cn('mx-scroll-progress', className)} style={{ scaleX }} />;
 }
 
 /* ── seamless marquee strip ───────────────────────────── */
