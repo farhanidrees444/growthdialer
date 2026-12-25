@@ -142,7 +142,7 @@ export default function Page() {
           />
           <p className={artP}>Three lines look like the clear winner. Now make the data expensive, at $1 a call. The hour costs $73 with one line and $186 with three, so a conversation costs $36.50 or $31. Most of the lead is gone.</p>
           <p className={artP}>Then suppose the rushed start costs you some meetings, and 10% of conversations become one instead of 15%. A meeting now costs about $243 with one line and $310 with three. The cheaper dialer has become the expensive one.</p>
-          <p className={artP}>With cheap data and a simple opening it goes the other way. That is why it is worth ten minutes with your own numbers.</p>
+          <p className={artP}>With cheap data and a simple opening it goes the other way. That is why it is worth ten minutes with your own numbers. For the dialer’s own price, <Link href="/blog/parallel-dialer-cost">we compared what ten tools charge</Link>.</p>
         </section>
 
         <section id="test" className="scroll-mt-28">
