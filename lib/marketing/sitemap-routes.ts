@@ -17,6 +17,7 @@ export const MARKETING_ROUTES: SitemapEntry[] = [
   { path: '/about', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/contact-sales', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/blog', priority: 0.65, changeFrequency: 'weekly' },
+  { path: '/blog/parallel-dialer-cost', priority: 0.75, changeFrequency: 'monthly' },
   { path: '/blog/best-ai-sales-dialer-2026', priority: 0.75, changeFrequency: 'monthly' },
   { path: '/blog/how-parallel-dialing-works', priority: 0.75, changeFrequency: 'monthly' },
   { path: '/blog/replace-sdr-team-with-ai', priority: 0.7, changeFrequency: 'monthly' },

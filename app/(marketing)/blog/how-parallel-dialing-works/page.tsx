@@ -120,7 +120,7 @@ export default function Page() {
             <li className="pm-body pl-1"><strong>Two or three lines</strong> to begin with on a cold list.</li>
             <li className="pm-body pl-1"><strong>Four or five lines</strong> only when very few people pick up and one opening works for everyone on the list.</li>
           </ul>
-          <p className={artP}>GrowthDialer calls up to five people at once on Pro. Power dialing, one after another, is in every plan.</p>
+          <p className={artP}>GrowthDialer calls up to five people at once on Pro. Power dialing, one after another, is in every plan. <Link href="/blog/parallel-dialer-cost">Here is what this costs with us and with nine other tools.</Link></p>
         </section>
 
         <section id="rules" className="scroll-mt-28">

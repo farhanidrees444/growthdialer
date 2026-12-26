@@ -26,6 +26,14 @@ type Post = {
 
 const POSTS: Post[] = [
   {
+    slug: 'parallel-dialer-cost',
+    title: 'How much does a parallel dialer cost?',
+    excerpt: 'Prices for 1, 3 and 10 people from ten tools’ own pages, and what to ask before you pay.',
+    date: 'December 25, 2026',
+    readTime: '6 min read',
+    topic: 'Buying guides',
+  },
+  {
     slug: 'cold-calling-connect-rates-2027',
     title: 'What moves cold call pick-up rates in 2027',
     excerpt: 'How to find out if it is your number, your hours or your list, and what to change first.',
